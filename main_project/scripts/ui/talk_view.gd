@@ -28,6 +28,10 @@ var _preview := []
 var _last_size := Vector2.ZERO
 var _answer_start := 0
 var _width := 0
+var _presentation: RefCounted
+var _pending_display := {}
+var _question := {}
+var _preview_scroll := 0
 
 func open(owner: RefCounted, id: String) -> void:
 	shell = owner
@@ -46,15 +50,19 @@ func open(owner: RefCounted, id: String) -> void:
 	if face.ok: portrait = ImageTexture.create_from_image(face.image)
 	art_us = Time.get_ticks_usec()-started
 	if category not in npc.policy.categories: category = npc.policy.categories.front()
+	_presentation = p.presentation
+	_presentation.bind_view(self)
 	refresh()
 	_process(0)
+
+func _exit_tree() -> void:
+	if _presentation!=null: _presentation.unbind_view(self)
 
 func _process(_delta: float) -> void:
 	if not is_instance_valid(shell.host) or layer!=npc.window: return
 	if not npc.valid():
 		npc.close(false,true)
 		return
-	if locale!=shell.host.controller.providers.presentation.locale: refresh()
 	var area := get_viewport_rect().size
 	if area!=_last_size:
 		_last_size = area
@@ -65,55 +73,96 @@ func _process(_delta: float) -> void:
 
 # FONT0003 covers printable ASCII only. Use the published locale face
 # for a whole line when the bitmap cannot shape its name or translation.
-func _face(text: String) -> Font:
+func _face(text: String, lang := "") -> Font:
 	for i in text.length():
-		if text.unicode_at(i)>126: return shell.host.controller.providers.presentation.font("small-ui")
+		if text.unicode_at(i)>126: return shell.host.controller.providers.presentation.font("small-ui",lang)
 	return font
 
-func _measure(text: String) -> int:
-	return ceili(_face(text).get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x)
+func _measure(text: String, lang := "") -> int:
+	return ceili(_face(text,lang).get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x)
 
-func _wrap(text: String, width: int) -> Array:
+func _wrap(text: String, width: int, lang := "") -> Array:
 	var result := []
-	var current := ""
-	for word in text.replace("\n"," ").split(" ",false):
-		var next := word if current=="" else current+" "+word
-		if _measure(next)<=width:
-			current = next
-			continue
-		if current!="": result.append(current)
-		current = ""
-		for ch in word:
-			if _measure(current+ch)>width:
+	for paragraph in text.split("\n"):
+		var current := ""
+		for word in paragraph.split(" "):
+			var part := word if current=="" else " "+word
+			if _measure(current+part,lang)>width and current!="":
 				result.append(current)
 				current = ""
-			current += ch
-	if current!="": result.append(current)
+				part = word
+			if _measure(part,lang)<=width: current += part
+			else:
+				for ch in part:
+					if _measure(current+ch,lang)>width:
+						result.append(current)
+						current = ""
+					current += ch
+		result.append(current)
 	return result
 
 func refresh() -> void:
-	locale = shell.host.controller.providers.presentation.locale
+	var plan := prepare_locale(_presentation.locale)
+	if plan.ok and locale_plan_current(plan): commit_locale(plan)
+
+func prepare_locale(lang: String) -> Dictionary:
+	if not npc.valid() or layer!=npc.window or shell.windows.top().get("id")!=layer: return {"ok":false}
 	var counts := {}
 	var ranks := {}
-	labels = {}
+	var names := {}
 	for id in npc.topics:
-		var label := Words.label(shell,npc.topics[id])
+		var label := Words.label(shell,npc.topics[id],lang)
 		var group: String = npc.topics[id].category+"/"+label
 		counts[group] = counts.get(group,0)+1
-		labels[id] = label
-	var sorted := labels.keys()
+		names[id] = label
+	var sorted := names.keys()
 	sorted.sort()
 	for id in sorted:
-		var label: String = labels[id]
+		var label: String = names[id]
 		var group: String = npc.topics[id].category+"/"+label
 		if counts[group]<2: continue
 		ranks[group] = ranks.get(group,0)+1
 		var detail: String = npc.topics[id].get("context","")
-		labels[id] = label+" ("+(detail+" " if detail!="" else "")+str(ranks[group])+")"
-	_list()
-	_history(false)
+		names[id] = label+" ("+(detail+" " if detail!="" else "")+str(ranks[group])+")"
+	var greeting := Words.display(shell,npc.greeting.message,lang)
+	if not greeting.ok: return {"ok":false}
+	var staged := []
+	for phrase in _wrap(greeting.text,112,lang): staged.append([phrase,GOLD,false])
+	var start := staged.size()
+	var anchor := 0
+	var starts := []
+	for i in transcript.size():
+		starts.append(staged.size())
+		var pair: Dictionary = transcript[i]
+		var rendered := _format(pair,names,lang,i==transcript.size()-1)
+		if not rendered.ok: return {"ok":false}
+		if pair.start<=scroll: anchor = staged.size()-pair.start
+		start = staged.size()+rendered.answer_start
+		staged.append_array(rendered.rows)
+	var preview := []
+	if selected!="":
+		var read := Words.display(shell,_question,lang,names[selected])
+		if not read.ok: return {"ok":false}
+		preview = _wrap(read.text,123,lang)
+	return {"ok":true,"locale":lang,"names":names,"rows":staged,"start":start,"starts":starts,"anchor":anchor,
+		"preview":preview,"scope":npc.context(selected,tone,npc.count),"context":shell.windows.context_generation,"category":category,"size":transcript.size()}
 
-func _list() -> void:
+func locale_plan_current(plan: Dictionary) -> bool:
+	return is_inside_tree() and visible and shell.windows.context_generation==plan.context and layer==npc.window and npc.valid() and plan.scope==npc.context(selected,tone,npc.count) and category==plan.category and plan.size==transcript.size()
+
+func commit_locale(plan: Dictionary) -> void:
+	locale = plan.locale
+	labels = plan.names
+	lines = plan.rows
+	_answer_start = plan.start
+	for i in transcript.size(): transcript[i].start = plan.starts[i]
+	scroll = clampi(scroll+plan.anchor,0,maxi(0,lines.size()-15))
+	_list(false)
+	_preview = plan.preview
+	_preview_scroll = mini(_preview_scroll,maxi(0,_preview.size()-4))
+	queue_redraw()
+
+func _list(update := true) -> void:
 	ids = []
 	_width = 0
 	for id in npc.topics:
@@ -125,29 +174,27 @@ func _list() -> void:
 		shell.windows.remember_focus(layer,"")
 	offset = clampi(offset,0,maxi(0,ids.size()-13))
 	horizontal = clampi(horizontal,0,maxi(0,_width-93))
-	_preview_text()
+	if update: _preview_text()
 
 func _preview_text() -> void:
-	_preview = [] if selected=="" else _wrap(Words.question(shell,npc.topics[selected],tone,labels[selected]),123)
+	_preview = []
+	_preview_scroll = 0
+	if selected!="":
+		_question = Words.question(npc,npc.topics[selected],tone,npc.count+1)
+		var output := Words.display(shell,_question,locale,labels[selected])
+		if output.ok: _preview = _wrap(output.text,123)
 	queue_redraw()
 
-func _history(bottom: bool) -> void:
-	if bottom:
-		for i in range(_answer_start,lines.size()): lines[i][1] = GOLD
-	else:
-		lines = []
-		for phrase in _wrap(Words.greeting(shell,npc.greeting),112): lines.append([phrase,GOLD,false])
-	for i in range(transcript.size()-1 if bottom else 0,transcript.size()):
-		var pair: Dictionary = transcript[i]
-		lines.append([])
-		for phrase in _wrap(Words.question(shell,npc.topics[pair.id],pair.tone,labels[pair.id]),112): lines.append([phrase,BLUE,true])
-		lines.append([])
-		_answer_start = lines.size()
-		for phrase in _wrap(Words.answer(shell,npc.topics[pair.id],pair.result),112):
-			lines.append([phrase,Color.WHITE if i==transcript.size()-1 else GOLD,false])
-	var last := maxi(0,lines.size()-15)
-	scroll = last if bottom else mini(scroll,last)
-	queue_redraw()
+func _format(pair: Dictionary, names: Dictionary, lang: String, latest: bool) -> Dictionary:
+	var question := Words.display(shell,pair.question,lang,names[pair.id])
+	var answer := Words.display(shell,pair.answer,lang,names[pair.id])
+	if not question.ok or not answer.ok: return {"ok":false}
+	var rows := [[]]
+	for phrase in _wrap(question.text,112,lang): rows.append([phrase,BLUE,true])
+	rows.append([])
+	var start := rows.size()
+	for phrase in _wrap(answer.text,112,lang): rows.append([phrase,Color.WHITE if latest else GOLD,false])
+	return {"ok":true,"rows":rows,"answer_start":start}
 
 func _text(text: String, at: Vector2, color: Color, width: int) -> void:
 	var face := _face(text)
@@ -181,7 +228,7 @@ func _draw() -> void:
 			if (i==0 and category=="place") or (i==1 and category=="person"): continue
 			draw_texture_rect_region(art.categories,Rect2(4,26+10*i,107,10),Rect2(0,art.categories.get_height()*i/4.0,art.categories.get_width(),art.categories.get_height()/4.0))
 	draw_rect(Rect2(258,18+10*TONES.find(tone),6,6),Color8(162,36,12))
-	for i in mini(4,_preview.size()): _text(_preview[i],Vector2(123,8+i*9),BLUE,123)
+	for i in mini(4,_preview.size()-_preview_scroll): _text(_preview[i+_preview_scroll],Vector2(123,8+i*9),BLUE,123)
 	for i in mini(13,ids.size()-offset):
 		var id: String = ids[i+offset]
 		var label: String = labels[id]
@@ -213,16 +260,40 @@ func _pick(index: int) -> void:
 func _cue() -> void: shell.host.controller.providers.creation_art.play_dialog_click(shell.host)
 
 func ask() -> void:
-	if selected=="" or layer!=npc.window: return
+	if selected=="" or layer!=npc.window or not _pending_display.is_empty(): return
 	var packet: Dictionary = npc.request(selected,tone)
+	if packet.is_empty(): return
 	var result: Dictionary = npc.submit(packet)
 	if layer!=npc.window: return
+	var pair: Dictionary
 	if result.ok:
-		if not npc.acknowledge(packet): return
-	else: result = {"answer":{"kind":"stale"}}
-	transcript.append({"id":selected,"tone":tone,"result":result})
+		pair = npc.delivery(packet)
+		if pair.is_empty(): return
+	else:
+		result = {"answer":{"kind":"stale"}}
+		pair = {"question":_question,"answer":Words.answer(npc,npc.topics[selected],result,_question.scope)}
+	pair.merge({"id":selected,"tone":tone,"result":result,"start":lines.size()})
+	var rendered := _format(pair,labels,locale,true)
+	if not rendered.ok: return
+	for i in range(_answer_start,lines.size()):
+		if not lines[i].is_empty(): lines[i][1] = GOLD
+	_answer_start = lines.size()+rendered.answer_start
+	transcript.append(pair)
+	lines.append_array(rendered.rows)
+	scroll = maxi(0,lines.size()-15)
 	_cue()
-	_history(true)
+	_preview_text()
+	if result.get("ok",false):
+		_pending_display = packet
+		if DisplayServer.get_name()=="headless": call_deferred("_displayed")
+		else: draw.connect(_displayed,CONNECT_ONE_SHOT|CONNECT_DEFERRED)
+
+func _displayed() -> void:
+	if not is_inside_tree() or layer!=npc.window: return
+	if not is_visible_in_tree() or shell.windows.top().get("id")!=layer:
+		if not draw.is_connected(_displayed): draw.connect(_displayed,CONNECT_ONE_SHOT|CONNECT_DEFERRED)
+		return
+	if npc.acknowledge(_pending_display): _pending_display = {}
 
 func _action(code: int) -> void:
 	var next: String = {KEY_A:"general",KEY_W:"place",KEY_L:"place",KEY_P:"person"}.get(code,"")
@@ -250,7 +321,8 @@ func _action(code: int) -> void:
 func _mouse(p: Vector2, button: int, twice: bool) -> void:
 	var amount := -1 if button==MOUSE_BUTTON_WHEEL_UP else (1 if button==MOUSE_BUTTON_WHEEL_DOWN else 0)
 	if amount:
-		if p.x<115: offset = clampi(offset+amount,0,maxi(0,ids.size()-13))
+		if p.y<50 and p.x>=115: _preview_scroll = clampi(_preview_scroll+amount,0,maxi(0,_preview.size()-4))
+		elif p.x<115: offset = clampi(offset+amount,0,maxi(0,ids.size()-13))
 		else: scroll = clampi(scroll+amount*3,0,maxi(0,lines.size()-15))
 	elif button==MOUSE_BUTTON_LEFT:
 		if Rect2(118,183,67,10).has_point(p):

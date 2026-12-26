@@ -1,0 +1,246 @@
+extends RefCounted
+## One blocking window. The runner's authored pass and ascending committed
+## instance order serialize enqueue. Deferral sleeps that pass until Journal.
+const Words = preload("res://scripts/quest/message_text.gd")
+var _runtime: WeakRef
+var pending := {}
+var active := 0
+
+func _init(r: RefCounted) -> void:
+	_runtime = weakref(r)
+
+func reset() -> void:
+	pending.clear()
+	active = 0
+
+func enqueue(op: Dictionary) -> bool:
+	var r: RefCounted = _runtime.get_ref()
+	if r==null or not r.current() or not r._busy or r._operation!=op or active!=0: return false
+	var q: RefCounted = r._instances.get(op.instance)
+	if q==null or q.state.resume<0: return false
+	var msg := str(op.args[0].value)
+	var p: Dictionary = pending.get(op.instance,{})
+	if p.is_empty():
+		var message := Words.prepare(r,q,msg,op.id,op.actor)
+		var answers: Dictionary = op.args[1].value if op.args.size()>1 else {"policy":"locked","branches":{}}
+		var clue: Dictionary = q.definition.model.get("clues",{}).get(msg,{})
+		p = {"instance":op.instance,"operation":op.id,"command":op.command,"message":message,"clue":clue,
+			"answers":answers,"prompt":"","seen":-1,"page":0,"status":"queued","response":""}
+	elif p.operation!=op.id or p.status!="failed": return false
+	if op.command=="@quest:notice":
+		var output := Words.render(r,p.message,Words.locale(r))
+		if not output.ok: return false
+		var status: String = r.ports.shell.get_ref().gameplay_hud.notify(r.scope,{"key":"quest.notice","context":op.id,"text":output.text})
+		return status not in ["invalid","stale"]
+	if not _open(p):
+		if r.current() and p.message.values.values().all(func(value):return value!=null):
+			p.status = "failed"
+			pending[p.instance] = p
+		return false
+	return true
+
+func deferred() -> bool:
+	for p in pending.values():
+		if p.status=="deferred": return true
+	return false
+
+func reopen() -> bool:
+	var r: RefCounted = _runtime.get_ref()
+	if active!=0 or not r._eligible() or r._busy: return false
+	for p in pending.values():
+		if p.status!="deferred": continue
+		if not r._instances.has(p.instance): return false
+		if not _valid(p,r._instances[p.instance],""):
+			p.status = "stale"
+			r._wake(p.instance)
+			return false
+		return _open(p)
+	return false
+
+func _open(p: Dictionary) -> bool:
+	var r: RefCounted = _runtime.get_ref()
+	var view: RefCounted = r.ports.shell.get_ref()
+	if view==null or not view.windows.top().is_empty(): return false
+	var content := _project(p,Words.locale(r))
+	if not content.ok: return false
+	var responses: Array = content.labels.keys()
+	if responses.is_empty(): responses.append("ok")
+	if p.answers.policy!="locked": responses.append(p.answers.policy)
+	var token: String = view.show_prompt({"dungeon":true,"hide_hud":true,"kind":"information" if content.labels.is_empty() else "quest-response",
+		"quest":p.operation,"authored":true,"text":content.text,"responses":responses,"page":p.page,"policy":p.answers.policy},respond)
+	if token=="" or not r.current() or view.windows.top().get("id")!=token: return false
+	p.prompt = token
+	p.status = "open"
+	p.pages = content.pages.size()
+	pending[p.instance] = p
+	active = p.instance
+	return true
+
+func _project(p: Dictionary, lang: String) -> Dictionary:
+	var r: RefCounted = _runtime.get_ref()
+	var m: Dictionary = p.message
+	var presentation: RefCounted = r.ports.shell.get_ref().host.controller.providers.presentation
+	var result := Words.render(r,m,lang,presentation)
+	if not result.ok: return result
+	var pages := []
+	var lines := []
+	var line := ""
+	for token in result.tokens:
+		match token.kind:
+			"text": line += token.text
+			"line_break","justify_center","justify_left","page_break":
+				if line!="" or token.kind!="page_break": lines.append([line,token.kind=="justify_center"])
+				line = ""
+				if lines.size()==23 or token.kind=="page_break":
+					if not lines.is_empty(): pages.append(lines)
+					lines = []
+			"record_end": pass
+			_: return {"ok":false}
+	if line!="": lines.append([line,false])
+	if not lines.is_empty(): pages.append(lines)
+	if pages.is_empty(): return {"ok":false}
+	var labels := {}
+	var options: Dictionary = p.answers.branches
+	if p.clue.get("boundary")=="activate": options = {"activate":{"label":"Ask about this"},"ok":{"label":"Close"}}
+	for id in options:
+		var instance := Words.literal(r._registry,m.scope,m.scope.quest,m.scope.message,options[id].label,id)
+		var label := Words.render(r,instance,lang,presentation,true)
+		if not label.ok: return label
+		labels[id] = label.text
+	return {"ok":true,"pages":pages,"labels":labels,"text":result.text,"scope":m.scope.duplicate(),"locale":lang}
+
+func current(prompt: String) -> bool:
+	var r: RefCounted = _runtime.get_ref()
+	var p: Dictionary = pending.get(active,{})
+	return r!=null and r.current() and active!=0 and p.get("prompt")==prompt and p.status=="open" and r._instances.has(active) and r.ports.shell.get_ref().windows.top().get("id")==prompt and r.core().saves.current_character()==p.message.scope.character
+
+func project(prompt: String, lang: String) -> Dictionary:
+	if not current(prompt): return {"ok":false}
+	var p: Dictionary = pending[active]
+	var result := _project(p,lang)
+	if not result.ok or result.pages.size()!=p.pages: return {"ok":false}
+	return result
+
+func _valid(p: Dictionary, q: RefCounted, choice: String) -> bool:
+	var r: RefCounted = _runtime.get_ref()
+	var s: Dictionary = q.state
+	if s.resume<0 or not s.fault.is_empty() or not r.current() or r._character!=r.core().saves.current_character(): return false
+	var t: Dictionary = q.definition.model.tasks[s.resume]
+	var cursor: Dictionary = s.tasks[t.id]
+	if cursor.dropped or not q.allowed(t) or q.operation_id(t.id,cursor.run,cursor.next-1)!=p.operation: return false
+	for role in p.message.entities:
+		if Words.resource(r,q,role).get("id")!=p.message.entities[role].get("id"): return false
+	if p.answers.branches.is_empty(): return true
+	if choice!="" and (not p.answers.branches.has(choice) or s.tasks[p.answers.branches[choice].task].dropped): return false
+	if (t.mode!="deadline" and q.pending_expiry()) or not cursor.on or not r.ports.update_resources(s,q.definition.model): return false
+	if t.has("interaction"):
+		var people: RefCounted = r.core().placed_people
+		var actor: String = cursor.claim.actor
+		var row: Dictionary = people._by_actor.get(actor,{})
+		if cursor.claim.incarnation!=people._incarnation or actor!=p.message.scope.actor or not people.quest_person(actor).get("loaded",false): return false
+		if not row.dialogue or row.flags.has("hidden") or row.flags.has("muted"): return false
+		# A deferred reader may have walked away. Repeat the original MOVE
+		# target/access check at commitment, never on layout or highlight.
+		if p.status=="answered" and (not cursor.claim.has_all(["revision","activation","access"]) or not people.delivery_current(r,cursor.claim)): return false
+	if s.giver!="" and not r.ports.authorized(r.ports.issuer(s.giver),s.faction): return false
+	q._read_error = ""
+	return q._matches(r,t,t.has("interaction") or t.has("crossing") or t.has("item_event")) and q._read_error==""
+
+func shown(prompt: String, page: int, sender: Control) -> bool:
+	if not current(prompt): return false
+	var p: Dictionary = pending[active]
+	var r: RefCounted = _runtime.get_ref()
+	if r.ports.shell.get_ref().dungeon_message!=sender or page<0 or page>p.seen+1 or page>=p.pages: return false
+	var q: RefCounted = r._instances[active]
+	if not _valid(p,q,""):
+		p.status = "stale"
+		p.prompt = ""
+		active = 0
+		r._wake(p.instance)
+		return false
+	p.page = page
+	p.seen = maxi(page,p.seen)
+	if page==p.pages-1 and not p.get("completed",false):
+		p.completed = true
+		var msg: String = p.message.scope.message
+		if msg in q.definition.model.get("once",[]): q.state.shown[msg] = true
+		_reveal(p,q,"show")
+	return true
+
+func _reveal(p: Dictionary, q: RefCounted, boundary: String) -> void:
+	if p.clue.get("boundary")!=boundary or q.state.clues.has(p.clue.role): return
+	var role: String = p.clue.role
+	var r: RefCounted = _runtime.get_ref()
+	var m: Dictionary = p.message
+	var lang := Words.locale(r)
+	var output := Words.render(r,m,lang,r.ports.shell.get_ref().host.controller.providers.presentation)
+	if not output.ok or Words.resource(r,q,role)!=m.entities[role]: return
+	var entry := {"message":m.scope.message,"variant":m.variant,"timestamp":r.now(),"values":m.values,
+		"entities":m.entities,"fallback":output.text,"locale":lang}
+	q.state.clues[role] = {"entity":m.entities[role],"entry":entry}
+
+func respond(reply: Dictionary) -> Dictionary:
+	if not current(reply.prompt): return {"ok":false}
+	var r: RefCounted = _runtime.get_ref()
+	var p: Dictionary = pending[active]
+	var q: RefCounted = r._instances[active]
+	var id: String = reply.response
+	if id=="defer" and p.answers.policy=="defer":
+		p.status = "deferred"
+		r._awake.erase(active)
+	elif id=="cancel" and p.answers.policy=="cancel":
+		p.status = "cancelled"
+	else:
+		if p.seen!=p.pages-1: return {"ok":false}
+		if p.answers.branches.is_empty():
+			if id!="ok" and not (id=="activate" and p.clue.get("boundary")=="activate"): return {"ok":false}
+		elif not p.answers.branches.has(id): return {"ok":false}
+		if not _valid(p,q,id): p.status = "stale"
+		else:
+			if p.answers.branches.is_empty(): _reveal(p,q,"activate" if id=="activate" else "ack")
+			p.status = "answered"
+			p.response = id
+	if p.status!="deferred": r._wake(active)
+	p.prompt = ""
+	active = 0
+	if p.answers.branches.is_empty() and p.status=="answered": pending.erase(p.instance)
+	return {"ok":true}
+
+## Called on layer withdrawal, including before the first page was built.
+func interrupted(prompt: String) -> void:
+	var p: Dictionary = pending.get(active,{})
+	if p.get("prompt")!=prompt: return
+	var r: RefCounted = _runtime.get_ref()
+	active = 0
+	p.prompt = ""
+	p.status = "interrupted"
+	if r!=null and r.current(): r._wake(p.instance)
+
+func resume(q: RefCounted) -> bool:
+	var r: RefCounted = _runtime.get_ref()
+	var p: Dictionary = pending.get(q.state.instance,{})
+	if p.is_empty() or p.status=="failed": return true
+	if p.status=="deferred":
+		if q.pending_expiry(): p.status = "stale"
+		else: r._awake.erase(q.state.instance)
+	if p.status in ["deferred","open"]: return false
+	var t: Dictionary = q.definition.model.tasks[q.state.resume]
+	var cursor: Dictionary = q.state.tasks[t.id]
+	if p.status=="interrupted":
+		# Only the unacknowledged display is owed. Never rewind past its ordinal.
+		cursor.next -= 1
+		cursor.done.erase(cursor.next)
+		cursor.retry = "rejected"
+		p.status = "failed"
+		r.episodes.suspend(q,{"kind":"rejected","reason":"rejected","command":p.command,"operation":p.operation,"ordinal":cursor.next})
+		return false
+	pending.erase(p.instance)
+	if p.status=="answered" and _valid(p,q,p.response):
+		_reveal(p,q,"ack")
+		q._assign(p.answers.branches[p.response].task,true,cursor)
+	else:
+		# Cancel or stale terms end this attempt. Pending clock tasks still run.
+		cursor.next = t.commands.size()
+		cursor.on = false
+		cursor.reset = true
+	return true

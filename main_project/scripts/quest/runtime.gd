@@ -14,6 +14,8 @@ const PERIOD_NS := 100000000
 const Sites = preload("res://scripts/quest/site_bindings.gd")
 var sites := Sites.new(self)
 var episodes := preload("res://scripts/quest/recovery.gd").new(self)
+const Words = preload("res://scripts/quest/message_text.gd")
+var messages := preload("res://scripts/quest/message_delivery.gd").new(self)
 var journal := preload("res://scripts/quest/journal.gd").new(self)
 var _core: WeakRef
 var ports: RefCounted
@@ -59,6 +61,7 @@ func core() -> RefCounted:
 func retire(_session: String) -> void:
 	sites = Sites.new(self)
 	episodes.reset()
+	messages.reset()
 	journal.reset()
 	_observer = null
 	_talk = {}
@@ -227,7 +230,7 @@ func present(offer: Dictionary) -> bool:
 		if offer.candidates[key].consumer<0: continue
 		options.append(key)
 		var meta: Dictionary = _instances[int(key)].definition.metadata
-		var label: String = meta.name if meta.title.is_empty() else meta.title
+		var label := Words.title(self,_instances[int(key)].state.definition,meta.name if meta.title.is_empty() else meta.title)
 		labels.append(label)
 		counts[label] = counts.get(label,0)+1
 	if options.size()<=1:
@@ -339,7 +342,8 @@ func placed_confirm(offer: Dictionary) -> bool:
 	var picks: Array = _confirm.picks
 	_confirm = {}
 	if candidates(offer.actor,offer.action)!=offer.candidates: return false
-	var event := {"actor":offer.actor,"action":offer.action,"sequence":offer.sequence,"incarnation":offer.incarnation}
+	var event := {"actor":offer.actor,"action":offer.action,"sequence":offer.sequence,"incarnation":offer.incarnation,
+		"revision":offer.revision,"activation":offer.activation,"access":offer.access}
 	for key: String in offer.candidates:
 		var row: Dictionary = offer.candidates[key]
 		var q: RefCounted = _instances[int(key)]
@@ -348,9 +352,6 @@ func placed_confirm(offer: Dictionary) -> bool:
 			if row.has("units"):
 				if picks.is_empty(): return false
 				claim.selection = {"picks":picks,"units":row.units}
-				claim.revision = offer.revision
-				claim.activation = offer.activation
-				claim.access = offer.access
 			q.claim(row.consumer,claim)
 		for i: int in row.observers: q.claim(i,event)
 		if selected==key or not row.observers.is_empty(): _wake(int(key))
@@ -796,12 +797,19 @@ func talk_topics(session: String, instance := 0) -> Dictionary:
 		if not _instances.has(id): continue
 		var q: RefCounted = _instances[id]
 		if not q.state.closing.is_empty(): continue
+		for role: String in q.state.clues:
+			var clue: Dictionary = q.state.clues[role]
+			var fact := Words.resource(self,q,role)
+			if fact.is_empty() or clue.entity.id!=fact.id: continue
+			var topic := "clue/%d/%s"%[id,role]
+			rows[topic] = {"id":topic,"instance":id,"due":0,"label":clue.entity.name,
+				"answer":Words.historical(self,q.definition,clue.entry,Words.locale(self)),"retained":Words.retain(self,q.definition,clue.entry)}
 		for row in deadlines(id):
 			if row.status!="running" or row.remaining<=0: continue
 			var meta: Dictionary = q.definition.metadata
 			var key := "clock/%d/%s"%[id,row.clock]
 			rows[key] = {"id":key,"instance":id,"clock":row.clock,"due":row.due,
-				"label":meta.name if meta.title.is_empty() else meta.title,"answer":row.text}
+				"label":Words.title(self,q.state.definition,meta.name if meta.title.is_empty() else meta.title),"answer":row.text,"retained":row.retained}
 	return rows
 
 func deadlines(id: int) -> Array:
@@ -820,6 +828,7 @@ func latest(definition: String) -> Dictionary:
 	return outcome(_latest.get(definition,0))
 
 func present_journal() -> Dictionary:
+	if messages.deferred(): return {"ok":messages.reopen()}
 	return journal.open()
 
 func abandon(owner: Object, session: String, id: int, operation: String) -> bool:
@@ -841,6 +850,7 @@ func _abandon(q: RefCounted, operation: String, explicit := false) -> bool:
 	if not q.begin_end("abandoned",operation,""): return false
 	if not s.fault.is_empty():
 		episodes.resolve(s.instance)
+		messages.pending.erase(s.instance)
 		s.resume = -1
 		for task: Dictionary in s.tasks.values():
 			task.claim = {}
@@ -883,6 +893,13 @@ func _release_links(q: RefCounted) -> bool:
 
 func _commit_end(q: RefCounted) -> void:
 	if not deaths.settled(q): return
+	var ending: String = q.definition.model.get("endings",{}).get(q.state.closing.status,{}).get("message","")
+	var summary := {}
+	if ending!="":
+		summary = Words.earn(self,q,ending,q.state.closing.operation)
+		if summary.is_empty():
+			episodes.suspend(q,{"kind":"resource_unavailable"})
+			return
 	if not _release_links(q): return
 	if "members" not in q.definition.model.get("cleanup",[]) and not sites.release_members(q): return
 	var s: Dictionary = q.state
@@ -900,8 +917,8 @@ func _commit_end(q: RefCounted) -> void:
 	# already retained with the previous historical outcome.
 	var signature: String = _outcomes[_latest[s.definition]].signature if _latest.has(s.definition) else Reconstruction.fingerprint(q.definition)
 	var record := {"instance":id,"definition":s.definition,"status":status,"timestamp":now(),"message":msg,
-		"title":title,"entries":s.journal.map(func(key): return "\n".join(model.messages[key])),
-		"summary":title if msg.is_empty() else "\n".join(model.messages[msg]),"journal":s.journal.duplicate(),
+		"title":title,"entries":s.journal.map(func(key): return s.earned[key].fallback),"earned":s.earned.duplicate(true),"final_entry":summary,
+		"summary":title if msg.is_empty() else summary.fallback,"journal":s.journal.duplicate(),
 		"giver":s.giver,"faction":s.faction,"activated":s.activated,"signature":signature}
 	_outcomes[id] = record
 	_latest[s.definition] = id

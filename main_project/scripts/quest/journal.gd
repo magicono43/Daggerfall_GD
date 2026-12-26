@@ -49,7 +49,7 @@ func _reason(f: Dictionary) -> String:
 		"inventory_unavailable": return "inventory"
 		"resource_unavailable","global_unavailable","faction_unavailable": return "resource"
 	if f.phase=="cleanup": return "cleanup"
-	if f.get("command")=="@quest:say": return "message"
+	if f.get("command") in ["@quest:say","@quest:prompt","@quest:promptmulti","@quest:notice","@quest:journal"]: return "message"
 	return "closing" if f.phase=="finalization" else "action"
 
 func _status(id: int, lines: Array, controls: Dictionary, strings: Dictionary) -> void:
@@ -83,27 +83,35 @@ func open() -> Dictionary:
 	var titles := {}
 	for q: RefCounted in r._instances.values():
 		var meta: Dictionary = q.definition.metadata
-		var title: String = meta.name if meta.title.is_empty() else meta.title
+		var title: String = r.Words.title(r,q.state.definition,meta.name if meta.title.is_empty() else meta.title)
 		titles[title] = titles.get(title,0)+1
 	for id: int in r._instances:
 		var q: RefCounted = r._instances[id]
 		var rows: Array = r.deadlines(id)
 		if rows.is_empty() and q.state.journal.is_empty() and q.state.fault.is_empty(): continue
 		var meta: Dictionary = q.definition.metadata
-		var title: String = meta.name if meta.title.is_empty() else meta.title
+		var title: String = r.Words.title(r,q.state.definition,meta.name if meta.title.is_empty() else meta.title)
 		lines.append(title+(" #"+str(id) if titles[title]>1 or not q.state.fault.is_empty() else ""))
 		_status(id,lines,controls,strings)
 		for row: Dictionary in rows: lines.append(row.text)
-		for msg in q.state.journal: lines.append_array(q.definition.model.messages[msg])
+		for msg in q.state.journal: lines.append(r.Words.historical(r,q.definition,q.state.earned[msg],r.Words.locale(r)))
 	for record: Dictionary in r._outcomes.values():
-		lines.append(record.title+" #"+str(record.instance))
-		lines.append_array(record.entries)
-		if not record.message.is_empty(): lines.append(record.summary)
+		lines.append(r.Words.title(r,record.definition,record.title)+" #"+str(record.instance))
+		var read: Dictionary = r.Catalog.read(r._registry,r._ticket,"definition",record.definition)
+		if read.ok:
+			for msg in record.journal: lines.append(r.Words.historical(r,read.value,record.earned[msg],r.Words.locale(r)))
+			if not record.message.is_empty(): lines.append(r.Words.historical(r,read.value,record.final_entry,r.Words.locale(r)))
+		else:
+			lines.append_array(record.entries)
+			if not record.message.is_empty(): lines.append(record.summary)
 		_status(record.instance,lines,controls,strings)
 	if lines.is_empty(): return {"ok":false}
 	if controls.is_empty():
-		var result: Dictionary = r.ports.effect({"session":r.scope,"command":"@quest:say","id":"deadlines","lines":lines},false)
-		return {"ok":result.kind=="committed"}
+		_serial += 1
+		var id: String = view.show_prompt({"dungeon":true,"kind":"information","hide_hud":true,
+			"quest":"deadlines","text":"\n".join(lines),"responses":["ok"]},
+			_respond.bind(_serial,r.scope,{},weakref(r.core().provider)))
+		return {"ok":not id.is_empty()}
 	lines.append(label("choose"))
 	var labels := [label("cancel_action")]
 	for option: Dictionary in controls.values(): labels.append(option.label)

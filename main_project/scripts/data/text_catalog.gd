@@ -120,7 +120,7 @@ func _apply_csv(base: Dictionary, bytes: PackedByteArray, source: Dictionary, de
 		var diagnosis: String = "" if usable else "Blank entry." if entry.value.strip_edges().is_empty() else syntax.reason
 		var contributions: Array = prior.value.entries.get(entry.locale,{}).get("contributors",[]).duplicate(true)
 		contributions.append(provenance)
-		prior.value.entries[entry.locale] = {"text":entry.value,"suppressed":suppression,"usable":usable,"diagnostic":diagnosis,"position":syntax.get("position",-1),"tokens":syntax.get("tokens",[]),"variant_ids":syntax.get("variant_ids",[]),"winner":provenance,"contributors":contributions}
+		prior.value.entries[entry.locale] = {"text":entry.value,"suppressed":suppression,"usable":usable,"diagnostic":diagnosis,"position":syntax.get("position",-1),"tokens":syntax.get("tokens",[]),"variant_ids":syntax.get("variant_ids",[]),"variants":syntax.get("variants",{}),"winner":provenance,"contributors":contributions}
 		prior.contributors.append(provenance)
 		prior.winner = provenance
 		resource.records[entry.key] = prior
@@ -168,3 +168,33 @@ static func resolve_entry(query: Dictionary, collection: String, key: String, se
 	else:
 		context.merge({"ok":false,"kind":"missing","text":"<Missing text %s/%s locale=%s source=%s>" % [collection,key,selected,JSON.stringify(context.source)],"tokens":[]})
 	return context
+
+## One detached translation at the selected identity, never a previous winner.
+## Copy only the requested locale pair and variant out of the active registry.
+static func narrow(row: Dictionary, locale: String, variant: Variant) -> Dictionary:
+	if row.is_empty(): return {}
+	var result := {"base":row.base,"entries":{}}
+	for lang in [locale,row.base]:
+		if result.entries.has(lang) or not row.entries.has(lang): continue
+		var entry: Dictionary = row.entries[lang]
+		var single := {"usable":entry.usable,"suppressed":entry.suppressed,"diagnostic":entry.diagnostic,
+			"winner":entry.winner.duplicate(true),"tokens":[]}
+		if not entry.get("variant_ids",[]).is_empty():
+			single.variant_ids = [variant]
+			single.variants = {}
+			if entry.variants.has(variant): single.variants[variant] = entry.variants[variant].duplicate(true)
+		elif variant==0: single.tokens = entry.tokens.duplicate(true)
+		result.entries[lang] = single
+	return result
+
+static func candidate(entry: Dictionary, variant: Variant, source: Array) -> Dictionary:
+	if not entry.get("usable",false) or entry.get("suppressed",false):
+		return {"ok":false,"kind":"unusable","reason":entry.get("diagnostic","Missing locale.")}
+	var tokens: Variant = entry.get("variants",{}).get(variant) if not entry.get("variant_ids",[]).is_empty() else (entry.tokens if variant==0 else null)
+	if tokens==null: return {"ok":false,"kind":"missing_variant"}
+	var expected := Tokens.references(source)
+	var actual := Tokens.references(tokens)
+	if actual!=expected: return {"ok":false,"kind":"references","expected":expected,"actual":actual}
+	var structure := Tokens.require_structure(tokens,Tokens.controls(source))
+	if not structure.ok: return structure
+	return {"ok":true,"tokens":tokens}

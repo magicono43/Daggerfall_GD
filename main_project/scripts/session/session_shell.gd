@@ -1523,6 +1523,9 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 			guild.close()
 		for id: String in _prompt_owners.keys():
 			if not active.has(id):
+				var owner: Callable = _prompt_owners[id]
+				if owner.is_valid() and owner.get_object()!=null and owner.get_object().get_script()==preload("res://scripts/quest/message_delivery.gd"):
+					owner.get_object().interrupted(id)
 				_prompt_owners.erase(id))
 	core.diagnostic.connect(func(reason: String): host.controller.logger.message("WARNING", reason))
 	core.retiring.connect(func(_scope: String): _prompt_owners.clear())
@@ -2020,6 +2023,9 @@ func options() -> void:
 		return
 	if not top.is_empty():
 		if top.window == "prompt":
+			if top.data.get("authored",false):
+				if is_instance_valid(dungeon_message): dungeon_message.back()
+				return
 			var response := "cancel" if top.data.get("responses", []).has("cancel") else "ok" if top.data.get("kind") == "information" else ""
 			if not response.is_empty():
 				windows.respond(top.id, response, func(choice: String, data: Dictionary) -> Dictionary:

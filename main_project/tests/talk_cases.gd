@@ -363,7 +363,12 @@ func exercise(h,label: String) -> void:
 	h.check("practice each, one skill check",true,practice(c)==start+int(talk.policy.practice)*(1+int(talk.policy.cadence==1)) and draws(c)==before+1 and c.actors._talk_pending.is_empty())
 	if not h.result().ok: return
 	if h.rendered: await h.capture(h.host,label+"-answer")
-	for key in [KEY_L,KEY_DOWN,KEY_DOWN,KEY_F2,KEY_O]: await use._press(h,key)
+	for key in [KEY_L,KEY_DOWN,KEY_DOWN,KEY_F2]: await use._press(h,key)
+	var preview := " ".join(view._preview)
+	h.check("question names intended place",true,preview.contains(view.labels[view.selected]))
+	if h.rendered: await h.capture(h.host,label+"-question")
+	await use._press(h,KEY_O)
+	if h.rendered: await h.capture(h.host,label+"-transcript")
 	h.observations[label+"_local"] = view.transcript.back()
 	h.check("real directions",true,view.selected.begins_with("building/") and talk.count==3 and talk.spent==0)
 	if not h.result().ok: return
@@ -392,5 +397,14 @@ func exercise(h,label: String) -> void:
 		h.check("blunt practice on both, one roll",true,talk.rolls.has("blunt") and draws(c)==at+1 and c.actors.projection(c.gates.session,c.player_actor).record.progression.practice.streetwise==streetwise+2*talk.policy.practice)
 	if FileAccess.file_exists(h.sandbox.path_join("talk-mod")) and h.result().ok: await load("res://tests/talk_mod_cases.gd").exercise(h,view)
 	h.observations[label+"_memory"] = talk.memory.duplicate(true)
+	var cost := Time.get_ticks_usec()
+	var mem := OS.get_static_memory_usage()
+	view.refresh()
+	h.observations[label+"_history_cost"] = [view.transcript.size(),Time.get_ticks_usec()-cost,OS.get_static_memory_usage()-mem]
+	var presenter: RefCounted = h.host.controller.providers.presentation
+	var bindings: int = presenter._views.size()
+	var closed: WeakRef = weakref(view)
 	await use._press(h,KEY_G)
+	h.observations[label+"_close_memory"] = OS.get_static_memory_usage()-mem
+	h.check("display released",true,presenter._views.size()<bindings and closed.get_ref()==null and talk.templates.is_empty() and talk._delivery.is_empty())
 	h.check("goodbye returns to play",[false,true,{}],[talk.busy(),c.gates.gameplay_input(),h.shell.windows.top()])

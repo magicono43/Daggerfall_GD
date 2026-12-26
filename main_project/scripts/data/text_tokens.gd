@@ -74,7 +74,7 @@ static func select_classic(decoded: Dictionary, variant: int) -> Dictionary:
 
 ## Requester declares required presentation structure independently of wording.
 ## Record-end is implicit for catalog strings; all other controls stay distinct.
-static func require_structure(tokens: Array, required: Array) -> Dictionary:
+static func controls(tokens: Array) -> Array:
 	var actual: Array = []
 	for token: Dictionary in tokens:
 		if token.kind in ["text","reference","record_end"]:
@@ -83,6 +83,10 @@ static func require_structure(tokens: Array, required: Array) -> Dictionary:
 		if token.has("operand"):
 			control.operand = token.operand
 		actual.append(control)
+	return actual
+
+static func require_structure(tokens: Array, required: Array) -> Dictionary:
+	var actual := controls(tokens)
 	if actual != required:
 		return {"ok":false,"kind":"required_structure","position":0,"reason":"Required ordered controls/operands differ.","expected":required.duplicate(true),"actual":actual}
 	return {"ok":true}
@@ -135,7 +139,7 @@ static func identifier(value: String) -> bool:
 			return false
 	return true
 
-static func parse(text: String, required: Array) -> Dictionary:
+static func parse(text: String, required: Array, require_all := true) -> Dictionary:
 	var tokens: Array = []
 	var found := {}
 	var literal := ""
@@ -156,7 +160,7 @@ static func parse(text: String, required: Array) -> Dictionary:
 				var end := text.find("}", index + 1)
 				var reference := text.substr(index + 1, end - index - 1) if end >= 0 else ""
 				if not signature(reference) or not required.has(reference):
-					return {"ok":false, "position":index, "reason":"Unknown, malformed or incompatible required reference."}
+					return {"ok":false, "position":index, "reason":"Unknown, malformed or incompatible required reference. "+reference}
 				found[reference] = true
 				var parts := reference.split(":")
 				tokens.append({"kind":"reference", "name":parts[0], "type":parts[1], "format":parts[2]})
@@ -169,6 +173,13 @@ static func parse(text: String, required: Array) -> Dictionary:
 	if not literal.is_empty():
 		tokens.append({"kind":"text", "text":literal})
 	for reference: String in required:
-		if not found.has(reference):
+		if require_all and not found.has(reference):
 			return {"ok":false, "position":text.length(), "reason":"Missing required reference: " + reference}
 	return {"ok":true, "tokens":tokens}
+
+## Keep variant identity and typed dependencies separate from substitutions.
+static func references(tokens: Array) -> Dictionary:
+	var result := {}
+	for token: Dictionary in tokens:
+		if token.kind=="reference": result[token.name] = token.type+":"+token.format
+	return result

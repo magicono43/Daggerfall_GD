@@ -4,6 +4,35 @@ const Layout = preload("res://scripts/session/text_layout.gd")
 const Presentation = preload("res://scripts/session/text_presentation.gd")
 var responses := 0
 
+class Withdrawn:
+	extends Control
+	var presenter: RefCounted
+	var committed := false
+	func prepare_locale(_locale) -> Dictionary:
+		presenter.unbind_view(self)
+		return {"ok":true}
+	func locale_plan_current(_plan) -> bool: return true
+	func commit_locale(_plan) -> void: committed = true
+
+func exercise(audit: RefCounted) -> void:
+	var c: RefCounted = audit.host.controller
+	c.settings.effective["startup/show_setup"] = true
+	c.select_folder(audit.fixture.classic_source)
+	await audit.wait_route()
+	audit.check("candidate ready","optional_setup",c.route)
+	if c.route!="optional_setup": return
+	audit.control("Continue").pressed.emit()
+	await audit.wait_route()
+	messages(audit)
+	var p := Presentation.new()
+	p._loaded = {"en":{},"fr":{}}
+	var view := Withdrawn.new()
+	view.presenter = p
+	p.bind_view(view)
+	audit.check("withdrawn plan leaves prior view",[false,"en",0,false,0],[p.switch_locale("fr"),p.locale,p.generation,view.committed,p._views.size()])
+	view.free()
+	audit.observations.quest_complete = true
+
 func font_value(asset := "sample-mono", fallbacks: Array = ["recovery-sans"]) -> Dictionary:
 	return {"schema":Fonts.VERSION,"kind":"font","bundled":asset,"sha256":Fonts.HASHES[asset],"license":"Bundled license under content/fonts","version":"fixture-v1","fallbacks":fallbacks}
 

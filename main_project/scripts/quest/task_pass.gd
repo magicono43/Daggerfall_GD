@@ -18,7 +18,7 @@ func _init(source: Dictionary, request: Dictionary, serial: int, now: int) -> vo
 	definition = source
 	state = {"instance":serial,"definition":source.id,"activated":now,"giver":request.giver,
 		"faction":request.faction,"locals":{},"tasks":{},"fault":{},"terminal":false,"resume":-1,
-		"clocks":{},"periods":{},"deferred":{},"closing":{},"journal":[],"links":{},"origin":{},"sites":{},"needed":{},"actors":{},"foes":{},"injuries":{},"defeats":{},"reached":{},"restrictions":{},"objects":{},"dispositions":{},"delivered":{}}
+		"clocks":{},"periods":{},"deferred":{},"closing":{},"journal":[],"earned":{},"shown":{},"clues":{},"links":{},"origin":{},"sites":{},"needed":{},"actors":{},"foes":{},"injuries":{},"defeats":{},"reached":{},"restrictions":{},"objects":{},"dispositions":{},"delivered":{}}
 	for id: String in source.model.resources:
 		if source.model.resources[id].kind=="variable": state.locals[id] = false
 		var b: Dictionary = source.model.resources[id].get("bound",{})
@@ -195,7 +195,11 @@ func _perform(runtime: RefCounted, t: Dictionary, s: Dictionary, call: Dictionar
 		"@quest:set","@quest:clear": _assign(arg,call.id=="@quest:set",s)
 		"@quest:write","@quest:unset": runtime._flags[definition.model.resources[arg].story] = call.id=="@quest:write"
 		"@quest:journal":
-			if str(arg) not in state.journal: state.journal.append(str(arg))
+			if str(arg) not in state.journal:
+				var entry := preload("res://scripts/quest/message_text.gd").earn(runtime,self,str(arg),operation_id(t.id,s.run,ordinal))
+				if entry.is_empty(): return {"kind":"rejected"}
+				state.journal.append(str(arg))
+				state.earned[str(arg)] = entry
 		"@quest:start-clock","@quest:stop-clock","@quest:restart-clock":
 			var mode: String = call.id.trim_prefix("@quest:").trim_suffix("-clock")
 			if not runtime.book.change(self,arg,mode,runtime.now()): return {"kind":"rejected","reason":"invalid_clock_start"}
@@ -210,7 +214,12 @@ func _perform(runtime: RefCounted, t: Dictionary, s: Dictionary, call: Dictionar
 			if call.id=="@quest:reveal":
 				op.instance = state.instance
 				op.place = arg
-			if call.id=="@quest:say": op.lines = definition.model.messages[str(arg)].duplicate()
+			if call.id in ["@quest:say","@quest:prompt","@quest:promptmulti","@quest:notice"]:
+				if state.shown.has(str(arg)): return {"kind":"committed"}
+				op.instance = state.instance
+				op.actor = s.claim.get("actor","")
+				op.lines = definition.model.messages[str(arg)].duplicate()
+				op.delivery = weakref(runtime.messages)
 			if call.id in ["@quest:give","@quest:deliver"]:
 				op.instance = state.instance
 				if call.id=="@quest:deliver":
@@ -232,11 +241,11 @@ func _perform(runtime: RefCounted, t: Dictionary, s: Dictionary, call: Dictionar
 						s.reset = true
 						s.on = false
 				return {"kind":"committed","receipt":outcome.receipt}
-			return {"kind":"committed","break":call.id=="@quest:say"}
+			return {"kind":"committed","break":call.id in ["@quest:say","@quest:prompt","@quest:promptmulti"]}
 	return {"kind":"committed"}
 
 func advance(runtime: RefCounted) -> void:
-	if state.terminal: return
+	if state.terminal or not runtime.messages.resume(self): return
 	var fault: Dictionary = state.fault
 	var retrying := not fault.is_empty()
 	if retrying and not runtime.episodes.attempts.has(state.instance): return
@@ -319,7 +328,9 @@ func _visit(runtime: RefCounted, t: Dictionary, s: Dictionary) -> bool:
 				runtime.ports.release(receipt)
 				if not runtime.current(): return false
 			s.receipts.clear()
-			if retrying: runtime.episodes.resolve(state.instance)
+			if retrying:
+				runtime.episodes.resolve(state.instance)
+				runtime.messages.pending.erase(state.instance)
 			s.claim = {}
 			s.erase("retry")
 			s.next = 0

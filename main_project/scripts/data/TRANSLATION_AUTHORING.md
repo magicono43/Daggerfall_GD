@@ -27,7 +27,7 @@ signatures from the caller's required inventory (`name:string:plain`, `name:int:
 Exactly one final record end and one closing boundary per explicit variant are
 required. Unknown controls/fields, NUL, invalid operands, missing/undeclared
 references and malformed variants fail with source/key/token context. Limit:
-1 Mi characters per author value. No production macro registry is introduced.
+1 Mi characters per author value. The raw codec has no macro registry.
 `sample` requires explicit typed values and inserts each once without reparsing.
 No binary encoding is claimed for arbitrary Unicode. Source byte encoding and UI
 capability remain separate: position, unselected variants, unmapped classic fonts
@@ -36,8 +36,9 @@ and other unsupported required presentation fail rather than disappear.
 Normalization preserves token order, literal scalars, operands, explicit IDs and
 source coordinates. Numeric JSON coordinates normalize to integers, JSON escapes
 normalize to their scalar values, and editorial JSON whitespace is insignificant.
-Binary round trips additionally use the existing ASCII/control encoder. This does
-not change DATA-018 book edition/anchor rules or deliver IMP-030 macro expansion.
+Binary round trips additionally use the existing ASCII/control encoder. DATA-018 book
+edition and anchor rules are unchanged. See [scoped expansion](STRUCTURED_TEXT.md#scoped-expansion)
+for IMP-030's separately mapped Talk and QUEST templates.
 
 ## Explicit import operation
 

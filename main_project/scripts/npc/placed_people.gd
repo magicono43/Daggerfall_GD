@@ -360,6 +360,10 @@ func quest_people(selector: Dictionary) -> Array:
 		result.sort()
 	return result
 
+func quest_name(scope: String, actor: String) -> String:
+	if scope!=_scope or quest_person(actor).is_empty(): return ""
+	return people[actor].name
+
 func quest_person(actor: String) -> Dictionary:
 	if not people.has(actor) or not _factions.has(actor) or changes.has(actor): return {}
 	var row: Dictionary = _by_actor.get(actor,{})

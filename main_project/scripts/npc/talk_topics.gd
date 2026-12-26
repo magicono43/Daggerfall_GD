@@ -54,6 +54,7 @@ static func current(npc: RefCounted, row: Dictionary) -> bool:
 		var live: Dictionary = c.quests.talk_topics(npc.speaker.session,row.instance).get(row.id,{})
 		if live.get("due")!=row.due: return false
 		row.answer = live.answer
+		row.retained = live.retained
 	return true
 
 static func same(npc: RefCounted, row: Dictionary) -> bool:
@@ -102,11 +103,14 @@ static func _news(npc: RefCounted) -> Dictionary:
 			for id in weights:
 				if pick<weights[id]:
 					npc.news = {"id":id,"text":pool[id].answer,"due":pool[id].get("due",0)}
+					if pool[id].has("retained"): npc.news.retained = pool[id].retained
 					break
 	if not pool.has(npc.news.id) or pool[npc.news.id].get("due",0)!=npc.news.due: return {"kind":"quiet"}
 	if npc.news.id.begins_with("building/"):
 		return {"kind":"local","name":npc.news.text,"town":npc.places.town_name}
-	return {"kind":"news","text":npc.news.text,"source":npc.news.id}
+	var reply := {"kind":"news","text":npc.news.text,"source":npc.news.id}
+	if npc.news.has("retained"): reply.retained = npc.news.retained
+	return reply
 
 static func answer(npc: RefCounted, row: Dictionary, knows: bool, band: int, m: Dictionary) -> Dictionary:
 	var s: Dictionary = npc.speaker
@@ -136,5 +140,6 @@ static func answer(npc: RefCounted, row: Dictionary, knows: bool, band: int, m: 
 		return rumor
 	if row.kind=="town":
 		return {"kind":"local","name":npc.places.signs.values().front().label,"town":row.label,"spend":not exempt}
+	if row.has("retained"): return {"kind":"about","text":row.answer,"retained":row.retained,"spend":not exempt}
 	return {"kind":"about" if row.has("authored") or row.kind=="quest" else "affiliated",
 		"text":row.answer,"spend":not exempt}

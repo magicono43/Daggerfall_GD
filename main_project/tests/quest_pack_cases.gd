@@ -99,6 +99,9 @@ func runnable(root: String, overlays: bool, sites := false, travel := false, res
 		for i in 22: text += "Line "+str(i+2)+"\n"
 		text += "Farewell.\n\nQBN:\ntask $entry entry\noperation @quest:say@1 1"
 		body.entries.append({"id":"letter","value":Inputs.from_text("quest",text).value})
+		# A required glyph absent from both fonts must not turn into an answer.
+		var broken := "QuestFormat: 1\nQuest: Unreadable\nStart: giverless loaded repeat\nQRC:\nMessage: 8\nChoose "+String.chr(0x10fffd)+"\n\nQBN:\nvariable ready\ntask $entry entry\noperation @quest:prompt@1 8 yes accept no refuse\ntask accept legacy\noperation @quest:set@1 ready\ntask refuse legacy\noperation @quest:clear@1 ready"
+		body.entries.append({"id":"unreadable","value":Inputs.from_text("quest",broken).value})
 	write(path,JSON.stringify(body))
 	if not overlays: return
 	var zip := manifest("night.pack")
@@ -385,10 +388,12 @@ func _recover(c: RefCounted, path: String) -> bool:
 	var good := FileAccess.get_file_as_string(ROOT+"../gate.txt").strip_edges()
 	var invalid := repair.duplicate(true)
 	var tower := FileAccess.get_file_as_string(ROOT+"../remains.txt").strip_edges()
+	var watch := FileAccess.get_file_as_string(ROOT+"../watch.txt").strip_edges()
+	invalid.entries.append({"id":"watch","value":Inputs.from_text("quest",watch.replace("resource.host","resource.stranger")).value})
 	var bad := tower.replace("book-0","book-absent").replace("dungeon-skeleton","unknown-enemy")
 	invalid.entries.append({"id":"tower","value":Inputs.from_text("quest",bad).value})
 	# A later metadata-only edit must never become the author of DATA text.
-	write(c.mods.root.path_join("Overrides/late.json"),patch([{"id":"tower","value":{"mappings":["quest:Watchtower"]}}]))
+	write(c.mods.root.path_join("Overrides/late.json"),patch([{"id":"tower","value":{"mappings":["quest:Watchtower"]}},{"id":"watch","value":{"mappings":["quest:Watch"]}}]))
 	for row in [["absent","place-04311","place-99999"],["wrong","record-00037","record-00144"],["removed","record-00144","record-99999"],["oversold",'"capacity":2','"capacity":1']]:
 		invalid.entries.append({"id":row[0],"value":Inputs.from_text("quest",good.replace(row[1],row[2])).value})
 	var fixed_layout := good.replace('"tiers":[{"scope":"fixed","sites":["packs/classic#place-04311"]}]','"layout":"packs/classic#place-04311","tiers":[{"scope":"remote"}]').replace("record-00144","record-99999")
@@ -397,6 +402,15 @@ func _recover(c: RefCounted, path: String) -> bool:
 	if not press("Retry"): return false
 	await _audit.wait_route()
 	var rejected: Array = c.prepared_content.get("issues",[])
+	_audit.observations.message_rejection = rejected
+	check("message rejects before placement",true,c.route=="package_recovery" and not c.mods.locked and _registry.content_ticket()<0)
+	check("broken message attributed after loose mapping",true,rejected.any(func(e): return e.get("quest")==PACK+"#watch" and e.get("code")=="invalid_message" and e.get("reason","").contains("resource.stranger") and e.get("field")=="data" and e.provider.provider=="lantern.pack"))
+	for entry in invalid.entries:
+		if entry.id=="watch": entry.value = Inputs.from_text("quest",watch).value
+	write(path,JSON.stringify(invalid))
+	if not press("Retry"): return false
+	await _audit.wait_route()
+	rejected = c.prepared_content.get("issues",[])
 	_audit.observations.site_rejection = rejected
 	check("fixed and capacity errors reject whole plan",true,c.route=="package_recovery" and rejected.size()==11 and not c.mods.locked and _registry.content_ticket()<0)
 	for name in ["absent","wrong","removed","oversold","implicit"]:
@@ -404,6 +418,7 @@ func _recover(c: RefCounted, path: String) -> bool:
 	for role in ["parcel","defender","sentinel","proof","note","seal"]:
 		check("binding provenance "+role,true,rejected.any(func(e):return e.get("quest")==PACK+"#tower" and e.get("target")==role and e.get("line",0)>0 and e.get("field")=="data" and e.provider.provider=="lantern.pack"))
 	if not _audit.result().ok: return false
+	repair.entries.append({"id":"watch","value":Inputs.from_text("quest",watch).value})
 	repair.entries.append({"id":"tower","value":Inputs.from_text("quest",tower).value})
 	repair.entries.append({"id":"repaired","value":Inputs.from_text("quest",good).value})
 	write(path,JSON.stringify(repair))

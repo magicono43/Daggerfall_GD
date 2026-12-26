@@ -1,6 +1,8 @@
 extends RefCounted
 ## One parser per source. The candidate lends read-only indexes. Spans are
 ## separate from operands so native and imported behavior can be compared.
+const Messages = preload("res://scripts/quest/message_templates.gd")
+var _warnings := []
 const Places = preload("res://scripts/quest/place_spec.gd")
 const Paths = preload("res://scripts/mod/package_library.gd")
 const Flags = preload("res://scripts/quest/dungeon_flags.gd")
@@ -122,13 +124,20 @@ func parse(text: String, context: Dictionary, indexes: Dictionary, commands: Ref
 			_error("missing",task.id,"trigger condition")
 	if _issues.is_empty(): _validate_bindings()
 	_validate_timing()
+	if _issues.is_empty():
+		var checked := Messages.compile(_model,_native)
+		for issue in checked.issues:
+			_span = _spans.get(issue.span,_spans.header)
+			_error("invalid_message",issue.target,issue.reason)
+		for warning in checked.warnings:
+			_warnings.append(_context.merged(_spans[warning.span]).merged(warning))
 	return _finish()
 
 func _finish() -> Dictionary:
 	if not _metadata.name.is_empty() and not _context.get("mapping","").is_empty() and _metadata.name != _context.mapping:
 		_span = _spans.header
 		_error("mismatch",_metadata.name,_context.mapping)
-	var warnings := []
+	var warnings := _warnings
 	if _issues.is_empty():
 		for id: String in _unused_variables:
 			var warning := _context.merged(_spans["resource:"+id])
@@ -229,6 +238,21 @@ func _qbn(line: String) -> void:
 	var words := line.replace("\t"," ").split(" ",false)
 	if words.is_empty(): return
 	var key := words[0].to_lower()
+	if _native and key in ["clue","once"]:
+		if words.size()<2 or number(words[1])<0 or _spans.has(key+":"+words[1]):
+			_error("malformed",line,"unique message policy")
+			return
+		var msg := words[1]
+		if key=="clue" and words.size() in [3,4] and (words.size()==3 or words[3] in ["show","ack","activate"]):
+			if not _model.has("clues"): _model.clues = {}
+			_model.clues[msg] = {"role":words[2],"boundary":words[3] if words.size()==4 else "show"}
+		elif key=="once" and words.size()==2:
+			if not _model.has("once"): _model.once = []
+			_model.once.append(msg)
+		else:
+			_error("malformed",line,"clue message role [show|ack|activate] or once message")
+		_spans[key+":"+msg] = _span
+		return
 	if _native and key=="cleanup":
 		if not _model.has("cleanup"): _model.cleanup = []
 		if words.size()!=2 or words[1] not in ["item","site","members","topic"] or words[1] in _model.cleanup:
@@ -447,6 +471,10 @@ func _bind(call: Dictionary) -> void:
 		var value: Variant = token
 		var valid := true
 		match kind:
+			"answers":
+				value = Messages.answers(call.args.slice(1),decl.id,_tasks,_native)
+				valid = not value.is_empty()
+				if not valid: token = " ".join(call.args)
 			"predicate": value = _predicate(call.args,detail)
 			"place-kind": valid = token in ["settlement","exterior","dungeon","building"]
 			"place-type":

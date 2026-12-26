@@ -9,7 +9,7 @@ static func fingerprint(source: Dictionary) -> String:
 	return Hash.digest({"definition":source.id,"model":source.model,"metadata":source.metadata,"provider":source.source.provider,"identity":source.source.identity})
 
 static func capture(r: RefCounted) -> Dictionary:
-	if not r.episodes.attempts.is_empty() or not r.journal.pending.is_empty() or r.core().calendar.committing() or r.core().world.crossing.busy() or r.core()._save_capture: return {}
+	if not r.messages.pending.is_empty() or not r.episodes.attempts.is_empty() or not r.journal.pending.is_empty() or r.core().calendar.committing() or r.core().world.crossing.busy() or r.core()._save_capture: return {}
 	if r.core().calendar.pending() or r.core().rest.active() or r.core().travel.active() or not r.current() or r._busy or not r._choice.is_empty() or not r._confirm.is_empty(): return {}
 	if r.ports.shell!=null and not r.ports.shell.get_ref().windows.top().is_empty(): return {}
 	for delivery: Dictionary in r._deliveries.values():
@@ -368,8 +368,15 @@ static func _timing(r: RefCounted,q: RefCounted,v: Dictionary) -> bool:
 				boundary = maxi(boundary,c.due)
 		if key!=str(boundary)+"/"+pending.task or pending.count<1: return false
 		if pending.count>1+(pending.at-maxi(boundary,v.activated+period))/period: return false
-	for msg in v.journal:
-		if not model.messages.has(msg): return false
+	if not _earned(r,q.definition,v,r.now()): return false
+	for msg in v.shown:
+		if msg not in model.get("once",[]) or v.shown[msg]!=true: return false
+	for role in v.clues:
+		var clue: Variant = v.clues[role]
+		if not clue is Dictionary or not clue.get("entry") is Dictionary: return false
+		var msg: Variant = clue.entry.get("message")
+		if model.get("clues",{}).get(msg,{}).get("role")!=role: return false
+		if not r.Words.valid_entry(r,q.definition,clue.entry,msg,v.activated,r.now()) or clue.get("entity")!=clue.entry.entities.get(role): return false
 	var end: Dictionary = v.closing
 	if end.is_empty(): return true
 	if not _keys(end,{"operation":"","status":"","source":"","steps":[],"delay":0}) or end.operation.is_empty() or end.status not in ["success","failure","abandoned"]: return false
@@ -388,6 +395,16 @@ static func _timing(r: RefCounted,q: RefCounted,v: Dictionary) -> bool:
 		if q.definition.metadata.format!="dfu" and step!=model.get("endings",{}).get(end.status,{}).get("task"): return false
 	return true
 
+static func _earned(r: RefCounted, source: Dictionary, v: Dictionary, stop: int) -> bool:
+	if v.earned.size()!=v.journal.size(): return false
+	var previous: int = v.activated
+	var seen := {}
+	for msg in v.journal:
+		if not msg is String or seen.has(msg) or not r.Words.valid_entry(r,source,v.earned.get(msg),msg,previous,stop): return false
+		seen[msg] = true
+		previous = v.earned[msg].timestamp
+	return true
+
 static func _facts(r: RefCounted,data: Dictionary,instances: Dictionary,queue: Dictionary,once: Dictionary,parents: Dictionary,links: Dictionary,latest: Dictionary) -> bool:
 	for key in data.flags:
 		if not key is String or not data.flags[key] is bool or not r.Catalog.read(r._registry,r._ticket,"story",key).ok: return false
@@ -396,7 +413,7 @@ static func _facts(r: RefCounted,data: Dictionary,instances: Dictionary,queue: D
 		var o: Variant = data.outcomes[id]
 		if not id is int or id<1 or id>data.serial or instances.has(id): return false
 		if not o is Dictionary or not r.valid_faction(o.get("faction")): return false
-		if not _keys(o,{"instance":0,"definition":"","status":"","timestamp":0,"message":"","title":"","entries":[],"summary":"","journal":[],"giver":"","faction":o.faction,"activated":0,"signature":""}): return false
+		if not _keys(o,{"instance":0,"definition":"","status":"","timestamp":0,"message":"","title":"","entries":[],"earned":{},"final_entry":{},"summary":"","journal":[],"giver":"","faction":o.faction,"activated":0,"signature":""}): return false
 		if o.instance!=id or o.status not in ["success","failure","abandoned"] or o.activated<0 or o.timestamp<o.activated or o.timestamp>data.timestamp or o.timestamp<last: return false
 		var read: Dictionary = r._resolve(o.definition)
 		if not read.ok or fingerprint(read.value)!=o.signature: return false
@@ -408,11 +425,14 @@ static func _facts(r: RefCounted,data: Dictionary,instances: Dictionary,queue: D
 		if o.message!=model.get("endings",{}).get(o.status,{}).get("message",""): return false
 		var title: String = read.value.metadata.title
 		if title.is_empty(): title = read.value.metadata.name
-		if o.title!=title or o.summary!=(title if o.message.is_empty() else "\n".join(model.messages[o.message])): return false
+		if o.title!=title or not _earned(r,read.value,o,o.timestamp): return false
+		if o.message.is_empty():
+			if o.summary!=title or not o.final_entry.is_empty(): return false
+		elif not r.Words.valid_entry(r,read.value,o.final_entry,o.message,o.timestamp,o.timestamp) or o.summary!=o.final_entry.fallback: return false
 		if o.entries.size()!=o.journal.size(): return false
 		for n in o.journal.size():
 			var msg: Variant = o.journal[n]
-			if not model.messages.has(msg) or o.entries[n]!="\n".join(model.messages[msg]): return false
+			if not model.messages.has(msg) or o.entries[n]!=o.earned[msg].fallback: return false
 		if data.cleanup.has(id):
 			var work: Variant = data.cleanup[id]
 			if not _keys(work,{"operation":"","step":0,"kind":"","phase":"","owner":"","span":{},"episode":0,"revision":0,"delivered":false}): return false

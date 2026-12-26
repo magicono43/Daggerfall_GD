@@ -24,6 +24,7 @@ static func install(h) -> bool:
 		var skeleton := {"id":"dungeon-skeleton","value":{"health":{"mode":"monster","minimum":1,"maximum":1},"base_armor":10}}
 		author.write(mods.root.path_join("Overrides/guard.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[skeleton]}))
 	author.runnable(mods.root,true,FileAccess.file_exists(h.sandbox.path_join("quest-sites")),h.stage.begins_with("town-fast") or FileAccess.file_exists(h.sandbox.path_join("quest-knowledge")),h.stage if FileAccess.file_exists(h.sandbox.path_join("quest-resources")) else "")
+	if FileAccess.file_exists(h.sandbox.path_join("talk")) and not author.standing: _messages(author,mods.root)
 	if h.stage=="town-placed-quest-read" and FileAccess.file_exists(h.sandbox.path_join("quest-sites")) and not FileAccess.file_exists(h.sandbox.path_join("quest-knowledge")):
 		author.add_annex(mods.root)
 		if FileAccess.file_exists(h.sandbox.path_join("quest-resources")):
@@ -31,6 +32,30 @@ static func install(h) -> bool:
 	if FileAccess.file_exists(h.sandbox.path_join("quest-recovery")):
 		author.write(mods.root.path_join("Overrides/recovery.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,recovery,en,quest.resource,replace,en,false,false,,false,Une ressource est indisponible.\n")
 	return Mods._enable(mods,"lantern.pack") and Mods._enable(mods,"night.pack")
+
+static func _messages(author: RefCounted, root: String) -> void:
+	var folder := root.path_join("Mods/Lantern")
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("mod.json")))
+	manifest.content.append_array(["choice.csv","locale.json"])
+	manifest.capabilities.append_array(["text-catalog-v1","locale-fonts-v1"])
+	author.write(folder.path_join("mod.json"),JSON.stringify(manifest))
+	var path := folder.path_join("quests.json")
+	var body: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	for id in ["watch","watchbell","watchhour"]:
+		var script := FileAccess.get_file_as_string(Pack.ROOT+"../"+id+".txt").strip_edges()
+		body.entries.append({"id":id,"value":Pack.Inputs.from_text("quest",script).value})
+	author.write(path,JSON.stringify(body))
+	var locale := {"schema":"locale-fonts-v1","kind":"locale","locale":"fr","roles":{"body":"recovery-sans","title":"recovery-sans","small-ui":"recovery-sans"},"coverage":"Quest test only","offer":false}
+	Mods._put(folder.path_join("locale.json"),Mods.envelope("text.fonts","installed","add",[{"id":"french","value":locale}]))
+	var csv := "schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\n"
+	var prefix := preload("res://scripts/quest/message_templates.gd").key(Cases.PACK+"watch","42")
+	for id in ["west","east"]:
+		csv += "text-catalog-v1,text-token-v1,quest-text,fr,"+prefix+".answer."+id+",add,en,false,false,,false,Écouter\n"
+	const Macro = preload("res://scripts/data/message_macros.gd")
+	var translated := [Macro.reference_token("player"),{"kind":"text","text":" !"},{"kind":"justify_center"},{"kind":"page_break"},{"kind":"text","text":"Avec "},Macro.reference_token("resource.host"),{"kind":"text","text":" ?"},{"kind":"record_end"}]
+	var encoded := preload("res://scripts/data/text_author.gd").encode(translated,[0],["player:string:plain","resource.host:string:plain"])
+	csv += 'text-catalog-v1,text-author-v1,quest-text,fr,'+prefix+',add,en,false,false,player:string:plain|resource.host:string:plain,false,"'+encoded.text.replace('"','""')+'"\n'
+	author.write(folder.path_join("choice.csv"),csv)
 
 func quest_started(event: Dictionary) -> bool:
 	notifications.append([event.definition,event.instance,event.origin])
@@ -261,6 +286,7 @@ func play(h,room_case) -> void:
 		var seen: Dictionary = runtime.view(listener)
 		h.check("observer once",true,seen.locals.seen and seen.tasks.witness.run==1 and not seen.locals.delivered and not npc.held(row.actor))
 		h.check("retired authorization",true,runtime.release(c.provider,session,listener) and runtime.talk_context(session,row.actor).is_empty())
+		if h.result().ok: await _authored(h,room_case,row)
 		return
 	var active := []
 	for i in 16:
@@ -285,6 +311,190 @@ func play(h,room_case) -> void:
 	if h.result().ok: await _timed(h,room_case,row)
 
 # Native coverage only after QUEST has released all processing state.
+func _counters() -> Array:
+	var talk: RefCounted = load("res://tests/talk_cases.gd").new()
+	return [talk.draws(c),talk.practice(c),c.world.discovery.revision,c.items.persistence.capture_revision(),notifications.size()]
+
+func _controller(h) -> void:
+	var input: RefCounted = h.shell.action_input
+	var prior: int = input.selected_controller
+	input._connected[77] = true
+	input.selected_controller = 77
+	for down in [true,false]:
+		var event := InputEventJoypadButton.new()
+		event.device = 77
+		event.button_index = JOY_BUTTON_DPAD_RIGHT
+		event.pressed = down
+		h.host.get_viewport().push_input(event)
+	input._connected.erase(77)
+	input.selected_controller = prior
+	await h.frames(2)
+
+func _mouse(h,at: Vector2) -> void:
+	for down in [true,false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = at
+		event.pressed = down
+		h.host.get_viewport().push_input(event,true)
+		h.shell.deliver_input()
+		await h.frames(1)
+	await h.frames(4)
+
+func _authored(h,room_case,row: Dictionary) -> void:
+	var p: RefCounted = h.host.controller.providers.presentation
+	var owner: RefCounted = runtime.messages
+	var reg: RefCounted = c.actors.definitions
+	var watch := Cases.PACK+"watch"
+	var first := _start(h,watch)
+	var second := _start(h,watch)
+	await h.frames(8)
+	if not h.result().ok: return
+	var before := _counters()
+	var preview := Pack.Q.preview(reg,reg.content_ticket(),watch,"42",0,"fr",{"player":"Ada","resource.host":"Éloi"})
+	h.observations.preview = preview
+	h.check("real locked preview",true,preview.ok and preview.kind=="selected" and preview.clue.role=="host" and preview.links.west=="listen" and preview.policy=="defer" and preview.answers.west.text=="Écouter" and preview.answers.wait.kind=="source" and runtime.talk_topics(session).is_empty() and before==_counters())
+	if not h.result().ok: return
+	await room_case._choose(h,row,KEY_4)
+	if not await _wait(h,"quest-choice"): return
+	await _key(h,KEY_DOWN)
+	await _key(h,KEY_ENTER)
+	if not await _wait(h,"quest-response"): return
+	var view: Control = h.shell.dungeon_message
+	var state: Dictionary = runtime.view(second)
+	var token: String = view.layer.id
+	var callback: Callable = view.resolve
+	h.check("first page no reveal",true,owner.active==second and view.answers.is_empty() and state.locals.begun and not state.locals.chosen and not runtime.view(first).locals.begun and runtime.talk_topics(session).is_empty() and owner.pending[second].seen==0)
+	if not h.result().ok: return
+	if h.rendered: await h.capture(h.host,"watch-first")
+	# Withdraw after advancing but before the next layout can report presentation.
+	h.key(KEY_ENTER,true)
+	h.key(KEY_ENTER,false)
+	h.shell.windows.retire_layer(token,session)
+	await h.frames(12)
+	h.observations.interruption = [runtime.recovery(second),runtime.view(second).tasks.ask,owner.pending]
+	h.check("last page lost",true,not runtime.recovery(second).is_empty() and runtime.talk_topics(session).is_empty() and not callback.call({"prompt":token,"response":"west"}).ok)
+	h.check("one retry",true,runtime.retry(c.provider,runtime.episodes.control(second),"retry"))
+	if not h.result().ok or not await _wait(h,"quest-response"): return
+	view = h.shell.dungeon_message
+	h.check("same command and prefix",true,runtime.view(second).tasks.ask==state.tasks.ask and runtime.talk_topics(session).is_empty() and owner.pending[second].operation==view.layer.data.quest)
+	await _key(h,KEY_ENTER)
+	var topic := "clue/%d/host"%second
+	var facts: Dictionary = runtime.view(second).clues
+	h.check("only exact resource published",true,view._page_index==1 and runtime.talk_topics(session).keys()==[topic] and facts.host.entity.id==actor and view.answers.keys()==["east","west","wait"] and view._selected=="")
+	if not h.result().ok: return
+	h.check("source page and distinct captions",true,view._scroll.get_child(0).text.contains("Will you help Éloi") and view.answers.west.text=="Listen" and view.answers.east.text=="Watch")
+	var borrowed: Dictionary = runtime.talk_topics(session)[topic].retained
+	borrowed.tokens.clear()
+	borrowed.values.clear()
+	h.check("detached clue",true,not runtime.talk_topics(session)[topic].retained.tokens.is_empty() and runtime.view(second).clues==facts)
+	if h.rendered: await h.capture(h.host,"watch-second")
+	await _key(h,KEY_ENTER)
+	await _mouse(h,Vector2(8,8))
+	var at := Time.get_ticks_usec()
+	h.check("refresh page two",true,p.switch_locale("fr"))
+	h.observations.choice_us = Time.get_ticks_usec()-at
+	await h.frames(4)
+	h.check("localized second page",true,view._page_index==1 and view._scroll.get_child(0).text.contains("Avec Éloi") and view.answers.west.text==view.answers.east.text)
+	await _controller(h)
+	h.check("pad first","east",view._selected)
+	await _key(h,KEY_RIGHT)
+	h.key(KEY_ENTER,true)
+	h.check("held key refresh",true,p.switch_locale("en"))
+	await h.frames(4)
+	h.key(KEY_ENTER,false)
+	h.check("retains second",true,view.answers.west.has_focus() and view._selected=="west" and view.answers.west.text=="Listen" and p.switch_locale("fr"))
+	await h.frames(4)
+	h.check("identical captions hold ID",true,view._selected=="west" and view.answers.west.has_focus() and runtime.view(second).clues==facts and runtime.view(second).tasks.ask==state.tasks.ask and _counters()==before)
+	if not h.result().ok: return
+	if h.rendered: await h.capture(h.host,"watch-selected")
+	var terms: Dictionary = owner.pending[second].message.duplicate(true)
+	await _key(h,KEY_ESCAPE)
+	h.check("defer only",true,owner.deferred() and not runtime.view(second).locals.chosen and c.gates.gameplay_input() and runtime.snapshot().is_empty())
+	await _key(h,KEY_K)
+	if not await _wait(h,"quest-response"): return
+	view = h.shell.dungeon_message
+	token = view.layer.id
+	h.check("same terms after deferral",true,view._page_index==1 and owner.pending[second].message==terms and runtime.view(second).clues==facts)
+	h.observations.mouse = [view.answers.west.get_global_rect(),view._shown,view._page_index]
+	await _mouse(h,view.answers.west.get_global_rect().get_center())
+	h.observations.mouse.append(runtime.view(second).locals)
+	if not await _wait(h,"information"): return
+	h.check("duplicate input rejected",false,callback.call({"prompt":token,"response":"east"}).ok)
+	h.check("only one shown",true,runtime.view(second).shown=={"43":true} and runtime.view(second).locals.chosen and not runtime.view(second).locals.refused and runtime.view(second).journal==["43"])
+	await _key(h,KEY_ENTER)
+	await h.frames(10)
+	state = runtime.view(second)
+	h.observations.consequence = [state.locals,state.tasks.listen,state.clues,_counters(),before]
+	h.check("answer assignment once",true,state.locals.refused and not state.locals.accepted and not state.locals.waited and state.tasks.listen.run==1 and not runtime.view(first).locals.chosen and owner.pending.is_empty() and before==_counters() and c.gates.gameplay_input())
+	if not h.result().ok: return
+	await _key(h,KEY_K)
+	if not await _wait(h,"information"): return
+	h.check("reopen earned journal",true,h.shell.windows.top().data.text.contains("Éloi keeps watch.") and runtime.view(second).clues==facts)
+	await _key(h,KEY_ESCAPE)
+	var image: Dictionary = runtime.snapshot()
+	h.check("settled earned entries reconstruct",true,not image.is_empty() and runtime.restore(c.provider,session,image) and runtime.view(second)==state)
+	h.check("ordinary Talk after prompts",true,p.switch_locale("en") and runtime.release(c.provider,session,first) and runtime.drop(c.provider,session,second,"ask") and runtime.authorize_talk(c.provider,session,second,row.actor,"both","Good evening."))
+	if not h.result().ok: return
+	await room_case._choose(h,row,KEY_4)
+	await _key(h,KEY_T)
+	await _key(h,KEY_A)
+	view = h.shell.talk_view
+	h.check("exposed in ordinary Talk",true,is_instance_valid(view) and view.ids.has(topic))
+	if not h.result().ok: return
+	for i in view.ids.find(topic)+1: await _key(h,KEY_DOWN)
+	await _key(h,KEY_O)
+	h.check("ordinary knowledge check",true,view.selected==topic and view.transcript.back().id==topic and runtime.view(second).clues==facts and c.conversation.memory[actor].knowledge.has(topic))
+	if h.rendered: await h.capture(h.host,"watch-topic")
+	await _key(h,KEY_G)
+	await h.frames(6)
+	h.check("topic released",true,runtime.release(c.provider,session,second) and runtime.talk_topics(session).is_empty() and not c.conversation.memory.get(actor,{}).get("knowledge",{}).has(topic))
+	if not h.result().ok: return
+	await _binary(h)
+
+func _binary(h) -> void:
+	var bell := Cases.PACK+"watchbell"
+	var first := _start(h,bell)
+	var second := _start(h,bell)
+	if not await _wait(h,"quest-response"): return
+	h.check("committed enqueue order",true,runtime.messages.active==first and runtime.view(second).resume<0)
+	if h.rendered: await h.capture(h.host,"watch-binary")
+	await _key(h,KEY_ESCAPE)
+	if not await _wait(h,"quest-response"): return
+	h.check("cancel skips suffix",true,not runtime.view(first).locals.finished and runtime.messages.active==second)
+	await _key(h,KEY_N)
+	await h.frames(8)
+	var s: Dictionary = runtime.view(second)
+	h.check("explicit decline",true,s.locals.finished and s.locals.refused and not s.locals.accepted and runtime.release(c.provider,session,first) and runtime.release(c.provider,session,second))
+	if not h.result().ok: return
+	var stale := _start(h,bell)
+	if not await _wait(h,"quest-response"): return
+	h.check("lost target",true,runtime.drop(c.provider,session,stale,"ring"))
+	await _key(h,KEY_Y)
+	await h.frames(8)
+	s = runtime.view(stale)
+	h.check("lost target never redirects",true,not s.locals.finished and not s.locals.accepted and not s.locals.refused and runtime.messages.pending.is_empty() and runtime.release(c.provider,session,stale) and c.gates.gameplay_input() and not runtime.capture_blocked())
+
+	if not h.result().ok: return
+	var timed := _start(h,Cases.PACK+"watchhour")
+	if not await _wait(h,"quest-response"): return
+	h.check("activation not automatic",true,runtime.view(timed).clues.is_empty() and runtime.view(timed).tasks["$entry"].next==1)
+	await _key(h,KEY_RIGHT)
+	await _key(h,KEY_ENTER)
+	if not await _wait(h,"quest-response"): return
+	var clue: Dictionary = runtime.view(timed).clues
+	h.check("activation reaches only linked resource",true,clue.keys()==["host"] and runtime.view(timed).tasks["$entry"].next==2)
+	await _key(h,KEY_RIGHT)
+	await _key(h,KEY_ENTER)
+	if not await _wait(h,"quest-response"): return
+	h.check("redelivery grants nothing and notice follows",true,clue==runtime.view(timed).clues and runtime.view(timed).tasks["$entry"].next==4 and h.shell.dungeon_message.answers.has("yes"))
+	var old: String = h.shell.windows.top().id
+	await _key(h,KEY_ESCAPE)
+	for i in 420:
+		if not runtime.outcome(timed).is_empty(): break
+		await h.frames(1)
+	h.check("deferred expiry hands off to TIME",true,runtime.outcome(timed).get("status")=="failure" and runtime.messages.pending.is_empty() and not runtime.messages.respond({"prompt":old,"response":"yes"}).ok and runtime.talk_topics(session).is_empty() and c.gates.gameplay_input())
+
 func _knowledge(h) -> void:
 	var d: RefCounted = c.world.discovery
 	var fresh: bool = not h.expected.has("earned_flags")

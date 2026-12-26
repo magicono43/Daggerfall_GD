@@ -105,6 +105,14 @@ func _matches(record: Dictionary, id: int, role: String) -> bool:
 
 ## Detached marker and ground custody remain retrievable. A missing
 ## record or an unrecognized destination requires recovery, never loss.
+func message_name(instance: int, role: String, id: Dictionary) -> String:
+	if id.is_empty() or not known(instance,role,id): return ""
+	var a: RefCounted = _owner.get_ref()
+	var record: Dictionary = a._possessions[a._id_key(id)]
+	var template: String = record.get("definition",{}).get("record",record.profile)
+	var read: Dictionary = a.definitions.query("item-spell.inputs","catalog",template)
+	return read.record.value.data.name if read.ok else ""
+
 func known(instance: int, role: String, id: Dictionary) -> bool:
 	var a: RefCounted = _owner.get_ref()
 	var key: String = a._id_key(id)

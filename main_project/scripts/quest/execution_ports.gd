@@ -58,7 +58,7 @@ func supports(command: String) -> bool:
 	if command=="cleanup-members": return core.get_ref().quest_members!=null and core.get_ref().quests.sites.participant()==core.get_ref().quest_members
 	if command in ["@quest:give","@quest:deliver","cleanup-item"]: return core.get_ref().items!=null and core.get_ref().items.quest!=null
 	if command in ["cleanup-site","@quest:reveal"]: return core.get_ref().world.discovery!=null
-	return command=="@quest:say" and shell!=null and shell.get_ref()!=null
+	return command in ["@quest:say","@quest:prompt","@quest:promptmulti","@quest:notice"] and shell!=null and shell.get_ref()!=null
 
 func resource(value: Dictionary) -> bool:
 	if value.kind=="foe" and value.has("bound"):
@@ -108,7 +108,7 @@ func available(work: Dictionary) -> bool:
 	if work.kind=="uncertain" and not can_reconcile(work): return false
 	if work.phase=="cleanup": return supports("cleanup-"+work.owner)
 	var command: String = work.get("command","")
-	if command in ["@quest:give","@quest:deliver","@quest:say","@quest:reveal"]: return supports(command)
+	if command in ["@quest:give","@quest:deliver","@quest:say","@quest:prompt","@quest:promptmulti","@quest:notice","@quest:reveal"]: return supports(command)
 	return true
 
 func can_reconcile(work: Dictionary) -> bool:
@@ -132,16 +132,11 @@ func effect(operation: Dictionary, _reconcile: bool) -> Dictionary:
 		return c.world.discovery.quest_disclosure(c.quests,operation,_reconcile)
 	var refusal := {"id":operation.id,"session":operation.session,"kind":"rejected"}
 	if _reconcile: return {"kind":"uncertain"}
-	if operation.command!="@quest:say" or shell==null: return refusal
-	var view: RefCounted = shell.get_ref()
-	if view==null or not view.windows.top().is_empty(): return refusal
-	var prompt: String = view.show_prompt({"dungeon":true,"kind":"information","hide_hud":true,"quest":operation.id,
-		"text":"\n".join(operation.lines),"responses":["ok"]},_dismiss.bind(operation.session))
-	return refusal if prompt.is_empty() else {"id":operation.id,"session":operation.session,"kind":"committed","break":true}
-
-func _dismiss(reply: Dictionary, scope: String) -> Dictionary:
-	var view: RefCounted = shell.get_ref()
-	return {"ok":view!=null and core.get_ref().gates.session==scope and view.windows.top().get("id")==reply.prompt}
+	if operation.has("delivery"):
+		var delivery: RefCounted = operation.delivery.get_ref()
+		if delivery==null or not supports(operation.command) or not delivery.enqueue(operation): return refusal
+		return {"id":operation.id,"session":operation.session,"kind":"committed"}
+	return refusal
 
 func release(_receipt: Dictionary) -> void:
 	core.get_ref().items.quest.release(_receipt)

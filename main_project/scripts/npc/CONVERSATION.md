@@ -75,7 +75,21 @@ Consume the settled speaker context (session, character, actor, concrete
 lease or placed claim, host, region, town, building, original action, public
 identity, service, affiliation, reaction, quest and conversation), topic ID
 and explicit tone. The reply supplies band, score, knowledge and typed
-answer fields. Use DATA-016 and QUEST-007 for full macro and choice work.
+answer fields. [Talk words](../ui/talk_words.gd) prepares mapped classic
+variants once per record per conversation. The question seed uses actor,
+conversation, topic, option and record. Presentation never uses the skill
+or knowledge stream. The refusal carries its own small prepared message
+through release of the hold.
+
+NPC preflights both phrases before practice and discovery. The outstanding
+reply remains available under the same option until the view has built
+and displayed it. Retrying before acknowledgment returns the same result.
+Closing retires undelivered text. The view retains one prepared pair per
+visible exchange for retranslation. Staged plans recheck window, speaker,
+option, selection, category and tone before swapping the layout. Exiting
+unbinds the view and releases the transcript. [Scoped expansion](../data/STRUCTURED_TEXT.md#scoped-expansion)
+never reveals a subject. QUEST exposes [earned clues](../quest/EXECUTION.md#ordinary-conversation)
+beside public clock rows.
 Keep localization, list position and focus outside identity. A refreshed
 view may reformat existing replies without asking again. It must never use
 a fresh roll, call a service or acknowledge an unrelated request.

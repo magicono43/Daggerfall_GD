@@ -1,0 +1,19 @@
+QuestFormat: 1
+Quest: Watchbell
+Start: required deferred repeat
+QRC:
+Message: 55
+<ce>Ring the bell?
+
+QBN:
+Person host giver
+variable accepted
+variable refused
+variable finished
+task $entry entry
+operation @quest:prompt@1 55 yes ring no quiet cancel
+operation @quest:set@1 finished
+task ring legacy
+operation @quest:set@1 accepted
+task quiet legacy
+operation @quest:set@1 refused

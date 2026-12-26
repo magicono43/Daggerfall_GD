@@ -31,6 +31,7 @@ func exercise(audit: RefCounted) -> void:
 		else: scripts[row.legacy] = text
 	check("selected sources",[4,5],[scripts.size(),_indexes.tables.size()])
 	if scripts.size() != 4 or _indexes.tables.size() != 5: return
+	_prompts()
 	var demo := parse(scripts.__DEMO02)
 	check("legacy demo",[],demo.issues)
 	if not demo.ok: return
@@ -77,6 +78,23 @@ func exercise(audit: RefCounted) -> void:
 	_lists(audit.host.controller.providers.definitions,body)
 	_story_cases(audit.host.controller.providers.definitions)
 	audit.observations.quest_complete = true
+
+func _prompts() -> void:
+	var legacy := "Quest: Bell\nQRC:\nMessage: 55\n%pcn, ask _host_.\n\nQBN:\nPerson host group Questor male\nvariable done\nprompt 55 yes ring no quiet\nring task:\nsetvar done\nquiet task:\nclear done"
+	var native := "QuestFormat: 1\nQuest: Bell\nQRC:\nMessage: 55\n{player:string:plain}, ask {resource.host:string:plain}.\n\nQBN:\nPerson host group Questor male\nvariable done\ntask $entry entry\noperation @quest:prompt@1 55 yes ring no quiet\ntask ring legacy\noperation @quest:set@1 done\ntask quiet legacy\noperation @quest:clear@1 done"
+	var a := parse(legacy)
+	var b := parse(native)
+	check("prompt admission",[],a.issues+b.issues)
+	if a.ok and b.ok:
+		check("same task binding",a.definition.model.tasks,b.definition.model.tasks)
+		check("same resolved macros",a.definition.model.templates,b.definition.model.templates)
+	check("unknown import fails entire definition",false,parse(legacy.replace("%pcn","%execute")).ok)
+	check("import button aliases",true,parse(legacy.replace("prompt 55 yes ring no quiet","promptmulti 55 3:ring ring 4:quiet quiet")).ok)
+	check("duplicate answer rejected",false,parse(native.replace("prompt@1 55 yes ring no","promptmulti@1 55 ring ring ring")).ok)
+	check("target lost",false,parse(native.replace("yes ring","yes missing")).ok)
+	check("empty variant keeps IDs",["0","2"],parse(native.replace(".\n\nQBN:",".\n<--->\n<--->\nAnother.\n\nQBN:")).get("definition",{}).get("model",{}).get("templates",{}).get("55",{}).keys())
+	check("unknown declaration",false,parse(native.replace("resource.host","resource.other")).ok)
+	check("unavailable speaker",false,parse(native.replace("QRC:","Start: giverless deferred repeat\nQRC:").replace("player:string","speaker:string")).ok)
 
 func _factions(registry: RefCounted) -> void:
 	var cases = load("res://tests/quest_fact_cases.gd")

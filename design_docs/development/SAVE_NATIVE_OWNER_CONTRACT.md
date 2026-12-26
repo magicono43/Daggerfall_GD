@@ -269,6 +269,13 @@ No additional identity allocator or current-speaker reference is restored.
   tone result, allowance, quest permission or presentation state. Unsupported
   quest snapshots remain blocked. See [the runtime contract](../../main_project/scripts/npc/CONVERSATION.md).
 
+IMP-030 Increment 2 adds no native fields. An open, deferred, interrupted
+or answered but unsettled authored prompt belongs to the current QUEST
+session. Active quest capture remains unsupported. Do not overwrite a
+generation or reconstruct a pending decision. The controlled same-session
+snapshot retains settled clues, once flags and earned journal facts. It
+rejects pending delivery. [Execution contract](../../main_project/scripts/quest/EXECUTION.md#execution-and-interaction).
+
 ## Occupied furniture
 
 [IMP-027 Increment 3](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md)

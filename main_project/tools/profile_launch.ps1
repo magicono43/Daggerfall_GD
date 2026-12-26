@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','quest-owner','quest-execute','quest-fact','quest-fact-growth','quest-membership','quest-membership-growth','quest-membership-repair','quest-time','quest-pack','quest-repair','title','title-write','title-read','title-mod','created-smoke','created-polish','created-fit','created-write','created-read','created-repeat','created-mod','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
+    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','quest-messages','quest-owner','quest-execute','quest-fact','quest-fact-growth','quest-membership','quest-membership-growth','quest-membership-repair','quest-time','quest-pack','quest-repair','title','title-write','title-read','title-mod','created-smoke','created-polish','created-fit','created-write','created-read','created-repeat','created-mod','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300,
@@ -98,6 +98,11 @@ if($Stage.StartsWith('quest-membership')){
 }
 if($Stage.StartsWith('quest-fact')){
     $identity.files['tests/controlled_actor_source.gd']=(Get-FileHash -LiteralPath "$project/tests/controlled_actor_source.gd").Hash
+}
+if($Stage -eq 'quest-messages'){
+    foreach($name in @('text_cases','structured_text_cases','locale_font_cases')){
+        $identity.files["tests/$name.gd"]=(Get-FileHash -LiteralPath "$project/tests/$name.gd").Hash
+    }
 }
 if($Stage.StartsWith('quest-')){
     foreach($file in @((Get-ChildItem "$project/tests/fixtures/quest" -Recurse -File)+(Get-ChildItem "$project/tests/quest_*cases.gd"))){
@@ -225,7 +230,7 @@ try {
         }
         if($OutputLevel -eq 'Summary'){"PASS $course checks=$($result.count)"}
         else{Write-Output "PASS: $($result.count) launch-route $course assertions. Reports: $run"}
-        if((($course.StartsWith('created') -or $course.StartsWith('traits-')) -and $course -eq @($stages)[-1]) -or $course -in @('stock','compatibility','capture','quest-pack','quest-repair','quest-owner','quest-execute','quest-fact','quest-fact-growth','quest-membership','quest-membership-growth','quest-membership-repair','quest-time') -or ($CapturePerformance -and $Stage -in @('pair','setup','controls') -and $course -eq @($stages)[-1])){
+        if((($course.StartsWith('created') -or $course.StartsWith('traits-')) -and $course -eq @($stages)[-1]) -or $course -in @('stock','compatibility','capture','quest-pack','quest-repair','quest-messages','quest-owner','quest-execute','quest-fact','quest-fact-growth','quest-membership','quest-membership-growth','quest-membership-repair','quest-time') -or ($CapturePerformance -and $Stage -in @('pair','setup','controls') -and $course -eq @($stages)[-1])){
             Complete-DirectReviewArtifacts -Root $run -OwnedChild $process -Brief:($OutputLevel -eq 'Summary')
         }
         $process.Dispose()

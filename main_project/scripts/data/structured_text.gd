@@ -1,5 +1,5 @@
 extends RefCounted
-## Application DATA projection. No callbacks, selection, expansion or mutable cache.
+## Application DATA projection. Pure template expansion. Owners select and retain variants.
 const Tokens = preload("res://scripts/data/text_tokens.gd")
 const Catalog = preload("res://scripts/data/text_catalog.gd")
 const VERSION := "structured-text-v1"
@@ -38,3 +38,52 @@ static func lookup(registry: RefCounted, classic: RefCounted, collection: String
 				return decoded
 			result.diagnostics.append(decoded)
 	return result
+
+const Macros = preload("res://scripts/data/message_macros.gd")
+
+static func prepare(registry: RefCounted, scope: Dictionary, collection: String, key: String, variant: Variant, tokens: Array, values: Dictionary, source: Variant) -> Dictionary:
+	var facts := {}
+	var needed := Tokens.references(tokens).keys()
+	var visited := {}
+	while not needed.is_empty():
+		var symbol: String = needed.pop_back()
+		if visited.has(symbol) or not values.has(symbol): continue
+		visited[symbol] = true
+		var value: Variant = values[symbol]
+		if value is Dictionary and value.get("nested") is Array:
+			for token in value.nested:
+				if token is Dictionary and token.get("kind")=="reference" and token.get("name") is String:
+					needed.append(token.name)
+			value = value.duplicate(true)
+		facts[symbol] = value
+	return {"registry":registry.get_instance_id(),"ticket":registry.content_ticket(),"scope":scope.duplicate(true),
+		"collection":collection,"key":key,"variant":variant,"source":source,"tokens":tokens,"values":facts}
+
+static func resolve(registry: RefCounted, scope: Dictionary, instance: Dictionary, locale: String, essential := true, presentation: RefCounted = null, caption := false) -> Dictionary:
+	if registry==null or instance.get("registry")!=registry.get_instance_id() or registry.content_ticket()<0 or instance.get("ticket")!=registry.content_ticket() or scope.is_empty() or instance.get("scope")!=scope:
+		return {"ok":false,"kind":"stale_context","diagnostics":[]}
+	var key: String = instance.key
+	var row: Dictionary = registry.message_translation(instance.collection,key,locale,instance.variant)
+	var reports := []
+	var tiers := [locale]
+	if row.has("base") and row.base!=locale: tiers.append(row.base)
+	tiers.append("")
+	for lang: String in tiers:
+		var entry: Dictionary = row.get("entries",{}).get(lang,{})
+		var candidate := {"ok":true,"tokens":instance.tokens} if lang=="" else Catalog.candidate(entry,instance.variant,instance.tokens)
+		var origin: Variant = instance.source if lang=="" else entry.get("winner",{})
+		var details := {"collection":instance.collection,"key":key,"variant":instance.variant,"locale":lang,"source":origin}
+		var expanded := Macros.expand(candidate.tokens,instance.values) if candidate.ok else candidate
+		if expanded.ok and presentation!=null:
+			if not presentation.literal(expanded.text,"small-ui",locale).diagnostics.is_empty():
+				expanded = Macros.problem("missing_glyph",key)
+			elif caption and (expanded.text.length()>64 or expanded.text.contains("\n")):
+				expanded = Macros.problem("invalid_caption",key)
+		if expanded.ok:
+			expanded.merge(details)
+			expanded.kind = "source" if lang=="" else "selected" if lang==locale else "base"
+			expanded.diagnostics = reports
+			return expanded
+		reports.append(details.merged(expanded))
+	return {"ok":false,"kind":"essential_failure" if essential else "missing","diagnostics":reports,
+		"text":"Message unavailable." if essential else "<Missing text %s/%s variant=%s locale=%s>"%[instance.collection,key,instance.variant,locale]}

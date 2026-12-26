@@ -34,6 +34,11 @@ static func empty(character: String, defaults: Dictionary) -> Dictionary:
 func _facts() -> Dictionary:
 	return _world.get_ref()._state.knowledge.discovery
 
+## Reading a prepared name never assigns or discovers a place.
+func assigned_name(scope: String, building: Array) -> String:
+	if not current(scope): return ""
+	return _facts().assignments.get(JSON.stringify(building),{}).get("value",{}).get("name","")
+
 func belongs_to(scope: String, character: Variant) -> bool:
 	return current(scope) and character==_facts().character
 

@@ -1,0 +1,29 @@
+QuestFormat: 1
+Quest: Watchhour
+Start: required deferred repeat
+QRC:
+Message: 1
+<ce>Ask for {resource.host:string:plain}.
+
+Message: 2
+The gate will close soon.
+
+Message: 3
+<ce>Watch the gate?
+
+QBN:
+Person host giver
+clue 1 host activate
+Clock sand 00:01 activation
+variable rang
+task $entry entry
+operation @quest:say@1 1
+operation @quest:say@1 1
+operation @quest:notice@1 2
+operation @quest:prompt@1 3 yes ring no rest defer
+task ring legacy
+operation @quest:set@1 rang
+task rest legacy
+operation @quest:clear@1 rang
+task sand deadline
+operation @quest:fail@1

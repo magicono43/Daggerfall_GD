@@ -346,6 +346,41 @@ No package code or custom command activation is added.
 
 ## Author a quest pack
 
+See [messages and answers](../quest/DEFINITIONS.md#messages-and-answers)
+and [the Lantern locale fixture](../../tests/quest_play_cases.gd). Add
+`text-catalog-v1` capability and include your CSV in `content`. For a
+new test locale also supply a font profile and `locale-fonts-v1`.
+The fixture's `fr` profile is deliberately limited and unlisted.
+
+Use collection `quest-text` and [Templates.key](../quest/message_templates.gd).
+For `packs/lantern.pack#watch` the title is `packs_slantern.pack_hwatch.title`,
+the question is `packs_slantern.pack_hwatch.42` and the second answer is
+`packs_slantern.pack_hwatch.42.answer.west`. IDs longer than 128 characters
+use `q.` and the full key's SHA-256. Caption rows may be reordered or have
+identical text. Never translate the answer ID or target task. Use variant
+zero for a single brace string. Encode alternate variants and controls
+with [text-author-v1](../data/TRANSLATION_AUTHORING.md), numeric ordinals,
+the same ordered controls and the required references in each affected
+variant. [Macro table](../data/STRUCTURED_TEXT.md#scoped-expansion).
+
+In a trusted tool after menu publication, use the same read-only preview
+as the occupied-shop check. Here `registry` is `providers.definitions`.
+
+```gdscript
+const Catalog = preload("res://scripts/quest/definition_catalog.gd")
+var report := Catalog.preview(registry, registry.content_ticket(),
+    "packs/lantern.pack#watch", "42", 0, "fr",
+    {"player":"Ada", "resource.host":"Éloi"})
+print(report)
+```
+
+Inspect `kind`, `source`, `diagnostics`, `tokens`, `clue`, `policy`, `answers` and the answer-to-task `links`.
+Missing input or an excluded variant fails without starting a quest.
+A broken QBN target or malformed CSV rejects preparation. A well-formed
+translation with incomplete wording falls back within its locked winner.
+Rescan after repairing the named contributor. Restart to replace gameplay
+content. This example grants no script, offer or SAVE permissions.
+
 Start with the [Lantern folder](../../tests/fixtures/quest/Lantern/mod.json)
 and its [complete contribution](../../tests/fixtures/quest/Lantern/quests.json).
 Put the folder under `Mods` in a disposable review profile, or put both
@@ -720,7 +755,14 @@ apply to specialists.
   entries. Signed modifiers and greeting boundaries take −100 through 100.
   Replace entire tables. Do not rely on a partial array being padded.
 
-For text, add HUD CSV keys with the existing text-token codec. Examples are
+For text, add HUD CSV keys with the existing text-token codec.
+With `text-catalog-v1` capability, declare `subject:string:plain` for
+`talk.ask.general.blunt` and write `Describe {subject:string:plain}.`
+The dependent ZIP can add `fr` with `{subject:string:plain} est où ?`.
+Use `replace` in a loose CSV to change that same locale's answer. The
+[fixture](../../tests/talk_mod_cases.gd) shows both files. For mapped
+`talk.record.ID` variants match the actual numeric ordinal and
+[required names](../data/STRUCTURED_TEXT.md#scoped-expansion). Examples are
 `talk.here`, `talk.record.7205`, `talk.location` (plain string placeholders
 `where` and `region`), and `talk.ask.general.normal` (`subject`). Use
 `talk.packs_snight.streets_hwest.label` and the corresponding `.answer`

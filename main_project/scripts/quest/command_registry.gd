@@ -10,6 +10,9 @@ const BUILTINS := [
 	["clear","operation",["symbol"],["clear"]],
 	["when","condition",["predicate"],["when"]],
 	["say","operation",["message"],["say"]],
+	["notice","operation",["message"],[]],
+	["prompt","operation",["message","answers"],["prompt"]],
+	["promptmulti","operation",["message","answers"],["promptmulti"]],
 	["start-clock","operation",["clock"],["start timer"]],
 	["stop-clock","operation",["clock"],["stop timer"]],
 	["schedule","operation",["quest"],["start quest"]],
@@ -127,7 +130,7 @@ func resolve(words: PackedStringArray, native: bool, consumer: String) -> Dictio
 			var length: int = form.parts.size()
 			if words.slice(0,length) != form.parts: continue
 			var types: Array = form.command.types
-			if words.size()-length != types.size() and types != ["predicate"]: continue
+			if words.size()-length != types.size() and types != ["predicate"] and types != ["message","answers"]: continue
 			matches[form.command.id] = length
 		if matches.is_empty():
 			return {"ok":false,"kind":"malformed" if _legacy.has(words[0]) else "unsupported","expected":"complete registered command"}
@@ -140,6 +143,6 @@ func resolve(words: PackedStringArray, native: bool, consumer: String) -> Dictio
 	if command.provider != "@quest" and command.provider != consumer and command.provider not in _dependencies.get(consumer,[]):
 		return {"ok":false,"kind":"undeclared","expected":"dependency "+command.provider,"command":command.id}
 	var args := words.slice(skip)
-	if args.size() != command.types.size() and command.types != ["predicate"]:
+	if args.size() != command.types.size() and command.types != ["predicate"] and command.types != ["message","answers"]:
 		return {"ok":false,"kind":"malformed","expected":str(command.types),"command":command.id}
 	return {"ok":true,"declaration":command,"args":args,"optional":optional}

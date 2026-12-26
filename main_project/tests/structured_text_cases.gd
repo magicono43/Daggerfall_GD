@@ -3,6 +3,118 @@ const Structured = preload("res://scripts/data/structured_text.gd")
 const Access = preload("res://scripts/data/classic_access.gd")
 const Reader = preload("res://scripts/data/text_rsc_reader.gd")
 
+class MessageRegistry:
+	extends RefCounted
+	var ticket := 1
+	var row := {"base":"de","entries":{}}
+	func content_ticket() -> int: return ticket
+	func message_translation(_path, _key, locale, variant) -> Dictionary:
+		return Catalog.narrow(row,locale,variant)
+
+class Earned:
+	extends RefCounted
+	var _registry: RefCounted
+	var scope := "fixture"
+	var _character := "c"
+	var ports := {"shell":null}
+	var state := {"definition":"packs/fixture#visit","instance":1,"giver":"","sites":{"inn":{"kind":"building","room":["town","layout","block","first",1]}}}
+	var definition := {"id":"packs/fixture#visit","source":"fixture","model":{"resources":{"inn":{"kind":"place"}},"templates":{},"tasks":[]}}
+	func current() -> bool: return true
+	func now() -> int: return 42
+	var world: Dictionary:
+		get: return {"discovery":self}
+	func core() -> RefCounted: return self
+	func assigned_name(_scope: String,id: Array) -> String:
+		return "The Red Lamp" if id[3]=="first" else "The Fox"
+
+func _historical(audit: RefCounted) -> void:
+	const Words = preload("res://scripts/quest/message_text.gd")
+	var ref := preload("res://scripts/data/message_macros.gd").reference_token("resource.inn")
+	var r := Earned.new()
+	r._registry = MessageRegistry.new()
+	r.definition.model.templates["22"] = {"0":[{"kind":"text","text":"Visit "},ref]}
+	r._registry.row.entries.fr = {"usable":true,"diagnostic":"","winner":{},"suppressed":false,"tokens":[{"kind":"text","text":"Allez à "},ref]}
+	var entry := Words.earn(r,r,"22","earned")
+	r.state.sites.inn.room[3] = "second"
+	var moved := Words.earn(r,r,"22","new")
+	audit.check("moved target and unchanged original",["Visit The Fox","Allez à The Red Lamp",42,true],[moved.fallback,Words.historical(r,r.definition,entry,"fr"),entry.timestamp,Words.valid_entry(r,r.definition,entry,"22",1,42)])
+	r.definition.model.templates.clear()
+	audit.check("no compatible template","Visit The Red Lamp",Words.historical(r,r.definition,entry,"fr"))
+
+func messages(audit: RefCounted) -> void:
+	_historical(audit)
+	const Macro = preload("res://scripts/data/message_macros.gd")
+	const Codec = preload("res://scripts/data/text_author.gd")
+	var providers: RefCounted = audit.host.controller.providers
+	var adapter := Catalog.new()
+	var valid := apply(adapter,{},[row("gate","de","Tor","add","de"),row("gate","fr","Porte","add","de")],"pack.csv")
+	var replace := apply(adapter,valid.resources,[row("gate","fr","{invoke:string:plain}","replace","de")],"loose.csv")
+	var registry_row: Dictionary = replace.resources[Catalog.DOMAIN+":sample"].records.gate
+	var fallback := Catalog.resolve_entry({"ok":true,"record":registry_row},"sample","gate","fr","",[])
+	audit.check("invalid winner falls to declared base only",["base","Tor","loose.csv"],[fallback.kind,fallback.text,registry_row.value.entries.fr.winner.file])
+	var malformed := csv([row("added","en","Must not leak")])+'"unterminated'
+	var rejected := adapter.apply_csv(replace.resources,malformed.to_utf8_buffer(),source("broken.csv"))
+	audit.check("atomic malformed tail",[false,false],[rejected.ok,replace.resources[Catalog.DOMAIN+":sample"].records.has("added")])
+	audit.check("no late adapter permission",false,providers.definitions.register_adapter(adapter,"",[]).ok)
+	var registry := MessageRegistry.new()
+	var raw := Structured.read(providers.classic,7226)
+	audit.check("classic 7226 variant 0","%1com. Where can I find %key?",raw.variants[0].tokens[0].text)
+	var mapped := Macro.imported(raw.variants[0].tokens[0].text,Macro.TALK,{},true)
+	var scope := {"session":"street","actor":"west","operation":"preview"}
+	var first := Structured.prepare(providers.definitions,scope,"hud","talk.record.7226",0,mapped.tokens,{"opening":"Hello","subject":"%pcn {x} <ce>"},raw.source)
+	var a := Structured.resolve(providers.definitions,scope,first,"en")
+	audit.check("real mapped record","Hello. Where can I find %pcn {x} <ce>?",a.text)
+	audit.check("stable classic tokens and diagnostics",a,Structured.resolve(providers.definitions,scope,first,"en"))
+	var x := Macro.reference_token("who")
+	var y := Macro.reference_token("destination")
+	var required := ["who:string:plain","destination:string:plain"]
+	var src := [x,{"kind":"text","text":" "},y]
+	var two := [x,{"kind":"variant_break"},y,{"kind":"text","text":" "},x,{"kind":"record_end"}]
+	var encoded := Codec.encode(two,[0,1],required)
+	audit.check("duplicate identity rejected",false,Codec.encode(two,[1,1],required).ok)
+	var entry := {"variants":encoded.variants,"variant_ids":[0,1],"usable":true,"diagnostic":"","winner":{"pack":"winner"},"suppressed":false}
+	registry.row.entries.fr = entry
+	var base := entry.duplicate(true)
+	base.variants[0] = base.variants[1]
+	registry.row.entries.de = base
+	var values := {"who":"A\nB","destination":"%pcn\n{who} <ce>"}
+	var metrics := []
+	for count in [2,128]:
+		for i in range(2,count): entry.variants[i] = src
+		var before := OS.get_static_memory_usage()
+		var at := Time.get_ticks_usec()
+		var instance := Structured.prepare(registry,scope,"sample","route",0,src,values,"source")
+		var chosen := Structured.resolve(registry,scope,instance,"fr")
+		var first_us := Time.get_ticks_usec()-at
+		at = Time.get_ticks_usec()
+		var last := {}
+		for i in 100: last = Structured.resolve(registry,scope,instance,"fr")
+		metrics.append([count,first_us,Time.get_ticks_usec()-at,OS.get_static_memory_usage()-before])
+		audit.check("missing destination only here "+str(count),["base","de","references","%pcn\n{who} <ce> A\nB"],[chosen.kind,chosen.locale,chosen.diagnostics.front().kind,chosen.text])
+		audit.check("repeat expansion "+str(count),chosen,last)
+		instance.variant = 1
+		audit.check("same record sibling reordered","selected",Structured.resolve(registry,scope,instance,"fr").kind)
+		audit.check("wrong actor","stale_context",Structured.resolve(registry,{"actor":"east"},instance,"fr").kind)
+		instance.values = {}
+		audit.check("no essential display","essential_failure",Structured.resolve(registry,scope,instance,"fr").kind)
+		audit.check("ordinary placeholder",true,Structured.resolve(registry,scope,instance,"fr",false).text.begins_with("<Missing"))
+		registry.ticket += 1
+		audit.check("stale ticket","stale_context",Structured.resolve(registry,scope,instance,"fr").kind)
+	audit.observations.message_cost = metrics
+	var nested := {}
+	for i in 9: nested["v"+str(i)] = {"nested":[Macro.reference_token("v"+str(i+1))]}
+	nested.v9 = "done"
+	audit.check("depth limit","depth_limit",Macro.expand([Macro.reference_token("v0")],nested).kind)
+	audit.check("repeated exact referent","A\nBA\nB",Macro.expand([x,x],values).text)
+	audit.check("explicit nested cycle","cycle",Macro.expand([x],{"who":{"nested":[y]},"destination":{"nested":[x]}}).kind)
+	audit.check("missing entity","missing_entity",Macro.expand([x],{"who":null}).kind)
+	audit.check("wrong provider type","invalid_output",Macro.expand([x],{"who":42}).kind)
+	audit.check("no truncation","size_limit",Macro.expand([x],{"who":"x".repeat(65537)}).kind)
+	audit.check("no callback","unknown_symbol",Macro.imported("%run",Macro.QUEST,{}).kind)
+	audit.check("host conflict","duplicate_registration",Macro.aliases(Macro.QUEST,[["pcn","first"]]).kind)
+	var imported := Macro.imported("%pcn _host_",Macro.QUEST,{"host":{"kind":"person"}})
+	audit.check("supported import equals native",Tokens.parse("{player:string:plain} {resource.host:string:plain}",["player:string:plain","resource.host:string:plain"]).tokens,imported.tokens)
+
 func bytes_file(path: String, bytes: PackedByteArray) -> void:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var file := FileAccess.open(path,FileAccess.WRITE)

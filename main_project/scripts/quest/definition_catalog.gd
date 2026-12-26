@@ -14,6 +14,12 @@ var _commands := Commands.new()
 static func read(registry: RefCounted, ticket: int, kind: String, id: String) -> Dictionary:
 	return registry.point_query(DOMAIN,{"ticket":ticket,"quest_read":kind,"id":id})
 
+## Author-only inspection of the locked definition. Never instantiate a quest.
+static func preview(registry: RefCounted, ticket: int, quest: String, message: String, variant: int, locale: String, facts: Dictionary) -> Dictionary:
+	var source := read(registry,ticket,"definition",quest)
+	if not source.ok: return source
+	return preload("res://scripts/quest/message_text.gd").preview(registry,source.value,message,variant,locale,facts)
+
 static func pool(registry: RefCounted, ticket: int, eligible: Array) -> Dictionary:
 	return registry.point_query(DOMAIN,{"ticket":ticket,"eligible":eligible})
 

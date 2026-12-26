@@ -21,6 +21,17 @@ var window := ""
 var prompt := ""
 var menu := {}
 var greeting := {}
+var facts := {}
+var templates := {}
+
+func context(topic := "", tone := "normal", option := 0) -> Dictionary:
+	return {"session":speaker.session,"character":speaker.character,"actor":speaker.actor,
+		"conversation":speaker.conversation,"role":speaker.get("role","pedestrian"),"topic":topic,"tone":tone,"option":option}
+
+func delivery(packet: Dictionary) -> Dictionary:
+	if _delivery.get("packet")!=packet or not valid(): return {}
+	return _delivery.pair.duplicate(true)
+
 var rolls := {}
 var count := 0
 var spent := 0
@@ -49,7 +60,7 @@ func quest_changed(actor: String) -> void:
 func retire_quest(id: int) -> void:
 	for m in memory.values():
 		for key: String in m.knowledge.keys():
-			if key.begins_with("clock/%d/"%id):
+			if key.begins_with("clock/%d/"%id) or key.begins_with("clue/%d/"%id):
 				m.knowledge.erase(key)
 				revision += 1
 
@@ -98,6 +109,8 @@ func _reset() -> void:
 	topics = {}
 	rolls = {}
 	greeting = {}
+	facts = {}
+	templates = {}
 	news = {}
 	count = 0
 	spent = 0
@@ -244,6 +257,8 @@ func _admit(candidate: Dictionary) -> bool:
 	if not valid(true): return false
 	var r := Reception.resolve(c.factions,speaker.session,speaker.affiliation)
 	if not r.ok: return false
+	var player: String = c.actors.dialogue_name(speaker.session)
+	facts = {"player":player,"first":player.get_slice(" ",0),"speaker":speaker.name}
 	speaker.reaction = r
 	speaker.group = int(policy.groups[1+(0 if speaker.mobile else int(r.group))])
 	var quest: Dictionary = c.quests.talk_context(speaker.session,speaker.actor)
@@ -270,6 +285,9 @@ func _admit(candidate: Dictionary) -> bool:
 		if r.category!=8 or r.standing<=5: record = Reception.record(r,false)
 	greeting = {"record":record,"authored":quest.get("greeting","")}
 	if not places.prepare(c,speaker): return false
+	facts.town = places.town_name
+	facts.region = places.region_name
+	greeting.message = Words.greeting(self,greeting)
 	topics = Topics.list(self)
 	var opened: Dictionary = shell().windows.open("talk",speaker.session,{"hide_hud":true,"conversation":_serial},policy.pause)
 	if opened.kind!="applied": return false
@@ -277,9 +295,11 @@ func _admit(candidate: Dictionary) -> bool:
 	return true
 
 func _deny(record: int) -> bool:
-	var text := Words.greeting(shell(),{"record":record},true)
+	var message := Words.greeting(self,{"record":record},true)
+	var output := Words.display(shell(),message,shell().host.controller.providers.presentation.locale)
+	if not output.ok: return false
 	var origin := speaker
-	var id: String = shell().show_prompt({"kind":"information","hide_hud":true,"dungeon":true,"responses":["ok","cancel"],"text":text},_dismiss)
+	var id: String = shell().show_prompt({"kind":"information","hide_hud":true,"dungeon":true,"responses":["ok","cancel"],"text":output.text,"refusal":message},_dismiss)
 	if id=="": return false
 	if origin.mobile: core().civilians.release_dialogue(self,origin.token)
 	if origin.get("guild",false): core().placed_people.guild.close()
@@ -350,6 +370,13 @@ func _commit(packet: Dictionary) -> Dictionary:
 			_practice = {"session":speaker.session,"actor":speaker.character,"speaker":speaker.actor,"conversation":_serial,
 				"option":packet.option,"topic":packet.topic,"skill":skill,"amount":int(policy.practice)}
 	var result: Dictionary = _pending.result
+	if not _pending.has("pair"):
+		var question := Words.question(self,row,packet.tone,packet.option)
+		var answer := Words.answer(self,row,result,question.scope.merged({"band":result.band}))
+		_pending.pair = {"question":question,"answer":answer}
+	var lang: String = shell().host.controller.providers.presentation.locale
+	if not Words.display(shell(),_pending.pair.question,lang).ok or not Words.display(shell(),_pending.pair.answer,lang).ok:
+		return {"ok":false,"kind":"message_unavailable"}
 	if not _practice.is_empty():
 		var receipt: Dictionary = c.actors.talk_practice(self,_practice)
 		if not receipt.ok: return receipt
@@ -357,12 +384,14 @@ func _commit(packet: Dictionary) -> Dictionary:
 		_grant = packet.merged({"building":row.key.duplicate(),"host":speaker.host})
 		var mark: Dictionary = c.world.discovery.talk_mark(self,_grant)
 		_grant = {}
-		if not mark.ok: result.answer = {"kind":"unknown"}
+		if not mark.ok:
+			result.answer = {"kind":"unknown"}
+			_pending.pair.answer = Words.answer(self,row,result,_pending.pair.question.scope)
 	if not _practice.is_empty():
 		c.actors.talk_practice(self,_practice,true)
 		_practice = {}
 	if result.answer.get("spend",false): spent += 1
 	count += 1
-	_delivery = _pending.duplicate(true)
+	_delivery = _pending
 	_pending = {}
-	return result
+	return result.duplicate(true)

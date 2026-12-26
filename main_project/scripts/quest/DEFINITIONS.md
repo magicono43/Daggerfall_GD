@@ -95,8 +95,45 @@ case. Keys, mappings and command tokens are case-sensitive. Header names do
 not assign identity. A mismatch against the shipped mapping is diagnosed.
 QRC uses `Message: 1010` or a resolved static name such as
 `QuestorOffer: [1000]`. A bracketed ID must agree with the table.
-Message macros remain literal for QUEST-007. No implicit translation of
-mechanics occurs. Empty bodies and empty programs fail.
+The [scoped macro table](../data/STRUCTURED_TEXT.md#scoped-expansion)
+defines both grammars. Empty bodies and empty programs fail.
+
+### Messages and answers
+
+The compiler keeps raw lines and spans. A line containing `<--->` advances
+the numeric variant from zero. Empty variants keep their ordinal and emit a
+warning. A message without usable text fails. `<ce>` at the beginning of a
+line centers it. A separate `<page>` line forces a page break. Do not put a
+break before or after an empty page. A native example follows.
+
+```text
+Message: 42
+<ce>{player:string:plain}, the gate is open.
+<page>
+Will you help {resource.host:string:plain}?
+```
+
+After `QBN:` declare `Person host giver` and optionally `clue 42 host`.
+All variants must reference that exact resource. Default `show` requires
+presentation through the last page. `ack` requires a successful response.
+`activate` is for Say with an explicit activation choice. `once 43` records
+successful presentation of a Say for this instance. A Journal or Notice
+cannot publish a clue.
+
+Use `operation @quest:prompt@1 55 yes ring no quiet cancel` or
+`operation @quest:promptmulti@1 42 east:Watch guard west:Listen listen wait:Wait stay defer`.
+The final cancel or defer policy is optional. Omission requires an answer.
+Give two to four distinct IDs, each followed by its target legacy task.
+A colon introduces a caption of up to 64 characters with underscores for spaces. Omit it
+to use the ID's default caption. Reserve ok, activate, cancel and defer.
+The imported subset accepts `prompt 55 yes ring no quiet` and numeric
+`promptmulti` pairs with classic button IDs 0–5. See the
+[complete example](../../tests/fixtures/quest/watch.txt) and
+[binary example](../../tests/fixtures/quest/watchbell.txt).
+`operation @quest:notice@1 43` posts a passive line through the HUD.
+These commands do not offer or start quests.
+
+### Declaration reference
 
 | QBN declaration | Static interpretation |
 | --- | --- |

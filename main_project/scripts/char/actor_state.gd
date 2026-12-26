@@ -269,6 +269,10 @@ func movement_capabilities(scope: String, actor: String) -> Dictionary:
 func can_converse(scope: String, actor: String) -> bool:
 	return _current_actor(scope,actor) and _actors[actor].record.current.health>0
 
+func dialogue_name(scope: String) -> String:
+	var actor: String = _core.get_ref().player_actor
+	return _actors[actor].record.identity.get("name","") if _current_actor(scope,actor) else ""
+
 func talk_inputs(scope: String, skill: String) -> Dictionary:
 	var actor: String = _core.get_ref().player_actor
 	if skill not in ["","streetwise","etiquette"] or not _current_actor(scope,actor): return fail("Current speaker required.")

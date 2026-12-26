@@ -1,0 +1,36 @@
+QuestFormat: 1
+Quest: Watch
+DisplayName: The Night Watch
+Start: required deferred repeat
+QRC:
+Message: 42
+<ce>{player:string:plain}, the gate is open.
+<page>
+Will you help {resource.host:string:plain}?
+
+Message: 43
+{resource.host:string:plain} keeps watch.
+
+QBN:
+Person host giver
+clue 42 host
+once 43
+variable begun
+variable chosen
+variable accepted
+variable refused
+variable waited
+task ask event consume talk
+condition @quest:clicked@1 host
+operation @quest:set@1 begun
+operation @quest:promptmulti@1 42 east:Watch guard west:Listen listen wait:Wait stay defer
+operation @quest:set@1 chosen
+operation @quest:journal@1 43
+operation @quest:say@1 43
+operation @quest:say@1 43
+task guard legacy
+operation @quest:set@1 accepted
+task listen legacy
+operation @quest:set@1 refused
+task stay legacy
+operation @quest:set@1 waited

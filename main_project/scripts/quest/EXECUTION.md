@@ -111,12 +111,30 @@ and the next eligible pass resumes its suffix before the next task.
   the popup closes, actor, access, room, incarnation, sequence, action,
   eligibility and candidate set. A claim remains until its task settles.
   Dropping or releasing removes the last corresponding reservation.
-* Say uses literal decimal-keyed lines, split after 23 lines per DFU's
-  increment-before-comparison rule. Long wrapped text scrolls. Mouse click,
-  Enter release and Escape advance or dismiss. Titles come from DisplayName
-  or the quest name. Identical titles add instance numbers. Arrow tooltips
-  use localized quick-use keys. Authored translations replace the data
-  winner. Full message expansion remains QUEST-007.
+* [Say and authored questions](DEFINITIONS.md#messages-and-answers)
+  share [one delivery owner](message_delivery.gd). Enqueue ends this pass.
+  Existing task order and committed instance order break ties. Simulation
+  gates serialize blocking display. Passive HUD notices cannot pass a
+  blocking window. The cursor holds the next ordinal and its original
+  claim. If the window disappears unexpectedly, suspend only that operation
+  for an explicit retry. Reuse its prepared values and seen page.
+* The localized title uses DisplayName or quest name. Duplicate titles
+  get instance numbers. This picker grants no authored answer. Split on
+  explicit breaks and after 23 counted lines. Scroll wrapped overflow.
+  Mouse, Enter release and Escape advance information. Only explicit
+  down/up on the same answer can decide a question. Keyboard and pad move
+  focus by ID. A language change discards a held press. Escape follows
+  the authored policy. Defer sleeps this attempt until Journal (K).
+* QUEST verifies the prompt token, session, character, operation, actor,
+  resources, task eligibility and time conditions. Recheck before assigning
+  a branch on the next eligible tick. Stale terms and cancellation skip the
+  suffix. A dropped destination cannot receive a branch. The original
+  operation cannot respond twice. Release the pending message on settlement
+  or session retirement. No completed delivery log is retained.
+* Journal writes retain the message ID, variant, earned time, narrow facts
+  and readable wording. Reopening resolves these facts against the locked
+  definition. No current sign, speaker or deadline can replace them. Keep
+  the original text if the compatible template is unavailable.
 
 ### Ordinary conversation
 
@@ -125,7 +143,11 @@ after confirmed observation when it is still valid. A replacing claim,
 unresolved picker, cancellation or failed handoff has no such continuation.
 Only the bound provider can authorize a greeting or a scoped refusal exception
 for an existing participant. The runtime removes the permission at release.
-Only running public deadline rows enter the current question projection.
+Running public deadlines and successfully disclosed resource clues enter
+the current question projection. The first qualifying show, acknowledgment
+or activation records the instance's exact resource once. Asking still
+uses ordinary knowledge and allowance. The owner checks resource identity
+again and withdraws the subject at retirement.
 No task expressions, hidden bindings or future offers become public. These
 reads cannot claim an event, accept a quest or extend the supported SAVE boundary.
 

@@ -13,6 +13,7 @@ var _ticket := -1
 var _registry: RefCounted
 var _views: Array = []
 var _busy := false
+var _bindings := 0
 var recovery: FontFile
 var notice := ""
 
@@ -98,9 +99,11 @@ func creation_popup_font(baseline: Font) -> Font:
 	return installed if installed != null else baseline if baseline != null else font()
 
 func bind_view(view: Control) -> void:
+	_bindings += 1
 	_views.append(weakref(view))
 
 func unbind_view(view: Control) -> void:
+	_bindings += 1
 	_views = _views.filter(func(reference: WeakRef): return reference.get_ref() != null and reference.get_ref() != view)
 
 func apply(values: Dictionary) -> bool:
@@ -114,7 +117,11 @@ func switch_locale(selected: String) -> bool:
 	_busy = true
 	var plans: Array = []
 	_views = _views.filter(func(reference: WeakRef): return reference.get_ref() != null)
-	for reference: WeakRef in _views:
+	var revision := _bindings
+	for reference: WeakRef in _views.duplicate():
+		if revision!=_bindings or reference.get_ref()==null:
+			_busy = false
+			return false
 		var view: Control = reference.get_ref()
 		var plan: Dictionary = view.prepare_locale(selected)
 		if not plan.get("ok",false):
@@ -123,9 +130,12 @@ func switch_locale(selected: String) -> bool:
 		plans.append({"view":view,"plan":plan})
 	# Recheck scoped windows after all preparation; no stale/canceled view commits.
 	for item: Dictionary in plans:
-		if not item.view.locale_plan_current(item.plan):
+		if revision!=_bindings or not is_instance_valid(item.view) or not item.view.locale_plan_current(item.plan):
 			_busy = false
 			return false
+	if revision!=_bindings:
+		_busy = false
+		return false
 	locale = selected
 	generation += 1
 	for item: Dictionary in plans:
@@ -174,6 +184,7 @@ func phrase(reference: Dictionary, values: Dictionary = {}) -> Dictionary:
 	return {"ok":not text.strip_edges().is_empty(),"text":text,"lookup":read}
 
 func dispose() -> void:
+	_bindings += 1
 	_views.clear()
 	_loaded.clear()
 	_staged.clear()

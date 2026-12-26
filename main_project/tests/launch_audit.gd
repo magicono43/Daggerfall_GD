@@ -235,6 +235,7 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 	if flow._failed: return result()
 	if fixture.stage.begins_with("quest-"):
 		var script := "quest_owner_cases" if fixture.stage == "quest-owner" else "quest_pack_cases"
+		if fixture.stage=="quest-messages": script = "locale_font_cases"
 		await load("res://tests/"+script+".gd").new().exercise(self)
 		check("quest course complete",true,observations.get("quest_complete",false))
 		return result()

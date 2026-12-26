@@ -10,6 +10,13 @@ var picker: Control
 var _pages: Array[String] = []
 var _page_index := 0
 var _scroll_step := 16
+var _delivery: RefCounted
+var _plan := {}
+var _selected := ""
+var _armed := ""
+var _shown := false
+var _ack_on_display := false
+var _epoch := 0
 
 func open(shell: RefCounted, ticket: Dictionary, callback: Callable) -> void:
 	_shell = weakref(shell)
@@ -44,6 +51,21 @@ func open(shell: RefCounted, ticket: Dictionary, callback: Callable) -> void:
 		_choices(canvas,shell.host.controller.providers)
 		_process(0)
 		return
+	if layer.data.has("refusal"):
+		presentation = shell.host.controller.providers.presentation
+		presentation.bind_view(self)
+	if layer.data.get("authored",false):
+		_delivery = resolve.get_object()
+		presentation = shell.host.controller.providers.presentation
+		_page_index = layer.data.page
+		var plan := prepare_locale(presentation.locale)
+		if not plan.ok:
+			windows.retire_layer(layer.id,layer.scope)
+			return
+		presentation.bind_view(self)
+		commit_locale(plan)
+		_process(0)
+		return
 	if layer.data.has("quest"):
 		var lines: PackedStringArray = layer.data.text.split("\n")
 		for i in range(0,lines.size(),23): _pages.append("\n".join(lines.slice(i,i+23)))
@@ -56,11 +78,190 @@ func open(shell: RefCounted, ticket: Dictionary, callback: Callable) -> void:
 	if layer.data.kind == "text": _question(parts.panel)
 	_process(0)
 
+func prepare_locale(selected: String) -> Dictionary:
+	if layer.data.has("refusal"):
+		var output := preload("res://scripts/ui/talk_words.gd").display(_shell.get_ref(),layer.data.refusal,selected)
+		return output.merged({"window":layer.id,"context":bound_context,"scope":layer.scope})
+	if _delivery==null: return super(selected)
+	if not _delivery.current(layer.id) or windows.context_generation!=bound_context: return {"ok":false}
+	var plan: Dictionary = _delivery.project(layer.id,selected)
+	if not plan.ok or _page_index>=plan.pages.size(): return {"ok":false}
+	plan.epoch = _epoch
+	plan.index = _page_index
+	plan.window = layer.id
+	plan.selection = _selected
+	plan.scroll = _scroll.scroll_vertical if is_instance_valid(_scroll) else 0
+	return plan
+
+func locale_plan_current(plan: Dictionary) -> bool:
+	if _delivery==null: return super(plan)
+	return is_inside_tree() and visible and _delivery.current(plan.window) and windows.context_generation==bound_context and _epoch==plan.epoch and plan.index==_page_index and plan.selection==_selected
+
+func commit_locale(plan: Dictionary) -> void:
+	if layer.data.has("refusal"):
+		var canvas := _scroll.get_parent().get_parent()
+		_scroll.get_parent().hide()
+		_scroll.get_parent().queue_free()
+		_scroll = Message.parchment(canvas,_shell.get_ref().host.controller.providers,plan.text,"DungeonText").scroll
+		return
+	if _delivery==null:
+		super(plan)
+		return
+	_plan = plan
+	_pages.clear()
+	for page in plan.pages:
+		_pages.append("\n".join(page.map(func(line):return line[0])))
+	_rebuild(plan.scroll)
+
+func _rebuild(anchor: int) -> void:
+	_epoch += 1
+	_pressed = ""
+	_armed = ""
+	_shown = false
+	answers.clear()
+	if is_instance_valid(_scroll):
+		var panel := _scroll.get_parent()
+		panel.hide()
+		panel.queue_free()
+	_page(get_child(0))
+	_scroll.set_deferred("scroll_vertical",anchor)
+	if _page_index+1==_pages.size() and not _plan.labels.is_empty(): _buttons()
+	if DisplayServer.get_name()=="headless":
+		call_deferred("_settled",_epoch)
+	else:
+		# A queued or withdrawn page has not proved presentation.
+		draw.connect(_settled.bind(_epoch),CONNECT_ONE_SHOT|CONNECT_DEFERRED)
+		queue_redraw()
+
+func _settled(epoch: int) -> void:
+	if not is_inside_tree() or epoch!=_epoch or not visible or not _delivery.current(layer.id): return
+	if answers.has(_selected): focus_current(answers[_selected])
+	_shown = _delivery.shown(layer.id,_page_index,self)
+	if not _shown and windows.top().get("id")==layer.id: windows.retire_layer(layer.id,layer.scope)
+	elif _shown and _ack_on_display:
+		_ack_on_display = false
+		submit("ok")
+
+func _buttons() -> void:
+	var panel: Panel = _scroll.get_parent()
+	var providers: RefCounted = _shell.get_ref().host.controller.providers
+	var count: int = _plan.labels.size()
+	var spacing := 32-(count-2)*4
+	var max_width := (288-spacing*(count-1))/count
+	var total := -spacing
+	var height := 16
+	for id: String in _plan.labels:
+		var button := Button.new()
+		panel.add_child(button)
+		button.text = _plan.labels[id]
+		var sprite: String = {"3":"yes","4":"no"}.get(id,id)
+		if sprite in ["yes","no"] and button.text==sprite.capitalize():
+			preload("res://scripts/ui/creation_popup.gd").style_choice(button,providers.creation_art,sprite,ThemeDB.fallback_font)
+		else:
+			var face: Font = providers.creation_art.popup_font(ThemeDB.fallback_font)
+			for ch in button.text:
+				if not face.has_char(ch.unicode_at(0)): face = presentation.font("small-ui",_plan.locale)
+			button.add_theme_font_override("font",face)
+			button.add_theme_font_size_override("font_size",7)
+			for state in ["normal","hover","pressed","focus"]:
+				var style := StyleBoxFlat.new()
+				style.bg_color = Color.TRANSPARENT if state=="focus" else Color("353339") if state=="pressed" else Color("4d4a50")
+				style.border_color = Color("f3ef2c") if state=="focus" else Color("928e8c")
+				style.set_border_width_all(1)
+				style.set_content_margin_all(3)
+				button.add_theme_stylebox_override(state,style)
+			for state in ["font_color","font_focus_color","font_hover_color","font_pressed_color"]:
+				button.add_theme_color_override(state,Color("f3ef2c"))
+			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			button.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+			button.size = Vector2(clampi(ceili(face.get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x)+16,32,max_width),16)
+			var ink := face.get_multiline_string_size(button.text,HORIZONTAL_ALIGNMENT_CENTER,button.size.x-6,7,-1,TextServer.BREAK_MANDATORY|TextServer.BREAK_WORD_BOUND|TextServer.BREAK_ADAPTIVE)
+			button.size.y = maxf(16,ceilf(ink.y)+6)
+		height = maxi(height,ceili(button.size.y))
+		total += ceili(button.size.x)+spacing
+		answers[id] = button
+		button.focus_entered.connect(_highlight.bind(id))
+	var width := maxf(panel.size.x,ceilf((total+20.0)/22.0)*22.0)
+	panel.size = Vector2(width,minf(176,panel.size.y+height+4))
+	panel.position = (Vector2(320,200)-panel.size)/2
+	_scroll.size.y = minf(_scroll.size.y,panel.size.y-height-24)
+	_scroll.position = Vector2((width-_scroll.size.x)/2,(panel.size.y-height-4-_scroll.size.y)/2)
+	var x := (width-total)/2
+	for button: Button in answers.values():
+		button.position = Vector2(x,_scroll.position.y+_scroll.size.y+4+(height-button.size.y)/2)
+		x += button.size.x+spacing
+
+func _highlight(id: String) -> void:
+	if not answers.has(id) or not _delivery.current(layer.id): return
+	if _selected!=id: _armed = ""
+	_selected = id
+	windows.remember_focus(layer.id,id)
+
+func back() -> void:
+	if _delivery==null: return
+	if layer.data.policy!="locked": submit(layer.data.policy)
+	elif _plan.labels.is_empty():
+		if _shown: submit("ok")
+		else: _ack_on_display = true
+
+func _authored_input(event: InputEvent, value: Dictionary) -> bool:
+	var code: int = value.code
+	var shell: RefCounted = _shell.get_ref()
+	var action: String = shell.host.controller.controls.resolve_ui(value.kind,code) if value.kind in ["button","trigger"] else ""
+	var key := code if value.kind=="key" else 0
+	var pad := code if value.kind=="button" else -1
+	var edge := "%s/%s"%[value.kind,code]
+	if value.get("echo",false): return true
+	if key==KEY_ESCAPE or action=="ui_back":
+		if value.pressed: back()
+		return true
+	if key in [KEY_PAGEUP,KEY_PAGEDOWN] or (value.kind=="mouse" and code in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]):
+		if value.pressed: _scroll.scroll_vertical += -_scroll_step if key==KEY_PAGEUP or code==MOUSE_BUTTON_WHEEL_UP else _scroll_step
+		return true
+	if not answers.is_empty() and (key in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_TAB] or pad in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN]):
+		if value.pressed:
+			var ids := answers.keys()
+			var backwards := key in [KEY_LEFT,KEY_UP] or pad in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP]
+			var index := ids.find(_selected)
+			var next := posmod(index+(-1 if backwards else 1),ids.size()) if index>=0 else (ids.size()-1 if backwards else 0)
+			focus_current(answers[ids[next]])
+		return true
+	var response := ""
+	if value.kind=="mouse" and code in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]:
+		if answers.is_empty(): response = "ok"
+		elif code==MOUSE_BUTTON_LEFT:
+			for id in answers:
+				if answers[id].get_global_rect().has_point(event.position): response = id
+	elif key in [KEY_Y,KEY_N] and not answers.is_empty():
+		response = "yes" if key==KEY_Y else "no"
+		if not answers.has(response): response = "3" if key==KEY_Y else "4"
+		if not answers.has(response): return true
+	elif key in [KEY_ENTER,KEY_KP_ENTER] or action=="ui_confirm":
+		response = "ok" if answers.is_empty() else _selected
+	else: return true
+	if value.pressed:
+		_armed = ""
+		if response=="" or not _shown: return true
+		if answers.has(response):
+			focus_current(answers[response])
+			_cue()
+		_pressed = edge
+		_armed = response
+	elif _pressed==edge:
+		var armed := _armed
+		_armed = ""
+		_pressed = ""
+		if response!="" and response==armed and _shown: submit(response)
+	return true
+
 func _page(canvas: Control) -> void:
 	var parts := Message.parchment(canvas,_shell.get_ref().host.controller.providers,_pages[_page_index],"QuestText")
 	var panel: Panel = parts.panel
 	_scroll = parts.scroll
 	var label: Label = _scroll.get_child(0)
+	if _delivery!=null:
+		label.autowrap_trim_flags = 0
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if _plan.pages[_page_index].all(func(line):return line[1]) else HORIZONTAL_ALIGNMENT_LEFT
 	var font := label.get_theme_font("font")
 	var width := font.get_multiline_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x+20
 	panel.size.x = clampf(ceilf(width/22)*22,132,308)
@@ -84,6 +285,20 @@ func _page(canvas: Control) -> void:
 		for key in ["grabber","grabber_highlight","grabber_pressed"]: bar.add_theme_stylebox_override(key,style)
 		bar.add_theme_stylebox_override("scroll",StyleBoxEmpty.new())
 	_scroll.position = (panel.size-_scroll.size)/2
+	if _delivery!=null and label.horizontal_alignment==HORIZONTAL_ALIGNMENT_LEFT and _plan.pages[_page_index].any(func(line):return line[1]):
+		# Each source row keeps its own justification when wrapping.
+		var rows := VBoxContainer.new()
+		rows.add_theme_constant_override("separation",0)
+		rows.size_flags_horizontal = SIZE_EXPAND_FILL
+		_scroll.add_child(rows)
+		for entry in _plan.pages[_page_index]:
+			var part: Label = label.duplicate()
+			part.text = entry[0]
+			part.custom_minimum_size.y = row
+			part.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if entry[1] else HORIZONTAL_ALIGNMENT_LEFT
+			rows.add_child(part)
+		label.hide()
+		label.queue_free()
 
 func _choices(canvas: Control, providers: RefCounted) -> void:
 	var art: RefCounted = providers.creation_art
@@ -114,6 +329,18 @@ func _choices(canvas: Control, providers: RefCounted) -> void:
 	call_deferred("focus_current",picker.buttons[0])
 
 func submit(response: String) -> Dictionary:
+	if _delivery!=null:
+		if not _delivery.current(layer.id): return {"ok":false}
+		if layer.data.policy!="locked" and response==layer.data.policy: return super(response)
+		if not _shown: return {"ok":false}
+		if _page_index+1<_pages.size():
+			if response!="ok": return {"ok":false}
+			_page_index += 1
+			windows.update_data(layer.id,{"page":_page_index})
+			_rebuild(0)
+			return {"ok":true}
+		if not answers.is_empty() and not answers.has(response): return {"ok":false}
+		return super(response)
 	if response=="ok" and _page_index+1<_pages.size() and windows.top().get("id")==layer.id:
 		_page_index += 1
 		var canvas := _scroll.get_parent().get_parent()
@@ -175,6 +402,7 @@ func route(event: InputEvent) -> bool:
 	if not visible or not shell.quit_phase.is_empty() or windows.top().get("id") != layer.id: return false
 	var value: Dictionary = shell.action_input.physical_binding(event)
 	if value.is_empty(): return false
+	if _delivery!=null: return _authored_input(event,value)
 	if layer.data.get("merchant",false):
 		if value.kind!="key" or value.code not in [KEY_T,KEY_S,KEY_E,KEY_ESCAPE]: return false
 		if value.pressed and not value.echo: _answer({KEY_T:"talk",KEY_S:"service"}.get(value.code,"cancel"))

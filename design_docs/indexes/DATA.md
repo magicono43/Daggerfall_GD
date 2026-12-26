@@ -5,6 +5,8 @@
 Open the feature ID for its full record. Check the [decision log](../design/GAMEPLAY_DECISIONS.md)
 for amendments and cross-references. The IMP identifies the backlog owner.
 
+[IMP-030 Increment 2 evidence for text and choices](../development/evidence/IMP-030-2-TEXT-2026-12-26.md)
+
 | Feature | Subject | Decision log | Task or exclusion |
 | --- | --- | --- | --- |
 | [DATA-001](../design/systems/DATA/DATA-001.md) | Classic installation discovery | [Decisions](../design/GAMEPLAY_DECISIONS.md#data-001-interview-decisions) | [IMP-004](../development/tasks/IMP-004.md) |

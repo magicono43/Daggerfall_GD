@@ -52,13 +52,16 @@ static func decode(text: String, required: Array = [], source := "", key := "") 
 	if rows.size() < 3 or rows[0] != VERSION or not rows[1] is Array:
 		return failure("Version and explicit authored variant IDs required.", source, key, 0)
 	var ids: Array = rows[1]
-	var seen_ids: Array = []
+	var seen_ids := {}
 	for id in ids:
-		if (not id is String and not id is float and not id is int) or (id is String and not Tokens.identifier(id)) or ((id is float or id is int) and (id != int(id) or id < 0)) or seen_ids.has(id):
+		if (not id is String and not id is float and not id is int) or (id is String and not Tokens.identifier(id)) or ((id is float or id is int) and (id != int(id) or id < 0 or id > 9007199254740991)) or seen_ids.has(id):
 			return failure("Invalid or duplicate explicit variant identity.", source, key, 0)
-		seen_ids.append(id)
+		seen_ids[id] = true
 	var tokens: Array = []
 	var found: Array = []
+	var types := {}
+	var variants := {}
+	var start := 0
 	var endings := 0
 	for index in range(2, rows.size()):
 		var row: Variant = rows[index]
@@ -89,9 +92,16 @@ static func decode(text: String, required: Array = [], source := "", key := "") 
 			if not row[1] is String or not Tokens.signature(row[1]) or not required.has(row[1]):
 				return failure("Undeclared or incompatible sample reference.", source, key, index - 2)
 			var parts: PackedStringArray = row[1].split(":")
+			if types.get(parts[0],row[1])!=row[1]: return failure("Conflicting reference type.",source,key,index-2)
+			types[parts[0]] = row[1]
 			token.merge({"name":parts[0],"type":parts[1],"format":parts[2]})
 			found.append(row[1])
 		if kind in ["variant_break", "record_end"]:
+			if endings>=ids.size(): return failure("Missing variant identity.",source,key,index-2)
+			var id: Variant = ids[endings]
+			if id is float: id = int(id)
+			variants[id] = tokens.slice(start)
+			start = tokens.size()+1
 			endings += 1
 		if kind == "record_end" and index != rows.size() - 1:
 			return failure("Record end must be final.", source, key, index - 2)
@@ -101,7 +111,7 @@ static func decode(text: String, required: Array = [], source := "", key := "") 
 	for signature in required:
 		if not signature is String or not Tokens.signature(signature) or not found.has(signature):
 			return failure("Missing required typed reference: " + str(signature), source, key, tokens.size())
-	return {"ok":true,"codec":VERSION,"tokens":tokens,"variant_ids":ids.duplicate(true)}
+	return {"ok":true,"codec":VERSION,"tokens":tokens,"variant_ids":ids.duplicate(true),"variants":variants}
 
 ## Explicit sample values only. Inserted braces/percent/markup remain one literal
 ## run; no recursive parsing, providers, selection or runtime macro registry.

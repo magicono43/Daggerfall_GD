@@ -894,6 +894,13 @@ func dispose() -> void:
 	_adapters.clear()
 	_commit_ticket = -1
 
+func message_translation(path: String, id: String, locale: String, variant: Variant) -> Dictionary:
+	const Catalog = preload("res://scripts/data/text_catalog.gd")
+	var normalized := Paths.relative_path(path)
+	if _active.is_empty() or not normalized.ok: return {}
+	var resource: Dictionary = _active.resources.get(Catalog.DOMAIN+":"+normalized.path,{})
+	return Catalog.narrow(resource.get("records",{}).get(id,{}).get("value",{}),locale,variant)
+
 func query(domain: String, path: String, id: String) -> Dictionary:
 	if _active.is_empty():
 		return failure("before_readiness", domain, "Definitions have not entered the actual menu commit.")

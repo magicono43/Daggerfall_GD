@@ -207,7 +207,10 @@ func visible(q: RefCounted, now: int) -> Array:
 		var seconds := remaining/1000+int(remaining%1000!=0)
 		var date := Calendar.decode(c.due)
 		var label := "%04d-%02d-%02d %02d:%02d:%02d"%[date.year,date.month,date.day,date.hour,date.minute,date.second]
-		var text := "\n".join(q.definition.model.messages[spec.display[index]])
-		text = text.replace("{due}",label).replace("{remaining}","%d:%02d:%02d"%[seconds/3600,seconds/60%60,seconds%60])
-		result.append({"clock":key,"status":c.status,"due":c.due,"remaining":remaining,"text":text})
+		var r: RefCounted = _runtime.get_ref()
+		var facts := {"due":label,"remaining":"%d:%02d:%02d"%[seconds/3600,seconds/60%60,seconds%60]}
+		var retained := preload("res://scripts/quest/message_text.gd").prepare(r,q,spec.display[index],"clock/"+key,"",facts)
+		var output: Dictionary = r.Words.render(r,retained,r.Words.locale(r))
+		var text: String = output.get("text","Message unavailable.")
+		result.append({"clock":key,"status":c.status,"due":c.due,"remaining":remaining,"text":text,"retained":retained.duplicate(true)})
 	return result

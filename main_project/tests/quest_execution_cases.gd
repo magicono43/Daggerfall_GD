@@ -274,6 +274,22 @@ func _pages(a,play) -> void:
 	for i in 10: await play.host.get_tree().physics_frame
 	a.check("escape dismisses without pause menu",true,play.shell.windows.top().is_empty() and q.release(core.provider,scope,start.instance))
 
+	var failed: Dictionary = q.start(core.provider,request(core,3,PACK+"unreadable","",0))
+	a.check("unrenderable source admitted for live validation",true,failed.ok and q.acknowledge(core.provider,scope,3))
+	if not a.result().ok: return
+	for i in 60:
+		await play.host.get_tree().physics_frame
+		if not q.recovery(failed.instance).is_empty(): break
+	var state: Dictionary = q.view(failed.instance)
+	a.check("unreadable choice cannot decide",true,state.fault.get("command")=="@quest:prompt" and state.tasks.accept.run==0 and state.tasks.refuse.run==0 and state.shown.is_empty() and play.shell.windows.top().is_empty())
+	if not a.result().ok: return
+	a.check("readable recovery",true,q.present_journal().ok and play.shell.windows.top().data.text.contains("A message could not be shown."))
+	for i in 3: await play.host.get_tree().process_frame
+	play.key(KEY_ESCAPE,true)
+	play.key(KEY_ESCAPE,false)
+	for i in 4: await play.host.get_tree().physics_frame
+	a.check("no ambiguous dismissal",true,q.view(failed.instance).tasks==state.tasks and core.gates.gameplay_input())
+
 # Optional manual stops in a disposable rendered fixture. Files release only
 # the next fixed input in this test. No game command, owner or value is read.
 static func review_step(h, name: String, facts: Dictionary) -> bool:

@@ -5,7 +5,7 @@ live prompt refresh. It requires an explicit caller mapping for classic font IDs
 position/unselected variant/unexpanded controls reject unsupported presentation.
 Binary decode success remains separate from renderer capability. Increment 4's
 [authoring codec/import](TRANSLATION_AUTHORING.md) is a separate explicitly selected
-adapter. Production macro expansion remains IMP-030.
+adapter. See [scoped expansion](#scoped-expansion) for the live IMP-030 consumers.
 
 Frozen catalog/CSV/token identities remain `text-catalog-v1`, `text-csv-v1`,
 `text-token-v1`. The checked binary profile is **classic-controls-v1**, reader
@@ -135,9 +135,63 @@ not expanded display-ready instructions. No production macro expansion exists
 here. Fixture-only sample record 25 substitutes `%gii` once from an explicit
 literal sample value `42 {literal} %pcname`; inserted percent/braces stay literal,
 with no live name generation, callbacks, quest actions, reveals or rewards.
-Production registered symbols/missing context/reveal separation remain IMP-030.
+The [live owner path](structured_text.gd) uses the contracts below.
 Book edition/anchor rules remain DATA-018. Selected message/answer identity and
 durable restoration remain gameplay/UI/SAVE owner integration obligations.
+
+## Scoped expansion
+
+DATA-016 and QUEST-007 use [message_macros.gd](message_macros.gd) and
+`Structured.prepare/resolve`. Raw classic decode and editable arrays are
+still inert. The host chooses the grammar. Only a mapped Talk record or a
+supported DFU message parses percent words. Only native quest text and
+declared catalog phrases parse frozen braces. Use `{{` and `}}` there.
+A plain pack label, answer, title or supplied value is literal.
+
+| String reference | Mapped spelling | Who supplies it and when |
+| --- | --- | --- |
+| `player`, `first` | `%pcn`, `%pcf` | CHAR's current full name and first space-delimited part at preparation |
+| `speaker` | Talk `%n` | NPC holds the actual speaker name. QUEST uses the actor of the operation or the bound giver |
+| `region`, `town` | `%reg`, `%cn` | Talk's current geography or the quest origin settlement and region |
+| `subject` | Talk `%key`, `%loc` | Selected public label. The view can translate the label of that ID |
+| `opening` | Talk `%1com` | Retained greeting or follow-up for the chosen tone |
+| `compass` | Talk `%di` | Owner's eight-way bearing. A pipe ends the word before a literal suffix |
+| `resource.role` | Quest `_role_` | Bound NPC person, WORLD settlement or sign, ITEM quest possession. Resolve by role and exact identity |
+| `time` | Native | TIME at preparation as HH:MM |
+| `due`, `remaining` | Native clock display | QUEST's existing calendar date and rounded duration |
+| `where`, `name`, `organization` | HUD only | Public location, place or affiliation from the typed answer |
+
+All rows use `string:plain`. None has an implicit default. The single-subject
+adapter omits the unused `%2com` and one preceding separator. `%%` yields one
+percent. Reject unknown words and unsupported resource forms such as
+`__role_`, `___role_`, `____role_`, `=role_`, `==role_` and `=#role_`.
+No current bank, last NPC, remote quest, guessed gender or generated name
+is consulted. The fixed host maps allow checked aliases of existing outputs
+only. Duplicate or invalid registrations fail. There is no script callback,
+translation registration, Luau bridge or trusted pack execution here.
+
+Talk uses Godot `String.hash()` on slash-separated actor, conversation,
+topic, option and record. QUEST hashes definition ID, a slash and operation.
+Each owner takes the positive remainder by the number of usable variants
+in source order and preserves the chosen original ID. Neither draws from a
+gameplay stream. Preview accepts a specific ID directly.
+
+The owner retains the exact variant, scoped ticket and only needed facts.
+The registry projects the selected and declared base entries for that
+variant. Compare the typed symbol set and ordered controls including operands
+at each tier. Fall back to the explicit source at the same ID. Each failed
+tier reports locale, origin, key, variant and cause. A missing input, absent
+entity (null), invalid value, empty output and unknown symbol are distinct.
+An ordinary missing marker never satisfies an essential request.
+
+`int:d` additionally accepts an integer. Strings are literal, including
+markup, braces and percent signs. A newline inserts a line break. Only a
+host-supplied `{"nested": [tokens]}` can recurse. The expansion stack rejects
+cycles, more than eight references deep, more than 8,192 visited tokens or
+65,536 literal characters. Nested output cannot end a record or create an
+input cursor. Unsupported controls fail the consumer. The classic codec
+still round-trips font, positioning and interactive controls independently.
+No draw, world lookup or disclosure occurs in expansion.
 
 ## Failure and verification scope
 
