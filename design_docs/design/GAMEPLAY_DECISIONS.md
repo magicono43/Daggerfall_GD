@@ -4917,6 +4917,8 @@ The complete DATA-001 specification is approved under DATA-001-A01 below. Indivi
 
 - **DATA-001-A01 — 2026-11-05 — Approved.** The user replied “I approve” to the explicit request to finalize DATA-001 Draft v1. The [specification](systems/DATA/DATA-001.md) is finalized v1. Documented technical/content dependencies remain open, including the exact required-file manifest and format-specific lightweight checks. Approval does not initiate implementation, coding tasks or another feature review.
 
+## CORE-001 interview decisions
+
 | ID | Date | Feature | Confirmed decision | Approval reference |
 | --- | --- | --- | --- | --- |
 | CORE-001-D01 | 2026-11-05 | CORE-001 | Standard per-user storage by default, with optional portable storage. | User response: “1. I agree” to first interview. |

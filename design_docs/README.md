@@ -2,6 +2,13 @@
 
 Start with the repository [AGENTS.md](../AGENTS.md), then the assigned [IMP task](development/tasks/). Read its linked requirements, approved decisions, prerequisites and contracts. Expand into adjacent documents when needed; each task does not require reading the entire catalog.
 
+## Find a document
+
+- [Features by system](indexes/README.md#systems) links each feature to its specification, decisions and backlog owner or recorded exclusion.
+- [Tasks by milestone](indexes/TASKS.md) links each IMP to its full task and its approved specification list.
+- [Architecture and contracts](indexes/CONTRACTS.md) groups GADs and implementation contracts by subject.
+- [Planning, evidence and verification](indexes/DELIVERY.md) points into the longer delivery records and guides.
+
 ## Authority and purpose
 
 | Location | Purpose |

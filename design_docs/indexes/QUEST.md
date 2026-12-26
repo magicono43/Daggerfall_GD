@@ -1,0 +1,32 @@
+# QUEST — Quest execution and selection
+
+[Systems](README.md#systems) · [Tasks](TASKS.md) · [DFU analysis](../analysis/systems/QUEST_FEATURE_CATALOG.md) · [Architecture review](../analysis/architecture/QUEST_ARCHITECTURE_REVIEW.md)
+
+Open the feature ID for its full record. Check the [decision log](../design/GAMEPLAY_DECISIONS.md)
+for amendments and cross-references. The IMP identifies the backlog owner.
+
+| Feature | Subject | Decision log | Task or exclusion |
+| --- | --- | --- | --- |
+| [QUEST-001](../design/systems/QUEST/QUEST-001.md) | Quest lists and packs | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-001-interview-decisions) | [IMP-028](../development/tasks/IMP-028.md) |
+| [QUEST-002](../design/systems/QUEST/QUEST-002.md) | Guild offer eligibility | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-002-interview-decisions) | [IMP-031](../development/tasks/IMP-031.md) |
+| [QUEST-003](../design/systems/QUEST/QUEST-003.md) | Social offer eligibility | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-003-interview-decisions) | [IMP-030](../development/tasks/IMP-030.md) |
+| [QUEST-004](../design/systems/QUEST/QUEST-004.md) | Automatic starts and one-time tracking | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-004-interview-decisions) | [IMP-036](../development/tasks/IMP-036.md) |
+| [QUEST-005](../design/systems/QUEST/QUEST-005.md) | Script grammar and resources | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-005-interview-decisions) | [IMP-028](../development/tasks/IMP-028.md) |
+| [QUEST-006](../design/systems/QUEST/QUEST-006.md) | Action grammar registration | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-006-interview-decisions) | [IMP-028](../development/tasks/IMP-028.md) |
+| [QUEST-007](../design/systems/QUEST/QUEST-007.md) | Localized messages and macro expansion | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-007-interview-decisions) | [IMP-030](../development/tasks/IMP-030.md) |
+| [QUEST-008](../design/systems/QUEST/QUEST-008.md) | Immediate and scheduled starts | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-008-interview-decisions) | [IMP-028](../development/tasks/IMP-028.md) |
+| [QUEST-009](../design/systems/QUEST/QUEST-009.md) | Task triggers, ordering and rearming | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-009-interview-decisions) | [IMP-028](../development/tasks/IMP-028.md) |
+| [QUEST-010](../design/systems/QUEST/QUEST-010.md) | Quest clocks and deadlines | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-010-interview-decisions) | [IMP-028](../development/tasks/IMP-028.md) |
+| [QUEST-011](../design/systems/QUEST/QUEST-011.md) | Completion, tombstones and fault handling | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-011-interview-decisions) | [IMP-028](../development/tasks/IMP-028.md) |
+| [QUEST-012](../design/systems/QUEST/QUEST-012.md) | Local, fixed and remote site selection | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-012-interview-decisions) | [IMP-029](../development/tasks/IMP-029.md) |
+| [QUEST-013](../design/systems/QUEST/QUEST-013.md) | Marker selection and site links | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-013-interview-decisions) | [IMP-029](../development/tasks/IMP-029.md) |
+| [QUEST-014](../design/systems/QUEST/QUEST-014.md) | Location predicates and discovery | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-014-interview-decisions) | [IMP-029](../development/tasks/IMP-029.md) |
+| [QUEST-015](../design/systems/QUEST/QUEST-015.md) | Quest people and interaction binding | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-015-interview-decisions) | [IMP-029](../development/tasks/IMP-029.md) |
+| [QUEST-016](../design/systems/QUEST/QUEST-016.md) | Quest item state and ownership | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-016-interview-decisions) | [IMP-029](../development/tasks/IMP-029.md) |
+| [QUEST-017](../design/systems/QUEST/QUEST-017.md) | Quest foes and death signals | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-017-interview-decisions) | [IMP-029](../development/tasks/IMP-029.md) |
+| [QUEST-018](../design/systems/QUEST/QUEST-018.md) | Prompts, journal and authored dialogue | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-018-interview-decisions) | [IMP-030](../development/tasks/IMP-030.md) |
+| [QUEST-019](../design/systems/QUEST/QUEST-019.md) | Rewards and reputation changes | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-019-interview-decisions) | [IMP-031](../development/tasks/IMP-031.md) |
+| [QUEST-020](../design/systems/QUEST/QUEST-020.md) | Global flags and quest chaining | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-020-interview-decisions) | [IMP-028](../development/tasks/IMP-028.md) |
+| [QUEST-021](../design/systems/QUEST/QUEST-021.md) | Cross-system action side effects | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-021-interview-decisions) | [IMP-031](../development/tasks/IMP-031.md) |
+| [QUEST-022](../design/systems/QUEST/QUEST-022.md) | Quest runtime restoration | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-022-interview-decisions) | [IMP-038](../development/tasks/IMP-038.md) |
+| [QUEST-023](../design/systems/QUEST/QUEST-023.md) | Quest faults and debugger visibility | [Decisions](../design/GAMEPLAY_DECISIONS.md#quest-023-interview-decisions) | [IMP-028](../development/tasks/IMP-028.md) |

@@ -45,6 +45,15 @@ grant no extra scope. Shared rules apply even outside IMP assignments.
 Start with the request and, for an assigned IMP, its
 `design_docs/development/tasks/IMP-NNN.md`. Read linked feature specs, applicable
 approved GADs, prerequisites and supporting contracts.
+For unfamiliar topics search the [indexes](design_docs/indexes/README.md) by
+subject or ID, using `design_docs/indexes/<SYSTEM>.md` for a known system.
+Check the linked sources and keep affected rows current. Whenever changes
+could affect navigation, automatically run `& ./tools/validate_documentation_indexes.ps1`
+from the repository root in PowerShell 7 before finishing. This includes new,
+moved or deleted records, titles, linked headings, decisions, task assignments,
+milestones, exclusions, index links and the validator itself. Fix in-scope
+issues and rerun. Report unresolved failures. Skip progress-only changes
+that leave the indexes unaffected.
 
 - In large files locate headings, stable IDs or symbols first. Read the
   relevant sections together, including opening notes before the first heading.
