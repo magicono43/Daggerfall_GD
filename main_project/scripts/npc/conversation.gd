@@ -17,6 +17,7 @@ var speaker := {}
 var policy := {}
 var topics := {}
 var places := Places.new()
+var work := preload("res://scripts/npc/work_visit.gd").new()
 var window := ""
 var prompt := ""
 var menu := {}
@@ -71,6 +72,7 @@ func standing_changed(change: Dictionary) -> void:
 			revision += 1
 
 func time_changed(event: Dictionary) -> void:
+	core().quests.social.expire(event.new)
 	if event.new<_expires: return
 	_expires = 9223372036854775807
 	for m in memory.values():
@@ -88,6 +90,7 @@ func time_changed(event: Dictionary) -> void:
 			else: _expires = mini(_expires,expiry)
 
 func retire(_session: String) -> void:
+	work.reset()
 	close()
 	memory = {}
 	revision = 0
@@ -287,7 +290,18 @@ func _admit(candidate: Dictionary) -> bool:
 	if not places.prepare(c,speaker): return false
 	facts.town = places.town_name
 	facts.region = places.region_name
-	greeting.message = Words.greeting(self,greeting)
+	var follow: Dictionary = c.quests.social.greeting(speaker.actor) if not speaker.mobile else {}
+	if not follow.is_empty(): greeting = follow
+	elif not speaker.mobile and not c.placed_people.generated.has(speaker.actor) and work.approach(self):
+		if speaker.guild: c.placed_people.guild.close()
+		menu = {}
+		_reset()
+		return true
+	elif not candidate.mobile and work.visit.get("checks",{}).get(speaker.actor)=="ready" and work.roster.get(speaker.actor,{}).get("ordinary",false) and quest.is_empty():
+		# The retained opportunity no longer has a presentable offer.
+		# Keep ordinary questions accessible after the no-work line.
+		greeting.message = Words.classic(self,600,context(),facts,Words.phrase(self,context(),"work.empty","I have no work for you."))
+	else: greeting.message = Words.greeting(self,greeting)
 	topics = Topics.list(self)
 	var opened: Dictionary = shell().windows.open("talk",speaker.session,{"hide_hud":true,"conversation":_serial},policy.pause)
 	if opened.kind!="applied": return false

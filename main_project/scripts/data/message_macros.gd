@@ -3,7 +3,7 @@ extends RefCounted
 ## accepts detached data. A string is always literal, including newlines.
 const Tokens = preload("res://scripts/data/text_tokens.gd")
 const TALK := {"pcn":"player","pcf":"first","cn":"town","reg":"region","key":"subject",
-	"loc":"subject","di":"compass","1com":"opening","n":"speaker"}
+	"loc":"subject","di":"compass","pqn":"provider","pqp":"location","1com":"opening","n":"speaker"}
 const QUEST := {"pcn":"player","pcf":"first","cn":"town","reg":"region"}
 const LIMIT := 65536
 const WORK := 8192

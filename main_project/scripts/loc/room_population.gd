@@ -32,6 +32,10 @@ var probe := {}
 func failure(slot: String, reason: String) -> Dictionary:
 	return {"ok":false,"kind":"invalid_occupant","reason":"Room "+Policy.address(room)+" slot "+slot+": "+reason}
 
+func set_building_key(ordinal: int, width: int, building: String) -> void:
+	building_key = ((ordinal%width)<<16)+((ordinal/width)<<8)+building.trim_prefix("building-").to_int()
+	if building_key==0: building_key = 1<<24
+
 func prepare(loc: Node, stage: Dictionary, area: Dictionary, records: Dictionary, props: Dictionary) -> Dictionary:
 	host = area.host
 	room = [area.site,stage.ticket.request.layout,area.placement,area.building,area.instance]
@@ -56,8 +60,7 @@ func prepare(loc: Node, stage: Dictionary, area: Dictionary, records: Dictionary
 	source = Policy.source(grid.blocks[ordinal])
 	var ready := _fixtures(stage,props)
 	if not ready.ok: return ready
-	building_key = ((ordinal%int(grid.width))<<16)+((ordinal/int(grid.width))<<8)+area.building.trim_prefix("building-").to_int()
-	if building_key==0: building_key = 1<<24
+	set_building_key(ordinal,int(grid.width),area.building)
 	_images.classic = loc.layouts.classic
 	_images.automatic = stage.materials.automatic
 	_images.media = loc.layouts.media

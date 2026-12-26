@@ -287,6 +287,15 @@ static func setup(h, repair := false) -> bool:
 	var content := file_input("InnStaff/staff.json")
 	var policy: Dictionary = content.entries[0].value.placed
 	var loose := file_input("inn_staff_loose.json")
+	if FileAccess.file_exists(h.sandbox.path_join("work")):
+		content.entries[0].value.talk = {"work_roles":[1],"work_odds":100,"referral":"first"}
+		policy.slots[CLERK_OVERRIDE].castle = true
+		loose.entries[0].value.talk = {"castle_odds":0}
+		if FileAccess.file_exists(h.sandbox.path_join("work-policy")):
+			content.entries[0].value.talk = {"work_roles":[],"work_picker":true,"work_refresh":"daily","work_retry":false}
+			loose.entries[0].value.talk = {"castle_odds":100}
+			policy.slots[EXTRA_PERSON].castle = true
+			policy.slots[CLERK_OVERRIDE].successors.deputy.merge({"castle":true,"affiliation":{"mode":"exact","id":"packs/lantern.pack#chapter"}})
 	if FileAccess.file_exists(h.sandbox.path_join("standing")):
 		policy.slots[CLERK_OVERRIDE].affiliation = {"mode":"exact","id":"packs/lantern.pack#neighbor"}
 		policy.slots[EXTRA_PERSON].affiliation = {"mode":"exact","id":"packs/lantern.pack#neighbor"}
@@ -449,7 +458,13 @@ func outside(h) -> void:
 	if h.stage=="town-placed-quest":
 		if FileAccess.file_exists(h.sandbox.path_join("standing")):
 			if not load("res://tests/quest_fact_cases.gd").new().writer(h,self): return
-			if FileAccess.file_exists(h.sandbox.path_join("talk")):
+			if FileAccess.file_exists(h.sandbox.path_join("work")):
+				if FileAccess.file_exists(h.sandbox.path_join("work-policy")):
+					await load("res://tests/quest_play_cases.gd").new().work_policy(h,self)
+					return
+				await load("res://tests/quest_play_cases.gd").new().work_writer(h,self)
+				if not h.result().ok: return
+			elif FileAccess.file_exists(h.sandbox.path_join("talk")):
 				await load("res://tests/talk_cases.gd").new().shop(h,self,false)
 				if not h.result().ok: return
 			await h._save("occupied")

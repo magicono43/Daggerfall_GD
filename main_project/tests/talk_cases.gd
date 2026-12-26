@@ -81,12 +81,12 @@ func _click(h,label: String) -> Dictionary:
 	h.observations[label+"_dispatch"] = [duration,delta,art.measurements.textures-start.textures,art.measurements.rgba_bytes-start.rgba_bytes]
 	return h.core.interactions.last_result.duplicate(true)
 
-func _reach(h,course,terrain) -> String:
+func _reach(h,course,terrain,skip := {}) -> String:
 	var c: RefCounted = h.core
 	var npc: RefCounted = c.civilians
 	if c.player_combat.drawn_intent(): c.player_combat.request_ready()
 	for id in npc.actors.keys():
-		if not npc.actors.has(id): continue
+		if skip.has(id) or not npc.actors.has(id): continue
 		var pose: Dictionary = npc.motion.poses[id]
 		for dir: Vector3 in npc.motion.DIRECTIONS:
 			var at: Vector3 = npc.motion.support(pose.foot+dir*2.15)
@@ -132,6 +132,37 @@ func street(h,course,loaded: bool) -> void:
 	h.observations.activation = [activation,h.shell.windows.top(),talk.speaker]
 	h.check("live Talk",true,activation.ok and talk.speaker.get("actor")==id and npc.actors[id].hold and npc.actors.values().filter(func(r):return r.hold).size()==1)
 	if not h.result().ok: return
+	if FileAccess.file_exists(h.sandbox.path_join("work")):
+		if not loaded:
+			# Zero-seed street course. Greet four different people before
+			# asking the fifth. No rolls, staff or thresholds are injected.
+			var seen := {}
+			for i in 4:
+				seen[talk.speaker.actor] = true
+				await use._press(h,KEY_G)
+				id = await _reach(h,course,terrain,seen)
+				h.check("another pedestrian "+str(i),true,id!="")
+				if not h.result().ok: return
+				course._target(h,id)
+				await _click(h,"work-"+str(i))
+				h.check("speaker "+str(i),id,talk.speaker.get("actor"))
+				if not h.result().ok: return
+		await _work(h,loaded)
+		if loaded and h.result().ok:
+			if FileAccess.file_exists(h.sandbox.path_join("work-visit")):
+				await _work_visit(h,course,terrain)
+				return
+			var room_case: RefCounted = load("res://tests/placed_cases.gd").new()
+			if not await terrain._place(h,62.6,856.625,-90): return
+			if not await course._settle_streets(h,"shop"): return
+			await use._press(h,KEY_2)
+			if not await course._trip(h,use,"building"): return
+			await h.frames(8)
+			var clerk: Dictionary = c.placed_people.live.rows[room_case.CLERK]
+			h.check("first room matches lead",true,clerk.actor==h.expected.lead.actor and c.placed_people.people[clerk.actor].name==h.expected.lead.provider and talk.work.visit==h.expected.work)
+			if not h.result().ok: return
+			await load("res://tests/quest_play_cases.gd").new().stock_work(h,room_case,clerk)
+		return
 	_lookup(h)
 	await sample(h,"open")
 	await exercise(h,"street")
@@ -167,6 +198,118 @@ func street(h,course,loaded: bool) -> void:
 	h.expected.practice = practice(c)
 	h.expected.talk = talk.memory.duplicate(true)
 	if h.result().ok: await h._save("outside")
+
+func _work_visit(h,course,terrain) -> void:
+	var c: RefCounted = h.core
+	var talk: RefCounted = c.conversation
+	var work: RefCounted = talk.work
+	var generation: int = work.generation
+	if not await terrain._place(h,48.5,612.0,0): return
+	if not await course._settle_streets(h,"boundary"): return
+	if not await terrain._walk(h,"walk out",Vector3.FORWARD,6.0,KEY_W,0): return
+	h.check("foot releases work and signs",true,c.civilians.town=="" and work.visit.is_empty() and work.roster.is_empty() and talk.places.staff.is_empty() and work.generation>generation)
+	if not h.result().ok or not await terrain._walk(h,"walk back",Vector3.BACK,6.0,KEY_S,0): return
+	if not await course._fill(h,12): return
+	var id := await _reach(h,course,terrain,{})
+	if id=="":
+		h.check("return pedestrian",true,false)
+		return
+	course._target(h,id)
+	await _click(h,"returned")
+	await use._press(h,KEY_J)
+	await use._press(h,KEY_O)
+	h.check("same identities fresh rolls",true,work.visit.get("town")==h.expected.work.town and work.visit.checks.size()==h.expected.work.checks.size() and work.visit.checks!=h.expected.work.checks and work.visit.checks.has(h.expected.lead.actor))
+	if not h.result().ok: return
+	await use._press(h,KEY_G)
+	generation = work.generation
+	var journey := preload("res://tests/fast_travel_cases.gd").new()
+	if not await journey.map._open(h,KEY_M,"world"): return
+	var menu: Control = h.shell.place_map
+	menu.select_place(journey.AWAY,"picker")
+	await h.frames(3)
+	h.check("Burgley preview retains source",true,menu.dialog.kind=="preview" and work.visit.town==journey.HOME)
+	if not h.result().ok: return
+	for key in [KEY_S,KEY_N,KEY_B]: await journey.map.press(h,key)
+	for i in 540:
+		if not c.travel.active() or c.travel.failed(): break
+		await h.frames(1)
+	h.observations.arrival = [c.civilians.town,c.travel.projection(),work.visit,work.generation]
+	h.check("actual trip releases old visit",true,c.civilians.town==journey.AWAY and not c.travel.active() and work.visit.is_empty() and work.generation>generation)
+
+func _work(h,loaded: bool) -> void:
+	var c: RefCounted = h.core
+	var talk: RefCounted = c.conversation
+	var view: Control = h.shell.talk_view
+	var work: RefCounted = talk.work
+	if loaded: h.check("retained visit",h.expected.work,work.visit)
+	var before := draws(c)
+	var revision: int = c.world.discovery.revision
+	await use._press(h,KEY_J)
+	h.check("pure Work preview",true,view.selected=="work" and not view._preview.is_empty() and draws(c)==before and talk.count==0)
+	if h.rendered: await h.capture(h.host,"work-preview")
+	if not h.result().ok: return
+	var costs := []
+	var results := []
+	for i in 2:
+		var at := Time.get_ticks_usec()
+		h.key(KEY_O,true)
+		h.key(KEY_O,false)
+		costs.append(Time.get_ticks_usec()-at)
+		await h.frames(4)
+		if view.transcript.size()>i: results.append(view.transcript.back().result)
+	h.observations.work = {"signs_us":talk.places.build_us,"asks_us":costs,"responses":results,"visit":work.visit,
+		"roster":work.roster.values().map(func(v):return [v.actor,v.provider,v.location,v.group,v.room]),"staff":talk.places.staff.size(),"shop":talk.places.staff.filter(func(v):return v.room[4]=="general-store"),"draws":draws(c)-before}
+	h.check("stock visit includes both outcomes",true,work.visit.get("checks",{}).values().has("ready") and work.visit.checks.values().has("miss"))
+	h.check("no grant or starts",true,revision==c.world.discovery.revision and talk.spent==0 and not c.quests.capture_blocked())
+	if not h.result().ok: return
+	if loaded: h.check("no reroll",h.expected.work,work.visit)
+	h.check("two explicit replies",2,results.size())
+	h.check("unvisited shop materialized logically",true,work.roster.values().any(func(v):return v.room[4]=="general-store"))
+	if not loaded: h.check("named referral",true,results.any(func(v):return v.answer.kind=="referral" and work.roster[v.answer.actor].provider==v.answer.provider and v.answer.location!=""))
+	if h.rendered: await h.capture(h.host,"referral")
+	if not loaded: _measure_work(h,work)
+	await use._press(h,KEY_G)
+	await h.frames(3)
+	if not loaded and h.result().ok:
+		var shop: Array = results.filter(func(v):return v.answer.kind=="referral" and work.roster[v.answer.actor].room[4]=="general-store")
+		h.check("stock lead to occupied door",false,shop.is_empty())
+		if not h.result().ok: return
+		h.expected.lead = shop.front().answer
+		h.expected.work = work.visit.duplicate(true)
+		h.expected.talk = talk.memory.duplicate(true)
+		h.expected.practice = practice(c)
+		await h._save("outside")
+
+func _measure_work(h,work: RefCounted) -> void:
+	var owner: RefCounted = h.core.quests.social
+	var before: Dictionary = h.core.randomness.snapshot()
+	var ids: Array = work.roster.keys()
+	var lead: Dictionary = work.roster[h.shell.talk_view.transcript.back().result.answer.actor]
+	var samples := []
+	for volume in [1,ids.size()]:
+		var cache := {}
+		var match_count := 0
+		var memory := OS.get_static_memory_usage()
+		var at := Time.get_ticks_usec()
+		for i in volume:
+			var id: String = ids[i]
+			if work.available(h.core,id) and owner.eligible(work.roster[id],work.visit.checks.get(id),cache): match_count += 1
+		samples.append(["roster",volume,Time.get_ticks_usec()-at,OS.get_static_memory_usage()-memory,match_count])
+	var base := {}
+	owner._pool(lead,base)
+	var group: String = owner.Rules.GROUPS[lead.group]
+	for volume in [1,128]:
+		var cache := {}
+		var entries := []
+		for i in volume: entries.append(base[group][0].merged({"entry":"item"+str(i)},true))
+		cache[group] = entries
+		var memory := OS.get_static_memory_usage()
+		var at := Time.get_ticks_usec()
+		var result: Dictionary = owner._pool(lead,cache)
+		samples.append(["entries",volume,Time.get_ticks_usec()-at,OS.get_static_memory_usage()-memory,result.size()])
+		h.check("all qualifying sources "+str(volume),true,result.size()==1 and result.values()[0].sources.size()==volume)
+	h.observations.work_growth = samples
+	h.check("selection inspection is inert",true,before==h.core.randomness.snapshot() and owner.offers.is_empty())
 
 func directions(h,view: Control) -> void:
 	var c: RefCounted = h.core

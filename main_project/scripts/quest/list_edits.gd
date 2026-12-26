@@ -11,10 +11,46 @@ static func reject(id: String, reason: String) -> Dictionary:
 static func prefix(id: String) -> String:
 	return "entry/"+id.uri_encode()+"/"
 
+const GROUPS := ["Commoners","Merchants","Scholars","Nobility","Underworld","SGroup5","SupernaturalBeings","GuildMembers","SGroup8","SGroup9","SGroup10"]
+const SOCIAL := ["minimum","maximum","level","either","mature","defer_ms","owner","repeat","expiry_ms","retain","reveal"]
+
+static func validate_social(record: Dictionary) -> String:
+	if not record.get("data") is Dictionary or not record.data.get("targets") is Dictionary: return "Missing social targets."
+	if not record.social_v1 is Dictionary: return "Expected social rules by entry."
+	for key in record.social_v1:
+		var rule: Variant = record.social_v1[key]
+		if not rule is Dictionary or not record.get("data",{}).get("targets",{}).has(key): return "Missing social entry "+key
+		for field in rule:
+			var v: Variant = rule[field]
+			match field:
+				"minimum","maximum":
+					if not Common.integer(v,-100,100): return "Invalid signed reputation "+key
+				"level","repeat","defer_ms","expiry_ms":
+					if not Common.integer(v,1,31536000000 if field.ends_with("_ms") else 2147483647): return "Invalid "+field
+				"either","mature","retain","reveal":
+					if not v is bool: return "Expected boolean "+field
+				"owner":
+					if v not in ["actor","organization","establishment"]: return "Invalid offer owner."
+				_: return "Unknown social field "+field
+		if rule.get("minimum",-100)>rule.get("maximum",100): return "Inverted reputation range "+key
+		if rule.get("either",false) and (not rule.has("level") or not (rule.has("minimum") or rule.has("maximum"))): return "Incomplete alternative "+key
+	return ""
+
+static func qualifies(values: Dictionary, rule: Dictionary, facts: Dictionary) -> bool:
+	if values.membership not in ["N",facts.gender] or (rule.get("mature",values.flag=="X") and not facts.mature): return false
+	var rep: int = facts.reputation
+	var level: int = facts.level
+	if not (rule.has("minimum") or rule.has("maximum") or rule.has("level")):
+		return rep>=values.minReq or (values.minReq<10 and level>=values.minReq)
+	var standing: bool = rep>=rule.get("minimum",-100) and rep<=rule.get("maximum",100)
+	var enough: bool = level>=rule.get("level",0)
+	return (standing or enough) if rule.get("either",false) else (standing and enough)
+
 static func apply(previous: Dictionary, edits: Variant) -> Dictionary:
 	if previous.kind != "list" or not edits is Array or edits.is_empty():
 		return reject("","Expected nonempty list_edit_v1 on a selection list.")
 	var data: Dictionary = previous.data
+	var social: Dictionary = previous.get("social_v1",{}).duplicate(true)
 	var rows := {}
 	for row: Dictionary in data.rows:
 		rows[row.key] = row.values.duplicate()
@@ -31,6 +67,7 @@ static func apply(previous: Dictionary, edits: Variant) -> Dictionary:
 		if edit.op == "remove":
 			if edit.size() != 2: return reject(id,"Removal takes only an entry ID.")
 			rows.erase(id)
+			social.erase(id)
 			cleared[key] = true
 			changed.erase(key)
 			continue
@@ -39,6 +76,14 @@ static func apply(previous: Dictionary, edits: Variant) -> Dictionary:
 		if edit.op == "add": rows[id] = {"name":id}
 		for field: String in edit.fields:
 			var value: Variant = edit.fields[field]
+			if field in SOCIAL:
+				if not social.has(id): social[id] = {}
+				if value==null: social[id].erase(field)
+				else: social[id][field] = value
+				if social[id].is_empty(): social.erase(id)
+				if not changed.has(key): changed[key] = {}
+				changed[key][field] = true
+				continue
 			match field:
 				"target":
 					if not value is Dictionary or value.size() != 2 or not Paths.valid_id(value.get("id")) or not value.get("path") is String:
@@ -70,6 +115,8 @@ static func apply(previous: Dictionary, edits: Variant) -> Dictionary:
 	parsed.data.text = parsed.text
 	parsed.data.targets = targets
 	previous.data = parsed.data
+	if social.is_empty(): previous.erase("social_v1")
+	else: previous.social_v1 = social
 	var paths := {}
 	for key: String in changed:
 		for field: String in changed[key]: paths[key+field] = true

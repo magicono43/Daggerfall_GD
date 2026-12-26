@@ -12,6 +12,7 @@ var town_name := ""
 var region_name := ""
 var pixel := Vector2.ZERO
 var signs := {}
+var staff := []
 var builds := 0
 var build_us := 0
 
@@ -33,6 +34,7 @@ func prepare(c: RefCounted, speaker: Dictionary) -> bool:
 	region_name = province.name
 	pixel = Vector2(town.position[0],town.position[1])
 	signs = {}
+	staff = []
 	builds += 1
 	var grid: Dictionary = defs.point_query("layout.inputs",{"op":"classic-grid","site":site})
 	if not grid.ok:
@@ -56,6 +58,9 @@ func prepare(c: RefCounted, speaker: Dictionary) -> bool:
 			if not Names.assign(defs,facts,binding,key).ok: continue
 			var name: String = facts.assignments[id].value.name
 			if name.is_empty(): continue
+			if not room.staff.is_empty():
+				staff.append({"room":key+[room.id],"records":room.staff,"rule":policy.access,"label":name,
+					"block":grid.blocks[i],"ordinal":i,"width":int(grid.width)})
 			var point := origin+Assembly.building_pose({"transform":room.parent},true).origin
 			signs[id] = {"id":"building/"+id,"kind":"building","category":"place","index":0,
 				"key":key,"label":name,"point":point,"host":host}

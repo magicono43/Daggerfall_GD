@@ -519,6 +519,7 @@ func _substitute(target_ref: Dictionary, next: String, disposition: String, prov
 	live.apply(row,true,placement.point)
 	serial = live.next_serial
 	_publish(row.actor,candidate.fact)
+	_core.get_ref().conversation.work.prepared = false
 	changed(row)
 	return true
 

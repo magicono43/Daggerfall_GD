@@ -11,7 +11,7 @@ func build(owner: RefCounted, registry: RefCounted, plan: Dictionary, p: Diction
 	var block: Dictionary = read.definition
 	var assembly: Dictionary = plan.input.data.location_assembly
 	var doors := {"schema":"location-doorways-v1","interiors":[],"links":[]}
-	var result := {"ok":true,"doorways":doors,"people":[],"models":[],"issues":[],"metadata":{},"portals":[]}
+	var result := {"ok":true,"doorways":doors,"people":[],"staff":{},"models":[],"issues":[],"metadata":{},"portals":[]}
 	var declarations: Dictionary = assembly.get("doorways",{})
 	var declared := {}
 	for item: Dictionary in declarations.get("interiors",[]):
@@ -36,7 +36,15 @@ func build(owner: RefCounted, registry: RefCounted, plan: Dictionary, p: Diction
 		var group: Dictionary = groups.get(r.get("building_id",""),{})
 		if r.type == "person":
 			if r.record_context == "exterior": result.people.append(_person(r,""))
-			else: group.people.append(r)
+			else:
+				group.people.append(r)
+				# Keep just the immutable inputs used by NPC.plan, including
+				# authored room aliases. No geometry or detached block copies.
+				var person := {"id":r.id,"flags":r.flags,"faction_id":r.faction_id,
+					"resource":r.resource if r.has("resource") else [r.texture.archive,r.texture.record]}
+				if r.has("address"): person.address = r.address
+				if not result.staff.has(r.building_id): result.staff[r.building_id] = {}
+				result.staff[r.building_id][r.id] = person
 		if r.type == "flat" and r.record_context == "interior" and r.texture.archive == 199 and r.texture.record == 8:
 			group.markers.append(Frame.pose(r.transform).origin)
 		if r.type != "model" or r.has("resource"): continue

@@ -99,6 +99,10 @@ func _project(p: Dictionary, lang: String) -> Dictionary:
 	if line!="": lines.append([line,false])
 	if not lines.is_empty(): pages.append(lines)
 	if pages.is_empty(): return {"ok":false}
+	if p.get("social","")!="":
+		var caution := preload("res://scripts/save/presentation.gd").text(r._registry,lang,"talk.work.save","Accepting this job prevents saving, even after completion.",{},"hud")
+		if pages.back().size()>20: pages.append([])
+		pages.back().append([caution,false])
 	var labels := {}
 	var options: Dictionary = p.answers.branches
 	if p.clue.get("boundary")=="activate": options = {"activate":{"label":"Ask about this"},"ok":{"label":"Close"}}
@@ -112,7 +116,7 @@ func _project(p: Dictionary, lang: String) -> Dictionary:
 func current(prompt: String) -> bool:
 	var r: RefCounted = _runtime.get_ref()
 	var p: Dictionary = pending.get(active,{})
-	return r!=null and r.current() and active!=0 and p.get("prompt")==prompt and p.status=="open" and r._instances.has(active) and r.ports.shell.get_ref().windows.top().get("id")==prompt and r.core().saves.current_character()==p.message.scope.character
+	return r!=null and r.current() and active!=0 and p.get("prompt")==prompt and p.status=="open" and (r._instances.has(active) or (active<0 and p.has("social"))) and r.ports.shell.get_ref().windows.top().get("id")==prompt and r.core().saves.current_character()==p.message.scope.character
 
 func project(prompt: String, lang: String) -> Dictionary:
 	if not current(prompt): return {"ok":false}
@@ -151,6 +155,13 @@ func shown(prompt: String, page: int, sender: Control) -> bool:
 	var p: Dictionary = pending[active]
 	var r: RefCounted = _runtime.get_ref()
 	if r.ports.shell.get_ref().dungeon_message!=sender or page<0 or page>p.seen+1 or page>=p.pages: return false
+	if p.has("social"):
+		p.page = page
+		p.seen = maxi(page,p.seen)
+		if page==p.pages-1 and not p.get("completed",false):
+			if p.social!="" and not r.social.shown(p): return false
+			p.completed = true
+		return true
 	var q: RefCounted = r._instances[active]
 	if not _valid(p,q,""):
 		p.status = "stale"
@@ -183,6 +194,13 @@ func respond(reply: Dictionary) -> Dictionary:
 	if not current(reply.prompt): return {"ok":false}
 	var r: RefCounted = _runtime.get_ref()
 	var p: Dictionary = pending[active]
+	if p.has("social"):
+		if p.social=="":
+			if reply.response!="ok" or not p.get("completed",false): return {"ok":false}
+		elif not r.social.answer(p,reply.response): return {"ok":false}
+		pending.erase(active)
+		active = 0
+		return {"ok":true}
 	var q: RefCounted = r._instances[active]
 	var id: String = reply.response
 	if id=="defer" and p.answers.policy=="defer":
@@ -211,6 +229,11 @@ func interrupted(prompt: String) -> void:
 	var p: Dictionary = pending.get(active,{})
 	if p.get("prompt")!=prompt: return
 	var r: RefCounted = _runtime.get_ref()
+	if p.has("social"):
+		if p.social!="" and r!=null: r.social.answer(p,p.answers.policy)
+		pending.erase(active)
+		active = 0
+		return
 	active = 0
 	p.prompt = ""
 	p.status = "interrupted"

@@ -183,8 +183,17 @@ func _generate_baseline(direct: bool, _cache: RefCounted = null) -> Array:
 			var record := value(descriptor.kind,data,[descriptor.kind+":"+descriptor.legacy])
 			record.input = receipt
 			entries.append({"id":descriptor.id,"value":record})
+	# Local originals stay outside the pinned DFU receipt inventory.
+	var watch := from_text("quest",FileAccess.get_file_as_string(ROOT+"StreetWatch.txt"))
+	if not watch.ok: return bundle_failure(watch)
+	entries.append({"id":"street-watch","value":watch.value})
+	for group in ["Merchants","Commoners","Nobility"]:
+		var list := from_text("list","schema: "+Formats.LIST_SCHEMA+"\nWatch,"+group+",N,0,0,A Watchful Eye")
+		if not list.ok: return bundle_failure(list)
+		list.value.data.targets = {"Watch":ref(BASE_PATH,"street-watch")}
+		entries.append({"id":"work-"+group.to_lower(),"value":list.value})
 	for entry: Dictionary in entries:
-		_receipts[entry.id] = entry.value.input.duplicate(true)
+		_receipts[entry.id] = entry.value.get("input",{}).duplicate(true)
 		_mappings[entry.id] = entry.value.mappings.duplicate(true)
 		_kinds[entry.id] = entry.value.kind
 	var baseline := preload("res://scripts/data/shipped_baseline.gd").new(DOMAIN,BASE_PATH,entries)
@@ -198,7 +207,7 @@ func bundle_failure(issue: Dictionary) -> Array:
 func validate_source_record(id: String, record: Dictionary, _fields: Dictionary, path: String, source: Dictionary, identity: Dictionary) -> Dictionary:
 	var builtin: bool = identity.package == "@shipped/"+VERSION
 	if builtin:
-		if not _receipts.has(id) or not Common.equal_input(record.get("input"),_receipts[id]) or not Common.equal_input(record.mappings,_mappings[id]) or record.kind != _kinds[id]: return Formats.fail("malformed","Baseline replacements retain original source kind, receipt and mappings.",JSON.stringify(source),0,id)
+		if not _receipts.has(id) or not Common.equal_input(record.get("input"),null if _receipts[id].is_empty() else _receipts[id]) or not Common.equal_input(record.mappings,_mappings[id]) or record.kind != _kinds[id]: return Formats.fail("malformed","Baseline replacements retain original source kind, receipt and mappings.",JSON.stringify(source),0,id)
 	elif record.has("input"):
 		return Formats.fail("malformed","Package additions cannot fabricate shipped receipts.",JSON.stringify(source),0,id)
 	if identity.package == source.provider and not builtin:
@@ -222,7 +231,10 @@ static func valid_ref(target: Variant) -> bool:
 func validate_record(_id: String, record: Dictionary) -> String:
 	if record.get("schema") != VERSION or record.get("kind") not in ["faction","quest","list","table"]: return "Unsupported faction/quest schema or kind."
 	for field: String in record:
-		if field=="fact_v1" and record.kind=="faction":
+		if field=="social_v1" and record.kind=="list":
+			var why := Edits.validate_social(record)
+			if why!="": return why
+		elif field=="fact_v1" and record.kind=="faction":
 			var why := Facts.policy_error(record[field])
 			if why!="": return why
 		elif field not in ["schema","kind","data","mappings","input"]: return "Unknown required field: "+field

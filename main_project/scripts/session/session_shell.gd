@@ -1524,7 +1524,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 		for id: String in _prompt_owners.keys():
 			if not active.has(id):
 				var owner: Callable = _prompt_owners[id]
-				if owner.is_valid() and owner.get_object()!=null and owner.get_object().get_script()==preload("res://scripts/quest/message_delivery.gd"):
+				if owner.is_valid() and owner.get_object()!=null and owner.get_object().get_script() in [preload("res://scripts/quest/message_delivery.gd"),preload("res://scripts/quest/social_offers.gd")]:
 					owner.get_object().interrupted(id)
 				_prompt_owners.erase(id))
 	core.diagnostic.connect(func(reason: String): host.controller.logger.message("WARNING", reason))

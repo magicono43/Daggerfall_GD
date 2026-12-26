@@ -14,6 +14,7 @@ static func list(npc: RefCounted) -> Dictionary:
 	var s: Dictionary = npc.speaker
 	var c: RefCounted = npc.core()
 	var rows := {
+		"work":{"kind":"work","category":"work","index":3,"label":"work"},
 		"news":{"kind":"rumor","category":"general","index":2,"label":"Any news?"},
 		"here":{"kind":"here","category":"general","index":2,"label":"Where am I?"},
 		"bank":{"kind":"regional","category":"place","index":0,"label":"Bank"}}
@@ -64,7 +65,7 @@ static func spy(npc: RefCounted) -> bool:
 	return npc.policy.spymaster and npc.speaker.get("spy",false) and npc.core().placed_people.guild.route.get("kind")=="authorized"
 
 static func known(npc: RefCounted, row: Dictionary, memory: Dictionary) -> bool:
-	if row.kind in ["here","rumor","regional"] or same(npc,row) or spy(npc): return true
+	if row.kind in ["here","rumor","regional","work"] or same(npc,row) or spy(npc): return true
 	var s: Dictionary = npc.speaker
 	if row.kind=="organization" and npc.policy.related and s.reaction.has("org"):
 		var org: Dictionary = npc.core().factions._read("identity",row.faction)
@@ -89,6 +90,8 @@ static func _news(npc: RefCounted) -> Dictionary:
 	var s: Dictionary = npc.speaker
 	for row in npc.core().quests.talk_topics(s.session).values():
 		pool[row.id] = row
+	for row in npc.core().quests.social.rumors.values():
+		if eligible(npc,row): pool[row.id] = row
 	if npc.news.is_empty():
 		var total := 0
 		var weights := {}
@@ -114,6 +117,7 @@ static func _news(npc: RefCounted) -> Dictionary:
 
 static func answer(npc: RefCounted, row: Dictionary, knows: bool, band: int, m: Dictionary) -> Dictionary:
 	var s: Dictionary = npc.speaker
+	if row.kind=="work": return npc.work.refer(npc,band)
 	if row.kind=="here":
 		var here: Dictionary = npc.places.signs.get(JSON.stringify(s.building),{})
 		return {"kind":"here","where":here.get("label",npc.places.town_name),"region":npc.places.town_name if not here.is_empty() else npc.places.region_name}

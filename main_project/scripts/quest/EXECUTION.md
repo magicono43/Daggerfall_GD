@@ -32,7 +32,44 @@ uses exactly this operation.
 | giver, faction | Explicit placed actor and stable faction key. Empty string requires intentional absence. Integer zero preserves classic unset or a giverless request. Positive legacy aliases must match both raw and effective authority. |
 | mode, wait | immediate or scheduled, plus an explicit boolean authorizing the declared wait |
 | after | Earlier pending order or 0. A failed dependency blocks activation |
-| offer, prerequisites | Original dictionary and array. Live admission requires empty values until offer and eligibility owners bind |
+| offer, prerequisites | External calls supply empty values. Only the owning internal entry points may supply social decisions or guild invitations. |
+
+### Social decisions
+
+[Social offers](social_offers.gd) settle a negative presentation identity
+under the live content ticket. Keep the origin, resolved sites and people,
+giver, faction, membership sources, policy, authorized values, variant
+and stable answers. This pass owns no clocks, active roles, custody or
+history. No gameplay start follows a referral, picker selection or page.
+The quest stream draws uniformly without replacement in sorted ID order.
+Only site_exhausted before settlement permits another draw. A picker
+selection or single-attempt policy ends that attempt. Blocked, incomplete,
+missing and ambiguous results cannot fall through to another job.
+
+An incomplete display retains the terms. The final page spends ordinary
+repeat display. Closing drops an ordinary completed offer, No shows 1001,
+Yes queues the exact internal decision. Authored deferral releases the
+room claim and requires fresh Talk before its deadline. A new authorized
+presenter cannot redirect personal work, named people or a bound issuer
+site. The modal and picker callbacks bind the actual window ID. Activation
+rechecks the live claim, visit, access, ticket, settings, standing, level,
+once history, origin, assignments and reservation availability after any
+gate. Commit at the existing runner boundary before notifying. The
+per-character once fact retires outstanding competing terms. Active work
+reserves its giver through terminal settlement.
+
+QRC 1000 and 1001 are the offer and refusal. Use the entry task for
+acceptance and subsequent operations for information. Existing clue
+boundaries apply only to an active instance. Optional 1005 is spoken
+news during the job. Explicit 1006 and 1007 replace it on failure and
+success respectively. Gate regional news by the bound origin. Remove
+active clues and news at termination. Capture 1008 on success or 1009
+on failure against the intended actor before teardown. Resolve newest
+committed first, even at equal times. A refusal, stale layer or failed
+draw consumes nothing. Repeats and post-quest exposure require explicit
+policy. Keep earned journal facts separately.
+
+### Admission checks
 
 Admission checks the reachable [conditions](DEFINITIONS.md#command-contracts)
 before an effect can run. The pending plan retains its input needs and

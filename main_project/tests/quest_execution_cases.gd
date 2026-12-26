@@ -80,12 +80,109 @@ func quest_started(event: Dictionary) -> bool:
 		return false
 	return true
 
+class Selection extends "res://scripts/quest/social_offers.gd":
+	var attempts := []
+	var responses := []
+	var final := ""
+	func _generate(_session: Dictionary, id: String, _slot: Dictionary) -> Dictionary:
+		attempts.append(id)
+		var kind: String = responses.pop_front()
+		return {"ok":kind=="ready","owner":"actor/foo","kind":kind}
+	func _display(_offer: Dictionary) -> bool:
+		final = "ready"
+		return true
+	func _feedback(kind: String) -> bool:
+		final = kind
+		return true
+
+func _social_cases(a) -> void:
+	const Social = preload("res://scripts/quest/social_offers.gd")
+	var r: RefCounted = core.quests
+	var pool := {"first":{},"second":{}}
+	for row in [[true,false,["site_exhausted","ready"]],[true,false,["site_exhausted","site_exhausted"]],
+			[false,false,["site_exhausted"]],[true,true,["site_exhausted"]],[true,false,["site_blocked"]],
+			[true,false,["unresolved_site"]],[true,false,["binding_failed"]],[true,false,["uncertain"]]]:
+		var selection := Selection.new(r)
+		selection.responses = row[2].duplicate()
+		var before: Dictionary = core.randomness.snapshot()
+		selection._select({"retry":row[0]},pool,["first"] if row[1] else pool.keys(),row[1])
+		var after: Dictionary = core.randomness.snapshot()
+		a.check("attempts "+str(row),true,selection.final==row[2].back() and selection.attempts.size()==row[2].size() and selection.attempts.count(selection.attempts[0])==1 and (row[1]==(before==after)))
+		if not a.result().ok: return
+	var social := Social.new(r)
+	var definition: Dictionary = r._resolve("packs/dfu#street-watch").value
+	var templates: Dictionary = definition.model.templates
+	templates["1009"] = templates["1001"]
+	templates["1006"] = templates["1001"]
+	var stamp: int = r.now()
+	for n in [3,1]:
+		var q := Social.Pass.new(definition,{"giver":"issuer","faction":0},n,stamp)
+		social.policies[n] = {"expiry_ms":500}
+		social.outcome(q,"success" if n==3 else "failure")
+	var g := social.greeting("issuer")
+	a.check("equal time latest commit only",true,g.outcome==1 and social.greeting("issuer")==g and social.greeting("namesake").is_empty() and social.rumors[1].id=="news/1/1006")
+	social.delivered(core.conversation,"missing-window")
+	a.check("failed display leaves both",2,social.follow.size())
+	social._consume(1)
+	social._consume(1)
+	a.check("earlier outcome still available",3,social.greeting("issuer").outcome)
+	social.expire(stamp+500)
+	a.check("greetings and news released",true,social.follow.is_empty() and social.rumors.is_empty())
+	social.offers.a = {"id":-1,"until":0}
+	var p := {"social":"a","instance":-1,"answers":{"policy":"cancel"}}
+	a.check("failed final page retains terms",true,social.answer(p,"cancel") and social.offers.has("a"))
+	p.completed = true
+	a.check("close without decline",true,social.answer(p,"cancel") and not social.blocked() and not social.answer(p,"cancel"))
+
+func _social_vectors(a,scope: String) -> void:
+	const Rules = preload("res://scripts/quest/list_edits.gd")
+	var inputs := {"level":30,"reputation":-50,"gender":"M","mature":false}
+	var row := {"membership":"N","minReq":9,"flag":"0"}
+	a.check("social threshold nine",true,Rules.qualifies(row,{},inputs))
+	row.minReq = 10
+	a.check("social threshold ten",false,Rules.qualifies(row,{},inputs))
+	var limits := {"minimum":-40,"maximum":-10}
+	for n in [-41,-40,-10,-9]:
+		inputs.reputation = n
+		a.check("inclusive signed gate "+str(n),n in [-40,-10],Rules.qualifies(row,limits,inputs))
+	a.check("explicit alternative",true,Rules.qualifies(row,limits.merged({"level":30,"either":true}),inputs))
+	a.check("no implicit alternative",false,Rules.qualifies(row,limits.merged({"level":30}),inputs))
+	row.membership = "F"
+	a.check("giver not player",false,Rules.qualifies(row,{"level":1},inputs))
+	inputs.gender = "F"
+	row.flag = "X"
+	a.check("mature off",false,Rules.qualifies(row,{"level":1},inputs))
+	inputs.mature = true
+	a.check("mature on",true,Rules.qualifies(row,{"level":1},inputs))
+	for bad in [{"minimum":-101},{"maximum":101},{"minimum":1,"maximum":-1},{"level":0},{"either":true},{"owner":"name"},{"defer_ms":-1}]:
+		a.check("reject "+str(bad),true,Rules.validate_social({"data":{"targets":{"entry":{}}},"social_v1":{"entry":bad}})!="")
+	var id := "packs/dfu#street-watch"
+	var r: RefCounted = core.quests
+	var forged := request(core,1,id,"placed-1",510)
+	forged.offer = {"social":1}
+	a.check("cannot inject social start",true,not r.start(core.provider,forged).ok and r._sequence==0 and not r.capture_blocked())
+	var registry: RefCounted = core.actors.definitions
+	var ticket: int = registry.content_ticket()
+	var stock := Runtime.Catalog.read(registry,ticket,"social","Merchants")
+	a.check("admitted stock only",true,stock.ok and stock.value.size()==1 and stock.value[0].quest==id)
+	a.check("no stale social ticket",false,Runtime.Catalog.read(registry,ticket+1,"social","Merchants").ok)
+	var samples := []
+	for n in [1,128]:
+		var rows := []
+		for i in n: rows.append({"list":"packs/dfu#work-merchants","entry":"Watch"})
+		var at := Time.get_ticks_usec()
+		var pool := Runtime.Catalog.pool(registry,ticket,rows)
+		samples.append([n,Time.get_ticks_usec()-at])
+		a.check("one slot under repeated source "+str(n),true,pool.ok and pool.slots.size()==1 and pool.slots[0].sources.size()==1)
+	a.observations.social_pool_us = samples
+
 func exercise(a,play) -> void:
 	core = play.core
 	var owner: RefCounted = core.provider
 	var scope: String = core.gates.session
 	var services := LaterOwners.new(core)
 	runner = Runtime.new(core,services)
+	_social_vectors(a,scope)
 	a.check("ready composition",true,core.gates.simulation() and core.actors.definitions.content_ticket()>0 and not core.saves.current_character().is_empty())
 	a.check("real owner rejects reward prefix","unavailable_resource",core.quests.capability(owner,scope,PACK+"lantern").kind)
 	a.check("unsupported stock","unavailable",core.quests.capability(owner,scope,"packs/dfu#quest-000").kind)
@@ -188,6 +285,7 @@ func exercise(a,play) -> void:
 		await _fault(a,failure,play)
 		if not a.result().ok: return
 	_recovery(a)
+	if a.result().ok: _social_cases(a)
 	if a.result().ok: await _pages(a,play)
 
 func _recovery(a) -> void:

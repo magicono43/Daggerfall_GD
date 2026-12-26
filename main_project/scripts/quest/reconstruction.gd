@@ -9,6 +9,7 @@ static func fingerprint(source: Dictionary) -> String:
 	return Hash.digest({"definition":source.id,"model":source.model,"metadata":source.metadata,"provider":source.source.provider,"identity":source.source.identity})
 
 static func capture(r: RefCounted) -> Dictionary:
+	if not r.social.decision.is_empty() or not r.social.picker.is_empty(): return {}
 	if not r.messages.pending.is_empty() or not r.episodes.attempts.is_empty() or not r.journal.pending.is_empty() or r.core().calendar.committing() or r.core().world.crossing.busy() or r.core()._save_capture: return {}
 	if r.core().calendar.pending() or r.core().rest.active() or r.core().travel.active() or not r.current() or r._busy or not r._choice.is_empty() or not r._confirm.is_empty(): return {}
 	if r.ports.shell!=null and not r.ports.shell.get_ref().windows.top().is_empty(): return {}
@@ -36,8 +37,22 @@ static func capture(r: RefCounted) -> Dictionary:
 	if r==r.core().quests:
 		var binding: Dictionary = r.core().factions.membership.recruitment.unfinished()
 		if not binding.is_empty(): data["invitations"] = binding
+	if r.social.blocked() or not r.social.policies.is_empty() or not r.social.retained.is_empty() or not r.social.rumors.is_empty():
+		data.social = {"offers":_offers(r.social.offers),"follow":_pack(r.social.follow),
+			"rumors":_pack(r.social.rumors),"policies":_pack(r.social.policies),"retained":r.social.retained.duplicate(true)}
 	data.coherence = Hash.digest(data)
 	return data
+
+# Do not serialize an approach claim (including live interaction handles).
+# Recontact always needs a fresh claim under the unchanged live owner.
+static func _offers(offers: Dictionary) -> Dictionary:
+	var result := {}
+	for owner in offers:
+		var o: Dictionary = offers[owner].duplicate(true)
+		o.erase("claim")
+		o.erase("row")
+		result[owner] = o
+	return result
 
 static func _pack(index: Dictionary) -> Dictionary:
 	var packed := {}
@@ -162,7 +177,7 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 	plain.erase("coherence")
 	if data.timestamp!=r.now() or data.coherence!=Hash.digest(plain): return false
 	var live: bool = r._serial!=0 or r._order!=0
-	if live and data!=existing: return false
+	if (live or existing.has("social") or data.has("social")) and data!=existing: return false
 	if not live and data.has("invitations"): return false
 	if data.serial<0 or data.sequence<0 or data.order<data.serial or data.order<data.sequence or data.elapsed<0 or data.elapsed>=r.PERIOD_NS: return false
 	data = data.duplicate(true)

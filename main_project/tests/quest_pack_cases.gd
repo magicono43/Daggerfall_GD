@@ -33,6 +33,9 @@ func install(root: String, repair: bool) -> String:
 	script.text = script.text.replace("say@1 1010","say@1 9999")+"\noperation demo.pack:juggle@1 5"
 	script.line_count += 1
 	broken.entries[2].value.data.targets.first.id = "missing"
+	var work: Dictionary = Inputs.from_text("list","schema: "+Inputs.Formats.LIST_SCHEMA+"\nLocal,Merchants,F,0,0,").value
+	work.data.targets = {"Local":Inputs.ref("packs/dfu","street-watch")}
+	broken.entries.append({"id":"work","value":work})
 	write(path,JSON.stringify(broken))
 	var zip := manifest("night.pack")
 	zip.dependencies = [{"id":"lantern.pack"}]
@@ -43,12 +46,13 @@ func install(root: String, repair: bool) -> String:
 	var quest: Dictionary = Inputs.from_text("quest","Quest: Night\nQRC:\nMessage: 12\nMoonlight\n\nQBN:\nsay 12").value
 	var body := {"domain":Inputs.DOMAIN,"path":ZIP,"operation":"add","entries":[{"id":"offers","value":list},{"id":"lantern","value":quest}]}
 	var replace: Dictionary = Inputs.from_text("quest","Quest: LanternFollowup\nQRC:\nMessage: 77\nNight\n\nQBN:\nsay 77").value.data
-	var overlay := patch([edit({"minReq":4,"notes":"Night"}),{"id":"lantern","value":{"mappings":[]}},{"id":"after","value":{"data":replace}}])
+	var overlay := patch([{"id":"work","value":{"list_edit_v1":[{"id":"Local","op":"patch","fields":{"minimum":-40}}]}},edit({"minReq":4,"notes":"Night"}),{"id":"lantern","value":{"mappings":[]}},{"id":"after","value":{"data":replace}}])
 	var csv := "schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,recovery,zz-Test,quest.missing,add,en,false,false,,false,Missing lantern reference"
 	archive(root.path_join("Mods/Night.zip"),{"mod.json":JSON.stringify(zip),"quests.json":JSON.stringify(body),"z-override.json":overlay,"labels.csv":csv})
-	write(root.path_join("Overrides/night.json"),patch([edit({"notes":"Loose"})]))
+	write(root.path_join("Overrides/night.json"),patch([edit({"notes":"Loose"}),{"id":"work","value":{"list_edit_v1":[{"id":"Local","op":"patch","fields":{"maximum":-10,"notes":"Late"}}]}}]))
 	return path
 
+var work := false
 var standing := false
 var fixed_id := "fixed"
 var deaths := false
@@ -69,6 +73,10 @@ func runnable(root: String, overlays: bool, sites := false, travel := false, res
 		added[2].value.fact_v1.normalize = true
 		added.reverse()
 		body.entries.append_array(added)
+	if work:
+		var list: Dictionary = Inputs.from_text("list","schema: "+Inputs.Formats.LIST_SCHEMA+"\nVisit,Merchants,N,0,0,Second source").value
+		list.data.targets = {"Visit":Inputs.ref("packs/dfu","street-watch")}
+		body.entries.append({"id":"referral","value":list})
 	if sites:
 		for id in ["gate","threshold","scout","member"]:
 			var script := FileAccess.get_file_as_string(ROOT+"../"+id+".txt").strip_edges()
@@ -119,6 +127,9 @@ func runnable(root: String, overlays: bool, sites := false, travel := false, res
 	var night_pack := {"domain":Inputs.DOMAIN,"path":ZIP,"operation":"add","entries":[{"id":"night","value":night.value}]}
 	var installed := []
 	var loose := []
+	if work:
+		installed.append({"id":"referral","value":{"list_edit_v1":[{"op":"patch","id":"Visit","fields":{"minimum":20}}]}})
+		loose.append({"id":"referral","value":{"list_edit_v1":[{"op":"patch","id":"Visit","fields":{"maximum":60}}]}})
 	if standing:
 		var facts = load("res://tests/quest_fact_cases.gd")
 		var chapter: Dictionary = facts.entry("chapter",facts.FIGHTERS,-1).value.data
@@ -389,6 +400,9 @@ func _recover(c: RefCounted, path: String) -> bool:
 	var invalid := repair.duplicate(true)
 	var tower := FileAccess.get_file_as_string(ROOT+"../remains.txt").strip_edges()
 	var watch := FileAccess.get_file_as_string(ROOT+"../watch.txt").strip_edges()
+	var social: Dictionary = Inputs.from_text("list","schema: "+Inputs.Formats.LIST_SCHEMA+"\nLocal,Merchants,Z,0,0,").value
+	social.data.targets = {"Local":Inputs.ref("packs/dfu","street-watch")}
+	invalid.entries.append({"id":"work","value":social})
 	invalid.entries.append({"id":"watch","value":Inputs.from_text("quest",watch.replace("resource.host","resource.stranger")).value})
 	var bad := tower.replace("book-0","book-absent").replace("dungeon-skeleton","unknown-enemy")
 	invalid.entries.append({"id":"tower","value":Inputs.from_text("quest",bad).value})
@@ -405,7 +419,11 @@ func _recover(c: RefCounted, path: String) -> bool:
 	_audit.observations.message_rejection = rejected
 	check("message rejects before placement",true,c.route=="package_recovery" and not c.mods.locked and _registry.content_ticket()<0)
 	check("broken message attributed after loose mapping",true,rejected.any(func(e): return e.get("quest")==PACK+"#watch" and e.get("code")=="invalid_message" and e.get("reason","").contains("resource.stranger") and e.get("field")=="data" and e.provider.provider=="lantern.pack"))
+	check("social contributor survives loose notes",true,rejected.any(func(e): return e.get("field")=="entry/Local/membership" and e.provider.provider=="lantern.pack"))
+	var fixed: Dictionary = Inputs.from_text("list","schema: "+Inputs.Formats.LIST_SCHEMA+"\nLocal,Merchants,F,0,0,").value
+	fixed.data.targets = social.data.targets
 	for entry in invalid.entries:
+		if entry.id=="work": entry.value = fixed
 		if entry.id=="watch": entry.value = Inputs.from_text("quest",watch).value
 	write(path,JSON.stringify(invalid))
 	if not press("Retry"): return false
@@ -418,6 +436,7 @@ func _recover(c: RefCounted, path: String) -> bool:
 	for role in ["parcel","defender","sentinel","proof","note","seal"]:
 		check("binding provenance "+role,true,rejected.any(func(e):return e.get("quest")==PACK+"#tower" and e.get("target")==role and e.get("line",0)>0 and e.get("field")=="data" and e.provider.provider=="lantern.pack"))
 	if not _audit.result().ok: return false
+	repair.entries.append({"id":"work","value":fixed})
 	repair.entries.append({"id":"watch","value":Inputs.from_text("quest",watch).value})
 	repair.entries.append({"id":"tower","value":Inputs.from_text("quest",tower).value})
 	repair.entries.append({"id":"repaired","value":Inputs.from_text("quest",good).value})
@@ -447,6 +466,9 @@ func _stock() -> void:
 	_audit.observations.catalog = {"validated":index._definitions.keys(),"inspected":index._inspection.size(),"commands":index._commands.declarations.size()}
 
 func _overlays() -> void:
+	var work: Dictionary = read("list",PACK+"#work").value
+	_audit.observations.repaired_social = work
+	check("repaired signed social row",true,work.entries.Local.values.membership=="F" and work.entries.Local.social.get("minimum")==-40 and work.fields.get("entry/Local/maximum",{}).get("provider")=="@loose" and work.fields.get("entry/Local/minimum",{}).get("provider")=="night.pack")
 	var repaired := read("definition",PACK+"#tower")
 	check("corrected resource",true,repaired.ok and repaired.value.model.resources.parcel.bound.profile=="book-0" and repaired.value.source.provider.provider=="lantern.pack" and repaired.value.model.resources.proof.bound.foe=="defender" and repaired.value.model.resources.note.bound.profile=="book-0")
 	check("repaired site published",true,read("definition",PACK+"#repaired").ok)

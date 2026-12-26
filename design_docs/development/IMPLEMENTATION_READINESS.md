@@ -3,8 +3,9 @@
 through `ab3fc2b7` on the same day, followed by [Increment 2, membership](evidence/IMP-032-2-MEMBERSHIP-2026-12-25.md#user-acceptance)
 through `16563406`. On December 26 the user accepted [Increment 3 and parent IMP-032](evidence/IMP-032-3-BENEFITS-2026-12-26.md#user-acceptance)
 through `7eeaff85` and [IMP-030 Increment 1, context](evidence/IMP-030-1-CONTEXT-2026-12-26.md#user-acceptance)
-through `08052584`. [Increment 2, text and choices](handoffs/IMP-030-INCREMENT-2-PROMPT.md)
-is [implemented for user review](evidence/IMP-030-2-TEXT-2026-12-26.md). Parent IMP-030 and M3 remain open.
+through `08052584`. The user accepted [Increment 2, text and choices](evidence/IMP-030-2-TEXT-2026-12-26.md#user-acceptance)
+through `b4400318` that day. [Increment 3, offers and authored dialogue](handoffs/IMP-030-INCREMENT-3-PROMPT.md)
+has [targeted evidence](evidence/IMP-030-3-OFFERS-2026-12-26.md) for user review. Parent IMP-030 and M3 remain open.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance).**
 Quest resource binding has its listed prerequisites.
@@ -854,7 +855,8 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 | IMP-029 Increment 3 and parent | User accepted [death and cleanup and IMP-029](evidence/IMP-029-3-DEATH-2026-12-24.md#user-acceptance) through `8370db61`. Native quest restore remains with IMP-038. |
 | IMP-032 Increment 3 and parent | [Increment 3 and parent IMP-032](evidence/IMP-032-3-BENEFITS-2026-12-26.md#user-acceptance) accepted through `7eeaff85`. Later provider and joint SAVE gates remain open. |
 | IMP-030 Increment 1 | The [four prerequisites](tasks/IMP-030.md#prerequisites-and-proposed-integration) and [conversation context](evidence/IMP-030-1-CONTEXT-2026-12-26.md#user-acceptance) are accepted. Ordinary Talk restores closed. |
-| IMP-030 Increment 2 | [Text and choices](handoffs/IMP-030-INCREMENT-2-PROMPT.md) has [targeted live IMP-007 evidence](evidence/IMP-030-2-TEXT-2026-12-26.md) pending user review. Parent open. |
+| IMP-030 Increment 2 | [Text and choices](evidence/IMP-030-2-TEXT-2026-12-26.md#user-acceptance) accepted through `b4400318`, including targeted live IMP-007 integration. |
+| IMP-030 Increment 3 | [Offers and authored dialogue](handoffs/IMP-030-INCREMENT-3-PROMPT.md) has [targeted evidence](evidence/IMP-030-3-OFFERS-2026-12-26.md) for review. Parent open. |
 
 The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).
 Earlier dated readiness statements describe their original scopes.

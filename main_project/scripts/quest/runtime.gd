@@ -15,6 +15,7 @@ const Sites = preload("res://scripts/quest/site_bindings.gd")
 var sites := Sites.new(self)
 var episodes := preload("res://scripts/quest/recovery.gd").new(self)
 const Words = preload("res://scripts/quest/message_text.gd")
+var social := preload("res://scripts/quest/social_offers.gd").new(self)
 var messages := preload("res://scripts/quest/message_delivery.gd").new(self)
 var journal := preload("res://scripts/quest/journal.gd").new(self)
 var _core: WeakRef
@@ -62,6 +63,7 @@ func retire(_session: String) -> void:
 	sites = Sites.new(self)
 	episodes.reset()
 	messages.reset()
+	social = preload("res://scripts/quest/social_offers.gd").new(self)
 	journal.reset()
 	_observer = null
 	_talk = {}
@@ -367,7 +369,7 @@ func count(field: String) -> void:
 	if not _probe.is_empty(): _probe[field] += 1
 
 func capture_blocked() -> bool:
-	return _busy or not _outcomes.is_empty() or not _flags.is_empty() or not _pending.is_empty() or not _instances.is_empty() or not _history.is_empty() or not _deliveries.is_empty()
+	return social.blocked() or _busy or not _outcomes.is_empty() or not _flags.is_empty() or not _pending.is_empty() or not _instances.is_empty() or not _history.is_empty() or not _deliveries.is_empty()
 
 func view(id: int) -> Dictionary:
 	return _instances[id].state.duplicate(true) if _instances.has(id) else {}
@@ -437,7 +439,7 @@ func initiate(owner: RefCounted, request: Dictionary) -> Dictionary:
 	return _submit(request)
 
 func start(owner: Object, request: Dictionary) -> Dictionary:
-	if request.get("offer") is Dictionary and request.offer.has("invitation"): return refused("unauthorized")
+	if request.get("offer") is Dictionary and (request.offer.has("invitation") or request.offer.has("social")): return refused("unauthorized")
 	if not request.get("session") is String or not _bind(owner,request.session) or not _shape(request) or request.sequence<1: return refused("unauthorized")
 	if _deliveries.has(request.sequence):
 		var old: Dictionary = _deliveries[request.sequence]
@@ -485,6 +487,11 @@ func chain(parent: Dictionary, id: String, operation: String, call: Dictionary) 
 	return result
 
 func _submit(request: Dictionary, inherited := {}) -> Dictionary:
+	if request.offer.has("social"):
+		if social.decision.get("input")!=request: return refused("unauthorized")
+		if _eligible():
+			var status := social.reason(request)
+			if status!="ready": return refused(status)
 	if request.giver.is_empty() and inherited.has("id"): request.settlement = inherited.id
 	var found := _resolve(request.definition,request)
 	if not found.ok:
@@ -538,6 +545,7 @@ func _finish(order: int, kind: String, instance := 0) -> void:
 			else:
 				episodes.resolve(ref.parent)
 				_wake(ref.parent)
+	if _pending[order].input.offer.has("social"): social.finished(kind,instance)
 	if _pending[order].input.offer.has("invitation"):
 		core().factions.membership.recruitment.activation(self,order,instance,kind)
 	var waiting: Array = _pending[order].children
@@ -558,6 +566,7 @@ func _activate(order: int) -> void:
 	if r.offer.has("invitation") and (self!=core().quests or core().factions.membership.recruitment.queued.get(order)!=r.offer.get("key")):
 		_finish(order,"invalid_invitation")
 		return
+	if r.offer.has("social") and not _eligible(): return
 	var status: String = ports.context(r.duplicate(true),policy.duplicate(),now.timestamp)
 	if scope!=r.session or not _eligible(): return
 	if status=="waiting" and policy.attachment=="wait" and r.wait:
@@ -573,16 +582,17 @@ func _activate(order: int) -> void:
 			_finish(order,"unavailable_faction")
 			return
 	var q := Pass.new(p.source,r,_serial+1,now.timestamp)
-	if p.origin!=sites.origin(r,p.source.model):
+	if p.origin!=sites.origin(r,p.source.model) or (r.offer.has("social") and p.origin!=social.decision.origin):
 		_finish(order,"origin_changed")
 		return
 	q.state.origin = p.origin
 	var staged := {}
-	var generation := sites.generate(q,staged)
+	var settled: bool = r.offer.has("social")
+	var generation := "" if settled else sites.generate(q,staged)
 	if not generation.is_empty():
 		_finish(order,generation)
 		return
-	if not _select_people(q) or not core().placed_people.stage_generated(self,q) or not _attach(q):
+	if not (social.bind_pass(q) if settled else _select_people(q)) or not core().placed_people.stage_generated(self,q) or not _attach(q):
 		core().placed_people.release_generated(q)
 		_finish(order,"binding_failed")
 		return
@@ -793,6 +803,8 @@ func talk_context(session: String, actor: String) -> Dictionary:
 func talk_topics(session: String, instance := 0) -> Dictionary:
 	var rows := {}
 	if session!=scope or not current(): return rows
+	for topic in social.retained.values():
+		if instance==0 or instance==topic.instance: rows[topic.id] = topic.duplicate(true)
 	for id: int in ([instance] if instance!=0 else _instances.keys()):
 		if not _instances.has(id): continue
 		var q: RefCounted = _instances[id]
@@ -920,6 +932,7 @@ func _commit_end(q: RefCounted) -> void:
 		"title":title,"entries":s.journal.map(func(key): return s.earned[key].fallback),"earned":s.earned.duplicate(true),"final_entry":summary,
 		"summary":title if msg.is_empty() else summary.fallback,"journal":s.journal.duplicate(),
 		"giver":s.giver,"faction":s.faction,"activated":s.activated,"signature":signature}
+	social.outcome(q,status)
 	_outcomes[id] = record
 	_latest[s.definition] = id
 	if not s.fault.is_empty(): episodes.resolve(id)

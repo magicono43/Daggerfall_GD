@@ -69,15 +69,28 @@ sources. Missing or unavailable requested entries fail the read.
   unsupported stock script can stop at its first unbound instruction.
   Inspection exposes its title, provider and rejection, never an executable
   prefix. Existing stock rows remain visible with their individual status.
-  An explicit new reference cannot use this exception. The only currently
-  validated stock script is `packs/dfu#quest-001`. Neither list is an
-  opening requirement or an offer authorization.
+  An explicit new reference cannot use this exception. The only validated
+  pinned script is `packs/dfu#quest-001`. Neither historical list grants
+  an offer. The original [A Watchful Eye](../../content/faction_quest/StreetWatch.txt)
+  and three social lists are required shipped additions.
 * All reads report `runtime_available=false`. Generation must bind concrete
   entities, sites and inventory later. A valid selector with no match is a
   generation failure. See [runtime admission](EXECUTION.md#admission) for the
   separate capability result. Publication runs no gameplay effects.
   The existing dungeon flag owner retains its 64 booleans per character.
   Read references do not give scripts permission to write them.
+
+### Social selection
+
+A ticketed `social` query by social group returns admitted memberships.
+The list query retains winning requirements and field sources. Use
+[the pack guide](../mod/README.md#social-jobs) for entry edits. Social
+targets require an immediate required giver and QRC 1000 and 1001.
+Speculative selection excludes generated people and staged successors.
+The live provider checks the full command and resource closure before
+selecting a job. Distinct quest IDs each have one chance, even if many
+lists qualify. The first qualifying source in publication order supplies
+the terms. A retry must still have those terms and a qualifying source.
 
 ## Source grammar
 

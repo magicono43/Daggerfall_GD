@@ -118,9 +118,19 @@ func query(owner: RefCounted, registry: RefCounted, request: Dictionary) -> Dict
 			if link.has("interior") and not link.get("return_only",false): linked[link.interior] = true
 		var rooms := []
 		var metadata := {}
+		var occupants := {}
+		for person in resolved.people:
+			if not occupants.has(person.interior): occupants[person.interior] = []
+			occupants[person.interior].append(person)
 		for room in resolved.doorways.interiors:
 			if room.placement!=placement or not linked.has(room.id): continue
-			rooms.append({"building":room.building,"parent":room.parent})
+			var staff: Dictionary = resolved.staff.get(room.building,{})
+			var people := {}
+			for guard in occupants.get(room.id,[]):
+				if not staff.has(guard.record): continue
+				var person: Dictionary = staff[guard.record]
+				if person.faction_id==guard.faction and preload("res://scripts/data/actor_input_formats.gd").equal_input(person.resource,guard.texture): people[guard.record] = person
+			rooms.append({"id":room.id,"building":room.building,"parent":room.parent,"staff":people})
 			if resolved.metadata.has(room.building): metadata[room.building] = resolved.metadata[room.building]
 		return {"ok":true,"rooms":rooms,"metadata":metadata}
 	if request.get("op") == "street-input":

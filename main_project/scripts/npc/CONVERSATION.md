@@ -93,7 +93,38 @@ beside public clock rows.
 Keep localization, list position and focus outside identity. A refreshed
 view may reformat existing replies without asking again. It must never use
 a fresh roll, call a service or acknowledge an unrelated request.
-Increment 3 owns offers and authored branches. Increment 4 owns journal
+## Work and visit lifetime
+
+[WorkVisit](work_visit.gd) joins resolved interior person records from
+[Talk places](../world/talk_places.gd) to the same placement, room, source
+record and slot used by LOC. Sorted source records precede sorted extras.
+NPC.plan and the existing origin map choose names, actor IDs and successor
+service bindings. Publish logical people only after the plan succeeds.
+Bodies and services still require normal room materialization. Reading a
+sign grants no discovery. A changed occupant invalidates this index.
+
+On first relevant use, remember one ordinary check per eligible placed
+identity. Child means faction 514, a pinned child texture or explicit
+child declaration. Ordinary named merchant, commoner and noble slots
+take precedence over a castle declaration. A castle-only slot checks
+at first admitted Talk. A palace name alone never authorizes that path.
+J previews Work, O asks and T opens Talk from a mixed-service menu.
+Apply tone, reception and practice normally. Work has its own category
+outside the shared useful-answer allowance. Only positive, current,
+unreserved actors with qualifying work can supply their name and public
+building. Repeat submissions reuse delivery until acknowledgment.
+
+Door traversal, local offsets and crowd replacement keep the visit.
+A committed change of settlement in WORLD releases the index and
+checks, including negative results, and retires ordinary unsettled work.
+The optional daily policy refreshes on next use. Identity still belongs
+to placed people. Quest policy controls deferred expiry across visits.
+[Social decisions](../quest/EXECUTION.md#social-decisions) use fresh
+claims after a move or return. Outcome greetings precede another offer
+only after ordinary admission. Consume a single outcome on the visible
+Talk draw or equivalent headless acknowledgment.
+
+Increment 4 owns journal
 interaction and supported pending restoration. Keep the
 [later fixture](../../../design_docs/development/tasks/IMP-030.md#conversation-fixture-and-handoff)
 for both successful and invalidated offers.

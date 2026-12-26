@@ -14,6 +14,7 @@ var sequence := 0
 static func install(h) -> bool:
 	var mods: RefCounted = h.host.controller.mods
 	var author := Pack.new()
+	author.work = FileAccess.file_exists(h.sandbox.path_join("work"))
 	author.standing = FileAccess.file_exists(h.sandbox.path_join("standing"))
 	if FileAccess.file_exists(h.sandbox.path_join("standing-mismatch")): author.fixed_id = "unrelated"
 	author.deaths = FileAccess.file_exists(h.sandbox.path_join("quest-deaths"))
@@ -24,7 +25,29 @@ static func install(h) -> bool:
 		var skeleton := {"id":"dungeon-skeleton","value":{"health":{"mode":"monster","minimum":1,"maximum":1},"base_armor":10}}
 		author.write(mods.root.path_join("Overrides/guard.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[skeleton]}))
 	author.runnable(mods.root,true,FileAccess.file_exists(h.sandbox.path_join("quest-sites")),h.stage.begins_with("town-fast") or FileAccess.file_exists(h.sandbox.path_join("quest-knowledge")),h.stage if FileAccess.file_exists(h.sandbox.path_join("quest-resources")) else "")
-	if FileAccess.file_exists(h.sandbox.path_join("talk")) and not author.standing: _messages(author,mods.root)
+	if FileAccess.file_exists(h.sandbox.path_join("talk")) and (not author.standing or author.work): _messages(author,mods.root)
+	if author.work:
+		if FileAccess.file_exists(h.sandbox.path_join("work-policy")):
+			var path: String = mods.root.path_join("Mods/Lantern/quests.json")
+			var body: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+			var text := FileAccess.get_file_as_string("res://content/faction_quest/StreetWatch.txt")
+			text = text.replace("Quest: StreetWatch","Quest: Shift").replace("A Watchful Eye","The Shift").replace("deferred repeat","deferred once")
+			text = text.replace("I can't leave","<page>\nI can't leave").replace("Message: 1008","Message: 1005\nThere was a cart outside.\n\nMessage: 1007\nThe street is clear.\n\nMessage: 1009\nIt is too late!\n\nMessage: 1008")
+			text = text.replace("Person host giver","Person host giver\nclue 1002 host").replace("Step outside","I am {resource.host:string:plain}. Step outside")
+			body.entries.append({"id":"shift","value":Pack.Inputs.from_text("quest",text).value})
+			var list: Dictionary = Pack.Inputs.from_text("list","schema: "+Pack.Inputs.Formats.LIST_SCHEMA+"\nShift,Merchants,N,0,1,").value
+			list.data.targets = {"Shift":Pack.Inputs.ref(Pack.PACK,"shift")}
+			list.social_v1 = {"Shift":{"owner":"establishment","defer_ms":3600000,"expiry_ms":3600000,"repeat":2,"mature":true,"reveal":true}}
+			body.entries.append({"id":"shifts","value":list})
+			var trial := text.replace("Quest: Shift","Quest: Trial").replace("The Shift","One Trip").replace("<page>\n","").replace("ending success 1004","ending success 1004\nending abandoned 1001")
+			body.entries.append({"id":"trial","value":Pack.Inputs.from_text("quest",trial).value})
+			var personal: Dictionary = Pack.Inputs.from_text("list","schema: "+Pack.Inputs.Formats.LIST_SCHEMA+"\nTrial,Merchants,N,0,1,").value
+			personal.data.targets = {"Trial":Pack.Inputs.ref(Pack.PACK,"trial")}
+			personal.social_v1 = {"Trial":{"defer_ms":3600000,"mature":true}}
+			body.entries.append({"id":"trials","value":personal})
+			author.write(path,JSON.stringify(body))
+		Mods._put(mods.root.path_join("Overrides/reputation.json"),Mods.envelope(Pack.Inputs.DOMAIN,"packs/dfu","patch",
+			[{"id":"work-merchants","value":{"list_edit_v1":[{"op":"patch","id":"Watch","fields":{"minimum":20,"maximum":60}}]}}]))
 	if h.stage=="town-placed-quest-read" and FileAccess.file_exists(h.sandbox.path_join("quest-sites")) and not FileAccess.file_exists(h.sandbox.path_join("quest-knowledge")):
 		author.add_annex(mods.root)
 		if FileAccess.file_exists(h.sandbox.path_join("quest-resources")):
@@ -48,6 +71,10 @@ static func _messages(author: RefCounted, root: String) -> void:
 	var locale := {"schema":"locale-fonts-v1","kind":"locale","locale":"fr","roles":{"body":"recovery-sans","title":"recovery-sans","small-ui":"recovery-sans"},"coverage":"Quest test only","offer":false}
 	Mods._put(folder.path_join("locale.json"),Mods.envelope("text.fonts","installed","add",[{"id":"french","value":locale}]))
 	var csv := "schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\n"
+	if author.work:
+		for response in ["yes","no"]:
+			var key := preload("res://scripts/quest/message_templates.gd").key("packs/dfu#street-watch","1000",response)
+			csv += "text-catalog-v1,text-token-v1,quest-text,fr,"+key+",add,en,false,false,,false,Choix\n"
 	var prefix := preload("res://scripts/quest/message_templates.gd").key(Cases.PACK+"watch","42")
 	for id in ["west","east"]:
 		csv += "text-catalog-v1,text-token-v1,quest-text,fr,"+prefix+".answer."+id+",add,en,false,false,,false,Écouter\n"
@@ -60,6 +87,300 @@ static func _messages(author: RefCounted, root: String) -> void:
 func quest_started(event: Dictionary) -> bool:
 	notifications.append([event.definition,event.instance,event.origin])
 	return not runtime.view(event.instance).is_empty()
+
+func _work_open(h,course,row: Dictionary) -> bool:
+	var menu: Dictionary = await course._choose(h,row,KEY_4)
+	if menu.get("route")=="service":
+		var start := Time.get_ticks_usec()
+		h.key(KEY_T,true)
+		h.key(KEY_T,false)
+		await h.frames(4)
+		h.observations.offer_to_frame_us = Time.get_ticks_usec()-start
+	await h.frames(5)
+	var work: RefCounted = c.conversation.work
+	h.observations.work = {"offers":runtime.social.offers.duplicate(true),"menu":menu,"policy":c.conversation.policy,"visit":work.visit,"actor":work.roster.get(row.actor,{}),"top":h.shell.windows.top(),"speaker":c.conversation.speaker}
+	return await _wait(h,"quest-response")
+
+func _preference(h) -> void:
+	const KEY := "quest/mature"
+	var owner: RefCounted = h.host.controller.settings
+	h.shell.pause()
+	h.shell.render()
+	if not h.select_control("Settings"): return
+	h.shell.render()
+	await h.frames(3)
+	var toggle := h.host.panel.find_child("mature",true,false) as CheckBox
+	h.check("mature default off",true,toggle!=null and not toggle.button_pressed and not owner.effective[KEY])
+	if not h.result().ok: return
+	var disk := FileAccess.get_file_as_string(owner.path)
+	h.check("reject wrong preference type",false,owner.apply({KEY:"yes"},h.host._apply_npc_settings).ok)
+	var reject: Dictionary = owner.apply({KEY:true},func(_values):return false)
+	h.check("rejected consumer leaves effective off",true,KEY in reject.rejected and not owner.effective[KEY])
+	owner.adapter.faults.settings_stage = true
+	toggle.button_pressed = true
+	owner.adapter.faults.erase("settings_stage")
+	h.check("applied but unsaved",true,owner.effective[KEY] and not owner.value(owner.persisted,KEY) and disk==FileAccess.get_file_as_string(owner.path))
+	if not h.select_control("Retry Save"): return
+	h.check("retry durable",true,owner.value(owner.persisted,KEY))
+	await h.frames(3)
+	if not h.select_control("Cancel / Back"): return
+	await h.frames(3)
+	if not h.select_control("Resume"): return
+	await h.frames(4)
+
+func _contact(h,course,row: Dictionary,kind: String) -> bool:
+	var menu: Dictionary = await course._choose(h,row,KEY_4)
+	var start := Time.get_ticks_usec()
+	if menu.get("route")=="service": await _key(h,KEY_T)
+	if not h.observations.has("openings_us"): h.observations.openings_us = []
+	h.observations.openings_us.append([kind,Time.get_ticks_usec()-start])
+	h.observations["contact_"+str(h.checks.size())] = [menu,h.shell.windows.top(),c.conversation.work.visit.duplicate(true)]
+	return await _wait(h,kind)
+
+func work_policy(h,course) -> void:
+	c = h.core
+	runtime = c.quests
+	session = c.gates.session
+	await _preference(h)
+	if not h.result().ok: return
+	h.check("QUEST participant",true,c.placed_people.bind_participant(c.provider,session,runtime))
+	var f: RefCounted = load("res://tests/quest_fact_cases.gd").new()
+	f.c = c
+	f.f = c.factions
+	f.scope = session
+	for target in [f.ISSUER,f.OTHER]: f.write(target,50)
+	var npc: RefCounted = c.placed_people
+	var row: Dictionary = npc.live.rows[course.CLERK]
+	var other: Dictionary = npc.live.rows[course.EXTRA_PERSON]
+	var owner: RefCounted = runtime.social
+	var work: RefCounted = c.conversation.work
+	if not await _contact(h,course,row,"quest-choice"): return
+	h.check("castle first contact only",true,work.visit.checks=={row.actor:"ready"} and owner.picker.ids==["packs/dfu#street-watch",Cases.PACK+"shift",Cases.PACK+"trial"] and owner.offers.is_empty())
+	if not h.result().ok: return
+	await _key(h,KEY_DOWN)
+	await _key(h,KEY_ENTER)
+	if not await _wait(h,"quest-response"): return
+	var o: Dictionary = owner.offers.values()[0]
+	var actor_id: String = row.actor
+	var exact := [o.id,o.message.duplicate(true),o.sites.duplicate(true),o.until]
+	h.check("partial display cannot accept",true,o.input.definition==Cases.PACK+"shift" and work.visit.checks[row.actor]=="ready" and not runtime.messages.respond({"prompt":h.shell.windows.top().id,"response":"yes"}).ok)
+	if not h.result().ok: return
+	await _key(h,KEY_ESCAPE)
+	var draws: Dictionary = c.randomness.snapshot()
+	if not await _contact(h,course,row,"quest-response"): return
+	h.check("same incomplete terms",true,owner.serial==1 and work.visit.checks[row.actor]=="ready" and owner.offers[o.owner].id==o.id)
+	await _key(h,KEY_ENTER)
+	h.check("spend after final page",true,work.visit.checks[row.actor]=="spent" and o.owner.begins_with("place/"))
+	await _key(h,KEY_ESCAPE)
+	var snapshot: Dictionary = runtime.snapshot()
+	h.check("defer outside K",true,not runtime.messages.deferred() and runtime.capture_blocked() and snapshot.has("social") and runtime.restore(c.provider,session,snapshot))
+	if not h.result().ok: return
+	var target: Dictionary = c.interactions.target().target
+	h.check("current deputy",true,npc.substitute(runtime,target,"deputy","away",true) and row.actor!=actor_id)
+	if not h.result().ok: return
+	# Controlled visit reset here. Street selector exercises WORLD publication.
+	work.depart(c.conversation,"")
+	if not await _contact(h,course,row,"quest-response"): return
+	var retry: Dictionary = owner.offers.values()[0]
+	var message: Dictionary = retry.message.duplicate(true)
+	message.scope.actor = actor_id
+	h.check("new presentation exact job",true,retry.input.giver==row.actor and exact==[retry.id,message,retry.sites,retry.until] and owner.serial==1)
+	await _key(h,KEY_ENTER)
+	await _key(h,KEY_ESCAPE)
+	owner.expire(o.until)
+	h.check("deadline releases deferred terms",true,owner.offers.is_empty() and not runtime.capture_blocked())
+	if not h.result().ok: return
+	if not await _contact(h,course,other,"quest-choice"): return
+	await _key(h,KEY_ENTER)
+	if not await _wait(h,"quest-response"): return
+	await _key(h,KEY_N)
+	if not await _wait(h,"information"): return
+	h.check("authored refusal only",true,h.shell.windows.top().data.text.contains("someone else") and runtime._serial==0 and owner.offers.is_empty())
+	await _key(h,KEY_ENTER)
+	h.check("closed refusal",true,not runtime.capture_blocked() and work.visit.checks[other.actor]=="spent")
+	h.observations.pre_retry_draws = draws
+	if not h.result().ok: return
+	# Two independent personal settlements of a single one-time job.
+	work.depart(c.conversation,"")
+	var job := Cases.PACK+"trial"
+	for person in [row,other]:
+		if not await _contact(h,course,person,"quest-choice"): return
+		await _key(h,KEY_DOWN)
+		await _key(h,KEY_DOWN)
+		await _key(h,KEY_ENTER)
+		if not await _wait(h,"quest-response"): return
+		h.check("eligible until committed "+person.actor,true,not runtime.taken(job) and owner.offers["actor/"+person.actor].input.definition==job)
+		if person==row: await _key(h,KEY_ESCAPE)
+	h.check("both outstanding",2,owner.offers.size())
+	var request: Dictionary = h.shell.windows.top()
+	h.key(KEY_Y,true)
+	h.key(KEY_Y,false)
+	h.shell.pause()
+	h.shell.render()
+	await h.frames(5)
+	h.observations.delay = [h.shell.windows.top(),runtime._pending.keys(),runtime._serial,owner.offers.keys()]
+	h.check("accepted input queued behind Pause",true,runtime._pending.size()==1 and runtime._serial==0 and not runtime.taken(job) and not runtime.messages.respond({"prompt":request.id,"response":"yes"}).ok)
+	if not h.result().ok or not h.select_control("Resume"): return
+	if not await _wait(h,"information"): return
+	h.check("only second giver accepted",true,runtime.view(1).giver==other.actor and runtime.taken(job) and owner.rumors[1].id=="news/1/1005" and owner.offers.is_empty())
+	await _key(h,KEY_ENTER)
+	await h.frames(10)
+	h.check("abandon after settlement",true,runtime.abandon(c.provider,session,1,"test-abandon"))
+	await h.frames(12)
+	h.check("once remains after abandon",true,runtime.outcome(1).get("status")=="abandoned" and runtime.taken(job) and owner.rumors.is_empty() and owner.busy_givers.is_empty())
+	if not h.result().ok: return
+	h.check("race loser cannot activate",true,not owner._pool(work.roster[row.actor],{}).has(job) and runtime._serial==1)
+	h.check("race loser retired",true,owner.offers.is_empty() and owner.follow.is_empty())
+	if not h.result().ok: return
+	# Mature access must still be current at Yes. A later settings edit
+	# must leave the accepted job and earned clue alone.
+	var settings: RefCounted = h.host.controller.settings
+	for reject in [true,false]:
+		work.depart(c.conversation,"")
+		if not await _contact(h,course,other,"quest-choice"): return
+		h.check("once filtered before picker",true,owner.picker.ids==["packs/dfu#street-watch",Cases.PACK+"shift"])
+		await _key(h,KEY_DOWN)
+		await _key(h,KEY_ENTER)
+		if not await _wait(h,"quest-response"): return
+		await _key(h,KEY_ENTER)
+		if reject: settings.apply({"quest/mature":false},h.host._apply_npc_settings)
+		await _key(h,KEY_Y)
+		if not await _wait(h,"information"): return
+		if reject:
+			h.check("preference loss before Yes",true,runtime._serial==1 and h.shell.windows.top().data.text.contains("qualify"))
+			settings.apply({"quest/mature":true},h.host._apply_npc_settings)
+		else:
+			settings.apply({"quest/mature":false},h.host._apply_npc_settings)
+			h.check("active clue and news survive setting",true,runtime.taken(Cases.PACK+"shift") and owner.rumors.has(2) and runtime.talk_topics(session).has("clue/2/host"))
+		await _key(h,KEY_ENTER)
+		await h.frames(10)
+		if not h.result().ok: return
+	await _key(h,KEY_2)
+	if not await course._return(h): return
+	await h.frames(15)
+	h.check("active topics retire, post news authorized",true,runtime.outcome(2).get("status")=="success" and owner.rumors.get(2,{}).get("id")=="news/2/1007" and runtime.talk_topics(session).is_empty())
+	if not h.result().ok: return
+	for i in 2:
+		var issuer: Dictionary = c.placed_people.live.rows[course.EXTRA_PERSON]
+		await course._choose(h,issuer,KEY_4)
+		await _key(h,KEY_T)
+		await h.frames(5)
+		h.check("post policy "+str(i),true,c.conversation.speaker.get("actor")==issuer.actor and runtime.talk_topics(session).keys()==["post/2"] and owner.follow.size()==1-i)
+		if not h.result().ok: return
+		await _key(h,KEY_G)
+	owner.expire(owner.rumors[2].until)
+	h.check("post rumor expiry independent of authorized topic",true,owner.rumors.is_empty() and runtime.talk_topics(session).has("post/2"))
+
+func work_writer(h,course) -> void:
+	c = h.core
+	runtime = c.quests
+	session = c.gates.session
+	await _preference(h)
+	if not h.result().ok: return
+	var f: RefCounted = load("res://tests/quest_fact_cases.gd").new()
+	f.c = c
+	f.f = c.factions
+	f.scope = session
+	f.write(f.ISSUER,50)
+	f.write(f.OTHER,50)
+	var row: Dictionary = c.placed_people.live.rows[course.CLERK]
+	if not await _work_open(h,course,row): return
+	var pending: Dictionary = runtime.social.offers.values()[0]
+	h.check("no forged social start",true,runtime.start(c.provider,pending.input).kind=="unauthorized" and runtime.capture_blocked())
+	h.check("two qualifying sources one offer",true,pending.sources.size()==2 and pending.input.giver==row.actor and runtime._instances.is_empty())
+	var view: Control = h.shell.dungeon_message
+	var callback: Callable = view.resolve
+	var token: String = view.layer.id
+	if h.rendered: await h.capture(h.host,"work-stale")
+	f.write(f.ISSUER,19)
+	await _key(h,KEY_Y)
+	if not await _wait(h,"information"): return
+	h.check("standing rejected before activation",true,h.shell.windows.top().data.text.contains("qualify") and not callback.call({"prompt":token,"response":"yes"}).ok and runtime._serial==0 and runtime.social.offers.is_empty() and runtime._history.is_empty())
+	await _key(h,KEY_ENTER)
+	h.check("rejection acknowledged",false,runtime.capture_blocked())
+	f.write(f.ISSUER,50)
+	h.expected.mature = true
+	h.expected.work = c.conversation.work.visit.duplicate(true)
+	h.check("castle overlap and spent",true,h.expected.work.checks[row.actor]=="spent" and h.expected.work.checks[c.placed_people.live.rows[course.EXTRA_PERSON].actor]=="ready")
+
+func work_reader(h,course,row: Dictionary,other: Dictionary) -> void:
+	var talk: RefCounted = c.conversation
+	if h.expected.get("mature",false): h.check("cold preference applied",true,h.host.controller.settings.effective["quest/mature"])
+	h.check("same visit after restore",h.expected.work,talk.work.visit)
+	var menu: Dictionary = await course._choose(h,row,KEY_4)
+	await _key(h,KEY_T)
+	h.check("spent clerk ordinary talk",true,talk.speaker.get("actor")==row.actor and talk.window!="" and runtime.social.offers.is_empty())
+	if not h.result().ok: return
+	await _key(h,KEY_G)
+	if not await _work_open(h,course,other): return
+	var view: Control = h.shell.dungeon_message
+	var callback: Callable = view.resolve
+	var token: String = view.layer.id
+	var p: RefCounted = h.host.controller.providers.presentation
+	await _key(h,KEY_RIGHT)
+	var facts: Dictionary = runtime.social.offers.duplicate(true)
+	var draws: Dictionary = c.randomness.snapshot()
+	if h.rendered: await h.capture(h.host,"work-offer")
+	h.check("distinct service, role and person",true,menu.service!=h.observations.work.menu.service and facts.values()[0].input.giver==other.actor and row.affiliation.id!=other.affiliation.id)
+	h.check("live locale",true,p.switch_locale("fr"))
+	await h.frames(4)
+	h.check("identical captions keep exact decision",true,view.answers.yes.text=="Choix" and view.answers.no.text=="Choix" and view._selected=="yes" and facts==runtime.social.offers and draws==c.randomness.snapshot())
+	if h.rendered: await h.capture(h.host,"work-choice")
+	h.check("return language",true,p.switch_locale("en"))
+	await h.frames(4)
+	if not h.result().ok: return
+	await _finish_work(h,course,other,callback,token)
+
+func stock_work(h,course,row: Dictionary) -> void:
+	c = h.core
+	runtime = c.quests
+	session = c.gates.session
+	h.check("normal observer",true,runtime.observe(c.provider,session,self))
+	if not await _work_open(h,course,row): return
+	var view: Control = h.shell.dungeon_message
+	h.check("stock offer one specific job",true,runtime.social.offers.values()[0].input.definition=="packs/dfu#street-watch" and view._scroll.get_child(0).text.contains("saving"))
+	if h.rendered: await h.capture(h.host,"stock-offer")
+	if h.result().ok: await _finish_work(h,course,row,view.resolve,view.layer.id)
+
+func _finish_work(h,course,other: Dictionary,callback: Callable,token: String) -> void:
+	var talk: RefCounted = c.conversation
+	var art: RefCounted = h.host.controller.providers.creation_art
+	var clicks: int = art.click_submissions
+	if h.rendered:
+		await _mouse(h,h.shell.dungeon_message.answers.yes.get_global_rect().get_center())
+		h.check("one Yes cue",clicks+1,art.click_submissions)
+	else: await _key(h,KEY_Y)
+	if not await _wait(h,"information"): return
+	h.observations.accepted = [runtime.view(1),notifications,h.shell.windows.top()]
+	h.check("once only",true,notifications.size()==1 and runtime.view(1).get("giver")==other.actor and not callback.call({"prompt":token,"response":"yes"}).ok and runtime.social.offers.is_empty())
+	if h.rendered: await h.capture(h.host,"work-accepted")
+	await _key(h,KEY_ENTER)
+	await h.frames(10)
+	if not h.result().ok: return
+	h.check("earned entry and unsafe capture refused",true,not runtime.view(1).journal.is_empty() and c.saves.capture(c.saves.save_request({})).get("blocker")=="quest_state")
+	await _key(h,KEY_K)
+	h.check("K opens earned entry",true,h.shell.windows.top().get("data",{}).get("text","").contains("check the street"))
+	await _key(h,KEY_ENTER)
+	await _key(h,KEY_2)
+	if not h.result().ok or not await course._return(h): return
+	await h.frames(15)
+	h.observations.outcome = [runtime.outcome(1),runtime.social.follow]
+	h.check("door completed and registered greeting",true,runtime.outcome(1).get("status")=="success" and runtime.social.follow.size()==1)
+	if not h.result().ok: return
+	var projection: Dictionary = runtime.snapshot()
+	h.check("same-session greeting projection",true,projection.has("social") and runtime.restore(c.provider,session,projection) and projection==runtime.snapshot())
+	if not h.result().ok: return
+	for i in 2:
+		var issuer: Dictionary = c.placed_people.live.rows[other.key]
+		await course._choose(h,issuer,KEY_4)
+		await _key(h,KEY_T)
+		await h.frames(5)
+		var refused: bool = h.shell.windows.top().get("data",{}).has("refusal")
+		h.observations["recontact_"+str(i)] = [talk.greeting,refused,talk.work.visit,h.shell.windows.top()]
+		var admitted: bool = talk.speaker.get("actor")==other.actor and talk.greeting.message.scope.has("earned")==(i==0)
+		h.check("correct speaker once "+str(i),true,runtime.social.follow.is_empty() and (admitted or (i==1 and refused and talk.menu.actor==other.actor)))
+		if h.rendered: await h.capture(h.host,"work-greeting-"+str(i))
+		await _key(h,KEY_ENTER if refused else KEY_G)
 
 func _start(h,id: String) -> int:
 	sequence += 1
@@ -162,6 +483,9 @@ func play(h,room_case) -> void:
 	h.observations.fact_costs = costs
 	h.check("first offer",actor,initial.actor)
 	await _sample(h,"idle")
+	if FileAccess.file_exists(h.sandbox.path_join("work")):
+		await work_reader(h,room_case,row,other)
+		return
 	if FileAccess.file_exists(h.sandbox.path_join("standing")):
 		if FileAccess.file_exists(h.sandbox.path_join("talk")):
 			await load("res://tests/talk_cases.gd").new().shop(h,room_case,true)

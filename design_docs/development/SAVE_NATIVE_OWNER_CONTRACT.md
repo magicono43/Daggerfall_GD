@@ -241,6 +241,23 @@ in [base/civilians](#outdoor-civilians). [Parent street, room doors and
 dormant dungeon](#occupied-buildings-and-their-parent-street) retain their
 existing owners. Full world and QUEST recovery remain with IMP-038.
 
+## Social work visits
+
+IMP-030 Increment 3 adds optional `work` to required `base/placed`.
+It holds the settlement ID, visit calendar day and an actor-keyed table
+of miss, ready or spent. Validate the actor's home and the current
+civilian settlement, including never-entered rooms. On load restore
+closed Talk and rebuild only the derived index on demand. Keep existing
+placed identities. No sign, window, choice, site or quest is reconstructed
+from a roll. Leave the settlement to release the visit.
+
+The QUEST capture refusal below also covers unsettled display, deferred
+terms, picker, decision and follow-up. Controlled reconstruction compares
+the same live terms, policy and outstanding deliveries at the same clock
+and ticket, without transferring a claim. It requires closed presentation.
+No active or historical quest, one-time acceptance or pending greeting is
+native-save qualified. Increment 4 and IMP-038 retain their separate gates.
+
 ## Ordinary conversation
 
 [IMP-030 Increment 1](evidence/IMP-030-1-CONTEXT-2026-12-26.md) extends the required

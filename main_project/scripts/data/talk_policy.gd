@@ -12,7 +12,9 @@ const DEFAULTS := {
 		0,3,5,2,0, -4,-3,-6,-3,4, -7,-5,7,0,1, -1,1,6,4,2],
 	"local_news":true,"same_building":true,"spymaster":true,"related":true,
 	"quest_weight":50,"ambient_weight":1,"suppress":75,
-	"topics":{},"regional":"uniform","categories":["general","place","person"]
+	"topics":{},"regional":"uniform","categories":["general","place","person","work"],
+	"work_roles":[0,1,3],"work_odds":25,"castle_odds":25,"work_refresh":"visit",
+	"referral":"uniform","work_picker":false,"work_retry":true
 }
 
 static func merge(base: Dictionary, delta: Dictionary, fields: Array) -> Dictionary:
@@ -34,6 +36,14 @@ static func validate(v: Variant) -> String:
 		var x: Variant = v[key]
 		if DEFAULTS[key] is bool:
 			if not x is bool: return "Expected boolean Talk "+key
+		elif key=="work_roles":
+			if not x is Array or not x.all(func(i):return N.integer(i,0,10) and x.count(i)==1): return "Invalid work role."
+		elif key in ["work_odds","castle_odds"]:
+			if not N.integer(x,0,100): return "Invalid work probability."
+		elif key=="referral":
+			if x not in ["uniform","first"]: return "Invalid referral policy."
+		elif key=="work_refresh":
+			if x not in ["visit","daily"]: return "Invalid refresh boundary."
 		elif key=="categories":
 			if not x is Array or x.is_empty(): return "Missing Talk categories."
 			for id in x:

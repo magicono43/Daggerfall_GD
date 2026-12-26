@@ -13,7 +13,7 @@ const VERSION := "rmb-person-v1"
 const CAPABILITIES := ["sell","sell-repair","bank","inn","guild","train","dialogue"]
 const FLAGS := ["ownership","faction","quest","permission"]
 const PARTS := ["slots","regions","banks","merchants","fixtures","furniture"]
-const LOOK := ["name","bank","art","dialogue","faction","affiliation"]
+const LOOK := ["name","bank","art","dialogue","faction","affiliation","castle","child"]
 var furniture := {}
 var rooms := {}
 var settings: Dictionary
@@ -93,7 +93,7 @@ static func _look(v: Dictionary) -> bool:
 			"people","court","building","classic":
 				if a.size()!=1: return false
 			_: return false
-	return v.get("dialogue",true) is bool and (not v.has("art") or art(v.art))
+	return v.get("child",false) is bool and v.get("castle",false) is bool and v.get("dialogue",true) is bool and (not v.has("art") or art(v.art))
 
 static func _hours(v: Variant) -> bool:
 	return v is Array and v.size()==2 and N.integer(v[0],0,23) and N.integer(v[1],int(v[0])+1,24)

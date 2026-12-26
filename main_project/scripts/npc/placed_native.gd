@@ -24,6 +24,7 @@ func save_capture(request: Dictionary) -> Dictionary:
 	if not c._save_capture or c.gates.simulation() or request.get("session")!=c.gates.session or not _pending.is_empty() or c.world.crossing.busy() or c.travel.active() or c.conversation.busy() or npc.guild.opened() or npc._dispatching or not npc._choice.is_empty():
 		return failure("Finish the interaction before saving.")
 	var p := {"schema":VERSION,"serial":npc.serial,"people":npc.people,"changes":npc.changes,"restrictions":npc.restrictions,"reservations":npc.reservations,"room":[],"slots":{}}
+	if not c.conversation.work.visit.is_empty(): p["work"] = c.conversation.work.visit
 	if not c.conversation.memory.is_empty(): p["conversation"] = c.conversation.memory
 	if npc.live!=null:
 		p.room = npc.live.room
@@ -36,7 +37,7 @@ func save_capture(request: Dictionary) -> Dictionary:
 func save_validate(p: Dictionary) -> Dictionary:
 	if not Plain.plain(p): return failure("Invalid placed data types.")
 	if not Talk.valid(p.get("conversation",{})): return failure("Invalid conversation memory.")
-	if not Exact.exact(p,["schema","serial","people","changes","restrictions","reservations","room","slots"]+(["conversation"] if p.has("conversation") else [])) or p.schema!=VERSION or not Policy.N.integer(p.serial,0,9007199254740991): return failure("Invalid placed identity allocator.")
+	if not Exact.exact(p,["schema","serial","people","changes","restrictions","reservations","room","slots"]+(["conversation"] if p.has("conversation") else [])+(["work"] if p.has("work") else [])) or p.schema!=VERSION or not Policy.N.integer(p.serial,0,9007199254740991): return failure("Invalid placed identity allocator.")
 	for k in ["people","changes","restrictions","reservations","slots"]:
 		if not p[k] is Dictionary: return failure("Invalid placed "+k)
 	if p.room!=[] and not Policy.room_key(p.room): return failure("Invalid room identity.")
@@ -67,6 +68,7 @@ func save_validate(p: Dictionary) -> Dictionary:
 	for key: String in p.reservations:
 		var claim: Variant = p.reservations[key]
 		if not Exact.exact(claim,["actor","action","mode","quest"]) or not p.people.has(claim.actor) or claim.action not in ["talk","grab"] or key!=claim.actor+"/"+claim.action or not Policy.ID.stable_id(claim.quest) or claim.mode not in ["observe","replace"]: return failure("Unresolved actor reservation.")
+	if not preload("res://scripts/npc/work_visit.gd").valid(p.get("work",{}),p.people): return failure("Invalid work visit.")
 	var current := {}
 	for id: String in p.people:
 		var v: Dictionary = p.people[id]
@@ -80,6 +82,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var p: Dictionary = payloads.get(RECORD,{})
 	var checked := save_validate(p)
 	if not checked.ok: return checked
+	if p.has("work") and p.work.town!=payloads.get("base/civilians",{}).get("town"): return failure("Wrong work settlement.")
 	var w: Dictionary = payloads.get("base/world",{})
 	var area: Dictionary = w.get("area",{})
 	if area.get("kind")=="building":
@@ -151,6 +154,7 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 	if packet.phase=="early" and _pending.is_empty() and npc.people.is_empty():
 		_pending = p.duplicate(true)
 		npc._core.get_ref().conversation.restore(p.get("conversation",{}))
+		npc._core.get_ref().conversation.work.visit = p.get("work",{}).duplicate(true)
 		npc.serial = int(p.serial)
 		npc.restrictions = p.restrictions.duplicate(true)
 		npc.reservations = p.reservations.duplicate(true)

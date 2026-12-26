@@ -54,6 +54,13 @@ func open(owner: RefCounted, id: String) -> void:
 	_presentation.bind_view(self)
 	refresh()
 	_process(0)
+	if npc.greeting.has("outcome") and not lines.is_empty():
+		if DisplayServer.get_name()=="headless": call_deferred("_greeted")
+		else: draw.connect(_greeted,CONNECT_ONE_SHOT|CONNECT_DEFERRED)
+
+func _greeted() -> void:
+	if is_visible_in_tree() and shell.windows.top().get("id")==layer:
+		shell.core.quests.social.delivered(npc,layer)
 
 func _exit_tree() -> void:
 	if _presentation!=null: _presentation.unbind_view(self)
@@ -169,7 +176,10 @@ func _list(update := true) -> void:
 		if npc.topics[id].category==category:
 			ids.append(id)
 			_width = maxi(_width,_measure(labels[id]))
-	if selected not in ids:
+	if category=="work" and ids.has("work"):
+		selected = "work"
+		shell.windows.remember_focus(layer,selected)
+	elif selected not in ids:
 		selected = ""
 		shell.windows.remember_focus(layer,"")
 	offset = clampi(offset,0,maxi(0,ids.size()-13))
@@ -213,7 +223,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0,0,320,200),Color("292329"))
 	if art.has("window"): draw_texture_rect(art.window,Rect2(0,0,320,200),false)
 	else:
-		for item in [["Tell me about",4],["Where is",14],["Location",26],["Person",36],["Okay",186]]:
+		for item in [["Tell me about",4],["Where is",14],["Location",26],["Person",36],["Work",56],["Okay",186]]:
 			_text(Words.line(shell,"control."+str(item[1]),item[0]),Vector2(5,item[1]),GOLD,104)
 		_text(Words.line(shell,"goodbye","Goodbye"),Vector2(120,183),GOLD,65)
 		for i in 3: _text(Words.line(shell,TONES[i],TONES[i].capitalize()),Vector2(267,18+10*i),GOLD,50)
@@ -225,11 +235,11 @@ func _draw() -> void:
 		draw_texture_rect_region(art.options,Rect2(4,y,107,10),Rect2(0,0 if y==4 else art.options.get_height()/2.0,art.options.get_width(),art.options.get_height()/2.0))
 	if art.has("categories"):
 		for i in 4:
-			if (i==0 and category=="place") or (i==1 and category=="person"): continue
+			if (i==0 and category=="place") or (i==1 and category=="person") or (i==3 and category=="work"): continue
 			draw_texture_rect_region(art.categories,Rect2(4,26+10*i,107,10),Rect2(0,art.categories.get_height()*i/4.0,art.categories.get_width(),art.categories.get_height()/4.0))
 	draw_rect(Rect2(258,18+10*TONES.find(tone),6,6),Color8(162,36,12))
 	for i in mini(4,_preview.size()-_preview_scroll): _text(_preview[i+_preview_scroll],Vector2(123,8+i*9),BLUE,123)
-	for i in mini(13,ids.size()-offset):
+	for i in (0 if category=="work" else mini(13,ids.size()-offset)):
 		var id: String = ids[i+offset]
 		var label: String = labels[id]
 		var x := horizontal
@@ -296,7 +306,7 @@ func _displayed() -> void:
 	if npc.acknowledge(_pending_display): _pending_display = {}
 
 func _action(code: int) -> void:
-	var next: String = {KEY_A:"general",KEY_W:"place",KEY_L:"place",KEY_P:"person"}.get(code,"")
+	var next: String = {KEY_A:"general",KEY_W:"place",KEY_L:"place",KEY_P:"person",KEY_J:"work"}.get(code,"")
 	if next!="":
 		if next in npc.policy.categories:
 			category = next
@@ -330,6 +340,7 @@ func _mouse(p: Vector2, button: int, twice: bool) -> void:
 			_action(KEY_G)
 		elif Rect2(258,18,55,30).has_point(p): _action(KEY_F1+int((p.y-18)/10))
 		elif Rect2(4,4,107,20).has_point(p): _action(KEY_A if p.y<14 else KEY_W)
+		elif Rect2(4,56,107,10).has_point(p): _action(KEY_J)
 		elif Rect2(4,26,107,20).has_point(p): _action(KEY_L if p.y<36 else KEY_P)
 		elif Rect2(4,186,107,10).has_point(p): ask()
 		elif Rect2(5,71,96,104).has_point(p):
@@ -376,7 +387,7 @@ func route(event: InputEvent) -> bool:
 		elif value.code in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
 			var tabs: Array = npc.policy.categories
 			var id: String = tabs[posmod(tabs.find(category)+(1 if value.code==JOY_BUTTON_RIGHT_SHOULDER else -1),tabs.size())]
-			_action({"general":KEY_A,"place":KEY_L,"person":KEY_P}[id])
+			_action({"general":KEY_A,"place":KEY_L,"person":KEY_P,"work":KEY_J}[id])
 		else: _action({JOY_BUTTON_DPAD_UP:KEY_UP,JOY_BUTTON_DPAD_DOWN:KEY_DOWN,JOY_BUTTON_DPAD_LEFT:KEY_LEFT,JOY_BUTTON_DPAD_RIGHT:KEY_RIGHT}.get(value.code,0))
 		return true
 	return false

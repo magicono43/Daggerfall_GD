@@ -1,0 +1,40 @@
+QuestFormat: 1
+Quest: StreetWatch
+DisplayName: A Watchful Eye
+Start: required deferred repeat
+QRC:
+Message: 1000
+A cart nearly struck a boy outside this morning.
+I can't leave my post. Will you step outside,
+look in on the street and come back to me?
+I can offer my thanks, but no coin.
+
+Message: 1001
+Very well. I'll ask someone else.
+
+Message: 1002
+Thank you, {player:string:plain}. Step outside
+and come back when you've checked the street.
+
+Message: 1004
+I checked the street for {resource.host:string:plain}.
+
+Message: 1008
+Back safe and sound! I'll see that the carters
+get a warning. Thank you for taking a look.
+
+Message: 1010
+{resource.host:string:plain} in {town:string:plain} asked
+me to check the street outside and return.
+There is no payment.
+
+QBN:
+Person host giver
+Place shop site {"kind":"building","tiers":[{"scope":"local","issuer":true}]}
+ending success 1004
+task $entry entry
+operation @quest:journal@1 1010
+operation @quest:say@1 1002
+task street event
+condition @quest:exit@1 shop
+operation @quest:end@1

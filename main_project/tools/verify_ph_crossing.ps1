@@ -10,6 +10,8 @@ param(
     [switch]$QuestSites,
     [switch]$QuestResources,
     [ValidateSet('probe','shop','sorcerer','order','write','read','mod','reload','mismatch','visit','claim','blocked','retry','used','inactive','return','services')][string]$Membership,
+    [switch]$Work,
+    [ValidateSet('visit','policy')][string]$WorkCase,
     [switch]$Talk,
     [switch]$TalkMod,
     [switch]$Standing,
@@ -52,6 +54,13 @@ if($Focus -like 'area-*' -or $Focus -in @('town-world-expire','town-world-away',
     if(!$sourceRun.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath (Join-Path $sourceRun 'crossing.json'))){throw 'This course requires a prior owned crossing generation.'}
     New-Item -ItemType Directory -Path (Join-Path $run 'user') | Out-Null
     Copy-Item -LiteralPath (Join-Path $sourceRun 'user/saves') -Destination (Join-Path $run 'user/saves') -Recurse
+    if($Work -and $Focus -eq 'town-placed-quest-read'){
+        New-Item -ItemType Directory -Path (Join-Path $run 'user/settings') | Out-Null
+        # Preserve the quest preference verbatim. As for the other fixtures,
+        # select the classic folder only after installing this run's packages.
+        $ini=Get-Content -LiteralPath (Join-Path $sourceRun 'user/settings/settings.ini') -Raw
+        ($ini -replace '(?m)^classic_path=.*$', 'classic_path=""').Replace('show_setup=false','show_setup=true') | Set-Content -LiteralPath (Join-Path $run 'user/settings/settings.ini') -Encoding utf8NoBOM -NoNewline
+    }
     Copy-Item -LiteralPath (Join-Path $sourceRun 'crossing.json') -Destination (Join-Path $run 'crossing.json')
     $purpose=if($Focus -eq 'origin-view'){'Hands-on check from copied exterior save'}elseif($Focus -eq 'origin-reload'){'Replacement with stale callback from previous exterior session'}elseif($Focus -like 'rdb-*'){'Generated dungeon crossing and restore'}elseif($Focus -like 'area-*'){'Focused exterior residency reader'}else{'Incompatible content load against copied generation'}
     if($Focus -eq 'town-placed-quest-read'){$purpose='Occupied quest session from copied shop generation'}
@@ -69,6 +78,18 @@ if($QuestDeaths){Set-Content -LiteralPath (Join-Path $run 'quest-deaths') -Value
 if($StandingMismatch){
     if(!$Standing -or $Focus -ne 'town-placed-quest-read'){throw 'Use -StandingMismatch only with -Standing in a fresh occupied reader.'}
     New-Item -ItemType File -Path (Join-Path $run 'standing-mismatch') | Out-Null
+}
+if($WorkCase){
+    if(($WorkCase -eq 'visit' -and $Focus -ne 'town-crowd-reader') -or
+       ($WorkCase -eq 'policy' -and $Focus -ne 'town-placed-quest')){throw 'Use visit with the street reader or policy with the occupied writer.'}
+    $Work=$true
+    New-Item -ItemType File -Path (Join-Path $run "work-$WorkCase") | Out-Null
+}
+if($Work){
+    if($Focus -notin @('town-crowd-writer','town-crowd-reader','town-placed-quest','town-placed-quest-read')){throw 'Use -Work with a street or shop writer/reader.'}
+    $Talk=$true
+    if($Focus -like 'town-placed-*'){$Standing=$true}
+    New-Item -ItemType File -Path (Join-Path $run 'work') | Out-Null
 }
 if($TalkMod){
     if($Focus -notin @('town-crowd-writer','town-crowd-reader')){throw 'Use -TalkMod with a street writer or reader.'}
@@ -103,7 +124,7 @@ if($Membership){
     $extra+=@('tests/membership_cases.gd','tests/benefit_cases.gd','tests/guild_service_cases.gd','tests/fast_travel_cases.gd','tests/guild_overlay.gd','tests/quest_fact_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/title_cases.gd')
 }
 if($Standing){$extra+=@('tests/quest_fact_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/title_cases.gd','tests/fixtures/quest/standing.txt')}
-if($QuestSites -or $Focus -like 'town-placed-quest*' -or $Focus -like 'town-fast-quest*'){
+if($Work -or $QuestSites -or $Focus -like 'town-placed-quest*' -or $Focus -like 'town-fast-quest*'){
     $extra+=@('tests/quest_time_cases.gd','tests/quest_link_cases.gd')
     $extra+=@('tests/quest_execution_cases.gd','tests/quest_play_cases.gd','tests/quest_pack_cases.gd','tests/mod_cases.gd')
     $extra+=@(Get-ChildItem "$project/tests/fixtures/quest" -File -Recurse | ForEach-Object {$_.FullName.Substring($project.Length+1)})

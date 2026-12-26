@@ -77,6 +77,7 @@ func changed(frame: RefCounted, event: Dictionary) -> void:
 	var before: Dictionary = event.previous
 	var after: Dictionary = event.current
 	if before.area==after.area and before.town==after.town: return
+	if before.town!=after.town: c.conversation.work.depart(c.conversation,after.town)
 	_close()
 	_scope = event.session
 	town = after.town

@@ -75,7 +75,7 @@ static func key(id: String) -> String:
 
 static func label(shell: RefCounted, row: Dictionary, lang: String) -> String:
 	var id: String = key(row.authored)+".label" if row.has("authored") else row.id
-	if not row.has("authored") and row.kind not in ["here","rumor","regional"]: return row.label
+	if not row.has("authored") and row.kind not in ["here","rumor","regional","work"]: return row.label
 	var p: RefCounted = shell.host.controller.providers
 	var message := Structured.prepare(p.definitions,{"label":row.id},"hud","talk."+id,0,[{"kind":"text","text":row.label}],{},row.id)
 	return Structured.resolve(p.definitions,message.scope,message,lang,false).text
@@ -89,7 +89,7 @@ static func question(npc: RefCounted, row: Dictionary, tone: String, option: int
 		intro.address = classic(npc,7221+index,scope,{},phrase(npc,scope,"stranger","Stranger"))
 	var subject := {"subject":row.label}
 	var news: bool = row.id=="news"
-	var general: bool = row.category=="general"
+	var general: bool = row.category in ["general","work"]
 	var template := "Tell me about {subject:string:plain}." if general else "Where is {subject:string:plain}?"
 	var fallback := phrase(npc,scope,"news" if news else "ask."+row.category+"."+tone,row.label if news else template,{} if news else subject)
 	var values: Dictionary = npc.facts.merged(subject)
@@ -105,6 +105,15 @@ static func answer(npc: RefCounted, row: Dictionary, result: Dictionary, scope: 
 	var subject := {"subject":row.label}
 	var values: Dictionary = npc.facts.merged(subject)
 	match a.kind:
+		"referral":
+			values.provider = a.provider
+			values.location = a.location
+			var lead := phrase(npc,scope,"work.referral","Ask {provider:string:plain} at {location:string:plain}.",{"provider":a.provider,"location":a.location})
+			var mapped := classic(npc,8075+result.band,scope,values,{})
+			if not mapped.is_empty() and mapped.values.has_all(["provider","location"]): lead.classic = mapped
+			return lead
+		"no_work": return classic(npc,8078,scope,values,phrase(npc,scope,"work.none","I don't know of any work."))
+		"work_refused": return classic(npc,8075,scope,values,phrase(npc,scope,"work.refused","Find your own work."))
 		"here": return phrase(npc,scope,"location","You are in {where:string:plain} in {region:string:plain}.",{"where":a.where,"region":a.region})
 		"inside": return phrase(npc,scope,"inside","You have found {subject:string:plain}. You are in it.",subject)
 		"nearby": return phrase(npc,scope,"nearby","{subject:string:plain} is around here.",subject)

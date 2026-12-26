@@ -8,6 +8,7 @@ const DOMAIN := "faction-quest.inputs"
 var _definitions := {}
 var _inspection := {}
 var _lists := {}
+var _social := {}
 var _stories := {}
 var _commands := Commands.new()
 
@@ -47,6 +48,7 @@ func query(request: Dictionary) -> Dictionary:
 		"definition": index = _definitions
 		"inspect": index = _inspection
 		"list": index = _lists
+		"social": return {"ok":true,"value":_social.get(id,[]),"ticket":request.ticket,"runtime_available":false}
 		"story": index = _stories
 		"command": index = _commands.declarations
 		_: return {"ok":false,"kind":"invalid_request"}
@@ -144,10 +146,28 @@ func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictiona
 				elif definition.model.policy.once != once:
 					var flag := Edits.prefix(row.key)+"flag"
 					var conflict := context(key,record.fields.get(flag,record.fields.data),flag)
-					conflict.merge({"code":"conflict","target":quest,"line":row.line,"column":1,"reason":"Conflicting one-time policy for "+quest})
+					conflict.merge({"code":"conflict","expected":"consistent one-time policy","target":quest,"line":row.line,"column":1,"reason":"Conflicting one-time policy for "+quest})
 					issues.append(conflict)
 				listed[quest] = true
-			entries[row.key] = {"quest":quest,"values":row.values,"line":row.line,"validated":ready,"provider":source(winner)}
+			var rule: Dictionary = record.value.get("social_v1",{}).get(row.key,{})
+			var group: String = row.values.group
+			if group in Edits.GROUPS or not rule.is_empty():
+				var bad := "group" if group not in Edits.GROUPS else ("membership" if row.values.membership not in ["N","M","F"] else "")
+				if ready and bad=="":
+					var model: Dictionary = _definitions[quest].model
+					if model.policy.giver!="required" or "immediate" not in model.starts or not model.templates.has_all(["1000","1001"]):
+						bad = "target"
+					elif model.resources.values().any(func(v): return v.kind=="person" and v.has("bound") and (v.bound.has("name") or v.bound.has("successor"))):
+						bad = "target"
+					else:
+						if not _social.has(group): _social[group] = []
+						_social[group].append({"quest":quest,"list":key,"entry":row.key,"rule":rule,"values":row.values,"once":model.policy.once})
+				if bad!="":
+					var path := Edits.prefix(row.key)+bad
+					var problem := context(key,record.fields.get(path,record.fields.data),path)
+					problem.merge({"code":"invalid","expected":{"membership":"N, M or F","group":"social group","target":"social giver with offer and refusal"}[bad],"line":row.line,"column":1,"target":quest,"reason":"Invalid social "+bad+" for "+row.key})
+					issues.append(problem)
+			entries[row.key] = {"quest":quest,"values":row.values,"line":row.line,"validated":ready,"provider":source(winner),"social":rule}
 			# The original inventory is structural. New memberships must bind.
 			var original: Dictionary = shipped_lists.get(key,{}).get(row.key,{})
 			# A broken authored script already blocks the entire candidate at
@@ -159,7 +179,7 @@ func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictiona
 				issues.append(problem)
 		var fields := {}
 		for name: String in record.fields:
-			if name == "data" or name.begins_with("entry/"): fields[name] = source(record.fields[name])
+			if name in ["data","social_v1"] or name.begins_with("entry/"): fields[name] = source(record.fields[name])
 		_lists[key] = {"id":key,"identity":record.identity,"entries":entries,"fields":fields}
 	# Mirror only actionable validation failures. Inspection-only legacy
 	# records remain in DATA and cannot flood the application trace.

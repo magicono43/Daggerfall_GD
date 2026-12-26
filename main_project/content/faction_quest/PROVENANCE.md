@@ -26,6 +26,27 @@ main-story and tutorial source files without offering/executing/registering them
 users to extract packs there, `.gitignore`, and Unity metadata. None is treated
 as a successful empty quest pack.
 
+## Increment 3 local additions, 2026-12-26
+
+[StreetWatch.txt](StreetWatch.txt) is new project-authored English text and
+QBN for IMP-030. The project licensing terms apply. It uses no imported
+quest text, music or new external assets. Under the existing packs/dfu
+namespace, [the adapter](../../scripts/data/faction_quest_inputs.gd)
+publishes street-watch and three original lists work-commoners,
+work-merchants and work-nobility. Each Watch row points at that definition.
+These four additions have stable IDs and no DFU source receipt. Keep the
+278 pinned files and their profile unchanged. Of the validated pinned
+scripts only quest-001 passed admission, a demonstration with no supported
+social offer. Reusing an unsupported list entry would have required
+executing only part of a script.
+
+The job promises no pay. Crossing out of the specific issuing shop completes
+the check. Returning presents the outcome. The site resolver and actual
+entrance determine the objective. All lists and the new script are subject
+to the normal required-content, patch and content-lock rules.
+
+## Original inputs
+
 DFU's `Utility/ContentReader.cs` explicitly selects packaged FACTION.TXT.
 `API/FactionFile.cs` supplies tag parsing, tab hierarchy and OR-combined repeated
 flags evidence. `Game/Questing/QuestMachine.cs`, `QuestListsManager.cs` and

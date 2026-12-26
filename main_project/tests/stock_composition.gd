@@ -25,7 +25,7 @@ const EXPECTED := {
 	"combat.enemy-attacks":{"profiles":43},
 	"combat.physical":{"profiles":87},
 	"combat.player-attacks":{"profiles":1},
-	"faction-quest.inputs":{"packs/dfu":643},
+	"faction-quest.inputs":{"packs/dfu":647},
 	"geography.inputs":{"packs/classic":15325},
 	"item-spell.inputs":{"catalog":436},
 	"item.capacity-tender":{"profiles":9},

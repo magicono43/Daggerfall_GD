@@ -439,6 +439,70 @@ definition. The basename of the JSON file can be the same in other packs.
    offer, active quest or journal entry. Script providers cannot be
    activated through this manifest.
 
+### Social jobs
+
+Start with [A Watchful Eye](../../content/faction_quest/StreetWatch.txt)
+and the disposable [Lantern and Night setup](../../tests/quest_pack_cases.gd).
+Use a required immediate-capable giver, a real objective and accurate terms.
+1000 and 1001 are offer and refusal. Present acceptance through the entry
+task. Use [the existing clue declarations](../quest/DEFINITIONS.md#messages-and-answers)
+for information. Optional 1005 is active spoken news, 1006/1007 are
+post-failure/success news and 1008/1009 are success/failure greetings.
+The two localized decision IDs for this offer are `yes` and `no` in
+`quest-text`, for example `packs_sdfu_hstreet-watch.1000.answer.yes`.
+The warning is `hud/talk.work.save`. Preserve its meaning in translations.
+
+A folder or ZIP with capability `data.faction-quest-inputs-v1` can
+declare the following patch in its manifest's content array. It can also
+be a loose JSON file in Overrides. This example limits the merchant job
+to redemption work with one game hour for recontact.
+
+```json
+{
+  "domain": "faction-quest.inputs",
+  "path": "packs/dfu",
+  "operation": "patch",
+  "entries": [{
+    "id": "work-merchants",
+    "value": {"list_edit_v1": [{
+      "op": "patch", "id": "Watch",
+      "fields": {"minimum": -40, "maximum": -10, "defer_ms": 3600000}
+    }]}
+  }]
+}
+```
+
+* Address your own quest by a separate path and ID in the list target.
+  On addition, `social_v1` maps the case-sensitive entry key to these
+  extra fields. Use list edits to change individual fields or JSON null
+  to clear an extra field. Removal also clears that entry's policy.
+* Stock Work uses Commoners, Merchants and Nobility. Membership N, M or F
+  tests the giver. Flag 1 must agree with the one-time script policy.
+  X requires mature content. The independent live CORE preference
+  `quest/mature` defaults off. Explicit boolean `mature` controls the
+  entry requirement. No visual preference grants quest access.
+* Without explicit gates, standing at least minReq passes. Below 10,
+  actual level at least minReq also passes. Explicit `level` starts at 1.
+  `minimum` and `maximum` are inclusive signed bounds from −100 to 100.
+  Combine these tests with AND unless `either` is true and both a level
+  and a reputation test exist. Duplicate eligible lists keep their
+  sources with a single chance per quest. Keep offer terms consistent
+  across lists. The first eligible row supplies the terms.
+* Default `owner` is `actor`. With `establishment` or `organization`,
+  a current authorized service provider of the same faction may present
+  compatible terms on fresh contact. A named person or bound room cannot
+  be silently changed. `defer_ms` starts at settlement. Omit to end the
+  opportunity on a completed display and close. `expiry_ms` limits
+  outcome greetings and news after settlement of the result. Durations
+  are 1–31536000000 game milliseconds. `repeat` counts successful greeting
+  presentations, default one. `retain` keeps revealed clue topics and
+  `reveal` publishes the displayed follow-up as a topic. Both default off.
+* [The live fixture](../../tests/quest_play_cases.gd) installs a second
+  merchant source through Lantern. Night.zip adds its minimum and a loose
+  patch adds its maximum. The policy course also installs Shift and Trial.
+  No new executable mod capability, filesystem access or trusted callback
+  is required. A read-only preview cannot spend, start or award a job.
+
 ### Run a data-only interaction
 
 The [errand](../../tests/fixtures/quest/errand.txt) and its
@@ -736,8 +800,18 @@ when a faction is present. Optional `expires` is an absolute calendar
 millisecond, zero for no deadline. Region and expiry restrictions also
 apply to specialists.
 
-* `categories` is a nonempty unique subset of `general`, `place` and
-  `person`. `local_news` enables the public local lead. The stock rumor
+* `categories` is a nonempty unique subset of `general`, `place`,
+  `person` and `work`. Use the following as the talk object in the example
+  above to select merchants, enable the picker and make daily checks.
+  `{"work_roles":[1],"work_odds":100,"castle_odds":0,"work_refresh":"daily","referral":"first","work_picker":true,"work_retry":false}`
+  Stock roles are [0,1,3], odds are 25 percent for each path and
+  `work_refresh` is `visit`. Both odds accept 0–100. An empty role set
+  disables ordinary checks. Boolean `child` excludes an additional placed
+  slot. Boolean `castle` marks an eligible castle placement including a
+  separately authorized successor. An ordinary miss still takes priority.
+  Default `referral` is `uniform`. The picker defaults off. Automatic
+  retry defaults on for pre-settlement site exhaustion only.
+* `local_news` enables the public local lead. The stock rumor
   weights are `quest_weight` 50 and `ambient_weight` 1. Each accepts 1–100.
   `suppress` and `mark` are percentages. `regional` accepts `uniform` or
   `nearest` (squared map pixel distance, first eligible record breaks ties).

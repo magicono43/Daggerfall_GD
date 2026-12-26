@@ -4,8 +4,9 @@ and [Increment 2, membership](evidence/IMP-032-2-MEMBERSHIP-2026-12-25.md#user-a
 were accepted through `ab3fc2b7` and `16563406` respectively that day.
 On December 26 the user accepted [Increment 3 and parent IMP-032](evidence/IMP-032-3-BENEFITS-2026-12-26.md#user-acceptance)
 through `7eeaff85` and [IMP-030 Increment 1, context](evidence/IMP-030-1-CONTEXT-2026-12-26.md#user-acceptance)
-through `08052584`. [Increment 2, text and choices](handoffs/IMP-030-INCREMENT-2-PROMPT.md)
-is [implemented for user review](evidence/IMP-030-2-TEXT-2026-12-26.md). Native quest restore remains with IMP-038. M3 remains open.
+through `08052584`. The user accepted [Increment 2, text and choices](evidence/IMP-030-2-TEXT-2026-12-26.md#user-acceptance)
+through `b4400318` that day. [Increment 3, offers and authored dialogue](handoffs/IMP-030-INCREMENT-3-PROMPT.md)
+has [targeted evidence](evidence/IMP-030-3-OFFERS-2026-12-26.md) for user review. Native quest restore remains with IMP-038. M3 remains open.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance) through `a3c543cf`.**
 IMP-029 now has its listed prerequisites.
