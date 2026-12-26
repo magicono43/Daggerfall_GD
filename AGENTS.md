@@ -59,6 +59,11 @@ that leave the indexes unaffected.
   relevant sections together, including opening notes before the first heading.
   Read applicable requirements in full with parent rules, table headers and
   exceptions. Follow references and check approval, amendments and supersession.
+- For GDScript navigation use `& ./tools/gd_index.ps1` in PowerShell 7 with
+  `-Find name`, `-File path` (outline), `-Read name -File path` (source),
+  `-Refs name` or `-Links path` (literal resources). It reads current files
+  on disk. Use `-Under scripts` to narrow, `-Skip N` or `-All` to expand.
+  Treat lexical matches as leads. See `Get-Help ./tools/gd_index.ps1 -Full`.
 - Read complete affected operations with surrounding guards and state. Trace
   actual callers, owners and consumers, including indirect paths such as scene
   bindings, signals and overrides. Follow relevant rejection, recovery, mod,
