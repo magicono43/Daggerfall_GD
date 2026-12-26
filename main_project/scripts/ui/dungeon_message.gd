@@ -49,6 +49,15 @@ func open(shell: RefCounted, ticket: Dictionary, callback: Callable) -> void:
 		return
 	if layer.data.kind=="quest-choice":
 		_choices(canvas,shell.host.controller.providers)
+		if layer.data.has("problem"):
+			var description := Label.new()
+			description.text = layer.data.problem
+			description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			description.size = Vector2(310,32)
+			description.position = Vector2(5,2)
+			description.add_theme_font_size_override("font_size",8)
+			canvas.add_child(description)
 		_process(0)
 		return
 	if layer.data.has("refusal"):

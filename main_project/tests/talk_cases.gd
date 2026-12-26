@@ -113,6 +113,12 @@ func street(h,course,loaded: bool) -> void:
 		if not await course._settle_streets(h,"reader"): return
 	else:
 		if not await course._fill(h,24): return
+	if loaded and FileAccess.file_exists(h.sandbox.path_join("work")):
+		if not await _notes(h,true): return
+		if FileAccess.file_exists(h.sandbox.path_join("work-empty")): return
+		if FileAccess.file_exists(h.sandbox.path_join("work-notes")):
+			await h._save("outside")
+			return
 	await sample(h,"closed")
 	var id := await _reach(h,course,terrain)
 	h.check("reachable pedestrian",true,id!="")
@@ -274,11 +280,182 @@ func _work(h,loaded: bool) -> void:
 		var shop: Array = results.filter(func(v):return v.answer.kind=="referral" and work.roster[v.answer.actor].room[4]=="general-store")
 		h.check("stock lead to occupied door",false,shop.is_empty())
 		if not h.result().ok: return
+		if not await _notes(h,false): return
 		h.expected.lead = shop.front().answer
 		h.expected.work = work.visit.duplicate(true)
 		h.expected.talk = talk.memory.duplicate(true)
 		h.expected.practice = practice(c)
 		await h._save("outside")
+
+func _notes(h, loaded: bool) -> bool:
+	var c: RefCounted = h.core
+	var book: RefCounted = c.notebook
+	var owner: RefCounted = c.quests.journal
+	var sample_text := "Éloi [b] {player} .*?"
+	var empty := FileAccess.file_exists(h.sandbox.path_join("work-empty"))
+	var memory: Dictionary = c.conversation.memory.duplicate(true)
+	var scope: String = c.gates.session
+	var character: String = c.saves.current_character()
+	var prior: Dictionary = book.snapshot(character,c.player_actor)
+	h.check("restore closes notebook and conversation",true,not is_instance_valid(owner.view) and not c.conversation.busy() and h.shell.windows.top().is_empty())
+	h.check("branch cursor",2 if loaded else 0,prior.last)
+	h.check("closed notes",0 if empty or not loaded else 1,prior.notes.size())
+	if not h.result().ok: return false
+	await use._press(h,KEY_K)
+	h.check("empty character K",true,is_instance_valid(owner.view) and owner.view.tab=="active" and owner.view.keys.is_empty() and owner.view.query=="" and not c.gates.simulation())
+	if not h.result().ok: return false
+	if h.rendered: await h.capture(h.host,"journal-empty")
+	await use._press(h,KEY_ESCAPE)
+	await use._press(h,KEY_J)
+	var v: Control = owner.view
+	h.check("notebook ready",true,is_instance_valid(v) and v.current() and v.tab=="notebook" and v.buttons.body.has_focus())
+	if not h.result().ok: return false
+	if empty:
+		h.check("last deletion persists",true,v.keys.is_empty() and prior.revision==5)
+		h.observations.note_growth = []
+		var before: int = v._audio
+		for count in [0,1,16,64]:
+			while book.ids(scope,character).size()<count:
+				v._begin("add")
+				v._field.text = sample_text+" "+str(book.revision)
+				v._finish(true,v._edit)
+				if not v._edit.is_empty():
+					h.check("growth edit refused",true,false)
+					return false
+			await h.frames(2)
+			var begin := Time.get_ticks_usec()
+			var data: Dictionary = book.snapshot(character,c.player_actor)
+			var capture := Time.get_ticks_usec()-begin
+			begin = Time.get_ticks_usec()
+			v._refresh()
+			var layout := Time.get_ticks_usec()-begin
+			v.query = "éLOI [b]"
+			v.results = true
+			begin = Time.get_ticks_usec()
+			v._refresh()
+			var search := Time.get_ticks_usec()-begin
+			var size := var_to_bytes([v.keys,v.visible_text]).size()
+			h.check("visible page "+str(count),true,v.keys.size()==count and v.lines.size()<=28 and book.save_validate(data).ok)
+			v._clear()
+			var layouts: int = v.layouts
+			await h.frames(3)
+			h.check("idle layout "+str(count),layouts,v.layouts)
+			h.observations.note_growth.append([count,capture,layout,search,var_to_bytes(data).size(),size])
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_WHEEL_DOWN
+		event.pressed = true
+		h.host.get_viewport().push_input(event)
+		event.pressed = false
+		h.host.get_viewport().push_input(event)
+		await h.frames(2)
+		h.check("silent wheel",true,v.selected==1 and (not is_instance_valid(h.shell.local_audio) or v._audio==before+64))
+		await use._press(h,KEY_UP)
+		h.check("key turns once",true,v.selected==0 and (not is_instance_valid(h.shell.local_audio) or v._audio==before+65))
+		var old: WeakRef = weakref(v)
+		await use._press(h,KEY_E)
+		await h.frames(4)
+		h.check("released projection",true,old.get_ref()==null and owner.view==null)
+		_notebook_archive(h,book,prior)
+		return h.result().ok
+	var now: int = c.calendar.query().timestamp
+	var snapshot: Dictionary = c.randomness.snapshot()
+	if not loaded:
+		for i in 2:
+			await use._press(h,KEY_A)
+			h.check("safe editor "+str(i),true,is_instance_valid(v._field) and v._field.has_focus())
+			if not h.result().ok: return false
+			v._field.text = "x".repeat(71)
+			await use._press(h,KEY_ENTER)
+			h.check("overlong retained",true,v._field.text.length()==71 and v._error.text!="" and book.revision==i)
+			v._field.text = sample_text
+			await use._press(h,KEY_ENTER)
+			h.check("distinct note "+str(i),true,book.revision==i+1 and v.anchor()[1]==i+1)
+			if not h.result().ok: return false
+		await use._press(h,KEY_ENTER)
+		v._field.text = "cancel"
+		await use._press(h,KEY_ESCAPE)
+		h.check("cancelled edit",sample_text,book.read(scope,character,2))
+		await use._press(h,KEY_DELETE)
+		var stale: Dictionary = v._edit.duplicate(true)
+		h.check("safe No",true,v._cancel.has_focus())
+		await use._press(h,KEY_ENTER)
+		await use._press(h,KEY_DELETE)
+		h.check("old confirmation refused",false,book.change(v,stale,"").ok)
+		await use._press(h,KEY_RIGHT)
+		await use._press(h,KEY_ENTER)
+		h.check("delete second only",true,book.revision==3 and book.ids(scope,character)==[1])
+	else:
+		h.check("restored literal note",true,v._record.text==sample_text and book.ids(scope,character)==[1] and book.ids(scope,"alien").is_empty())
+		if h.rendered: await h.capture(h.host,"journal-notebook")
+		await use._press(h,KEY_F)
+		v._field.text = "éLOI [b] {player} .*?"
+		await use._press(h,KEY_ENTER)
+		h.check("literal search",true,v.results and v.keys.size()==1 and v.visible_text.contains("Notebook"))
+		if h.rendered: await h.capture(h.host,"journal-search")
+		await use._press(h,KEY_ENTER)
+		h.check("result only navigates",true,not v.results and v.anchor()==["notebook",1,"note"] and v._edit.is_empty())
+		await use._press(h,KEY_ENTER)
+		var typed := InputEventKey.new()
+		typed.keycode = KEY_K
+		typed.physical_keycode = KEY_K
+		typed.unicode = "k".unicode_at(0)
+		for pressed in [true,false]:
+			typed.pressed = pressed
+			h.host.get_viewport().push_input(typed,true)
+		await h.frames(2)
+		h.check("typing Journal key stays literal",true,v._field.text=="k" and book.read(scope,character,1)==sample_text)
+		v._field.text = "Changed"
+		if h.rendered: await h.capture(h.host,"journal-edit")
+		await use._press(h,KEY_ENTER)
+		h.check("edit once","Changed",book.read(scope,character,1))
+		await use._press(h,KEY_DELETE)
+		if h.rendered: await h.capture(h.host,"journal-delete")
+		await use._press(h,KEY_RIGHT)
+		await use._press(h,KEY_ENTER)
+		h.check("explicit delete",true,book.revision==5 and book.ids(scope,character).is_empty())
+		v._clear()
+	h.check("observations inert",true,now==c.calendar.query().timestamp and memory==c.conversation.memory and snapshot==c.randomness.snapshot())
+	await use._press(h,KEY_ESCAPE)
+	h.check("closed",true,not is_instance_valid(owner.view) and c.gates.gameplay_input())
+	var payload: Dictionary = book.snapshot(character,c.player_actor)
+	var other := payload.duplicate(true)
+	other.actor = "someone-else"
+	var fake := {"base/item":{},"base/character":{},"base/movement":{},"base/world":{},"base/rules":{},book.RECORD:payload}
+	h.check("foreign character refused",true,c.provider.save_completion_validate({"payloads":fake,"selection":{"reference":{"identity":{"character":"foreign"}}}}).reason.contains("Notebook"))
+	h.check("foreign actor refused",false,book.save_validate_links({book.RECORD:other,"base/character":{"player":c.player_actor}}).ok)
+	h.check("required on capture",true,c.provider.save_capture_profile(scope)[book.RECORD].required and not c.provider.save_restore_profile({})[book.RECORD].required)
+	for damage in [{"revision":-1},{"last":9223372036854775807},{"schema":"other"},{"notes":[{"id":0,"text":"x"}]},{"notes":[{"id":1,"text":"x\ny"}]},{"notes":[{"id":1,"text":"x"},{"id":1,"text":"x"}]}]:
+		h.check("invalid notebook "+str(damage),false,book.save_validate(payload.merged(damage,true)).ok)
+	return h.result().ok
+
+# The normal Load above has already validated all participants. Isolate
+# notebook transport damage on in-memory copies of that same generation.
+func _notebook_archive(h, book: RefCounted, expected: Dictionary) -> void:
+	const Bundle = preload("res://scripts/save/generation_bundle.gd")
+	var root: String = h.sandbox.path_join("user/saves")
+	var catalog: Dictionary = Bundle.Plain.new().decode(FileAccess.get_file_as_bytes(root.path_join("catalog.json"))).value
+	var identity: Dictionary = h.expected.outside.identity
+	var slot: Dictionary = catalog.slots[identity.character+"/"+identity.slot]
+	var bytes := FileAccess.get_file_as_bytes(root.path_join(slot.file))
+	var entries: Dictionary = Bundle.Zip.decode(bytes).entries
+	var manifest: Dictionary = Bundle.Plain.new().decode(entries["manifest.json"]).value
+	var contracts := {}
+	for id in manifest.records:
+		contracts[id] = {"schema":manifest.records[id].schema,"validate":func(_row): return {"ok":true}}
+	contracts[book.RECORD] = {"schema":book.VERSION,"required":false,"validate":book.save_validate}
+	var codec := Bundle.new()
+	var original := codec.decode(bytes,contracts,manifest.compatibility,identity)
+	h.check("required valid empty payload",true,original.ok and manifest.records[book.RECORD].required and original.payloads[book.RECORD]==expected)
+	if not h.result().ok: return
+	var path: String = manifest.records[book.RECORD].path
+	entries[path] = "{}".to_utf8_buffer()
+	h.check("damaged notebook","corrupt_required",codec.decode(Bundle.Zip.encode(entries).bytes,contracts,manifest.compatibility,identity).kind)
+	entries.erase(path)
+	h.check("declared notebook missing","missing_required",codec.decode(Bundle.Zip.encode(entries).bytes,contracts,manifest.compatibility,identity).kind)
+	manifest.records.erase(book.RECORD)
+	entries["manifest.json"] = Bundle.json_bytes(manifest)
+	var legacy := codec.decode(Bundle.Zip.encode(entries).bytes,contracts,manifest.compatibility,identity)
+	h.check("no legacy declaration",true,legacy.ok and not legacy.payloads.has(book.RECORD))
 
 func _measure_work(h,work: RefCounted) -> void:
 	var owner: RefCounted = h.core.quests.social

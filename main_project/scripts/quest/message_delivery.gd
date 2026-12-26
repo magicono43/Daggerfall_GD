@@ -50,6 +50,8 @@ func reopen() -> bool:
 	for p in pending.values():
 		if p.status!="deferred": continue
 		if not r._instances.has(p.instance): return false
+		var who: Dictionary = r.core().placed_people.quest_person(p.message.scope.actor)
+		if not who.is_empty() and not who.loaded: return false
 		if not _valid(p,r._instances[p.instance],""):
 			p.status = "stale"
 			r._wake(p.instance)
@@ -57,10 +59,91 @@ func reopen() -> bool:
 		return _open(p)
 	return false
 
-func _open(p: Dictionary) -> bool:
+# Only a settled page can be captured. A pending delivery is represented
+# by its operation, assigned values and progress, never a window callback.
+func checkpoint() -> Dictionary:
+	var r: RefCounted = _runtime.get_ref()
+	var rows := []
+	for id in pending:
+		var p: Dictionary = pending[id]
+		if id<=0 or p.status not in ["open","deferred"] or not r._instances.has(id): return {}
+		if p.status=="open":
+			var shell: RefCounted = r.ports.shell.get_ref()
+			if not shell.windows.settled_prompt(p.prompt): return {}
+			var ui: Control = shell.dungeon_message
+			if active!=id or not current(p.prompt) or not is_instance_valid(ui) or ui.layer.id!=p.prompt or not ui._shown or ui._page_index!=p.page: return {}
+		elif p.answers.policy!="defer" or p.prompt!="": return {}
+		if p.seen<0 or p.seen>=p.pages or p.page>p.seen: return {}
+		var m: Dictionary = p.message
+		rows.append({"instance":id,"operation":p.operation,"command":p.command,"status":p.status,
+			"seen":p.seen,"page":p.page,"pages":p.pages,"completed":p.get("completed",false),
+			"answers":p.answers.branches.keys(),"policy":p.answers.policy,"actor":m.scope.actor,
+			"message":m.scope.message,"variant":m.variant,"values":m.values.duplicate(true),"entities":m.entities.duplicate(true)})
+	return {"rows":rows}
+
+func rebuild(rows: Array, instances: Dictionary) -> Dictionary:
+	var r: RefCounted = _runtime.get_ref()
+	var staged := {}
+	var front := 0
+	for row in rows:
+		var q: RefCounted = instances.get(row.instance)
+		if q==null or q.state.resume<0 or not q.state.fault.is_empty() or staged.has(row.instance): return {}
+		var task: Dictionary = q.definition.model.tasks[q.state.resume]
+		var cursor: Dictionary = q.state.tasks[task.id]
+		var ordinal: int = cursor.next-1
+		if ordinal<0 or ordinal not in cursor.done or q.operation_id(task.id,cursor.run,ordinal)!=row.operation: return {}
+		var cmd: Dictionary = task.commands[ordinal]
+		if cmd.id!=row.command or str(cmd.args[0].value)!=row.message or cmd.id not in ["@quest:prompt","@quest:promptmulti","@quest:say"]: return {}
+		var answers: Dictionary = cmd.args[1].value if cmd.args.size()>1 else {"policy":"locked","branches":{}}
+		if row.policy!=answers.policy or row.answers!=answers.branches.keys() or row.actor!=cursor.claim.get("actor",q.state.giver): return {}
+		var tokens: Array = q.definition.model.templates.get(row.message,{}).get(str(row.variant),[])
+		if tokens.is_empty() or row.completed!=(row.seen==row.pages-1) or row.page<0: return {}
+		if row.message in q.definition.model.get("once",[]) and q.state.shown.has(row.message)!=row.completed: return {}
+		var scope := {"quest":q.state.definition,"instance":row.instance,"session":r.scope,"character":r._character,
+			"actor":row.actor,"operation":row.operation,"message":row.message,"variant":row.variant}
+		var message := Words.Text.prepare(r._registry,scope,Words.COLLECTION,Words.Templates.key(q.state.definition,row.message),row.variant,tokens,row.values,q.definition.source)
+		message.entities = row.entities
+		var p := {"instance":row.instance,"operation":row.operation,"command":cmd.id,"message":message,
+			"clue":q.definition.model.get("clues",{}).get(row.message,{}),"answers":answers,"prompt":"",
+			"seen":row.seen,"page":row.page,"pages":row.pages,"status":row.status,"response":""}
+		if row.completed: p.completed = true
+		if not _valid(p,q,""): return {}
+		var result := _project(p,Words.locale(r))
+		if not result.ok or result.pages.size()!=row.pages: return {}
+		if row.status=="open":
+			if front!=0: return {}
+			front = row.instance
+		staged[row.instance] = p
+	return {"pending":staged,"front":front}
+
+# Reserve the new layer while the original request still owns its hold.
+# Failure discards the provisional child before any owner is replaced.
+func stage(plan: Dictionary) -> bool:
+	if plan.front==0: return active==0
+	var r: RefCounted = _runtime.get_ref()
+	var shell: RefCounted = r.ports.shell.get_ref()
+	var old: String = pending.get(active,{}).get("prompt","")
+	if active!=plan.front or not shell.windows.settled_prompt(old): return false
+	var prepare := func() -> Dictionary:
+		return {"ok":_open(plan.pending[plan.front],old)}
+	var validate := func() -> Dictionary:
+		return {"ok":r.current() and active==plan.front and pending.get(active,{}).get("prompt")==old}
+	return shell.windows.present_child("prompt",r.scope,prepare,validate).ok
+
+func publish(plan: Dictionary) -> void:
+	var old: String = pending.get(active,{}).get("prompt","")
+	pending = plan.pending
+	active = plan.front
+	if active==0: return
+	var r: RefCounted = _runtime.get_ref()
+	var shell: RefCounted = r.ports.shell.get_ref()
+	shell.windows.retire_layer(old,r.scope)
+	shell.schedule_render()
+
+func _open(p: Dictionary, replacing := "") -> bool:
 	var r: RefCounted = _runtime.get_ref()
 	var view: RefCounted = r.ports.shell.get_ref()
-	if view==null or not view.windows.top().is_empty(): return false
+	if view==null or view.windows.top().get("id","")!=replacing: return false
 	var content := _project(p,Words.locale(r))
 	if not content.ok: return false
 	var responses: Array = content.labels.keys()
@@ -72,8 +155,9 @@ func _open(p: Dictionary) -> bool:
 	p.prompt = token
 	p.status = "open"
 	p.pages = content.pages.size()
-	pending[p.instance] = p
-	active = p.instance
+	if replacing=="":
+		pending[p.instance] = p
+		active = p.instance
 	return true
 
 func _project(p: Dictionary, lang: String) -> Dictionary:
@@ -141,8 +225,11 @@ func _valid(p: Dictionary, q: RefCounted, choice: String) -> bool:
 		var people: RefCounted = r.core().placed_people
 		var actor: String = cursor.claim.actor
 		var row: Dictionary = people._by_actor.get(actor,{})
-		if cursor.claim.incarnation!=people._incarnation or actor!=p.message.scope.actor or not people.quest_person(actor).get("loaded",false): return false
-		if not row.dialogue or row.flags.has("hidden") or row.flags.has("muted"): return false
+		var person: Dictionary = people.quest_person(actor)
+		if actor!=p.message.scope.actor or person.is_empty(): return false
+		if not person.loaded:
+			if p.status!="deferred": return false
+		elif cursor.claim.incarnation!=people._incarnation or not row.dialogue or row.flags.has("hidden") or row.flags.has("muted"): return false
 		# A deferred reader may have walked away. Repeat the original MOVE
 		# target/access check at commitment, never on layout or highlight.
 		if p.status=="answered" and (not cursor.claim.has_all(["revision","activation","access"]) or not people.delivery_current(r,cursor.claim)): return false

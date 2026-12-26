@@ -613,6 +613,7 @@ func _activate(order: int) -> void:
 		_finish(order,"item_binding_failed")
 		return
 	_serial += 1
+	journal.revision += 1
 	_instances[_serial] = q
 	sites.register(q)
 	if sites.participant()==core().quest_members: core().quest_members.register(q)
@@ -760,6 +761,7 @@ func release(owner: Object, session: String, id: int) -> bool:
 	_detach(q,true)
 	core().placed_people.release_generated(q)
 	sites.remove(id)
+	journal.revision += 1
 	_instances.erase(id)
 	for actor in _talk.keys():
 		if _talk[actor].instance==id:
@@ -941,6 +943,7 @@ func _commit_end(q: RefCounted) -> void:
 	_detach(q,true)
 	core().placed_people.release_generated(q)
 	sites.remove(id)
+	journal.revision += 1
 	_instances.erase(id)
 	for actor in _talk.keys():
 		if _talk[actor].instance==id:
@@ -1009,4 +1012,5 @@ func _clean(id: int, source := {}) -> void:
 			episodes.resolve(id)
 			prior = {}
 		step += 1
+	journal.revision += 1
 	_cleanup.erase(id)

@@ -18,7 +18,7 @@ func _init(source: Dictionary, request: Dictionary, serial: int, now: int) -> vo
 	definition = source
 	state = {"instance":serial,"definition":source.id,"activated":now,"giver":request.giver,
 		"faction":request.faction,"locals":{},"tasks":{},"fault":{},"terminal":false,"resume":-1,
-		"clocks":{},"periods":{},"deferred":{},"closing":{},"journal":[],"earned":{},"shown":{},"clues":{},"links":{},"origin":{},"sites":{},"needed":{},"actors":{},"foes":{},"injuries":{},"defeats":{},"reached":{},"restrictions":{},"objects":{},"dispositions":{},"delivered":{}}
+		"clocks":{},"periods":{},"deferred":{},"closing":{},"journal":[],"objectives":{},"earned":{},"shown":{},"clues":{},"links":{},"origin":{},"sites":{},"needed":{},"actors":{},"foes":{},"injuries":{},"defeats":{},"reached":{},"restrictions":{},"objects":{},"dispositions":{},"delivered":{}}
 	for id: String in source.model.resources:
 		if source.model.resources[id].kind=="variable": state.locals[id] = false
 		var b: Dictionary = source.model.resources[id].get("bound",{})
@@ -198,6 +198,13 @@ func _perform(runtime: RefCounted, t: Dictionary, s: Dictionary, call: Dictionar
 			if str(arg) not in state.journal:
 				var entry := preload("res://scripts/quest/message_text.gd").earn(runtime,self,str(arg),operation_id(t.id,s.run,ordinal))
 				if entry.is_empty(): return {"kind":"rejected"}
+				var link: Dictionary = definition.model.get("map_links",{}).get(str(arg),{})
+				if not link.is_empty():
+					var site: Dictionary = state.sites.get(link.role,{})
+					if site.is_empty(): return {"kind":"rejected"}
+					entry.link = preload("res://scripts/quest/message_text.gd").place_link(link,site)
+				preload("res://scripts/quest/message_text.gd").objective(definition.model,state.objectives,str(arg))
+				runtime.journal.revision += 1
 				state.journal.append(str(arg))
 				state.earned[str(arg)] = entry
 		"@quest:start-clock","@quest:stop-clock","@quest:restart-clock":

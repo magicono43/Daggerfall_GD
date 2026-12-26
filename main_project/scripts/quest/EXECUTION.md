@@ -173,6 +173,62 @@ and the next eligible pass resumes its suffix before the next task.
   definition. No current sign, speaker or deadline can replace them. Keep
   the original text if the compatible template is unavailable.
 
+### Journal and resumable presentation
+
+[Journal](journal.gd) serves K, J and the sheet Log. K first attempts
+the oldest deferred response. J inside Talk retains its Work meaning.
+Browser authorization allows only gameplay or its exact sheet parent.
+The child never grants gameplay eligibility. Paused sheets, searches,
+edits, map and recovery controls own separate stack lifetimes. Retire
+obsolete layers and invalidate callbacks on replacement or transition.
+
+Only public titles, earned updates, explicit objectives, public deadlines,
+terminal results, owner reasons and personal text enter the UI. Search
+uses visible titles and historical wording or its recorded fallback,
+plus personal notes. It cannot inspect task states. Identity is the
+category, instance and entry key, or the scoped note ID or immutable
+annotation ordinal. Preserve commit order for equal times. Resolve only
+the current page except for explicit searches. Drop the view on close.
+Localized static labels expire on locale or runtime reset. Refresh visible
+timers under continuing simulation without formatting a covered archive.
+
+Journal operations are write-once. A declared objective changes its
+slot only on the first successful write. Removal clears the slot alone.
+A map link freezes the bound place, precision ceiling, region, coordinates
+and applicable layout and building tuple. Rechecking the selected entry
+and WORLD is mandatory on opening and invalidation. A local building
+grant cannot reveal its parent. No discovery or journey is implicit.
+
+Controlled v6 reconstruction requires unchanged current owners for
+presentations and social terms. Capture an ordered array of settled
+open or deferred unanswered pages with operation, actor, message,
+variant, values, referents, progress, answer IDs and policy. The task
+cursor, completed prefix, shown flags, public clues, deadline and owner
+bindings must agree. Strip transient approach authority. Rebind from
+the unchanged owner only. Validate before installing rebuilt dictionaries
+and indices. Refuse capture or restore during the window stack's
+response callback, pending response or provisional opening. Stage the
+new hold before owner replacement. Discard a refused child and leave
+the original request intact. Only after successful staging publish
+the rebuilt bindings and retire the old layer. Terminal link records
+require their original same-session history because no active binding
+remains to authenticate a different target.
+No old token, automatic answer, reveal, tick, greeting or duplicate
+receipt is permitted. A deferred choice stays asleep until requested
+or expired. Unloaded speakers wait for attachment. MOVE access, branch,
+deadline and resources must still pass when committing.
+
+An interrupted or unsettled display, outstanding response callback,
+failed display debt, social picker or decision, active transaction or
+unresolved required binding refuses this projection. Existing recovery
+owns interruption. Pending offers, news and greetings retain issuer,
+expiry and remaining count. Discard live approach claims and require
+new contact. Spent checks remain with the visit. Settlement, expiry and
+retirement release the corresponding obligations. Native SAVE retains
+[personal notes](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#personal-notebook)
+and existing supported visits only. Joint native quest restore remains
+with IMP-038.
+
 ### Ordinary conversation
 
 [IMP-030 context](../npc/CONVERSATION.md) continues the ordinary NPC route
@@ -238,8 +294,8 @@ and any undelivered notice. A subsequent fault has its own identity.
   command with non-idempotent effects would require different handling.
 * Mapped Journal input opens a [read-only projection](journal.gd).
   Only earned text, public titles, status and supported actions enter the
-  parchment. Continuing to the picker leaves the same hold active.
-  Cancel dismisses. Selection retires the exact layer before a deferred
+  parchment. Continuing to the picker adds its own hold over the Journal.
+  Cancel returns to the Journal. Selection retires the exact layer before a deferred
   request checks the next window generation and the original requester.
   Windows and deferred dispatches do not survive reconstruction.
 * The [HUD](../ui/gameplay_hud.gd) borrows the free announcement slot.
@@ -258,11 +314,11 @@ and any undelivered notice. A subsequent fault has its own identity.
   CORE retirement clears gameplay indexes and callbacks. Historical
   diagnostics remain bounded for DEV-004, outside character state.
 
-Controlled projection version 4 checks the committed time, locked model,
+Controlled projection version 6 checks the committed time, locked model,
 metadata, provider, original identity, receipt compatibility, phase,
 cursor, links, cleanup owner, episode serial and ordered notice debts.
 Only supported suspended or settled work is included. Retry in progress,
-open prompts, pending callbacks and unsettled TIME or crossing boundaries
+unsettled prompts, pending callbacks and unsettled TIME or crossing boundaries
 are excluded. Successful reconstruction invalidates old controls and
 rebuilds the notice index without replay or detailed trace. Native
 QUEST capture remains blocked under IMP-038.
@@ -274,8 +330,8 @@ owner rechecks the character, definition/model and command signatures,
 logical references and outstanding owner results before publication. The
 same live owner may reconstruct an unchanged projection. Pending requests
 rebind to the new session and revalidate at activation. No activation,
-message, grant or rising edge is replayed. Outstanding modal choices and
-unacknowledged final deliveries are outside this projection. It is not a
+message, grant or rising edge is replayed. Only the [settled presentation cases](#journal-and-resumable-presentation) above
+can resume. Unacknowledged final deliveries remain excluded. It is not a
 native SAVE participant.
 
 Native capture rejects unsettled QUEST state before capture work. No
@@ -410,7 +466,7 @@ The participant must outlive its obligations. A missing marker suspends
 the quest and keeps the site and member. Restore compatible geometry
 before retry. A failed permanent requirement needs explicit recovery.
 
-Projection `quest-execution-5` checks current content, identities, source
+Projection `quest-execution-6` checks current content, identities, source
 guards, compatible capacity, member needs, pending crossings and WORLD
 contributions before reattachment. Scene handles, subscriptions, type
 cache and search scratch are derived. A new callback needs the current

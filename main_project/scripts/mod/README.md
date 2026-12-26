@@ -439,6 +439,40 @@ definition. The basename of the JSON file can be the same in other packs.
    offer, active quest or journal entry. Script providers cannot be
    activated through this manifest.
 
+### Journal entries and objectives
+
+Use ordinary `@quest:journal@1` operations in the approved quest format.
+Place the metadata in QBN, outside tasks. The shipped
+[A Watchful Eye](../../content/faction_quest/StreetWatch.txt) links the
+shop where work began. The [Clue fixture](../../tests/fixtures/quest/clue.txt)
+demonstrates replacement, removal and explicit disclosure. For example,
+
+```text
+objective 1 trail
+objective 3 trail
+objective 4 trail remove
+map-link 1 road exact
+map-link 2 rumor partial
+```
+
+The number identifies a journaled QRC message. Use one objective and
+one link at most per message. A slot is a stable symbol. The first
+successful journal operation for each ID sets, replaces or clears the
+slot. Earlier text stays readable. Repeating that ID cannot reactivate
+a removed objective. Author a new message ID for each new update.
+The active header shows the current update separately from the log.
+Supply terminal summaries through `ending success`, `ending failure`
+and, only where allowed, `ending abandoned`.
+
+Only a bound Place site is eligible. A text-only role cannot be linked,
+and a partial role cannot request exact precision. A link never grants
+knowledge. Give a separate authorized reveal where intended. Partial
+opens a region. Exact requires independent WORLD disclosure, including
+the building when applicable. A translated mention, matching name or
+shared pixel cannot become a target. Keep old message IDs, placeholder
+contracts and variants compatible. Use the ordinary quest-text key for
+`title` or a message ID. Missing compatible text keeps recorded wording.
+
 ### Social jobs
 
 Start with [A Watchful Eye](../../content/faction_quest/StreetWatch.txt)
@@ -936,6 +970,43 @@ visible announcement as described in the
 [recovery contract](../quest/EXECUTION.md#recovery-controls-and-delivery).
 Scripted inspection, isolated author starts and native quest saves remain
 future integrations.
+
+### Replace the Journal view
+
+For the `journal` window, declare `data.readable-v1`. Patch
+`readables.works`, resource `catalog`, record `reader`. The complete
+view registration below selects a paper canvas. A book uses
+`reading.notebook` through the media resolver, with a 320×200 aspect.
+All geometry is in logical pixels.
+
+```json
+{"domain":"readables.works","path":"catalog","operation":"patch","entries":[
+  {"id":"reader","value":{"journal":{"view":"paper","body":[31,39,236,135],"paper":"41352b","ink":"ffdf77","shadow":"201800"}}}
+]}
+```
+
+For a named edit, replace the entry's value with
+`{"journal_edit":{"search":"H","shortcut":"search"}}`. Use this field
+alone. The last whole view wins. Then apply each named target in enabled
+order, with the last value for each target winning. All views expose
+body, ink, shadow, paper, category, exit, search, add, map and shortcut.
+Body is [x,y,width,height] inside (10,38)–(310,176), at least 150×70.
+Use six hex digits for colors. Choose distinct uppercase A–Z shortcuts
+except J and K. Defaults in the order above are N, E, F, A and M.
+The optional top button invokes search, category or exit. Required
+actions remain available through standard focus, pointer and key
+routing. Edits grant no callbacks, note reads, quest writes or travel.
+The configuration is locked for play. Fix rejected targets or conflicting
+bindings in setup. Failed frame preparation offers Cancel and an explicit
+built-in layout for this opening, keeping the same parent and data.
+See the [installed example](../../tests/quest_pack_cases.gd).
+
+Use recovery catalog keys `journal.active`, `journal.history`,
+`journal.notebook`, `journal.search`, `journal.enter`, `journal.remove`,
+`journal.confirm`, `journal.map` and the other `journal.*` defaults in
+[recovery.csv](../../content/text/recovery.csv). Keep labels short.
+Personal notes and search terms remain literal. No text substitutions
+can supply identity, answer policy, confirmation or permission.
 
 ### Give a quest foe evidence
 

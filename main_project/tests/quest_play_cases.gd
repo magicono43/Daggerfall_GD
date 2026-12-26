@@ -14,6 +14,7 @@ var sequence := 0
 static func install(h) -> bool:
 	var mods: RefCounted = h.host.controller.mods
 	var author := Pack.new()
+	author.journal_mod = FileAccess.file_exists(h.sandbox.path_join("quest-recovery"))
 	author.work = FileAccess.file_exists(h.sandbox.path_join("work"))
 	author.standing = FileAccess.file_exists(h.sandbox.path_join("standing"))
 	if FileAccess.file_exists(h.sandbox.path_join("standing-mismatch")): author.fixed_id = "unrelated"
@@ -53,7 +54,7 @@ static func install(h) -> bool:
 		if FileAccess.file_exists(h.sandbox.path_join("quest-resources")):
 			author.write(mods.root.path_join("Overrides/hand-in.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,quest-items,en,deliver,add,en,false,false,count:string:plain,false,Donner {count:string:plain}\n")
 	if FileAccess.file_exists(h.sandbox.path_join("quest-recovery")):
-		author.write(mods.root.path_join("Overrides/recovery.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,recovery,en,quest.resource,replace,en,false,false,,false,Une ressource est indisponible.\n")
+		author.write(mods.root.path_join("Overrides/recovery.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,recovery,en,quest.resource,replace,en,false,false,,false,Une ressource est indisponible.\ntext-catalog-v1,text-token-v1,recovery,en,journal.search,replace,en,false,false,,false,Rechercher\n")
 	return Mods._enable(mods,"lantern.pack") and Mods._enable(mods,"night.pack")
 
 static func _messages(author: RefCounted, root: String) -> void:
@@ -76,6 +77,8 @@ static func _messages(author: RefCounted, root: String) -> void:
 			var key := preload("res://scripts/quest/message_templates.gd").key("packs/dfu#street-watch","1000",response)
 			csv += "text-catalog-v1,text-token-v1,quest-text,fr,"+key+",add,en,false,false,,false,Choix\n"
 	var prefix := preload("res://scripts/quest/message_templates.gd").key(Cases.PACK+"watch","42")
+	var title := preload("res://scripts/quest/message_templates.gd").key(Cases.PACK+"watch","title")
+	csv += "text-catalog-v1,text-token-v1,quest-text,fr,"+title+",add,en,false,false,,false,La veille nocturne\n"
 	for id in ["west","east"]:
 		csv += "text-catalog-v1,text-token-v1,quest-text,fr,"+prefix+".answer."+id+",add,en,false,false,,false,Écouter\n"
 	const Macro = preload("res://scripts/data/message_macros.gd")
@@ -173,7 +176,8 @@ func work_policy(h,course) -> void:
 	h.check("spend after final page",true,work.visit.checks[row.actor]=="spent" and o.owner.begins_with("place/"))
 	await _key(h,KEY_ESCAPE)
 	var snapshot: Dictionary = runtime.snapshot()
-	h.check("defer outside K",true,not runtime.messages.deferred() and runtime.capture_blocked() and snapshot.has("social") and runtime.restore(c.provider,session,snapshot))
+	var deferred: Dictionary = owner.offers
+	h.check("defer outside K",true,not runtime.messages.deferred() and runtime.capture_blocked() and snapshot.has("social") and runtime.restore(c.provider,session,snapshot) and not is_same(deferred,owner.offers) and not owner.offers[o.owner].has("claim") and runtime.snapshot()==snapshot and work.visit.checks[row.actor]=="spent")
 	if not h.result().ok: return
 	var target: Dictionary = c.interactions.target().target
 	h.check("current deputy",true,npc.substitute(runtime,target,"deputy","away",true) and row.actor!=actor_id)
@@ -225,6 +229,8 @@ func work_policy(h,course) -> void:
 	h.check("only second giver accepted",true,runtime.view(1).giver==other.actor and runtime.taken(job) and owner.rumors[1].id=="news/1/1005" and owner.offers.is_empty())
 	await _key(h,KEY_ENTER)
 	await h.frames(10)
+	var rumors: Dictionary = owner.rumors
+	h.check("live news rebuilt",true,runtime.restore(c.provider,session,runtime.snapshot()) and not is_same(rumors,owner.rumors) and rumors==owner.rumors)
 	h.check("abandon after settlement",true,runtime.abandon(c.provider,session,1,"test-abandon"))
 	await h.frames(12)
 	h.check("once remains after abandon",true,runtime.outcome(1).get("status")=="abandoned" and runtime.taken(job) and owner.rumors.is_empty() and owner.busy_givers.is_empty())
@@ -268,6 +274,8 @@ func work_policy(h,course) -> void:
 		h.check("post policy "+str(i),true,c.conversation.speaker.get("actor")==issuer.actor and runtime.talk_topics(session).keys()==["post/2"] and owner.follow.size()==1-i)
 		if not h.result().ok: return
 		await _key(h,KEY_G)
+	var later: Dictionary = runtime.snapshot()
+	h.check("no old greeting restored",true,not later.is_empty() and runtime.restore(c.provider,session,later) and owner.follow.is_empty() and runtime.talk_topics(session).keys()==["post/2"])
 	owner.expire(owner.rumors[2].until)
 	h.check("post rumor expiry independent of authorized topic",true,owner.rumors.is_empty() and runtime.talk_topics(session).has("post/2"))
 
@@ -359,16 +367,48 @@ func _finish_work(h,course,other: Dictionary,callback: Callable,token: String) -
 	if not h.result().ok: return
 	h.check("earned entry and unsafe capture refused",true,not runtime.view(1).journal.is_empty() and c.saves.capture(c.saves.save_request({})).get("blocker")=="quest_state")
 	await _key(h,KEY_K)
-	h.check("K opens earned entry",true,h.shell.windows.top().get("data",{}).get("text","").contains("check the street"))
-	await _key(h,KEY_ENTER)
+	if not await _journal(h): return
+	var journal: Control = runtime.journal.view
+	h.check("K opens objective and earned entry",true,journal.visible_text.count("check the street")==2 and journal.visible_text.contains("Objective") and runtime.view(1).objectives=={"street":"1010"})
+	if h.rendered: await h.capture(h.host,"journal-active")
+	await _controller(h)
+	h.check("pad chooses category without activating",true,journal.buttons.category.has_focus() and journal.tab=="active")
+	await _key(h,KEY_LEFT)
+	h.check("back to entry focus",true,journal.buttons.body.has_focus())
+	await _key(h,KEY_DOWN)
+	var mark: Dictionary = runtime.journal.map_request(journal.anchor())
+	h.observations.shop_link = mark
+	var knowledge: Dictionary = c.world._state.knowledge.duplicate(true)
+	await _key(h,KEY_M)
+	if mark.has("site"):
+		var map: Control = h.shell.place_map
+		h.check("only issuing shop",true,map.active() and map.local and map.selected==mark.building)
+		if not h.result().ok: return
+		if h.rendered: await h.capture(h.host,"journal-shop")
+		await _key(h,KEY_ESCAPE)
+		await _key(h,KEY_ESCAPE)
+	else:
+		h.check("unlearned shop stays undisclosed",true,mark.get("reason")=="unknown" and journal._notice!="")
+	h.check("read-only shop record",true,journal.current() and journal.anchor()==["active",1,"1010"] and knowledge==c.world._state.knowledge)
+	if not h.result().ok: return
+	await _key(h,KEY_ESCAPE)
 	await _key(h,KEY_2)
 	if not h.result().ok or not await course._return(h): return
 	await h.frames(15)
 	h.observations.outcome = [runtime.outcome(1),runtime.social.follow]
 	h.check("door completed and registered greeting",true,runtime.outcome(1).get("status")=="success" and runtime.social.follow.size()==1)
 	if not h.result().ok: return
+	var due: Dictionary = runtime.social.follow.duplicate(true)
+	await _key(h,KEY_K)
+	if not await _journal(h,"history"): return
+	journal = runtime.journal.view
+	h.check("History before recontact",true,journal.visible_text.contains("Success") and journal.visible_text.contains("check the street") and journal.visible_text.contains("checked the street") and due==runtime.social.follow)
+	if h.rendered: await h.capture(h.host,"journal-history")
+	await _key(h,KEY_ESCAPE)
+	h.check("history refuses native save",true,c.saves.capture(c.saves.save_request({})).get("blocker")=="quest_state")
+	var old_follow: Dictionary = runtime.social.follow
 	var projection: Dictionary = runtime.snapshot()
-	h.check("same-session greeting projection",true,projection.has("social") and runtime.restore(c.provider,session,projection) and projection==runtime.snapshot())
+	h.check("same-session greeting rebuilt",true,projection.has("social") and runtime.restore(c.provider,session,projection) and projection==runtime.snapshot() and not is_same(runtime.social.follow,old_follow))
 	if not h.result().ok: return
 	for i in 2:
 		var issuer: Dictionary = c.placed_people.live.rows[other.key]
@@ -391,6 +431,13 @@ func _start(h,id: String) -> int:
 	h.observations.admission.append([id,us,accepted])
 	h.check("start "+str(sequence),true,accepted.get("kind")=="committed" and runtime.start(c.provider,request)==accepted and runtime.acknowledge(c.provider,session,sequence) and not runtime.start(c.provider,request).ok)
 	return accepted.get("instance",0)
+
+func _journal(h,tab := "active") -> bool:
+	if tab=="history": await _key(h,KEY_N)
+	var v: Control = runtime.journal.view
+	h.check("Journal "+tab,true,is_instance_valid(v) and v.current() and v.tab==tab and not c.gates.gameplay_input() and not c.gates.simulation())
+	if is_instance_valid(v): h.observations.last_journal = [v.keys,v.visible_text,v._record]
+	return h.result().ok
 
 func _wait(h,kind: String) -> bool:
 	for i in 90:
@@ -552,7 +599,7 @@ func play(h,room_case) -> void:
 	var panel: Panel = view._scroll.get_parent()
 	h.observations.popup = [panel.position,panel.size,view._scroll.size,view._scroll.get_child(0).text,view.scale]
 	h.check("chosen quest alone and retained claim",true,not runtime.view(first).locals.delivered and state.locals.delivered and not state.locals.other and state.tasks.first.run==1 and not state.tasks.first.claim.is_empty() and state.tasks.first.next==4)
-	h.check("loose popup, focus and no repeated confirmation",true,h.shell.windows.top().data.text=="The watch has begun." and view._scroll.has_focus() and not npc.confirm(runtime,stale).ok and runtime.snapshot().is_empty())
+	h.check("loose popup, focus and no repeated confirmation",true,h.shell.windows.top().data.text=="The watch has begun." and view._scroll.has_focus() and not npc.confirm(runtime,stale).ok and not runtime.snapshot().get("presentations",[]).is_empty())
 	var instant: int = c.calendar.query().timestamp
 	await h.frames(12)
 	h.check("pause before suffix",true,c.calendar.query().timestamp==instant and runtime.view(second)==state and notifications.size()==3)
@@ -694,6 +741,7 @@ func _authored(h,room_case,row: Dictionary) -> void:
 	# Withdraw after advancing but before the next layout can report presentation.
 	h.key(KEY_ENTER,true)
 	h.key(KEY_ENTER,false)
+	h.check("incomplete display refuses snapshot",true,runtime.snapshot().is_empty())
 	h.shell.windows.retire_layer(token,session)
 	await h.frames(12)
 	h.observations.interruption = [runtime.recovery(second),runtime.view(second).tasks.ask,owner.pending]
@@ -734,18 +782,51 @@ func _authored(h,room_case,row: Dictionary) -> void:
 	if h.rendered: await h.capture(h.host,"watch-selected")
 	var terms: Dictionary = owner.pending[second].message.duplicate(true)
 	await _key(h,KEY_ESCAPE)
-	h.check("defer only",true,owner.deferred() and not runtime.view(second).locals.chosen and c.gates.gameplay_input() and runtime.snapshot().is_empty())
+	var frozen: Dictionary = runtime.snapshot()
+	var old_pending: Dictionary = owner.pending
+	h.observations.deferred = frozen.get("presentations",[])
+	h.check("defer only",true,owner.deferred() and not runtime.view(second).locals.chosen and c.gates.gameplay_input() and frozen.get("presentations",[]).size()==1 and not frozen.active.back().state.tasks.ask.claim.has("incarnation"))
+	if not h.result().ok: return
+	var invalid := frozen.duplicate(true)
+	invalid.presentations[0].actor = "different"
+	invalid.erase("coherence")
+	invalid.coherence = Cases.Runtime.Reconstruction.Hash.digest(invalid)
+	h.check("bad terms and stale scope refused",true,not runtime.restore(c.provider,session,invalid) and not runtime.restore(c.provider,session+"-stale",frozen) and runtime.snapshot()==frozen)
+	var at_restore := Time.get_ticks_usec()
+	var restored: bool = runtime.restore(c.provider,session,frozen)
+	h.observations.restore_choice_us = Time.get_ticks_usec()-at_restore
+	h.check("detached deferral rebuilt asleep",true,restored and not is_same(old_pending,owner.pending) and runtime.snapshot()==frozen and not runtime._awake.has(second) and owner.active==0 and before==_counters())
+	if not h.result().ok: return
 	await _key(h,KEY_K)
 	if not await _wait(h,"quest-response"): return
 	view = h.shell.dungeon_message
 	token = view.layer.id
-	h.check("same terms after deferral",true,view._page_index==1 and owner.pending[second].message==terms and runtime.view(second).clues==facts)
+	h.check("same terms after deferral",true,view._page_index==1 and owner.pending[second].message==terms and runtime.view(second).clues==facts and view.answers.west.text==view.answers.east.text and view.answers.keys()==["east","west","wait"])
+	var old_token := token
+	var required: Dictionary = runtime.snapshot()
+	h.check("shown page settled",false,required.is_empty())
+	var during_response := func(_answer: String,_data: Dictionary) -> Dictionary:
+		return {"ok":false,"refused":runtime.snapshot().is_empty() and not runtime.restore(c.provider,session,required)}
+	var blocked: Dictionary = h.shell.windows.respond(old_token,"west",during_response)
+	h.check("cannot replace during answer callback",true,blocked.get("refused",false) and owner.current(old_token) and runtime.snapshot()==required and before==_counters())
+	if not h.result().ok: return
+	h.check("shown unanswered rebuilt",true,runtime.restore(c.provider,session,required))
+	h.check("old display retired",false,callback.call({"prompt":old_token,"response":"west"}).ok)
+	if not h.result().ok or not await _wait(h,"quest-response"): return
+	view = h.shell.dungeon_message
+	token = view.layer.id
+	h.check("new token terms and no replay",true,old_token!=token and view._page_index==1 and owner.pending[second].message==terms and runtime.snapshot()==required and before==_counters() and runtime.view(second).clues==facts)
+	if h.rendered: await h.capture(h.host,"watch-restored")
 	h.observations.mouse = [view.answers.west.get_global_rect(),view._shown,view._page_index]
 	await _mouse(h,view.answers.west.get_global_rect().get_center())
 	h.observations.mouse.append(runtime.view(second).locals)
 	if not await _wait(h,"information"): return
 	h.check("duplicate input rejected",false,callback.call({"prompt":token,"response":"east"}).ok)
 	h.check("only one shown",true,runtime.view(second).shown=={"43":true} and runtime.view(second).locals.chosen and not runtime.view(second).locals.refused and runtime.view(second).journal==["43"])
+	var required_ack: Dictionary = runtime.snapshot()
+	var ack: String = h.shell.windows.top().id
+	h.check("required acknowledgement rebuilt",true,not required_ack.is_empty() and runtime.restore(c.provider,session,required_ack) and h.shell.windows.top().id!=ack and not owner.respond({"prompt":ack,"response":"ok"}).ok)
+	if not h.result().ok or not await _wait(h,"information"): return
 	await _key(h,KEY_ENTER)
 	await h.frames(10)
 	state = runtime.view(second)
@@ -753,12 +834,24 @@ func _authored(h,room_case,row: Dictionary) -> void:
 	h.check("answer assignment once",true,state.locals.refused and not state.locals.accepted and not state.locals.waited and state.tasks.listen.run==1 and not runtime.view(first).locals.chosen and owner.pending.is_empty() and before==_counters() and c.gates.gameplay_input())
 	if not h.result().ok: return
 	await _key(h,KEY_K)
-	if not await _wait(h,"information"): return
-	h.check("reopen earned journal",true,h.shell.windows.top().data.text.contains("Éloi keeps watch.") and runtime.view(second).clues==facts)
+	if not await _journal(h): return
+	var journal: Control = runtime.journal.view
+	h.check("reopen earned journal",true,journal.visible_text.contains("Éloi keeps watch.") and runtime.view(second).clues==facts and journal.visible_text.contains("La veille nocturne"))
+	await _key(h,KEY_F)
+	journal._field.text = "nocturne"
+	await _key(h,KEY_ENTER)
+	h.check("only disclosed titles",true,journal.keys.has(["active",second,"title"]) and p.switch_locale("en"))
+	await h.frames(5)
+	h.check("localized results refreshed",true,journal.keys.is_empty() and journal.visible_text=="" and p.switch_locale("fr"))
+	await h.frames(5)
+	h.check("localized results returned",true,journal.keys.has(["active",second,"title"]) and before==_counters() and state==runtime.view(second))
 	await _key(h,KEY_ESCAPE)
 	var image: Dictionary = runtime.snapshot()
 	h.check("settled earned entries reconstruct",true,not image.is_empty() and runtime.restore(c.provider,session,image) and runtime.view(second)==state)
 	h.check("ordinary Talk after prompts",true,p.switch_locale("en") and runtime.release(c.provider,session,first) and runtime.drop(c.provider,session,second,"ask") and runtime.authorize_talk(c.provider,session,second,row.actor,"both","Good evening."))
+	if not h.result().ok: return
+	var permission: Dictionary = runtime._talk
+	h.check("permission relinked before Talk",true,runtime.restore(c.provider,session,runtime.snapshot()) and permission==runtime._talk and not is_same(permission,runtime._talk))
 	if not h.result().ok: return
 	await room_case._choose(h,row,KEY_4)
 	await _key(h,KEY_T)
@@ -814,10 +907,77 @@ func _binary(h) -> void:
 	h.check("redelivery grants nothing and notice follows",true,clue==runtime.view(timed).clues and runtime.view(timed).tasks["$entry"].next==4 and h.shell.dungeon_message.answers.has("yes"))
 	var old: String = h.shell.windows.top().id
 	await _key(h,KEY_ESCAPE)
+	var pending: Dictionary = runtime.snapshot()
+	var clocks: Dictionary = runtime.view(timed).clocks
+	h.check("deferred deadline and activation survive",true,not pending.is_empty() and runtime.restore(c.provider,session,pending) and clocks==runtime.view(timed).clocks and runtime.view(timed).clues==clue and runtime.messages.active==0)
 	for i in 420:
 		if not runtime.outcome(timed).is_empty(): break
 		await h.frames(1)
 	h.check("deferred expiry hands off to TIME",true,runtime.outcome(timed).get("status")=="failure" and runtime.messages.pending.is_empty() and not runtime.messages.respond({"prompt":old,"response":"yes"}).ok and runtime.talk_topics(session).is_empty() and c.gates.gameplay_input())
+
+func _clue_links(h,id: int) -> bool:
+	await _key(h,KEY_K)
+	if not await _journal(h): return false
+	var journal: Control = runtime.journal.view
+	var map: Control = h.shell.place_map
+	var state: Dictionary = runtime.view(id)
+	var controls := preload("res://tests/map_cases.gd").new()
+	var before := controls._effects(h)
+	h.check("objective removed and no implicit target",true,state.objectives.is_empty() and not state.earned["4"].has("link") and journal.visible_text.contains("Burgley") and not journal.visible_text.contains("Objective"))
+	if not h.result().ok: return false
+	await _key(h,KEY_F)
+	journal._field.text = "bURgLEY."
+	await _key(h,KEY_ENTER)
+	h.check("visible literal only",true,journal.results and journal.keys==[["active",id,"1"]] and journal.visible_text.contains("Active Quests"))
+	await _key(h,KEY_ENTER)
+	var request: Dictionary = runtime.journal.map_request(journal.anchor())
+	h.observations.request = [request,state.earned["1"],c.world.discovery.site(session,state.earned["1"].link.site)]
+	h.check("unmodified authorization",true,request.get("site")=="packs/classic#place-04329" and c.provider.authorizes_map_link(request))
+	if not h.result().ok: return false
+	for edit in [{"character":"foreign"},{"ticket":-1},{"session":"stale"},{"site":Cases.PACK+"secret"},{"pixel":[112,159]},{"layout":"moved"},{"entry":["active",id,"4"]}]:
+		h.check("reject changed link "+str(edit),false,h.shell.open_map_link(c.provider,request.merged(edit,true)).ok)
+	map.preferences_scope = session
+	map.filters = {"towns":true}
+	var filters: Dictionary = map.filters.duplicate()
+	for msg in ["1","2","3"]:
+		var anchor: Array = journal.anchor()
+		var count: int = journal.layouts
+		await _key(h,KEY_M)
+		var ok: bool = map.active()
+		h.observations["map_"+msg] = [ok,journal._notice,map.dialog.kind,journal.anchor()]
+		h.check("map opened "+msg,true,ok and anchor==["active",id,msg] and not journal.visible)
+		if not h.result().ok: return false
+		var preview: Dictionary = map.destinations.preview()
+		if msg=="1": h.check("explicit filtered link",true,map.destinations.hidden.has("towns") and not map.pins.any(func(pin): return pin.id==request.site))
+		if msg=="2": h.check("partial region only",true,not map._origin_link.has("pixel") and not preview.ok and not map.surface.identify.is_finite() and map.dialog.kind=="missing")
+		else: h.check("exact identity "+msg,true,preview.get("site")==state.earned[msg].link.site and map.dialog.kind=="preview")
+		var at_idle := Time.get_ticks_usec()
+		for i in 32: journal._process(0.016)
+		h.observations["covered_32_us_"+msg] = Time.get_ticks_usec()-at_idle
+		if h.rendered: await h.capture(h.host,"journal-map-"+msg)
+		await _key(h,KEY_ESCAPE)
+		await _key(h,KEY_M)
+		h.check("map return "+msg,true,journal.current() and journal.anchor()==anchor and journal.query=="bURgLEY." and journal.buttons.body.has_focus() and journal.layouts==count and filters==map.filters and controls._effects(h)==before)
+		if not h.result().ok: return false
+		if h.rendered and msg=="1": await h.capture(h.host,"journal-map-return")
+		await _key(h,KEY_DOWN)
+	h.check("text remains text",true,not journal.buttons.map.visible and runtime.view(id)==state)
+	await _key(h,KEY_DOWN)
+	var expiring: Dictionary = runtime.journal.map_request(journal.anchor())
+	await _key(h,KEY_M)
+	h.check("disclosure live",true,map.active() and expiring.get("site")==Cases.PACK+"fading")
+	if not h.result().ok: return false
+	# Controlled loss of this grant through WORLD's expiry operation.
+	# The original grant came only from the authored reveal above.
+	c.world.discovery._remove("sites",expiring.site,"quest/earned")
+	await h.frames(12)
+	h.check("expired disclosure retires preview",true,not map.active() and journal.current() and journal.anchor()==["active",id,"5"] and not c.provider.authorizes_map_link(expiring) and journal._notice==journal._text("unknown") and journal.visible_text.contains("lost trail") and runtime.view(id)==state)
+	if not h.result().ok: return false
+	await _key(h,KEY_ESCAPE)
+	h.check("back to result",true,journal.results and journal.keys==[["active",id,"1"]])
+	await _key(h,KEY_ESCAPE)
+	h.check("retired parent rejected",false,c.provider.authorizes_map_link(request))
+	return h.result().ok
 
 func _knowledge(h) -> void:
 	var d: RefCounted = c.world.discovery
@@ -830,7 +990,8 @@ func _knowledge(h) -> void:
 		var id := _start(h,Cases.PACK+"clue")
 		if not h.result().ok: return
 		await h.frames(10)
-		h.check("earned, no entry, no outstanding facts",true,runtime.view(id).journal==["1"] and runtime.view(id).tasks.arrive.run==0 and runtime.release(c.provider,session,id) and not runtime.capture_blocked())
+		if not await _clue_links(h,id): return
+		h.check("earned, no entry, no outstanding facts",true,runtime.view(id).journal==["1","2","3","4","5"] and runtime.view(id).tasks.arrive.run==0 and runtime.release(c.provider,session,id) and not runtime.capture_blocked())
 		h.expected.earned_flags = flags
 	else:
 		h.check("no quest on load",true,notifications.is_empty() and runtime.sites.observers.is_empty() and not runtime.capture_blocked())
@@ -893,6 +1054,10 @@ func _resources(h,room_case,row: Dictionary,other: Dictionary) -> void:
 	await h.frames(10)
 	h.check("one committed read",true,runtime.view(id).locals.opened and runtime.view(id).tasks.read.run==1)
 	await room_case._choose(h,row,KEY_4)
+	h.check("sender service menu",actor,c.conversation.menu.get("actor"))
+	if not h.result().ok: return
+	await _key(h,KEY_T)
+	await _key(h,KEY_G)
 	await h.frames(10)
 	h.check("lookalike only observes",true,runtime.view(id).locals.greeted and c.items.inspect(session,letter).ok and port.commits==0)
 	if not h.result().ok: return
@@ -932,7 +1097,9 @@ func _resources(h,room_case,row: Dictionary,other: Dictionary) -> void:
 	h.check("altered instance rejected",true,not runtime.restore(c.provider,session,tampered) and runtime.snapshot()==image)
 	h.check("reconstruct in flight",true,not image.is_empty() and runtime.restore(c.provider,session,image))
 	if not h.result().ok: return
-	h.check("reconcile exact ITEM result",true,runtime.retry(c.provider,runtime.episodes.control(id),"check"))
+	var control: Dictionary = runtime.episodes.control(id)
+	if not await _resolve_in_journal(h,id,"active","check"): return
+	h.check("reconcile exact ITEM result",true,not runtime.retry(c.provider,control,"check"))
 	await h.frames(12)
 	h.observations.resolved = [runtime.outcome(id),port.last,runtime.recovery(id)]
 	h.check("one outcome, no receipts",true,port.commits==1 and port.lookups==1 and runtime.outcome(id).get("status")=="success" and runtime.outcome(id).journal==["1"] and c.items.quest.links.is_empty() and c.items.quest.pending.is_empty() and c.placed_people.reservations.is_empty() and runtime._cleanup.is_empty())
@@ -1004,12 +1171,35 @@ func _deputy(h,room_case) -> void:
 	h.check("deputy owns assignment only",true,deputy!=actor and runtime.view(id).actors.clerk==deputy and row.provider and npc.people[actor]==original and npc.people[deputy].service.is_empty() and runtime.restore(c.provider,session,runtime.snapshot()))
 	if not h.result().ok: return
 	var offer: Dictionary = await room_case._choose(h,row,KEY_4)
+	h.check("deputy service menu",deputy,c.conversation.menu.get("actor"))
+	if not h.result().ok: return
+	await _key(h,KEY_T)
+	await _key(h,KEY_G)
 	await h.frames(10)
 	h.check("same service, new actor",true,offer.get("route")=="service" and offer.service.provider==deputy and offer.service.owner==original.service.owner and runtime.view(id).locals.met)
 	await room_case._clear_feedback(h)
 	h.check("end substitution",true,runtime.abandon(c.provider,session,id,"clerk-returns"))
 	await h.frames(12)
 	h.check("original returns, no inherited history",true,row.actor==actor and row.provider and npc.people[actor]==original and npc.changes.is_empty() and npc._replacements.is_empty() and not npc.confirm(runtime,offer).ok)
+
+func _resolve_in_journal(h,id: int,tab: String,action: String) -> bool:
+	await _key(h,KEY_K)
+	if not await _journal(h,tab): return false
+	var book: Control = runtime.journal.view
+	var target := [tab,id,"title"]
+	if target not in book.keys:
+		h.check("required record "+tab,true,false)
+		return false
+	for i in book.keys.find(target): await _key(h,KEY_DOWN)
+	var option := action+"/"+str(id)
+	h.check("one eligible action "+action,true,book.anchor()==target and book._record.actions.keys()==[option] and book._record.text.contains(runtime.journal.label("cleanup" if tab=="history" else "uncertain")))
+	if not h.result().ok: return false
+	await _key(h,KEY_ENTER)
+	if not await _wait(h,"quest-choice"): return false
+	h.check("only outstanding work "+action,["cancel",option],h.shell.windows.top().data.responses)
+	await _key(h,KEY_DOWN)
+	await _key(h,KEY_ENTER)
+	return h.result().ok
 
 func _dispositions(h,port) -> void:
 	var id := _start(h,Cases.PACK+"cache")
@@ -1028,7 +1218,8 @@ func _dispositions(h,port) -> void:
 	port.block_cleanup = false
 	h.check("restore item cleanup",true,runtime.restore(c.provider,session,image))
 	var token: Dictionary = runtime.episodes.control(id)
-	h.check("resume exact cleanup",true,runtime.retry(c.provider,token,"retry") and not runtime.retry(c.provider,token,"retry") and runtime.outcome(id)==ended and runtime._cleanup.is_empty() and not c.items.inspect(session,parcel).ok and port.cleaned==["members","item","item"])
+	if not await _resolve_in_journal(h,id,"history","retry"): return
+	h.check("resume exact cleanup",true,not runtime.retry(c.provider,token,"retry") and runtime.outcome(id)==ended and runtime._cleanup.is_empty() and not c.items.inspect(session,parcel).ok and port.cleaned==["members","item","item"])
 	if not h.result().ok: return
 	var view: RefCounted = h.shell.view
 	var facing: Dictionary = view.capture_facing(session)
@@ -1341,8 +1532,8 @@ func _timed(h,room_case,row: Dictionary) -> void:
 	h.check("countdown changes",true,runtime.deadlines(early)[0].remaining<deadline.remaining)
 	_journal_cost(h,"journal_one")
 	await _key(h,KEY_K)
-	if not await _wait(h,"information"): return
-	h.check("journal countdown",true,h.shell.windows.top().data.text.contains("Time remaining") and h.shell.dungeon_message._scroll.has_focus())
+	if not await _journal(h): return
+	h.check("journal countdown",true,runtime.journal.view.visible_text.contains("Time remaining") and runtime.journal.view.buttons.body.has_focus())
 	if h.rendered: await h.capture(h.host,"deadline")
 	var frozen: Array = runtime.deadlines(early)
 	await h.frames(7)
@@ -1379,8 +1570,8 @@ func _timed(h,room_case,row: Dictionary) -> void:
 	h.check("late follow-up and permanent history",true,runtime.outcome(late).get("journal")==["5"] and runtime.outcome(late).get("summary")=="La lettre est en retard." and runtime.view(late+1).get("locals",{}).get("late")==true and c.placed_people.reservations.is_empty() and runtime.capture_blocked())
 	if not h.result().ok: return
 	await _key(h,KEY_K)
-	if not await _wait(h,"information"): return
-	h.check("summaries",true,h.shell.windows.top().data.text.contains("The letter arrived before the bell.") and h.shell.windows.top().data.text.contains("La lettre est en retard."))
+	if not await _journal(h,"history"): return
+	h.check("summaries",true,runtime.journal.view.visible_text.contains("The letter arrived before the bell.") and runtime.journal.view.visible_text.contains("La lettre est en retard."))
 	if h.rendered: await h.capture(h.host,"outcomes")
 	await _key(h,KEY_ESCAPE)
 	for id in [early+1,late+1]: h.check("retire reader",true,runtime.release(c.provider,session,id))
@@ -1392,8 +1583,8 @@ func _timed(h,room_case,row: Dictionary) -> void:
 	var instance: RefCounted = runtime._instances[clock]
 	h.check("controlled pause command",true,runtime.book.change(instance,"sand","stop",runtime.now()))
 	await _key(h,KEY_K)
-	if not await _wait(h,"information"): return
-	h.check("retained remainder visible",true,h.shell.windows.top().data.text.contains("Paused"))
+	if not await _journal(h): return
+	h.check("retained remainder visible",true,runtime.journal.view.visible_text.contains("Paused"))
 	if h.rendered: await h.capture(h.host,"paused")
 	await _key(h,KEY_ESCAPE)
 	h.check("cancel current timer",true,runtime.release(c.provider,session,clock) and runtime.book.exact.is_empty())
@@ -1431,7 +1622,7 @@ class InterruptedPresentation:
 	func available(work: Dictionary) -> bool:
 		return available_now and super.available(work)
 	func update_resources(state: Dictionary, model: Dictionary) -> bool:
-		if reads and state.definition==Cases.PACK+"modes": return false
+		if reads and state.definition in [Cases.PACK+"modes",Cases.PACK+"ledger"]: return false
 		return super.update_resources(state,model)
 	func effect(op: Dictionary, reconcile: bool) -> Dictionary:
 		if op.id!=target: return super.effect(op,reconcile)
@@ -1453,23 +1644,17 @@ func _visible(h,id: int) -> bool:
 
 func _picker(h,id: int, mouse := false) -> bool:
 	await _key(h,KEY_K)
-	if not await _wait(h,"information"): return false
-	var data: Dictionary = h.shell.windows.top().data
-	h.check("actionable Journal without diagnostics",true,data.text.contains("Quest suspended") and data.text.contains("A message could not be shown.") and data.text.contains("La garde est terminee.") and not data.text.contains("quest-") and not data.text.contains("@") and h.shell.dungeon_message._scroll.has_focus())
+	if not await _journal(h): return false
+	var book: Control = runtime.journal.view
+	var value: String = book.visible_text
+	h.check("actionable Journal without diagnostics",true,value.contains("Quest suspended") and value.contains("A message could not be shown.") and value.contains("La garde est terminee.") and not value.contains("quest-") and not value.contains("@") and book.buttons.body.has_focus())
 	if not h.result().ok: return false
 	if h.rendered: await h.capture(h.host,"fault")
 	var now: int = runtime.now()
-	if mouse and h.rendered:
-		for held in [true,false]:
-			var click := InputEventMouseButton.new()
-			click.button_index = MOUSE_BUTTON_LEFT
-			click.position = h.shell.dungeon_message._scroll.get_global_rect().get_center()
-			click.pressed = held
-			h.host.get_viewport().push_input(click)
-			h.shell.deliver_input()
-			await h.frames(2)
-			if held: h.check("no advance on press",true,h.shell.dungeon_message.picker==null)
+	if mouse and h.rendered: await _mouse(h,book.buttons.recover.get_global_rect().get_center())
 	else: await _key(h,KEY_ENTER)
+	if not await _wait(h,"quest-choice"): return false
+	var data: Dictionary = h.shell.windows.top().data
 	var picker: Control = h.shell.dungeon_message.picker
 	h.check("picker focus and pause",true,picker!=null and picker.buttons[0].has_focus() and data.responses==["cancel","retry/"+str(id)] and picker.buttons[1].text=="#%d  Retry"%id and runtime.now()==now)
 	if not h.result().ok: return false
@@ -1490,6 +1675,42 @@ func _courier_chain(root: String) -> bool:
 		if rows.size()!=1 or not rows[0].value.data.text.contains("Clock bell 00:0%d activation"%minutes): return false
 		minutes -= 1
 	return true
+
+func _journal_mod(h) -> bool:
+	var art: RefCounted = h.host.controller.providers.inventory_art
+	var frame: Dictionary = art.resolve("reading.notebook")
+	await _key(h,KEY_N)
+	var sheet: Control = h.shell.character_view
+	h.check("sheet opened",true,sheet.active())
+	if not h.result().ok: return false
+	await _key(h,KEY_K)
+	if not await _journal(h): return false
+	var v: Control = runtime.journal.view
+	h.observations.journal_mod = [v._profile,frame.get("resolution"),frame.get("provenance")]
+	h.check("composed Journal",true,v._profile.search=="H" and v._profile.ink=="ffdf77" and v._body==Rect2(31,39,236,135) and v.buttons.has("shortcut") and v._art==frame.texture and frame.resolution!="classic" and v._text("search")=="Rechercher")
+	if not h.result().ok: return false
+	if h.rendered: await h.capture(h.host,"journal-override")
+	await _key(h,KEY_H)
+	h.check("bound search",true,is_instance_valid(v._field) and v._field.has_focus())
+	await _key(h,KEY_ESCAPE)
+	await _key(h,KEY_ESCAPE)
+	h.check("Log focus restored",true,sheet.active() and sheet.buttons.log.has_focus())
+	if not h.result().ok: return false
+	# Inject a post-publication renderer failure. Keep the installed
+	# configuration, the original sheet and its pause owner.
+	art._textures["reading.notebook"] = {"ok":false,"provenance":{"provider":"lantern.pack"}}
+	await _key(h,KEY_K)
+	art._textures["reading.notebook"] = frame
+	if not await _wait(h,"quest-choice"): return false
+	h.check("no partial Journal",true,runtime.journal.view==null and h.shell.windows.top().data.problem.contains("lantern.pack"))
+	await _key(h,KEY_DOWN)
+	await _key(h,KEY_ENTER)
+	if not await _journal(h): return false
+	v = runtime.journal.view
+	h.check("explicit safe fallback",true,v._profile.is_empty() and v._art==null and v.sheet_layer==sheet.layer)
+	await _key(h,KEY_ESCAPE)
+	await _key(h,KEY_ESCAPE)
+	return h.result().ok
 
 func _recover(h,room_case,row: Dictionary,other: Dictionary) -> void:
 	var original: RefCounted = runtime.ports
@@ -1543,7 +1764,7 @@ func _recover(h,room_case,row: Dictionary,other: Dictionary) -> void:
 			if not h.result().ok: return
 			_journal_cost(h,"journal_fault")
 			await _key(h,KEY_K)
-			if not await _wait(h,"information"): return
+			if not await _journal(h): return
 			await _key(h,KEY_ESCAPE)
 			h.check("dismissal stays passive",true,c.gates.simulation() and port.calls==1 and h.shell.windows.top().is_empty())
 			if not h.result().ok or not await _picker(h,id,true): return
@@ -1552,8 +1773,8 @@ func _recover(h,room_case,row: Dictionary,other: Dictionary) -> void:
 			await h.frames(9)
 			h.check("authority changed",true,port.calls==1 and runtime.episodes.actions(id).is_empty())
 			await _key(h,KEY_K)
-			if not await _wait(h,"information"): return
-			h.check("no-action status",true,h.shell.windows.top().data.text.contains("check back later") and not h.shell.windows.top().data.text.contains("Retry"))
+			if not await _journal(h): return
+			h.check("no-action status",true,runtime.journal.view.visible_text.contains("check back later") and not runtime.journal.view.visible_text.contains("Retry"))
 			await _key(h,KEY_ESCAPE)
 			port.available_now = true
 			if not h.result().ok or not await _picker(h,id): return
@@ -1582,18 +1803,23 @@ func _recover(h,room_case,row: Dictionary,other: Dictionary) -> void:
 		h.check("one failure and continuation",true,runtime.outcome(id).get("status")=="failure" and runtime.outcome(id).journal==["5"] and runtime.outcome(id).summary=="La lettre est en retard." and runtime.view(id+1).get("locals",{}).get("late")==true and runtime._serial==id+1 and c.placed_people.reservations.is_empty() and runtime.episodes.serial==int(interrupt))
 		if not h.result().ok: return
 		h.check("settled continuation",true,runtime.release(c.provider,session,id+1))
+		if interrupt and not await _journal_mod(h): return
 	await _key(h,KEY_K)
-	if not await _wait(h,"information"): return
-	h.check("earned entries and final summaries",true,h.shell.windows.top().data.text.count("La lettre est en retard.")==2 and h.shell.windows.top().data.text.count("La garde est terminee.")==2 and not h.shell.windows.top().data.text.contains("suspended"))
+	if not await _journal(h,"history"): return
+	var value: String = runtime.journal.view.visible_text
+	h.check("earned entries and final summaries",true,value.count("La lettre est en retard.")==2 and value.count("La garde est terminee.")==2 and not value.contains("suspended"))
 	if h.rendered: await h.capture(h.host,"resolved")
 	await _key(h,KEY_ESCAPE)
 	if h.result().ok: await _population(h,room_case,other,port)
 	if not h.result().ok or h.stage!="town-placed-quest-read": return
 	await _key(h,KEY_K)
-	if not await _wait(h,"information"): return
+	if not await _journal(h): return
+	await _key(h,KEY_ENTER)
+	if not await _wait(h,"quest-choice"): return
 	var modal: Control = h.shell.dungeon_message
 	var response: Callable = modal.resolve
 	var old := {"prompt":modal.layer.id,"response":modal.layer.data.responses[1]}
+	await _key(h,KEY_ESCAPE)
 	await _key(h,KEY_ESCAPE)
 	await h.return_title()
 	h.check("release all recovery obligations on retirement",true,runtime.episodes.providers.is_empty() and runtime.episodes.notices.is_empty() and not runtime.capture_blocked() and h.shell.gameplay_hud._quest_notice.is_empty())
@@ -1602,7 +1828,83 @@ func _recover(h,room_case,row: Dictionary,other: Dictionary) -> void:
 	await h.load_slot(h.expected.occupied.identity)
 	h.check("replacement rejects stale Journal response",true,c.snapshot().ready and session!=c.gates.session and not response.call(old).ok and runtime.journal.pending.is_empty() and not runtime.capture_blocked())
 
+func _history_growth(h) -> void:
+	h.observations.history_growth = []
+	for volume in [0,1,15]:
+		var ids := []
+		for i in volume: ids.append(_start(h,Cases.PACK+"ledger"))
+		await h.frames(10)
+		if not h.result().ok: return
+		for id in ids:
+			var state: Dictionary = runtime.view(id)
+			h.check("latest objective "+str(id),true,state.get("objectives")=={"note":"2"} and state.journal==["1","2"] and runtime.abandon(c.provider,session,id,"withdraw-"+str(id)))
+		await h.frames(12)
+		if not h.result().ok: return
+		if not ids.is_empty():
+			h.check("same-time commitment "+str(volume),true,runtime.outcome(ids.front()).get("status")=="abandoned" and runtime.outcome(ids.front()).timestamp==runtime.outcome(ids.back()).timestamp)
+		var data: Dictionary = runtime.snapshot()
+		h.check("history rebuild "+str(volume),true,not data.is_empty() and runtime.restore(c.provider,session,data))
+		if not h.result().ok: return
+		await _key(h,KEY_K)
+		var v: Control = runtime.journal.view
+		var at := Time.get_ticks_usec()
+		v._category()
+		var elapsed := Time.get_ticks_usec()-at
+		var bytes := var_to_bytes([v.keys,v.visible_text]).size()
+		var start := Time.get_ticks_usec()
+		v.query = "watchman's letter"
+		v.results = true
+		v._refresh()
+		var search := Time.get_ticks_usec()-start
+		h.observations.history_growth.append([runtime._outcomes.size(),elapsed,search,bytes,var_to_bytes(data.outcomes).size()])
+		h.check("duplicate titles retain committed order "+str(volume),runtime._outcomes.keys(),v.keys.map(func(key):return key[1]))
+		if volume>0:
+			_key_for_result(v,ids.back())
+			h.check("exact terminal summary "+str(volume),true,v.visible_text.contains("Abandoned") and v.visible_text.contains("The letter was withdrawn."))
+		v._clear()
+		await _key(h,KEY_ESCAPE)
+		if not h.result().ok: return
+
+func _key_for_result(view: Control, id: int) -> void:
+	view.selected = view.keys.find(["history",id,"title"])
+	if view.selected>=0: view._navigate()
+
+func _abandon_control(h,port: RefCounted) -> void:
+	# A failed resource read is eligible for retry and, for this definition,
+	# explicit abandonment. No actor or reward has been replaced.
+	port.reads = true
+	var id := _start(h,Cases.PACK+"ledger")
+	await h.frames(12)
+	port.reads = false
+	var token: Dictionary = runtime.episodes.control(id)
+	h.check("authorized abandonment",true,not token.is_empty() and runtime.episodes.actions(id)==["retry","abandon"])
+	if not h.result().ok: return
+	await _key(h,KEY_K)
+	if not await _journal(h): return
+	var v: Control = runtime.journal.view
+	var prior := {}
+	for accept in [false,true]:
+		await _key(h,KEY_ENTER)
+		if not await _wait(h,"quest-choice"): return
+		await _key(h,KEY_DOWN)
+		await _key(h,KEY_DOWN)
+		await _key(h,KEY_ENTER)
+		h.check("separate safe confirmation",true,v._edit.get("action")=="abandon" and v._cancel.has_focus() and not v.editing(prior))
+		if not h.result().ok: return
+		prior = v._edit.duplicate()
+		if accept: await _key(h,KEY_RIGHT)
+		await _key(h,KEY_ENTER)
+		if not accept:
+			h.check("cancel preserves debt",true,v.current() and runtime.episodes.control(id)==token and runtime.outcome(id).is_empty())
+			if not h.result().ok: return
+	await h.frames(16)
+	h.check("withdrawn once",true,runtime.outcome(id).get("status")=="abandoned" and not runtime.retry(c.provider,token,"retry") and not runtime.retry(c.provider,token,"abandon") and runtime.recovery(id).is_empty())
+
 func _population(h,room_case,other: Dictionary,port: RefCounted) -> void:
+	await _history_growth(h)
+	if not h.result().ok: return
+	await _abandon_control(h,port)
+	if not h.result().ok: return
 	port.reads = true
 	var ids := []
 	for i in 2: ids.append(_start(h,Cases.PACK+"modes"))
@@ -1612,9 +1914,10 @@ func _population(h,room_case,other: Dictionary,port: RefCounted) -> void:
 	if not await _visible(h,ids[1]): return
 	h.check("two distinct notices delivered",true,runtime.episodes.notices.is_empty() and runtime.restore(c.provider,session,runtime.snapshot()))
 	await _key(h,KEY_K)
-	if not await _wait(h,"information"): return
-	var data: Dictionary = h.shell.windows.top().data
-	h.check("no timer or entry required",true,data.text.contains("Modes #"+str(ids[0])) and data.text.contains("Modes #"+str(ids[1])) and data.text.count("Une ressource est indisponible.")==2 and data.responses==["cancel","retry/"+str(ids[0]),"retry/"+str(ids[1])])
+	if not await _journal(h): return
+	var book: Control = runtime.journal.view
+	var value: String = book.visible_text
+	h.check("no timer or entry required",true,value.contains("Modes #"+str(ids[0])) and value.contains("Modes #"+str(ids[1])) and value.count("Une ressource est indisponible.")==2 and book._record.actions.keys()==["retry/"+str(ids[0])] and runtime.journal.record(["active",ids[1],"title"],{}).actions.keys()==["retry/"+str(ids[1])])
 	if not h.result().ok: return
 	if h.rendered: await h.capture(h.host,"translated-recovery")
 	await _key(h,KEY_ESCAPE)

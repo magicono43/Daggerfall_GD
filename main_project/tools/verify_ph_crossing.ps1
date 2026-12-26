@@ -11,7 +11,7 @@ param(
     [switch]$QuestResources,
     [ValidateSet('probe','shop','sorcerer','order','write','read','mod','reload','mismatch','visit','claim','blocked','retry','used','inactive','return','services')][string]$Membership,
     [switch]$Work,
-    [ValidateSet('visit','policy')][string]$WorkCase,
+    [ValidateSet('visit','policy','notes','empty')][string]$WorkCase,
     [switch]$Talk,
     [switch]$TalkMod,
     [switch]$Standing,
@@ -80,8 +80,8 @@ if($StandingMismatch){
     New-Item -ItemType File -Path (Join-Path $run 'standing-mismatch') | Out-Null
 }
 if($WorkCase){
-    if(($WorkCase -eq 'visit' -and $Focus -ne 'town-crowd-reader') -or
-       ($WorkCase -eq 'policy' -and $Focus -ne 'town-placed-quest')){throw 'Use visit with the street reader or policy with the occupied writer.'}
+    if(($WorkCase -in 'visit','notes','empty' -and $Focus -ne 'town-crowd-reader') -or
+       ($WorkCase -eq 'policy' -and $Focus -ne 'town-placed-quest')){throw 'Use visit, notes or empty with the street reader, or policy with the occupied writer.'}
     $Work=$true
     New-Item -ItemType File -Path (Join-Path $run "work-$WorkCase") | Out-Null
 }

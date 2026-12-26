@@ -238,6 +238,21 @@ func _qbn(line: String) -> void:
 	var words := line.replace("\t"," ").split(" ",false)
 	if words.is_empty(): return
 	var key := words[0].to_lower()
+	# Journal metadata is applied only at the first committed journal operation.
+	if _native and key in ["objective","map-link"]:
+		if words.size() not in [3,4] or number(words[1])<0 or str(number(words[1]))!=words[1] or _symbol.search(words[2])==null or _spans.has(key+":"+words[1]):
+			_error("malformed",line,"unique journal message and symbol")
+			return
+		var msg := words[1]
+		if key=="objective" and (words.size()==3 or words[3]=="remove"):
+			if not _model.has("objectives"): _model.objectives = {}
+			_model.objectives[msg] = {"slot":words[2],"remove":words.size()==4}
+		elif key=="map-link" and words.size()==4 and words[3] in ["partial","exact"]:
+			if not _model.has("map_links"): _model.map_links = {}
+			_model.map_links[msg] = {"role":words[2],"precision":words[3]}
+		else: _error("malformed",line,"objective message slot [remove] or map-link message place partial|exact")
+		_spans[key+":"+msg] = _span
+		return
 	if _native and key in ["clue","once"]:
 		if words.size()<2 or number(words[1])<0 or _spans.has(key+":"+words[1]):
 			_error("malformed",line,"unique message policy")

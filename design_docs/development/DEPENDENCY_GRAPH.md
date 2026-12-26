@@ -63,8 +63,9 @@ was accepted through `16563406` that day. On 2026-12-26 the user accepted
 [Increment 3 and parent IMP-032](evidence/IMP-032-3-BENEFITS-2026-12-26.md#user-acceptance)
 through `7eeaff85` and [IMP-030 Increment 1, context](evidence/IMP-030-1-CONTEXT-2026-12-26.md#user-acceptance)
 through `08052584`. The user accepted [Increment 2, text and choices](evidence/IMP-030-2-TEXT-2026-12-26.md#user-acceptance)
-through `b4400318` that day. [Increment 3, offers and authored dialogue](handoffs/IMP-030-INCREMENT-3-PROMPT.md)
-has [targeted evidence](evidence/IMP-030-3-OFFERS-2026-12-26.md) for user review. Parent IMP-030 remains open.
+through `b4400318` and [Increment 3, offers and authored dialogue](evidence/IMP-030-3-OFFERS-2026-12-26.md#user-acceptance)
+through `87c46474` that day. [Increment 4, journal and restoration](handoffs/IMP-030-INCREMENT-4-PROMPT.md)
+is [implemented for user review](evidence/IMP-030-4-JOURNAL-2026-12-26.md). Parent IMP-030 remains open.
 
 **IMP-023 complete/user-accepted; IMP-024 Increment-1 handoff prepared, 2026-12-01:** The user accepts Increment 3, parent IMP-023 and its mod review, including delivered repairs; see [parent acceptance](evidence/IMP-023-ACCEPTANCE-2026-12-01.md). Its delivered dependency contribution is closed. IMP-024's listed IMP-002/007/008 prerequisite contributions are delivered and accepted. The [world-presentation assignment](handoffs/IMP-024-INCREMENT-1-PROMPT.md) includes discretion to assess and implement appropriate visual/audio/polish/presentation work within Increment 1. Preparation starts no implementation, runtime checks, exports or agent/chat. Issuing the assignment authorizes that increment and proportionate targeted checks. Later IMP-024 increments, formal settled SAVE-preview agreement, real extension integrations and M2 joint gates remain open. Comprehensive checkpoints and Windows exports remain deferred awaiting specific explicit user authorization. Earlier parent/repair-acceptance-open statements are historical.
 
@@ -387,6 +388,7 @@ qualifications also apply to the audit waves and task cards.
 | [IMP-032 Increment 3 and parent](evidence/IMP-032-3-BENEFITS-2026-12-26.md#user-acceptance) · accepted | Standing, membership, benefits and supported native records through `7eeaff85` satisfy IMP-030's FACT prerequisite. Joint provider and SAVE checks remain open. |
 | [IMP-030 Increment 1](evidence/IMP-030-1-CONTEXT-2026-12-26.md#user-acceptance) · accepted | Speaker, reception and topic context through `08052584` feed [text and choices](handoffs/IMP-030-INCREMENT-2-PROMPT.md). Later tasks still require the full IMP-030 contribution. |
 | [IMP-030 Increment 2](evidence/IMP-030-2-TEXT-2026-12-26.md#user-acceptance) · accepted | Live Talk and QUEST presentation through `b4400318` support [social offers](handoffs/IMP-030-INCREMENT-3-PROMPT.md). Guild offers and rewards stay with IMP-031. |
+| [IMP-030 Increment 3](evidence/IMP-030-3-OFFERS-2026-12-26.md#user-acceptance) · accepted | Social jobs, earned entries and follow-ups through `87c46474` feed [journal and restoration](handoffs/IMP-030-INCREMENT-4-PROMPT.md). Joint native quest restore stays with IMP-038. |
 
 For the M3 trip, IMP-026 means through Increment 2, IMP-035 means the
 required environment and IMP-059 means the playable travel scope. Finish

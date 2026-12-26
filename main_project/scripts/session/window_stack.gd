@@ -20,6 +20,11 @@ func _init(lifecycle: SessionLifecycle) -> void:
 	core = lifecycle
 	core.retiring.connect(retire)
 
+## An unanswered prompt may be replaced only between response and
+## presentation transactions. A visible layer alone is not sufficient.
+func settled_prompt(id: String) -> bool:
+	return not _handoff and _pending_response.is_empty() and _opening.is_empty() and not _layers.is_empty() and _layers.back().window=="prompt" and _layers.back().id==id
+
 func top() -> Dictionary:
 	return {} if _layers.is_empty() else _layers.back().duplicate(true)
 

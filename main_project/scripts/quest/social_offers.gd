@@ -26,6 +26,44 @@ func runtime() -> RefCounted: return _runtime.get_ref()
 func blocked() -> bool:
 	return not offers.is_empty() or not decision.is_empty() or not picker.is_empty() or not follow.is_empty() or feedback!=""
 
+# This is a same-session reconstruction. The caller checks the locked
+# projection, including visit, assigned terms, policy, order and expiry.
+func compatible(data: Dictionary, instances: Dictionary, outcomes: Dictionary) -> bool:
+	if data.is_empty(): return true
+	var r := runtime()
+	for o in data.offers.values():
+		if o.ticket!=r._ticket or o.session!=r.scope or o.input.character!=r._character or (o.until and o.until<=r.now()): return false
+		if not r.ports.authorized(r.ports.issuer(o.input.giver),o.input.faction): return false
+		if not Words.render(r,o.message,Words.locale(r)).ok or not Words.render(r,o.refusal,Words.locale(r)).ok: return false
+	for key in data.follow:
+		var row: Dictionary = data.follow[key]
+		if row.remaining<=0 or (row.until and row.until<=r.now()) or outcomes.get(int(key),{}).get("giver")!=row.actor or r.ports.issuer(row.actor).is_empty(): return false
+	for key in data.policies:
+		if not instances.has(int(key)): return false
+	for key in data.rumors:
+		if not instances.has(int(key)) and not outcomes.has(int(key)): return false
+	return true
+
+func restore_terms(data: Dictionary, instances: Dictionary) -> void:
+	if data.is_empty(): return
+	serial = data.serial
+	offers = data.offers
+	retained = data.retained
+	follow = {}
+	rumors = {}
+	policies = {}
+	busy_givers = {}
+	for key in data.follow: follow[int(key)] = data.follow[key]
+	for key in data.rumors: rumors[int(key)] = data.rumors[key]
+	for key in data.policies:
+		var id := int(key)
+		policies[id] = data.policies[key]
+		busy_givers[instances[id].state.giver] = id
+	deadline = 9223372036854775807
+	for index in [offers,follow,rumors]:
+		for row in index.values():
+			if row.until: deadline = mini(deadline,row.until)
+
 func depart() -> void:
 	for key in offers.keys():
 		if offers[key].until==0 and offers[key]!=decision: offers.erase(key)

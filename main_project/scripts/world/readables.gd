@@ -184,16 +184,17 @@ func history(shell: RefCounted) -> Dictionary:
 	var edition := {"sheet_layer":sheet.layer,"title":"","author":"","sections":[{"anchor":"history","text":identity.biography}]}
 	return _open(shell,sheet,{},edition,{})
 
-func notebook(shell: RefCounted) -> Dictionary:
+func annotations() -> Array:
 	var w: RefCounted = _world.get_ref()
-	if w == null or w._state.is_empty() or not shell.windows.top().is_empty() or shell.core.world != w or shell.core.busy(): return failure("Notebook unavailable.")
-	var registry: RefCounted = shell.core.items.definitions
-	var locale: String = shell.host.controller.providers.presentation.locale
-	var notes := []
-	for entry: Dictionary in w._state.knowledge.map_records:
-		notes.append({"anchor":str(notes.size()),"text":entry.note})
-	if notes.is_empty(): notes.append({"anchor":"empty","text":Data.message(registry,locale,"empty")})
-	return _open(shell,null,{},{"title":Data.message(registry,locale,"notebook"),"author":"","sections":notes},{})
+	return range(w._state.knowledge.map_records.size()) if w!=null and not w._state.is_empty() else []
+
+func annotation(index: int) -> Dictionary:
+	var w: RefCounted = _world.get_ref()
+	if w==null or w._state.is_empty() or index<0 or index>=w._state.knowledge.map_records.size(): return {}
+	return w._state.knowledge.map_records[index].duplicate(true)
+
+func notebook(shell: RefCounted) -> Dictionary:
+	return shell.core.quests.journal.open("notebook")
 
 func _open(shell: RefCounted, owner: Object, target: Dictionary, edition: Dictionary, position: Dictionary) -> Dictionary:
 	if is_instance_valid(_view) and not _view.is_queued_for_deletion(): return failure("Close the current book first.","busy")

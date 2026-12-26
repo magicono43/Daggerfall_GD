@@ -21,6 +21,51 @@ const DEFAULTS := {
 	"check":"Check result",
 	"retry":"Retry","cancel_action":"Cancel"
 }
+const CAPTIONS := {
+	"active": "Active Quests",
+	"history": "History",
+	"notebook": "Notebook",
+	"objective": "Objective",
+	"success": "Success",
+	"failure": "Failure",
+	"abandoned": "Abandoned",
+	"search": "Search",
+	"clear": "Clear",
+	"results": "Search results",
+	"empty": "No entries.",
+	"no_match": "No matches.",
+	"add": "Add",
+	"edit": "Edit",
+	"delete": "Delete",
+	"enter": "Enter your note:",
+	"remove": "Are you sure you want to remove this entry?",
+	"save": "Save",
+	"yes": "Yes",
+	"no": "No",
+	"invalid": "Enter 1 to 70 characters on one line.",
+	"full": "Your notebook is full.",
+	"changed": "This note has changed. Cancel and reopen it.",
+	"map": "Show on Map",
+	"unavailable": "This place is unavailable.",
+	"unknown": "You don't know this location.",
+	"moved": "This location has changed.",
+	"recover": "Actions",
+	"confirm": "Abandon this quest?",
+	"category": "Next category",
+	"back": "Back",
+	"exit": "Exit",
+	"next": "Next page",
+	"previous": "Previous page",
+	"open": "Open",
+	"cancel": "Cancel",
+	"find": "Find",
+	"stock": "Use default journal",
+	"repair": "Journal layout unavailable."
+}
+var revision := 0
+var _locale := ""
+var _labels := {}
+var view: Control
 var _runtime: WeakRef
 var pending := {}
 var _serial := 0
@@ -29,6 +74,10 @@ func _init(runtime: RefCounted) -> void:
 	_runtime = weakref(runtime)
 
 func reset() -> void:
+	if is_instance_valid(view): view.retire()
+	view = null
+	_labels.clear()
+	revision += 1
 	pending = {}
 	_serial += 1
 
@@ -36,10 +85,15 @@ func label(key: String, values := {}) -> String:
 	var r: RefCounted = _runtime.get_ref()
 	var view: RefCounted = r.ports.shell.get_ref()
 	var locale: String = view.host.controller.providers.presentation.locale
+	if locale!=_locale:
+		_locale = locale
+		_labels.clear()
 	var lookup := "quest."+key
 	if key=="retry": lookup = key
 	if key=="cancel_action": lookup = "cancel"
-	return Text.text(r._registry,locale,lookup,DEFAULTS[key],values,"recovery")
+	if not values.is_empty(): return Text.text(r._registry,locale,lookup,DEFAULTS[key],values,"recovery")
+	if not _labels.has(lookup): _labels[lookup] = Text.text(r._registry,locale,lookup,DEFAULTS[key],{},"recovery")
+	return _labels[lookup]
 
 func _reason(f: Dictionary) -> String:
 	match f.get("blocked",f.kind):
@@ -72,54 +126,159 @@ func _status(id: int, lines: Array, controls: Dictionary, strings: Dictionary) -
 		for action: String in options: names.append(strings[action])
 		lines.append(" / ".join(names))
 
-func open() -> Dictionary:
+func caption(key: String) -> String:
 	var r: RefCounted = _runtime.get_ref()
-	if not r._eligible() or r._busy or r.ports.shell==null or not pending.is_empty(): return {"ok":false}
-	var view: RefCounted = r.ports.shell.get_ref()
-	if view==null or not view.windows.top().is_empty(): return {"ok":false}
-	var lines := []
-	var controls := {}
-	var strings := {}
-	var titles := {}
-	for q: RefCounted in r._instances.values():
-		var meta: Dictionary = q.definition.metadata
-		var title: String = r.Words.title(r,q.state.definition,meta.name if meta.title.is_empty() else meta.title)
-		titles[title] = titles.get(title,0)+1
-	for id: int in r._instances:
-		var q: RefCounted = r._instances[id]
-		var rows: Array = r.deadlines(id)
-		if rows.is_empty() and q.state.journal.is_empty() and q.state.fault.is_empty(): continue
-		var meta: Dictionary = q.definition.metadata
-		var title: String = r.Words.title(r,q.state.definition,meta.name if meta.title.is_empty() else meta.title)
-		lines.append(title+(" #"+str(id) if titles[title]>1 or not q.state.fault.is_empty() else ""))
-		_status(id,lines,controls,strings)
-		for row: Dictionary in rows: lines.append(row.text)
-		for msg in q.state.journal: lines.append(r.Words.historical(r,q.definition,q.state.earned[msg],r.Words.locale(r)))
-	for record: Dictionary in r._outcomes.values():
-		lines.append(r.Words.title(r,record.definition,record.title)+" #"+str(record.instance))
-		var read: Dictionary = r.Catalog.read(r._registry,r._ticket,"definition",record.definition)
-		if read.ok:
-			for msg in record.journal: lines.append(r.Words.historical(r,read.value,record.earned[msg],r.Words.locale(r)))
-			if not record.message.is_empty(): lines.append(r.Words.historical(r,read.value,record.final_entry,r.Words.locale(r)))
-		else:
-			lines.append_array(record.entries)
-			if not record.message.is_empty(): lines.append(record.summary)
-		_status(record.instance,lines,controls,strings)
-	if lines.is_empty(): return {"ok":false}
-	if controls.is_empty():
+	var locale: String = r.Words.locale(r)
+	if locale!=_locale:
+		_locale = locale
+		_labels.clear()
+	var lookup := "journal."+key
+	if not _labels.has(lookup): _labels[lookup] = Text.text(r._registry,locale,lookup,CAPTIONS[key],{},"recovery")
+	return _labels[lookup]
+
+func open(tab := "active", sheet: Control = null, builtin := false) -> Dictionary:
+	var r: RefCounted = _runtime.get_ref()
+	var c: RefCounted = r.core()
+	if r!=c.quests or r._busy or r.ports.shell==null or not pending.is_empty() or is_instance_valid(view): return {"ok":false}
+	var shell: RefCounted = r.ports.shell.get_ref()
+	if shell==null or c.busy() or c._save_capture or c.world.crossing.busy() or c.rest.active() or c.travel.active() or c.snapshot().status!="alive": return {"ok":false}
+	if sheet!=null:
+		if shell.character_view!=sheet or not sheet.active() or c.actors.rewards.active(): return {"ok":false}
+	elif not shell.windows.top().is_empty() or not c.gates.gameplay_input(): return {"ok":false}
+	if tab not in ["active","notebook"] or not r._bind(c.provider,c.gates.session): return {"ok":false}
+	view = preload("res://scripts/ui/journal_view.gd").new()
+	shell.host.add_child(view)
+	var opened: Dictionary = view.browse(shell,self,tab,sheet,builtin)
+	if not opened.ok and is_instance_valid(view): view.retire()
+	if opened.get("kind")=="layout" and not builtin:
 		_serial += 1
-		var id: String = view.show_prompt({"dungeon":true,"kind":"information","hide_hud":true,
-			"quest":"deadlines","text":"\n".join(lines),"responses":["ok"]},
-			_respond.bind(_serial,r.scope,{},weakref(r.core().provider)))
-		return {"ok":not id.is_empty()}
-	lines.append(label("choose"))
+		var labels := [caption("cancel"),caption("stock")]
+		shell.show_prompt({"dungeon":true,"kind":"quest-choice","hide_hud":true,"quest":"journal",
+			"responses":["cancel","stock"],"labels":labels,"problem":caption("repair")+" "+opened.provider},
+			_fallback.bind(_serial,r.scope,tab,sheet.layer if sheet!=null else ""))
+	return opened
+
+func _fallback(reply: Dictionary, serial: int, session: String, tab: String, parent: String) -> Dictionary:
+	var r: RefCounted = _runtime.get_ref()
+	if serial!=_serial or session!=r.scope or not r.current(): return {"ok":false}
+	var shell: RefCounted = r.ports.shell.get_ref()
+	if shell.windows.top().get("id")!=reply.prompt: return {"ok":false}
+	_serial += 1
+	if reply.response=="stock": call_deferred("_stock",_serial,session,tab,parent,shell.windows.context_generation+1)
+	return {"ok":true}
+
+func _stock(serial: int, session: String, tab: String, parent: String, generation: int) -> void:
+	var r: RefCounted = _runtime.get_ref()
+	if serial!=_serial or session!=r.scope or not r.current(): return
+	var shell: RefCounted = r.ports.shell.get_ref()
+	if shell.windows.context_generation==generation and shell.windows.top().get("id","")==parent:
+		open(tab,shell.character_view if parent!="" else null,true)
+
+func current(session: String, character: String, ticket: int) -> bool:
+	var r: RefCounted = _runtime.get_ref()
+	return r!=null and r.scope==session and r._character==character and r._ticket==ticket and r.current() and r.core().notebook.current(session,character)
+
+# Index only public identities. The header, individual update and terminal
+# summary have separate anchors, even with identical titles and timestamps.
+func keys(tab: String) -> Array:
+	var r: RefCounted = _runtime.get_ref()
+	var result := []
+	if tab=="notebook":
+		for id in r.core().notebook.ids(r.scope,r._character): result.append([tab,id,"note"])
+		for index in r.core().world.readables.annotations(): result.append([tab,index,"map"])
+		return result
+	var active := tab=="active"
+	for id in (r._instances if active else r._outcomes):
+		var s: Dictionary = r._instances[id].state if active else r._outcomes[id]
+		if active and s.journal.is_empty() and s.fault.is_empty() and not s.clocks.keys().any(func(clock): return r._instances[id].definition.model.resources[clock].has("display")): continue
+		result.append([tab,id,"title"])
+		for msg in s.journal: result.append([tab,id,msg])
+		if not active and s.message!="": result.append([tab,id,"summary"])
+	return result
+
+func record(key: Array, words: Dictionary) -> Dictionary:
+	var r: RefCounted = _runtime.get_ref()
+	var id: int = key[1]
+	var msg: String = key[2]
+	var row := {"key":key.duplicate(),"text":"","search":"","actions":{},"linked":false}
+	if msg=="note":
+		row.text = r.core().notebook.read(r.scope,r._character,id)
+		row.search = row.text
+		return row
+	if msg=="map":
+		row.text = r.core().world.readables.annotation(id).get("note","")
+		row.search = row.text
+		row.linked = true
+		return row
+	var active: bool = key[0]=="active"
+	var s: Dictionary = r._instances[id].state if active else r._outcomes[id]
+	var d := {}
+	if active: d = r._instances[id].definition
+	elif msg!="title":
+		if not words.has(s.definition):
+			words[s.definition] = r.Catalog.read(r._registry,r._ticket,"journal",s.definition).get("value",{})
+		d = words[s.definition]
+	if msg!="title":
+		var entry: Dictionary = s.final_entry if msg=="summary" else s.earned[msg]
+		row.text = r.Words.historical(r,d,entry,r.Words.locale(r))
+		row.search = row.text
+		row.linked = entry.has("link")
+		return row
+	var title: String = d.metadata.title if active else s.title
+	if title=="": title = d.metadata.name
+	row.search = r.Words.title(r,s.definition,title)
+	var lines := [row.search+" #"+str(id)]
+	if not active: lines.append(caption(s.status))
+	_status(id,lines,row.actions,{})
+	if active:
+		for objective in s.objectives.values():
+			lines.append(caption("objective")+"\n"+r.Words.historical(r,d,s.earned[objective],r.Words.locale(r)))
+		for clock in r.deadlines(id):
+			if clock.status=="running": row.timed = true
+			lines.append(clock.text)
+	row.text = "\n".join(lines)
+	return row
+
+func map_request(key: Array) -> Dictionary:
+	var r: RefCounted = _runtime.get_ref()
+	var c: RefCounted = r.core()
+	if not r.current() or key.size()!=3 or not key[1] is int or not key[2] is String or not is_instance_valid(view) or not view.valid_parent(): return {}
+	var id: int = key[1]
+	var link := {}
+	if key[0]=="notebook" and key[2]=="map":
+		var mark: Dictionary = c.world.readables.annotation(id)
+		if mark.is_empty(): return {}
+		link = {"site":mark.site.local,"identity":mark.site,"region":mark.region,"pixel":mark.pixel,"precision":"exact","building":[]}
+	elif key[0] in ["active","history"]:
+		var s: Dictionary = r._outcomes.get(id,{}) if key[0]=="history" else (r._instances[id].state if r._instances.has(id) else {})
+		link = s.get("earned",{}).get(key[2],{}).get("link",{}).duplicate(true)
+	if link.is_empty() or view.anchor()!=key or view.results: return {}
+	var site: Dictionary = c.world.discovery.site(r.scope,link.site)
+	if site.get("precision","none")=="none": return {"reason":"unknown"}
+	if link.get("identity",site.site)!=site.site or link.region!=site.region: return {"reason":"moved"}
+	# DATA JSON coordinates and QUEST's integer pair must compare as
+	# coordinates, independent of numeric Variant storage.
+	if site.has("pixel") and (site.pixel[0]!=link.pixel[0] or site.pixel[1]!=link.pixel[1]): return {"reason":"moved"}
+	if not link.building.is_empty():
+		if c.world.discovery.building(r.scope,link.building).get("precision")!="exact": return {"reason":"unknown"}
+		if link.building[0]!=link.site or link.building[1]!=link.layout: return {"reason":"moved"}
+	if site.precision!="exact" or link.precision=="partial":
+		link = {"site":link.site,"precision":"partial","region":link.region,"building":[]}
+	return link.merged({"session":r.scope,"character":r._character,"ticket":r._ticket,"entry":key.duplicate(),"layer":view.layer})
+
+func attests(request: Dictionary) -> bool:
+	if not request.get("entry") is Array or not request.has("site"): return false
+	return request==map_request(request.entry)
+
+func choose(parent: Control, controls: Dictionary) -> void:
+	if parent!=view or not parent.current() or controls.is_empty(): return
+	var r: RefCounted = _runtime.get_ref()
 	var labels := [label("cancel_action")]
 	for option: Dictionary in controls.values(): labels.append(option.label)
 	_serial += 1
-	var prompt: String = view.show_prompt({"dungeon":true,"kind":"information","hide_hud":true,
-		"quest":"recovery","text":"\n".join(lines),"responses":["cancel"]+controls.keys(),"labels":labels},
-		_respond.bind(_serial,r.scope,controls,weakref(r.core().provider)))
-	return {"ok":not prompt.is_empty()}
+	parent.shell.show_prompt({"dungeon":true,"kind":"quest-choice","hide_hud":true,"quest":"recovery",
+		"responses":["cancel"]+controls.keys(),"labels":labels},
+		_respond.bind(_serial,r.scope,controls.duplicate(true),weakref(r.core().provider)))
 
 func _respond(reply: Dictionary, serial: int, session: String, controls: Dictionary, owner: WeakRef) -> Dictionary:
 	var r: RefCounted = _runtime.get_ref()
@@ -129,8 +288,28 @@ func _respond(reply: Dictionary, serial: int, session: String, controls: Diction
 	_serial += 1
 	if controls.has(reply.response):
 		pending = {"serial":_serial,"session":session,"generation":view.windows.context_generation+1}
-		call_deferred("_dispatch",_serial,controls[reply.response],owner)
+		call_deferred("_released",_serial,controls[reply.response],owner)
 	return {"ok":true}
+
+func _released(serial: int, choice: Dictionary, owner: WeakRef) -> void:
+	if pending.get("serial")!=serial: return
+	var generation: int = pending.generation
+	pending = {}
+	if not is_instance_valid(view) or not view.current() or view.shell.windows.context_generation!=generation: return
+	if choice.action=="abandon": view.confirm_abandon(choice)
+	else: commit(view,choice,owner)
+
+func commit(parent: Control, choice: Dictionary, owner: WeakRef) -> void:
+	if parent!=view or not parent.current(): return
+	var r: RefCounted = _runtime.get_ref()
+	_serial += 1
+	var shell: RefCounted = parent.shell
+	var serial := _serial
+	pending = {"serial":serial,"session":r.scope,"generation":shell.windows.context_generation+1+int(parent.sheet_layer!="")}
+	var sheet: String = parent.sheet_layer
+	parent.close()
+	if sheet!="" and shell.windows.top().get("id")==sheet: shell.character_view.close()
+	call_deferred("_dispatch",serial,choice,owner)
 
 func _dispatch(serial: int, choice: Dictionary, owner: WeakRef) -> void:
 	if pending.get("serial")!=serial: return

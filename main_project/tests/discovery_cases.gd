@@ -134,10 +134,33 @@ func notebook(h) -> bool:
 	var count := rolls(h.core)
 	var before := Hash.digest_plain(w._state.knowledge)
 	await _press(KEY_J)
-	var reader: Control = w.readables._view
-	h.check("J shows original entry exactly once",true,is_instance_valid(reader) and reader.current() and reader.edition.sections.size() == 1 and reader.edition.sections[0].text == h.expected.mark.note)
+	var reader: Control = h.core.quests.journal.view
+	if h.stage=="area-map" and h.case_mode=="discovery-stock":
+		h.check("same personal note after native reload",true,is_instance_valid(reader) and reader.current() and reader.keys.size()==2 and reader.anchor()==["notebook",1,"note"] and reader._record.text=="[map] .*?" and reader.buttons.edit.visible and not reader.buttons.map.visible)
+		if not h.result().ok: return false
+		await _press(KEY_DOWN)
+	h.check("J shows original entry exactly once",true,is_instance_valid(reader) and reader.current() and reader.keys.filter(func(key): return key[2]=="map").size()==1 and reader._record.text == h.expected.mark.note and not reader.buttons.edit.visible)
 	if not h.result().ok: return false
 	if h.rendered: await h.capture(h.host,"discovery-notebook")
+	var journal: RefCounted = h.core.quests.journal
+	if h.stage=="discovery-stock":
+		await _press(KEY_A)
+		reader._field.text = "[map] .*?"
+		await _press(KEY_ENTER)
+		h.check("literal personal text beside read-only map",true,reader.keys.size()==2 and reader._record.text=="[map] .*?" and reader.buttons.edit.visible and not reader.buttons.map.visible)
+		await _press(KEY_DOWN)
+		h.check("original annotation unchanged",true,reader._record.text==h.expected.mark.note and not reader.buttons.delete.visible)
+		if not h.result().ok: return false
+	var grant: Dictionary = journal.map_request(reader.anchor())
+	if grant.has("site") and w.discovery.exact(reader.scope,grant.site):
+		await _press(KEY_M)
+		var map: Control = h.shell.place_map
+		h.check("earned annotation opens original site",true,map.active() and map.destinations.preview().get("site")==h.expected.mark.site.local)
+		if not h.result().ok: return false
+		await _press(KEY_ESCAPE)
+		await _press(KEY_M)
+		h.check("read-only return",true,reader.current() and reader.buttons.map.visible and not reader.buttons.edit.visible and not reader.buttons.delete.visible)
+	else: h.check("unavailable annotation stays readable",true,reader._notice!="")
 	await _press(KEY_ESCAPE)
 	h.check("dismissal preserves state and RNG",true,h.shell.windows.top().is_empty() and Hash.digest_plain(w._state.knowledge) == before and count == rolls(h.core))
 	return h.result().ok

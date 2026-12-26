@@ -241,6 +241,37 @@ in [base/civilians](#outdoor-civilians). [Parent street, room doors and
 dormant dungeon](#occupied-buildings-and-their-parent-street) retain their
 existing owners. Full world and QUEST recovery remain with IMP-038.
 
+## Personal notebook
+
+IMP-030 Increment 4 adds [CHAR personal notes](../../main_project/scripts/char/notebook.gd)
+to both M2 and native local profiles. Every new capture declares
+`base/notebook` required with schema `personal-notes-v1`, in the same
+generation as character and WORLD. The capture barrier and revision
+include the current session and notebook revision. No profile file.
+A generation predating the declaration starts empty. Once declared,
+missing or corrupt data has no omission recovery. Empty notes with a
+nonzero allocation cursor are valid after the last deletion.
+
+Payload fields are schema, character, actor, revision, last and notes.
+The player must match CHAR and the selected generation's character.
+IDs are positive, strictly increasing integers up to last. Revision
+covers at least one addition per allocated ID and one deletion per
+missing ID. Both counters stop at 2^53−1. Up to 32768 current rows of
+`{id,text}` are allowed. Text is literal, one nonblank line of 1–70
+Unicode code points without C0/C1, DEL, line/paragraph separators or
+U+202A–202E direction overrides. Keep case, spacing and punctuation.
+Use the locale's small UI fallback for non-ASCII. A missing glyph may
+display a replacement box without changing the saved text.
+
+Preflight validates shape, links and selection before replacing play.
+Hydrate once under the reconstruction ticket, then link the required
+CHAR player. Release the ticket at link and clear the owner at retirement.
+Delete releases the row immediately. No draft, search, selection, view,
+confirmation or input token survives. WORLD owns map annotations and
+local map notes independently. Temporary busy/covered capture may be
+retried after settlement. An unsupported quest still refuses the entire
+generation, including new notes. See [quest refusal](#imp-029-quest-refusal).
+
 ## Social work visits
 
 IMP-030 Increment 3 adds optional `work` to required `base/placed`.
@@ -254,9 +285,15 @@ from a roll. Leave the settlement to release the visit.
 The QUEST capture refusal below also covers unsettled display, deferred
 terms, picker, decision and follow-up. Controlled reconstruction compares
 the same live terms, policy and outstanding deliveries at the same clock
-and ticket, without transferring a claim. It requires closed presentation.
+and ticket, without transferring a claim. Social presentation must be closed. The
+[version 6 presentation boundary](../../main_project/scripts/quest/EXECUTION.md#journal-and-resumable-presentation)
+also supports an unanswered in-quest page under its own hold.
 No active or historical quest, one-time acceptance or pending greeting is
-native-save qualified. Increment 4 and IMP-038 retain their separate gates.
+native-save qualified. IMP-038 must bind the content ticket, character and TIME, register QUEST,
+NPC, ITEM and WORLD identities, then validate issuer, role, layout, visit,
+reservation, resource and outstanding result links before enabling the
+first supported presentation. Recontact uses a fresh interaction.
+Refuse missing required links without replay or a substitute actor.
 
 ## Ordinary conversation
 
@@ -289,9 +326,10 @@ No additional identity allocator or current-speaker reference is restored.
 IMP-030 Increment 2 adds no native fields. An open, deferred, interrupted
 or answered but unsettled authored prompt belongs to the current QUEST
 session. Active quest capture remains unsupported. Do not overwrite a
-generation or reconstruct a pending decision. The controlled same-session
-snapshot retains settled clues, once flags and earned journal facts. It
-rejects pending delivery. [Execution contract](../../main_project/scripts/quest/EXECUTION.md#execution-and-interaction).
+generation or reconstruct a pending decision from native SAVE. Increment 4
+extends controlled reconstruction to [settled unanswered presentation](../../main_project/scripts/quest/EXECUTION.md#journal-and-resumable-presentation).
+Retain earned clues, once flags and journal facts independently of the
+delivery. Reject incomplete displays and unresolved commitments.
 
 ## Occupied furniture
 

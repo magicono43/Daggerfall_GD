@@ -55,6 +55,7 @@ func actions(id: int) -> Array:
 	return options
 
 func resolve(id: int) -> void:
+	_runtime.get_ref().journal.revision += 1
 	attempts.erase(id)
 	providers.erase(id)
 	notices.erase(id)
@@ -103,6 +104,7 @@ func cleanup(id: int, work: Dictionary, prior: Dictionary, source: Dictionary) -
 	r._cleanup[id] = work
 
 func _record(id: int, phase: String, work: Dictionary, prior: Dictionary, source: Dictionary, context: Dictionary) -> void:
+	_runtime.get_ref().journal.revision += 1
 	var r: RefCounted = _runtime.get_ref()
 	attempts.erase(id)
 	if prior.is_empty():

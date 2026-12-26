@@ -42,6 +42,7 @@ var world: RefCounted # WORLD owns the supported local visit context, not LOC ge
 var factions: RefCounted
 var quests: RefCounted
 var quest_members: RefCounted
+var notebook: RefCounted
 var dungeon_flags: RefCounted
 var automap: RefCounted # LOC owns character knowledge; UI receives disclosure only.
 var _save_capture := false
@@ -330,6 +331,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	retiring.connect(automap.retire)
 	dungeon_flags = preload("res://scripts/quest/dungeon_flags.gd").new(self)
 	retiring.connect(dungeon_flags.retire)
+	notebook = preload("res://scripts/char/notebook.gd").new(self)
+	retiring.connect(notebook.retire)
 	calendar = preload("res://scripts/time/calendar_clock.gd").new(self)
 	retiring.connect(calendar.retire)
 	placed_people = preload("res://scripts/npc/placed_people.gd").new(self)

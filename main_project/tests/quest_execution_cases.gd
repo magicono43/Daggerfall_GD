@@ -381,7 +381,7 @@ func _pages(a,play) -> void:
 	var state: Dictionary = q.view(failed.instance)
 	a.check("unreadable choice cannot decide",true,state.fault.get("command")=="@quest:prompt" and state.tasks.accept.run==0 and state.tasks.refuse.run==0 and state.shown.is_empty() and play.shell.windows.top().is_empty())
 	if not a.result().ok: return
-	a.check("readable recovery",true,q.present_journal().ok and play.shell.windows.top().data.text.contains("A message could not be shown."))
+	a.check("readable recovery",true,q.present_journal().ok and q.journal.view.visible_text.contains("A message could not be shown."))
 	for i in 3: await play.host.get_tree().process_frame
 	play.key(KEY_ESCAPE,true)
 	play.key(KEY_ESCAPE,false)

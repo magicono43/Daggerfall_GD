@@ -255,11 +255,11 @@ func run(h: RefCounted) -> bool:
 	h.check("another accessible copy of the same work",true,other)
 	if not other: return false
 	await _press(KEY_J)
-	view = reading._view
+	view = core.quests.journal.view
 	var notebook: bool = is_instance_valid(view) and view.current()
 	h.check("J revisits authored notes",true,notebook)
 	if not notebook: return false
-	h.check("exactly one earned entry",true,view.edition.sections.filter(func(s: Dictionary): return s.text == mark.note).size() == 1)
+	h.check("exactly one earned entry",true,view.keys.size()==1 and view._record.text==mark.note and view.buttons.map.visible)
 	if h.rendered: await h.capture(h.host,"readable-notebook")
 	await _press(KEY_ESCAPE)
 	h.check("notebook dismissed",true,shell.windows.top().is_empty())

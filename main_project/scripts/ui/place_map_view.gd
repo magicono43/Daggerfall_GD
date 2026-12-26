@@ -12,6 +12,7 @@ var shell: RefCounted
 var providers: RefCounted
 var input: RefCounted
 var scope := ""
+var _origin_link := {}
 var layer := ""
 var local := false
 var locale := ""
@@ -98,7 +99,9 @@ func open(town_map: bool, owner: Object = null, link := {}) -> Dictionary:
 	var context: Dictionary = world.maps.context(scope_)
 	var unavailable := {"ok":false,"kind":"unavailable"}
 	if not layer.is_empty() or shell.core.busy() or context.is_empty() or not shell.core.snapshot().ready: return unavailable
-	if not top.is_empty() and not (town_map and top.window=="automap" and context.area=="building"): return unavailable
+	if top.get("window")=="journal":
+		if owner!=shell.core.provider or not shell.core.quests.journal.attests(link) or town_map!=(link.precision=="exact" and not link.building.is_empty()): return unavailable
+	elif not link.is_empty() or owner!=null or (not top.is_empty() and not (town_map and top.window=="automap" and context.area=="building")): return unavailable
 	var read: Dictionary = shell.core.automap.profile()
 	if not read.ok: return unavailable
 	local = town_map
@@ -121,6 +124,7 @@ func open(town_map: bool, owner: Object = null, link := {}) -> Dictionary:
 		if not selection.ok:
 			clear()
 			return unavailable
+		_origin_link = link.duplicate(true)
 	regions = destinations.regions()
 	for id: String in regions:
 		var index: int = regions[id].sheet
@@ -144,7 +148,15 @@ func open(town_map: bool, owner: Object = null, link := {}) -> Dictionary:
 	fit()
 	surface.grab_focus()
 	if local:
-		if not town(frame.town):
+		if not _origin_link.is_empty():
+			if not town(_origin_link.site) or model.layout!=_origin_link.layout:
+				close()
+				return unavailable
+			select_mark(_origin_link.building,true)
+			if selected.is_empty():
+				close()
+				return unavailable
+		elif not town(frame.town):
 			_title = text.layout
 			hover("")
 			dialog.choices(destinations.pins(true),"town")
@@ -175,6 +187,7 @@ func _invalidate() -> void:
 	pins = []
 
 func clear() -> void:
+	_origin_link = {}
 	if shell.core.world.discovery.changed.is_connected(_invalidate): shell.core.world.discovery.changed.disconnect(_invalidate)
 	hide()
 	set_process(false)
@@ -228,7 +241,7 @@ func back() -> void:
 		if dialog.kind=="preview" and is_instance_valid(dialog.trip): dialog.trip.back()
 		elif dialog.kind=="repair": close()
 		else: dialog.dismiss()
-	elif not local and not destinations.region.is_empty(): change_region("")
+	elif _origin_link.is_empty() and not local and not destinations.region.is_empty(): change_region("")
 	else: close()
 
 func fit() -> void:
@@ -608,6 +621,9 @@ func use_stock() -> void:
 
 func refresh() -> bool:
 	if not active() or _updating: return false
+	if not _origin_link.is_empty() and not shell.core.quests.journal.attests(_origin_link):
+		close()
+		return false
 	var current: Dictionary = shell.core.world.maps.context(scope)
 	if current.is_empty() or current.ticket!=frame.ticket or current.area!=frame.area or current.visit!=frame.visit or current.host!=frame.host:
 		close()

@@ -62,8 +62,8 @@ var automap_view: Control
 var place_map: Control
 
 func open_map_link(owner: Object, link: Dictionary) -> Dictionary:
-	if owner==null or owner!=core.provider or not windows.top().is_empty(): return {"ok":false}
-	return place_map.open(false,owner,link)
+	if owner==null or owner!=core.provider or windows.top().get("window")!="journal" or not core.quests.journal.attests(link): return {"ok":false}
+	return place_map.open(link.precision=="exact" and not link.building.is_empty(),owner,link)
 
 var player_magic_input: RefCounted
 const STOCK_MAP := "stock.automap-v1"
@@ -1987,6 +1987,7 @@ func options() -> void:
 	var top := windows.top()
 	if top.get("window")=="talk": core.conversation.close(true); return
 	if top.get("window") == "magic-choice": respond_magic_choice(top,""); return
+	if top.get("window") in ["journal","journal-edit"] and is_instance_valid(core.quests.journal.view): core.quests.journal.view.back(); return
 	if top.get("window") == "reading": core.world.readables.back(); return
 	if top.get("window") == "spellbook" and not core.busy(): spellbook_view.back(); return
 	if top.get("window") == "magic_item" and not core.busy(): quick_use.close(); return
@@ -2131,7 +2132,7 @@ func render() -> void:
 		view._sync()
 		return
 	var picker_on_top := top_window == "magic_item"
-	var standalone := top_window in ["status-info","character-sheet","spellbook","magic_item","reading","automap","automap-child","place-map","place-map-child"] and not core.busy()
+	var standalone := top_window in ["status-info","character-sheet","spellbook","magic_item","reading","journal","journal-edit","automap","automap-child","place-map","place-map-child"] and not core.busy()
 	if picker_on_top and (action_input.disconnect_pending() or core.busy() or not quit_phase.is_empty()):
 		quick_use.interrupt()
 		standalone = false

@@ -15,6 +15,7 @@ QBN:
 Person host giver
 clue 42 host
 once 43
+objective 43 guard
 variable begun
 variable chosen
 variable accepted

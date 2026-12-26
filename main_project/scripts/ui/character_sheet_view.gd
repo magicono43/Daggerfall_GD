@@ -217,6 +217,10 @@ func _process(delta: float) -> void:
 		return
 	visible = active() and shell.quit_phase.is_empty() and not shell.core.busy()
 	if visible and not _foreground:
+		# A child can receive the key-up which belongs to our opener.
+		_down.clear()
+		_history_key = ""
+		for v in shell.action_input.physical_down(): _down["%s:%d"%[v.kind,v.code]] = true
 		if is_instance_valid(_popup):
 			if _popup_kind == "rename": _edit.grab_focus()
 			elif not _popup_buttons.is_empty():
@@ -261,6 +265,9 @@ func activate(id: String) -> void:
 		"health":
 			var read: Dictionary = shell.core.status_info.query(shell.host.controller.providers.presentation.locale)
 			popup(read.health if read.ok else message_text("unknown"))
+		"log":
+			_focus = "log"
+			if not shell.core.quests.journal.open("active",self).ok and active(): popup(message_text("unknown"))
 		"level": progression.progress()
 		"gold": banking()
 		"inventory":

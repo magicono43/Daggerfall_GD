@@ -3,20 +3,22 @@ extends RefCounted
 ## Restore into a clean owner, or reconstruct an unchanged current projection.
 const Pass = preload("res://scripts/quest/task_pass.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
-const VERSION := "quest-execution-5"
+const VERSION := "quest-execution-6"
 
 static func fingerprint(source: Dictionary) -> String:
 	return Hash.digest({"definition":source.id,"model":source.model,"metadata":source.metadata,"provider":source.source.provider,"identity":source.source.identity})
 
 static func capture(r: RefCounted) -> Dictionary:
 	if not r.social.decision.is_empty() or not r.social.picker.is_empty(): return {}
-	if not r.messages.pending.is_empty() or not r.episodes.attempts.is_empty() or not r.journal.pending.is_empty() or r.core().calendar.committing() or r.core().world.crossing.busy() or r.core()._save_capture: return {}
+	if not r.episodes.attempts.is_empty() or not r.journal.pending.is_empty() or r.core().calendar.committing() or r.core().world.crossing.busy() or r.core()._save_capture: return {}
 	if r.core().calendar.pending() or r.core().rest.active() or r.core().travel.active() or not r.current() or r._busy or not r._choice.is_empty() or not r._confirm.is_empty(): return {}
-	if r.ports.shell!=null and not r.ports.shell.get_ref().windows.top().is_empty(): return {}
+	if r.messages.active==0 and r.ports.shell!=null and not r.ports.shell.get_ref().windows.top().is_empty(): return {}
+	var presentations: Dictionary = r.messages.checkpoint()
+	if presentations.is_empty() or r.social.feedback!="": return {}
 	for delivery: Dictionary in r._deliveries.values():
 		if not r._pending.has(delivery.result.order): return {}
 	var data := {"timestamp":r.now(),"flags":r._flags.duplicate(),"outcomes":_pack(r._outcomes),"cleanup":_pack(r._cleanup),
-		"schema":VERSION,"episode":r.episodes.serial,"notices":r.episodes.notices.duplicate(),"character":r._character,"sequence":r._sequence,"order":r._order,
+		"schema":VERSION,"presentations":presentations.rows,"episode":r.episodes.serial,"notices":r.episodes.notices.duplicate(),"character":r._character,"sequence":r._sequence,"order":r._order,
 		"serial":r._serial,"elapsed":r._elapsed,"history":r._history.duplicate(),"pending":[],"active":[]}
 	for order: int in r._pending:
 		var p: Dictionary = r._pending[order]
@@ -31,14 +33,22 @@ static func capture(r: RefCounted) -> Dictionary:
 		if q.state.fault.is_empty() and q.state.resume>=0:
 			var name: String = q.definition.model.tasks[q.state.resume].id
 			if q.state.tasks[name].has("retry"): return {}
-		data.active.append({"state":q.state.duplicate(true),"signature":fingerprint(q.definition)})
+		var state: Dictionary = q.state.duplicate(true)
+		# Keep the outstanding interaction identity, never a transferable
+		# authority to use an old room, incarnation or raycast.
+		for task in q.definition.model.tasks:
+			if not task.has("interaction"): continue
+			var claim: Dictionary = state.tasks[task.id].claim
+			for key in ["incarnation","revision","activation","access"]: claim.erase(key)
+		data.active.append({"state":state,"signature":fingerprint(q.definition)})
 	# A controlled reconstruction may resume only the live FACT binding.
 	# Neither a standalone runtime nor a fresh branch can supply a substitute.
 	if r==r.core().quests:
 		var binding: Dictionary = r.core().factions.membership.recruitment.unfinished()
 		if not binding.is_empty(): data["invitations"] = binding
+	if not r._talk.is_empty(): data["talk"] = r._talk.duplicate(true)
 	if r.social.blocked() or not r.social.policies.is_empty() or not r.social.retained.is_empty() or not r.social.rumors.is_empty():
-		data.social = {"offers":_offers(r.social.offers),"follow":_pack(r.social.follow),
+		data.social = {"serial":r.social.serial,"offers":_offers(r.social.offers),"follow":_pack(r.social.follow),
 			"rumors":_pack(r.social.rumors),"policies":_pack(r.social.policies),"retained":r.social.retained.duplicate(true)}
 	data.coherence = Hash.digest(data)
 	return data
@@ -169,8 +179,13 @@ static func _resources(r: RefCounted, model: Dictionary, v: Dictionary) -> bool:
 		if b.has("profile") and not c.items.quest.consistent(v,role,b): return false
 	return true
 
+static func _boundary(r: RefCounted) -> bool:
+	if r.messages.active==0: return r._eligible()
+	var c: RefCounted = r.core()
+	return r.current() and not c.busy() and not c._save_capture and not c.world.crossing.busy() and not c.calendar.pending() and not c.calendar.committing() and not c.travel.active() and not c.rest.active() and c.snapshot().status=="alive" and r.messages.current(r.messages.pending[r.messages.active].prompt)
+
 static func restore(r: RefCounted, owner: Object, session: String, data: Dictionary) -> bool:
-	if not r._bind(owner,session) or not r._eligible() or r._busy or not r.core()._plain_data(data,true): return false
+	if not r._bind(owner,session) or not _boundary(r) or r._busy or not r.core()._plain_data(data,true): return false
 	var existing := capture(r)
 	if existing.is_empty() or not _keys(data,existing) or data.schema!=VERSION or data.character!=r._character: return false
 	var plain := data.duplicate(true)
@@ -178,7 +193,8 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 	if data.timestamp!=r.now() or data.coherence!=Hash.digest(plain): return false
 	var live: bool = r._serial!=0 or r._order!=0
 	if (live or existing.has("social") or data.has("social")) and data!=existing: return false
-	if not live and data.has("invitations"): return false
+	if live and data.outcomes.keys()!=existing.outcomes.keys(): return false
+	if not live and (data.has("invitations") or not data.presentations.is_empty()): return false
 	if data.serial<0 or data.sequence<0 or data.order<data.serial or data.order<data.sequence or data.elapsed<0 or data.elapsed>=r.PERIOD_NS: return false
 	data = data.duplicate(true)
 	for field in ["outcomes","cleanup"]:
@@ -243,6 +259,16 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		var check := {"giver":v.giver,"faction":v.faction,"offer":{},"prerequisites":[],"wait":false}
 		if r.ports.context(check,policy.merged({"attachment":"deferred"},true),v.activated)!="ready": return false
 		var q := Pass.new(source.value,v,v.instance,v.activated)
+		# Only the unchanged same-session provider can supply the live
+		# binding. Never rebuild MOVE permissions from projection bytes.
+		if not v.get("tasks") is Dictionary: return false
+		for task in q.definition.model.tasks:
+			if not task.has("interaction"): continue
+			var cursor: Variant = v.tasks.get(task.id)
+			if not cursor is Dictionary or not cursor.get("claim") is Dictionary: return false
+			if cursor.claim.is_empty(): continue
+			if not live: return false
+			cursor.claim = r._instances[v.instance].state.tasks[task.id].claim.duplicate(true)
 		if not _valid(r,q,v,claims): return false
 		q.state = v.duplicate(true)
 		q.index_roles()
@@ -274,7 +300,14 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 	notices.sort_custom(func(a,b): return recovery[a].episode<recovery[b].episode)
 	if r==r.core().quests and not r.core().world.discovery.compatible_quests(instances,data.cleanup): return false
 	if r==r.core().quests and not r.core().items.quest.compatible_quests(instances,data.cleanup): return false
-	if notices!=data.notices or not r._eligible() or not r.rebind(instances,live): return false
+	for actor in data.get("talk",{}):
+		var binding: Dictionary = data.talk[actor]
+		var source: RefCounted = instances.get(binding.instance)
+		if source==null or actor not in source.state.actors.values() or r.core().placed_people.quest_person(actor).is_empty(): return false
+	var plan: Dictionary = r.messages.rebuild(data.presentations,instances)
+	if plan.is_empty() or not r.social.compatible(data.get("social",{}),instances,data.outcomes): return false
+	if notices!=data.notices or not _boundary(r) or not r.rebind(instances,live): return false
+	if not r.messages.stage(plan): return false
 	r.episodes.reset()
 	r.journal.reset()
 	r.episodes.serial = data.episode
@@ -303,7 +336,11 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 	for q: RefCounted in instances.values():
 		r.book.index_instance(q,true)
 		var waiting: bool = q.state.links.values().any(func(link): return not link.result.is_empty())
+		if plan.pending.get(q.state.instance,{}).get("status")=="deferred": continue
 		if (waiting or not q.wake.is_empty() or not q.state.closing.is_empty()) and q.state.fault.is_empty(): r._awake.append(q.state.instance)
+	r._talk = data.get("talk",{})
+	r.social.restore_terms(data.get("social",{}),instances)
+	r.messages.publish(plan)
 	return true
 
 static func _fault(r: RefCounted,q: RefCounted) -> bool:
@@ -384,6 +421,12 @@ static func _timing(r: RefCounted,q: RefCounted,v: Dictionary) -> bool:
 		if key!=str(boundary)+"/"+pending.task or pending.count<1: return false
 		if pending.count>1+(pending.at-maxi(boundary,v.activated+period))/period: return false
 	if not _earned(r,q.definition,v,r.now()): return false
+	var slots := {}
+	for msg in v.journal:
+		r.Words.objective(model,slots,msg)
+		var spec: Dictionary = model.get("map_links",{}).get(msg,{})
+		if not spec.is_empty() and (not v.sites.has(spec.role) or v.earned[msg].link!=r.Words.place_link(spec,v.sites[spec.role])): return false
+	if slots!=v.objectives: return false
 	for msg in v.shown:
 		if msg not in model.get("once",[]) or v.shown[msg]!=true: return false
 	for role in v.clues:
@@ -391,7 +434,7 @@ static func _timing(r: RefCounted,q: RefCounted,v: Dictionary) -> bool:
 		if not clue is Dictionary or not clue.get("entry") is Dictionary: return false
 		var msg: Variant = clue.entry.get("message")
 		if model.get("clues",{}).get(msg,{}).get("role")!=role: return false
-		if not r.Words.valid_entry(r,q.definition,clue.entry,msg,v.activated,r.now()) or clue.get("entity")!=clue.entry.entities.get(role): return false
+		if clue.entry.has("link") or not r.Words.valid_entry(r,q.definition,clue.entry,msg,v.activated,r.now()) or clue.get("entity")!=clue.entry.entities.get(role): return false
 	var end: Dictionary = v.closing
 	if end.is_empty(): return true
 	if not _keys(end,{"operation":"","status":"","source":"","steps":[],"delay":0}) or end.operation.is_empty() or end.status not in ["success","failure","abandoned"]: return false
@@ -416,6 +459,14 @@ static func _earned(r: RefCounted, source: Dictionary, v: Dictionary, stop: int)
 	var seen := {}
 	for msg in v.journal:
 		if not msg is String or seen.has(msg) or not r.Words.valid_entry(r,source,v.earned.get(msg),msg,previous,stop): return false
+		var link: Variant = v.earned[msg].get("link")
+		var spec: Dictionary = source.model.get("map_links",{}).get(msg,{})
+		if spec.is_empty():
+			if v.earned[msg].has("link"): return false
+		elif not link is Dictionary or not link.has_all(["site","layout","pixel","region","building"]) or link.size()!=7 or link.get("role")!=spec.role or link.get("precision")!=spec.precision or not link.site is String or not link.layout is String or not link.building is Array or not link.pixel is Array or link.pixel.size()!=2 or not link.region is String: return false
+		# A terminal result no longer owns a live site binding. Require
+		# the original same-session link instead of trusting new bytes.
+		if link!=null and v.has("status") and r._outcomes.get(v.instance,{}).get("earned",{}).get(msg)!=v.earned[msg]: return false
 		seen[msg] = true
 		previous = v.earned[msg].timestamp
 	return true
@@ -443,7 +494,7 @@ static func _facts(r: RefCounted,data: Dictionary,instances: Dictionary,queue: D
 		if o.title!=title or not _earned(r,read.value,o,o.timestamp): return false
 		if o.message.is_empty():
 			if o.summary!=title or not o.final_entry.is_empty(): return false
-		elif not r.Words.valid_entry(r,read.value,o.final_entry,o.message,o.timestamp,o.timestamp) or o.summary!=o.final_entry.fallback: return false
+		elif o.final_entry.has("link") or not r.Words.valid_entry(r,read.value,o.final_entry,o.message,o.timestamp,o.timestamp) or o.summary!=o.final_entry.fallback: return false
 		if o.entries.size()!=o.journal.size(): return false
 		for n in o.journal.size():
 			var msg: Variant = o.journal[n]

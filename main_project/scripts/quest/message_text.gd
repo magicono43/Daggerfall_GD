@@ -121,13 +121,24 @@ static func retain(r: RefCounted, definition: Dictionary, entry: Dictionary) -> 
 	return Text.prepare(r._registry,scope,COLLECTION,Templates.key(definition.id,entry.message),entry.variant,tokens,entry.values,definition.source).duplicate(true)
 
 static func historical(r: RefCounted, definition: Dictionary, entry: Dictionary, lang: String) -> String:
+	if definition.is_empty(): return entry.fallback
 	var instance := retain(r,definition,entry)
 	if instance.is_empty(): return entry.fallback
 	var output := Text.resolve(r._registry,instance.scope,instance,lang)
 	return output.text if output.ok else entry.fallback
 
+static func objective(model: Dictionary, slots: Dictionary, msg: String) -> void:
+	var spec: Dictionary = model.get("objectives",{}).get(msg,{})
+	if spec.is_empty(): return
+	if spec.remove: slots.erase(spec.slot)
+	else: slots[spec.slot] = msg
+
+static func place_link(spec: Dictionary, site: Dictionary) -> Dictionary:
+	return {"role":spec.role,"precision":spec.precision,"site":site.site,"layout":site.layout,
+		"region":site.region,"pixel":site.pixel.duplicate(),"building":site.room.slice(0,4) if site.kind=="building" else []}
+
 static func valid_entry(r: RefCounted, definition: Dictionary, entry: Variant, msg: String, start: int, stop: int) -> bool:
-	if not entry is Dictionary or entry.size()!=7 or entry.get("message")!=msg or not entry.get("variant") is int: return false
+	if not entry is Dictionary or entry.size()!=7+int(entry.has("link")) or entry.get("message")!=msg or not entry.get("variant") is int: return false
 	if not entry.get("timestamp") is int or entry.timestamp<start or entry.timestamp>stop: return false
 	if not entry.get("values") is Dictionary or not entry.get("entities") is Dictionary or not entry.get("locale") is String or not entry.get("fallback") is String: return false
 	var tokens: Array = definition.model.templates.get(msg,{}).get(str(entry.variant),[])

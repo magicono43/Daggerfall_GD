@@ -16,6 +16,9 @@ var _published := false
 var _works := {}
 var _messages := {}
 var _layout := {}
+var _journal := {}
+var _journal_provider := ""
+const JOURNAL_KEYS := {"category":"N","exit":"E","search":"F","add":"A","map":"M"}
 
 static func candidates(sites: Array, rule: Dictionary, known: Dictionary) -> Array:
 	var allowed := {}
@@ -77,6 +80,12 @@ func bundled_contributions() -> Array:
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	var value := previous.merged(fields,true).duplicate(true)
 	var paths := fields.keys()
+	if previous.kind=="reader" and fields.has("journal_edit"):
+		var edits: Variant = fields.journal_edit
+		if fields.size()!=1 or not edits is Dictionary or edits.is_empty(): return {"ok":false,"reason":"Expected named Journal edits alone."}
+		value.journal_edit = previous.get("journal_edit",{}).merged(edits,true)
+		paths = []
+		for target in edits: paths.append("journal_edit."+str(target))
 	# Each locale is one indivisible target. A French translation cannot
 	# erase an English base, or inherit an earlier French chapter by accident.
 	if previous.kind == "work" and fields.get("editions") is Dictionary:
@@ -89,7 +98,12 @@ func validate_record(id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Reading schema and provenance required."
 	match v.get("kind"):
 		"reader":
-			if id != "reader" or v.size() != 4 + int(v.has("layout")) or not keys(v.get("messages"),MESSAGES): return "Reader vocabulary required."
+			if id != "reader" or v.size() != 4 + int(v.has("layout")) + int(v.has("journal")) + int(v.has("journal_edit")) or not keys(v.get("messages"),MESSAGES): return "Reader vocabulary required."
+			if v.has("journal") and not valid_journal(v.journal): return "Invalid Journal target, key, layout or color."
+			if v.has("journal_edit"):
+				if not v.journal_edit is Dictionary or v.journal_edit.is_empty() or v.journal_edit.has("view"): return "Expected named Journal targets."
+				for key in v.journal_edit:
+					if not valid_journal({key:v.journal_edit[key]},false): return "Invalid Journal target "+str(key)
 			if v.has("layout") and not valid_layout(v.layout): return "Complete, non-overlapping book controls, text fields and RGB colors required."
 			for msg: Variant in v.messages.values():
 				if not msg is String or msg.is_empty() or msg.length() > 2000: return "Invalid reader message."
@@ -130,6 +144,32 @@ func validate_record(id: String, v: Dictionary) -> String:
 					if count > 262144: return "Edition exceeds the reader text limit."
 		_: return "Unknown readable definition."
 	return ""
+
+# A whole journal replaces the previous presentation. Named edits merge
+# into the resolved profile without granting any new verbs or callbacks.
+static func valid_journal(v: Variant, composed := true) -> bool:
+	if not v is Dictionary or v.get("view","book") not in ["book","paper"]: return false
+	var keys_used := []
+	for key in JOURNAL_KEYS:
+		var code: Variant = v.get(key,JOURNAL_KEYS[key])
+		if not code is String or code.length()!=1 or code<"A" or code>"Z" or (composed and code in keys_used) or code in ["J","K"]: return false
+		keys_used.append(code)
+	for key in v:
+		match key:
+			"view","category","exit","search","add","map": pass
+			"shortcut":
+				if v[key] not in ["search","category","exit"]: return false
+			"ink","shadow","paper":
+				if not v[key] is String or v[key].length()!=6 or not Color.html_is_valid(v[key]): return false
+			"body":
+				var b: Variant = v[key]
+				if not b is Array or b.size()!=4 or not b.all(func(n):return N.integer(n,0,320)): return false
+				if b[0]<10 or b[1]<38 or b[2]<150 or b[3]<70 or b[0]+b[2]>310 or b[1]+b[3]>176: return false
+			_: return false
+	return not composed or v.get("ink","f3ef2c").to_lower()!=v.get("paper","443834").to_lower()
+
+static func journal_profile(v: Dictionary) -> Dictionary:
+	return v.get("journal",{}).merged(v.get("journal_edit",{}),true).duplicate(true)
 
 static func valid_layout(layout: Variant) -> bool:
 	if not keys(layout,["controls","fields","ink","shadow","paper"]): return false
@@ -181,6 +221,24 @@ static func issues(resources: Dictionary) -> Array:
 	var rows: Dictionary = catalog.get("records",{})
 	var errors := []
 	if rows.get("reader",{}).get("value",{}).get("kind") != "reader": errors.append(_issue({},"kind","reader","Reader vocabulary missing.",catalog))
+	elif not valid_journal(journal_profile(rows.reader.value)):
+		var row: Dictionary = rows.reader
+		var merged := journal_profile(row.value)
+		var targets := []
+		var used := {}
+		for key in JOURNAL_KEYS:
+			var code: String = merged.get(key,JOURNAL_KEYS[key])
+			if used.has(code): targets.append_array([key,used[code]])
+			used[code] = key
+		if merged.get("ink","f3ef2c").to_lower()==merged.get("paper","443834").to_lower():
+			targets.append_array(["ink","paper"])
+		var contributors := []
+		for key in targets:
+			var field: String = "journal_edit."+key if row.value.get("journal_edit",{}).has(key) else "journal"
+			if field not in contributors and row.fields.has(field): contributors.append(field)
+		for key in contributors:
+			errors.append(_issue(row,key,key,"Conflicting Journal targets "+", ".join(targets),catalog))
+		if errors.is_empty(): errors.append(_issue(row,"journal","reader","Conflicting Journal edits.",catalog))
 	for row: Dictionary in resources.get("item.construction:profiles",{}).get("records",{}).values():
 		var v: Dictionary = row.value
 		if v.get("type") not in ["book","map"]: continue
@@ -208,6 +266,8 @@ func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> v
 	_works.clear()
 	_messages.clear()
 	_layout.clear()
+	_journal.clear()
+	_journal_provider = ""
 
 func validate_references(resources: Dictionary) -> Array:
 	var errors := issues(resources)
@@ -216,6 +276,8 @@ func validate_references(resources: Dictionary) -> Array:
 		var v: Dictionary = row.value
 		if v.kind == "reader":
 			_messages = v.messages.duplicate()
+			_journal = journal_profile(v)
+			_journal_provider = row.fields.get("journal",row.winner).provider
 			_layout = v.get("layout",{}).duplicate(true)
 			continue
 		if v.kind != "work": continue
@@ -257,12 +319,15 @@ func dispose() -> void:
 	_works.clear()
 	_messages.clear()
 	_layout.clear()
+	_journal.clear()
+	_journal_provider = ""
 	_published = false
 
 func point_query(ticket: int, context: Dictionary) -> Dictionary:
 	if ticket != _ticket or not _published: return {"ok":false,"kind":"before_readiness"}
 	var id: Variant = context.get("id")
 	match context.get("op"):
+		"journal": return {"ok":true,"profile":_journal.duplicate(true),"provider":_journal_provider}
 		"layout": return {"ok":true,"layout":_layout}
 		"message": return {"ok":_messages.has(id),"text":_messages.get(id,"")}
 		"work": return {"ok":_works.has(id),"identity":_works.get(id,{}).get("identity",{})}

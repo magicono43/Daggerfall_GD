@@ -63,12 +63,14 @@ static func compile(model: Dictionary, native: bool) -> Dictionary:
 		var variants: Dictionary = model.templates.get(id,{})
 		if variants.is_empty() or variants.values().any(func(tokens):return not Tokens.references(tokens).has("resource."+role)):
 			result.issues.append({"span":"clue:"+id,"target":role,"reason":"Every clue variant must name its resource"})
+	var earned := {}
 	var choices := {}
 	for task in model.tasks:
 		for i in task.commands.size():
 			var cmd: Dictionary = task.commands[i]
 			if cmd.id not in ["@quest:prompt","@quest:promptmulti","@quest:notice","@quest:say","@quest:journal"]: continue
 			var id := str(cmd.args[0].value)
+			if cmd.id=="@quest:journal": earned[id] = true
 			var span := "command:%s:%d"%[task.id,i]
 			if model.policy.giver=="giverless" and not task.has("interaction"):
 				for tokens in model.templates.get(id,{}).values():
@@ -83,6 +85,14 @@ static func compile(model: Dictionary, native: bool) -> Dictionary:
 				if id in model.get("once",[]) or choices.get(id,response)!=response or model.get("clues",{}).get(id,{}).get("boundary")=="activate":
 					result.issues.append({"span":span,"target":id,"reason":"Conflicting answer or display policy"})
 				choices[id] = response
+	for id in model.get("objectives",{}):
+		if not earned.has(id): result.issues.append({"span":"objective:"+id,"target":id,"reason":"Objective requires a journal operation"})
+	for id in model.get("map_links",{}):
+		var link: Dictionary = model.map_links[id]
+		var place: Dictionary = model.resources.get(link.role,{})
+		var ceiling: String = place.get("site",{}).get("reveal","none")
+		if not earned.has(id) or place.get("kind")!="place" or not place.has("site") or ceiling=="text" or (ceiling=="partial" and link.precision=="exact"):
+			result.issues.append({"span":"map-link:"+id,"target":link.role,"reason":"Journal link requires a bound place and compatible precision"})
 	return result
 
 static func _variant(lines: Array, allowed: Array, resources: Dictionary, native: bool, clock: int) -> Dictionary:

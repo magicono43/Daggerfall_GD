@@ -21,6 +21,11 @@ func _init(shell: RefCounted) -> void: _shell = weakref(shell)
 func lifecycle() -> RefCounted: return _shell.get_ref().core
 func unavailable(reason: String) -> Dictionary: return {"ok":false,"kind":"unsupported_native_local","reason":reason}
 func guild_locale() -> String: return _shell.get_ref().host.controller.providers.presentation.locale
+# Shared by the fresh M2 provider and native local load.
+func authorizes_map_link(request: Dictionary) -> bool:
+	var c := lifecycle()
+	return c.provider==self and c.quests.journal.attests(request)
+
 func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	var core := lifecycle()
 	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v4"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v6"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
@@ -28,6 +33,9 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	# No record before the character first sets a flag. A written
 	# record is always required and has no recovery substitution.
 	profile[core.dungeon_flags.RECORD] = {"owner":core.dungeon_flags,"schema":core.dungeon_flags.VERSION,"required":false,"recovery":"","consequence":""}
+	# Older generations have no declaration. Every new capture requires it,
+	# even after deleting the final note, to preserve the allocation cursor.
+	profile[core.notebook.RECORD] = {"owner":core.notebook,"schema":core.notebook.VERSION,"required":false,"recovery":"","consequence":""}
 	var placed: RefCounted = core.placed_people.persistence
 	owners[placed.RECORD] = [placed,placed.VERSION]
 	if core.magic.definitions!=null: owners[core.factions.RECORD] = [core.factions,core.factions.VERSION]
@@ -60,6 +68,8 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 	var item: Dictionary = p["base/item"]
 	var character: Dictionary = p["base/character"]
 	var knowledge: Dictionary = p["base/world"].get("knowledge",{})
+	if p.has(lifecycle().notebook.RECORD) and p[lifecycle().notebook.RECORD].character!=request.selection.reference.identity.character:
+		return unavailable("Notebook belongs to a different character.")
 	var flags: Dictionary = p.get(lifecycle().dungeon_flags.RECORD,{})
 	if not flags.is_empty() and flags.character != request.selection.reference.identity.character:
 		return unavailable("Story flags belong to a different character.")
@@ -170,6 +180,7 @@ func save_target_context() -> Dictionary:
 	return {"identity":{"character":_selection.get("reference",{}).get("identity",{}).get("character","") if core.snapshot().ready and core.provider == self else ""}}
 func save_capture_profile(_scope: String) -> Dictionary:
 	var profile := save_restore_profile({})
+	profile[lifecycle().notebook.RECORD].required = true
 	var flags: RefCounted = lifecycle().dungeon_flags
 	if flags.populated(): profile[flags.RECORD].required = true
 	else: profile.erase(flags.RECORD)

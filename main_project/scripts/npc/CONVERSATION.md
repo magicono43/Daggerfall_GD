@@ -93,6 +93,17 @@ beside public clock rows.
 Keep localization, list position and focus outside identity. A refreshed
 view may reformat existing replies without asking again. It must never use
 a fresh roll, call a service or acknowledge an unrelated request.
+## Journal return and pending presentation
+
+[Controlled reconstruction](../quest/EXECUTION.md#journal-and-resumable-presentation)
+rebuilds outstanding deferred terms and pending greetings from owner
+facts, outside native SAVE. A spent actor check stays spent. Discard
+the old approach row and claim. Recontact follows the configured issuer
+and visit policy with a fresh interaction. A missing required binding
+refuses restore. Never allocate another actor to satisfy a reference.
+Browsing is independent of Talk memory and cannot deliver a greeting,
+refresh a rumor, acknowledge a clue or restore a consumed line.
+
 ## Work and visit lifetime
 
 [WorkVisit](work_visit.gd) joins resolved interior person records from

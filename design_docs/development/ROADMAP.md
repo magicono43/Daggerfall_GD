@@ -72,9 +72,9 @@ through `16563406` that day. On 2026-12-26 the user accepted
 [Increment 3 and parent IMP-032](evidence/IMP-032-3-BENEFITS-2026-12-26.md#user-acceptance)
 through `7eeaff85` and [IMP-030 Increment 1, context](evidence/IMP-030-1-CONTEXT-2026-12-26.md#user-acceptance)
 through `08052584`. The user accepted [Increment 2, text and choices](evidence/IMP-030-2-TEXT-2026-12-26.md#user-acceptance)
-through `b4400318` that day. [Increment 3, offers and authored dialogue](handoffs/IMP-030-INCREMENT-3-PROMPT.md)
-has [targeted evidence](evidence/IMP-030-3-OFFERS-2026-12-26.md) for review.
-Journal and restoration remain open in [IMP-030](tasks/IMP-030.md).
+through `b4400318` and [Increment 3, offers and authored dialogue](evidence/IMP-030-3-OFFERS-2026-12-26.md#user-acceptance)
+through `87c46474` that day. [Increment 4, journal and restoration](handoffs/IMP-030-INCREMENT-4-PROMPT.md)
+is [implemented for user review](evidence/IMP-030-4-JOURNAL-2026-12-26.md). Parent [IMP-030](tasks/IMP-030.md) remains open.
 Complete the remaining [climate and light](tasks/IMP-035.md) work in M3.
 Keep the quest, faction, spell, [opening](tasks/IMP-036.md) and restore
 obligations in M3. [M4](MILESTONES.md#m4) retains the wider

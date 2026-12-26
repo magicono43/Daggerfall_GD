@@ -199,7 +199,9 @@ func preview() -> Dictionary:
 	if not current() or _choice.is_empty(): return {"ok":false}
 	var c: RefCounted = _core.get_ref()
 	var journal_ok := not _journal.is_empty() and _attested(_journal)
-	if not journal_ok: _journal.clear()
+	if not _journal.is_empty() and not journal_ok:
+		cancel()
+		return {"ok":false}
 	if (not journal_ok and hidden.has(_choice.group)) or not c.world.discovery.exact(_scope,_choice.id):
 		cancel()
 		return {"ok":false}

@@ -31,6 +31,8 @@ There is no payment.
 QBN:
 Person host giver
 Place shop site {"kind":"building","tiers":[{"scope":"local","issuer":true}]}
+objective 1010 street
+map-link 1010 shop exact
 ending success 1004
 task $entry entry
 operation @quest:journal@1 1010

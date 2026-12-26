@@ -52,6 +52,7 @@ func install(root: String, repair: bool) -> String:
 	write(root.path_join("Overrides/night.json"),patch([edit({"notes":"Loose"}),{"id":"work","value":{"list_edit_v1":[{"id":"Local","op":"patch","fields":{"maximum":-10,"notes":"Late"}}]}}]))
 	return path
 
+var journal_mod := false
 var work := false
 var standing := false
 var fixed_id := "fixed"
@@ -67,6 +68,9 @@ func runnable(root: String, overlays: bool, sites := false, travel := false, res
 	for id: String in ["errand","return","modes","monitor","hats","courier","receipt","crossing","closing","hourglass","parent","child","route"]:
 		var text := FileAccess.get_file_as_string(ROOT+"../"+id+".txt").strip_edges()
 		body.entries.append({"id":id,"value":Inputs.from_text("quest",text).value})
+	if journal_mod:
+		var archive_text := "QuestFormat: 1\nQuest: Ledger\nDisplayName: The Watchman's Letter\nStart: required deferred repeat\nQRC:\nMessage: 1\nRead the letter.\n\nMessage: 2\nReturn the seal.\n\nMessage: 3\nThe letter was withdrawn.\n\nQBN:\nPerson host giver\nobjective 1 note\nobjective 2 note\nending abandoned 3\ntask $entry entry\noperation @quest:journal@1 1\noperation @quest:journal@1 2\noperation @quest:journal@1 1"
+		body.entries.append({"id":"ledger","value":Inputs.from_text("quest",archive_text).value})
 	if standing:
 		var added: Array = load("res://tests/quest_fact_cases.gd").additions()
 		added[2].id = fixed_id
@@ -166,11 +170,43 @@ func runnable(root: String, overlays: bool, sites := false, travel := false, res
 		var gate: String = source.gate.text.replace('"capacity":4','"capacity":3')
 		installed.append({"id":"gate","value":{"data":Inputs.from_text("quest",gate).value.data}})
 		loose.append({"id":"gate","value":{"data":Inputs.from_text("quest",gate.replace('"capacity":3','"capacity":2')).value.data}})
-	archive(root.path_join("Mods/Night.zip"),{"mod.json":JSON.stringify(zip),"story.json":JSON.stringify(night_pack),"errand.json":patch(installed+[{"id":"errand","value":{"data":data}},{"id":"courier","value":{"data":Inputs.from_text("quest",courier).value.data}}])})
+	var files := {"story.json":JSON.stringify(night_pack)}
+	if journal_mod:
+		_install_journal(root,zip,files)
+	if source.has("clue"):
+		var draft: String = source.clue.text.replace("map-link 1 road exact","map-link 1 road partial").replace("objective 4 trail remove","objective 4 trail")
+		installed.append({"id":"clue","value":{"data":Inputs.from_text("quest",draft).value.data}})
+		loose.append({"id":"clue","value":{"data":source.clue}})
+	files["mod.json"] = JSON.stringify(zip)
+	files["errand.json"] = patch(installed+[{"id":"errand","value":{"data":data}},{"id":"courier","value":{"data":Inputs.from_text("quest",courier).value.data}}])
+	archive(root.path_join("Mods/Night.zip"),files)
 	text = text.replace("Night falls.","The watch has begun.").replace("when@1 ready and not delivered","when@1 ready and not other")
 	data = Inputs.from_text("quest",text).value.data
 	courier = courier.replace("fail@1","fail@1\noperation @quest:journal@1 5").replace("00:02","00:01").replace("The watch is over.","La garde est terminee.").replace("The letter arrived too late.","La lettre est en retard.")
 	write(root.path_join("Overrides/watch.json"),patch(loose+[{"id":"errand","value":{"data":data}},{"id":"courier","value":{"data":Inputs.from_text("quest",courier).value.data}}]))
+
+static func _journal_patch(fields: Dictionary) -> String:
+	return JSON.stringify({"domain":"readables.works","path":"catalog","operation":"patch","entries":[{"id":"reader","value":fields}]})
+
+func _install_journal(root: String, zip: Dictionary, files: Dictionary) -> void:
+	const Media = preload("res://tests/replacement_fixture.gd")
+	var folder := root.path_join("Mods/Lantern")
+	var path := folder.path_join("mod.json")
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	info.capabilities.append_array(["data.readable-v1","data.media-v1"])
+	info.content.append_array(["ledger.json","exports.json","frame.json"])
+	write(path,JSON.stringify(info))
+	var image := Image.create(320,200,false,Image.FORMAT_RGBA8)
+	image.fill(Color("393024"))
+	image.fill_rect(Rect2i(24,18,260,155),Color("41352b"))
+	image.save_png(folder.path_join("ledger.png"))
+	write(folder.path_join("exports.json"),JSON.stringify(Media.envelope("exports","add",[Media.export_entry("ledger","ledger.png")])))
+	write(folder.path_join("frame.json"),JSON.stringify(Media.envelope("targets","add",[Media.target("reading.notebook","lantern.pack","ledger")])))
+	write(folder.path_join("ledger.json"),_journal_patch({"journal_edit":{"search":"H","shortcut":"search","ink":"eecc66"}}))
+	zip.capabilities.append("data.readable-v1")
+	zip.content.append("view.json")
+	files["view.json"] = _journal_patch({"journal":{"view":"book","body":[31,39,236,135],"paper":"41352b","search":"Z"}})
+	write(root.path_join("Overrides/ledger.json"),_journal_patch({"journal_edit":{"ink":"ffdf77"}}))
 
 # Two hidden locations deliberately share name and pixel. Only the
 # declared layout, placement and record select a member.
@@ -208,7 +244,7 @@ func add_clue(root: String,body: Dictionary) -> void:
 	body.entries.append({"id":"clue","value":Inputs.from_text("quest",script).value})
 	var tables := load("res://tests/map_mod_cases.gd")
 	var places := []
-	for id in ["secret","rumor","words"]:
+	for id in ["secret","rumor","words","fading"]:
 		var twin: Dictionary = tables._site(id,false,tables.AREA,[111,159],"The Couriers")
 		twin.value.data.map_text.default.aliases = ["Lantern Couriers"]
 		places.append(twin)
@@ -242,6 +278,16 @@ func exercise(audit: RefCounted) -> void:
 	var before := facts(core)
 	var path := install(c.mods.root,repair)
 	var guild_repair: bool = audit.fixture.stage=="quest-membership-repair"
+	if repair:
+		# Loose bytes are frozen at initial intake. Package repair rereads
+		# the installed folder while preserving the independent loose edit.
+		var folder: String = path.get_base_dir()
+		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("mod.json")))
+		info.capabilities.append("data.readable-v1")
+		info.content.append("journal.json")
+		write(folder.path_join("mod.json"),JSON.stringify(info))
+		write(folder.path_join("journal.json"),_journal_patch({"journal_edit":{"search":"H"}}))
+		write(c.mods.root.path_join("Overrides/ledger.json"),_journal_patch({"journal_edit":{"ink":"ffdf77"}}))
 	if guild_repair: load("res://tests/guild_repair.gd").install(self,c.mods.root,path,true)
 	elif audit.fixture.stage.begins_with("quest-membership"): load("res://tests/membership_owner_cases.gd").install_guilds(self,c.mods.root,path,audit.fixture.stage.ends_with("-growth"))
 	if audit.fixture.stage in ["quest-fact","quest-fact-growth"]: load("res://tests/quest_fact_cases.gd").install(self,c.mods.root,path,audit.fixture.stage=="quest-fact-growth")
@@ -293,6 +339,9 @@ func exercise(audit: RefCounted) -> void:
 	check("post-menu edits locked",false,c.mods.edit("lantern.pack","toggle").ok)
 	check("post-menu rebuild locked","locked",_registry.prepare(c.mods).kind)
 	check("stale ticket rejected","stale",Q.read(_registry,_ticket-1,"definition",ID).kind)
+	if repair:
+		var skin: Dictionary = _registry.point_query("readables.works",{"op":"journal"})
+		check("repaired control preserves loose color",true,skin.get("profile")=={"search":"H","ink":"ffdf77"})
 	var started := Time.get_ticks_usec()
 	var quest := read("definition",ID)
 	var first := Time.get_ticks_usec()-started
@@ -403,11 +452,13 @@ func _recover(c: RefCounted, path: String) -> bool:
 	var social: Dictionary = Inputs.from_text("list","schema: "+Inputs.Formats.LIST_SCHEMA+"\nLocal,Merchants,Z,0,0,").value
 	social.data.targets = {"Local":Inputs.ref("packs/dfu","street-watch")}
 	invalid.entries.append({"id":"work","value":social})
+	var wrong_link := watch.replace("objective 43 guard","objective 99 guard\nmap-link 43 host exact")
+	invalid.entries.append({"id":"mistake","value":Inputs.from_text("quest",wrong_link).value})
 	invalid.entries.append({"id":"watch","value":Inputs.from_text("quest",watch.replace("resource.host","resource.stranger")).value})
 	var bad := tower.replace("book-0","book-absent").replace("dungeon-skeleton","unknown-enemy")
 	invalid.entries.append({"id":"tower","value":Inputs.from_text("quest",bad).value})
 	# A later metadata-only edit must never become the author of DATA text.
-	write(c.mods.root.path_join("Overrides/late.json"),patch([{"id":"tower","value":{"mappings":["quest:Watchtower"]}},{"id":"watch","value":{"mappings":["quest:Watch"]}}]))
+	write(c.mods.root.path_join("Overrides/late.json"),patch([{"id":"mistake","value":{"mappings":["quest:Mistake"]}},{"id":"tower","value":{"mappings":["quest:Watchtower"]}},{"id":"watch","value":{"mappings":["quest:Watch"]}}]))
 	for row in [["absent","place-04311","place-99999"],["wrong","record-00037","record-00144"],["removed","record-00144","record-99999"],["oversold",'"capacity":2','"capacity":1']]:
 		invalid.entries.append({"id":row[0],"value":Inputs.from_text("quest",good.replace(row[1],row[2])).value})
 	var fixed_layout := good.replace('"tiers":[{"scope":"fixed","sites":["packs/classic#place-04311"]}]','"layout":"packs/classic#place-04311","tiers":[{"scope":"remote"}]').replace("record-00144","record-99999")
@@ -418,11 +469,13 @@ func _recover(c: RefCounted, path: String) -> bool:
 	var rejected: Array = c.prepared_content.get("issues",[])
 	_audit.observations.message_rejection = rejected
 	check("message rejects before placement",true,c.route=="package_recovery" and not c.mods.locked and _registry.content_ticket()<0)
+	check("invalid place role and missing objective attributed",true,rejected.any(func(e):return e.get("quest")==PACK+"#mistake" and e.get("target")=="host" and e.provider.provider=="lantern.pack") and rejected.any(func(e):return e.get("quest")==PACK+"#mistake" and e.get("target")=="99" and e.provider.provider=="lantern.pack"))
 	check("broken message attributed after loose mapping",true,rejected.any(func(e): return e.get("quest")==PACK+"#watch" and e.get("code")=="invalid_message" and e.get("reason","").contains("resource.stranger") and e.get("field")=="data" and e.provider.provider=="lantern.pack"))
 	check("social contributor survives loose notes",true,rejected.any(func(e): return e.get("field")=="entry/Local/membership" and e.provider.provider=="lantern.pack"))
 	var fixed: Dictionary = Inputs.from_text("list","schema: "+Inputs.Formats.LIST_SCHEMA+"\nLocal,Merchants,F,0,0,").value
 	fixed.data.targets = social.data.targets
 	for entry in invalid.entries:
+		if entry.id=="mistake": entry.value = Inputs.from_text("quest",watch.replace("Quest: Watch","Quest: Mistake")).value
 		if entry.id=="work": entry.value = fixed
 		if entry.id=="watch": entry.value = Inputs.from_text("quest",watch).value
 	write(path,JSON.stringify(invalid))
@@ -436,11 +489,24 @@ func _recover(c: RefCounted, path: String) -> bool:
 	for role in ["parcel","defender","sentinel","proof","note","seal"]:
 		check("binding provenance "+role,true,rejected.any(func(e):return e.get("quest")==PACK+"#tower" and e.get("target")==role and e.get("line",0)>0 and e.get("field")=="data" and e.provider.provider=="lantern.pack"))
 	if not _audit.result().ok: return false
+	repair.entries.append({"id":"mistake","value":Inputs.from_text("quest",watch.replace("Quest: Watch","Quest: Mistake")).value})
 	repair.entries.append({"id":"work","value":fixed})
 	repair.entries.append({"id":"watch","value":Inputs.from_text("quest",watch).value})
 	repair.entries.append({"id":"tower","value":Inputs.from_text("quest",tower).value})
 	repair.entries.append({"id":"repaired","value":Inputs.from_text("quest",good).value})
 	write(path,JSON.stringify(repair))
+	var installed: String = path.get_base_dir().path_join("journal.json")
+	for edit in [{"absent":"H"},{"search":"N"}]:
+		write(installed,_journal_patch({"journal_edit":edit}))
+		if not press("Retry"): return false
+		await _audit.wait_route()
+		var issues_now: Array = c.prepared_content.get("issues",[])
+		if issues_now.is_empty():
+			issues_now = [c.prepared_content.get("provider",{}),c.prepared_content.get("reason",""),c.route]
+		_audit.observations["invalid_"+str(edit.keys()[0])] = issues_now
+		check("Journal edit fails atomically "+str(edit),true,c.route=="package_recovery" and not c.mods.locked and _registry.content_ticket()<0 and not issues_now.is_empty() and JSON.stringify(issues_now).contains("journal.json"))
+		if not _audit.result().ok: return false
+	write(installed,_journal_patch({"journal_edit":{"search":"H"}}))
 	var stale := find_button(_host.panel,"Retry")
 	if not press("Retry"): return false
 	if is_instance_valid(stale): stale.pressed.emit()

@@ -96,35 +96,15 @@ func street(h, restored: bool) -> bool:
 	if restored: return await journal_window(h)
 	return await travel(h)
 
-class Journal extends RefCounted:
-	func authorizes_map_link(_request: Dictionary) -> bool: return true
-
+# Positive precision cases run from the installed Lantern quest and WORLD
+# annotation courses. Ordinary map knowledge alone cannot attest a record.
 func journal_window(h) -> bool:
-	# Attest only the synchronous link. No substitute provider runs a frame.
-	var v: Control = h.shell.place_map
 	var c: RefCounted = h.core
-	var original: RefCounted = c.provider
-	var owner := Journal.new()
-	var request := {"session":c.gates.session,"character":c.saves.current_character(),"site":SITE,"precision":"exact"}
-	var other := request.duplicate()
-	other.character = "other-character"
-	c.provider = owner
-	var refused: Dictionary = h.shell.open_map_link(owner,other)
-	var opened: Dictionary = h.shell.open_map_link(owner,request)
-	var result: Dictionary = v.destinations.preview() if opened.ok else {}
-	c.provider = original
-	h.check("journal refuses foreign character and opens current ID",true,not refused.ok and opened.ok and v.dialog.kind=="preview" and result.get("site")==SITE and v.sheet==17)
-	if not h.result().ok: return false
+	await press(h,KEY_K)
+	var forged := {"session":c.gates.session,"character":c.saves.current_character(),"site":SITE,"precision":"exact"}
+	h.check("no synthetic Journal provider",true,h.shell.windows.top().get("window")=="journal" and not c.provider.authorizes_map_link(forged) and not h.shell.open_map_link(c.provider,forged).ok)
 	await press(h,KEY_ESCAPE)
-	if not await _close(h,KEY_M): return false
-	request.precision = "partial"
-	c.provider = owner
-	opened = h.shell.open_map_link(owner,request)
-	c.provider = original
-	h.check("partial link opens region without target",true,opened.ok and v.sheet==17 and not v.surface.identify.is_finite() and v.dialog.kind=="missing" and not v.destinations.preview().ok)
-	if not h.result().ok: return false
-	await press(h,KEY_ESCAPE)
-	return await _close(h,KEY_M)
+	return h.result().ok
 
 func label(h, mark: Dictionary, erase: bool) -> bool:
 	var v: Control = h.shell.place_map

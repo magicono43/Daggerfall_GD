@@ -45,6 +45,10 @@ func query(request: Dictionary) -> Dictionary:
 	var id: String = request.id
 	var index: Dictionary
 	match request.get("quest_read"):
+		"journal":
+			if not _definitions.has(id): return {"ok":false}
+			var d: Dictionary = _definitions[id]
+			return {"ok":true,"value":{"id":id,"source":d.source,"model":{"templates":d.model.templates}}}
 		"definition": index = _definitions
 		"inspect": index = _inspection
 		"list": index = _lists
