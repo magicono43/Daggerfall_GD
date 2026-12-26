@@ -208,6 +208,35 @@ Classic membership policy is applied before overrides by
 and the ten knightly orders follow the adapter tables. Faction 510 has no
 stock guild authority.
 
+## Guild benefits
+
+`rules.benefits` is optional. Missing fields inherit only the selected
+baseline. `base` accepts `none` (default), `fighters`, `mages`, `thieves`,
+`dark-brotherhood`, `order` or one of the eight lowercase deity IDs in
+[the policy tables](../fact/benefit_policy.gd). The stock adapter declares
+these before overlays. A legacy policy retains the representative and
+application route. Unknown services confer no entitlement.
+
+| Field | Meaning and bounds |
+| --- | --- |
+| routes | Role ID to [service ID, nonempty caption, uppercase shortcut, minimum rank, discovery rank]. Use −1 for public, otherwise a valid zero-based index. E, J and T belong to the menu. R moves resignation to S. Multiple roles for the same service must agree on its default gate. |
+| gates, overrides | Map stock or registered service ID to minimum rank. Variant overrides win over guild gates, then the route or selected baseline. Discovery is checked separately. Order claims always require membership. |
+| trainer, maximum | Unique stable CHAR skills. Defaults to the baseline trainer list, separate from joining skills. Maximum permanent value 0–100 inclusive, default 50. |
+| member, public | Gold per actual player level, 0–1,000,000. Defaults 100 and 400. Refuse final amounts outside signed 32-bit nonnegative range. |
+| entry, rest, refill | Minimum rank. Absent benefits stay disabled. Stock entry starts at 6 for Fighters and Mages, 0 for Thieves and Brotherhood. Fighters rest and Mages refill start at 0. |
+| repair, gold, adjust_authored | Integer percent per rank, 0–10, default 10 for Fighters, otherwise 0. Floor the factor in 256ths and floor each application. Fixed or ranged gold needs explicit true. Generated gold has minimum one. |
+| partners, limit | Unique exact guild references in order after the issuer. Declare a limit from one through source count including issuer. Only applicable sources count. Combined prerequisite and partner graph must be acyclic. |
+| pieces, materials | Order only. Nonempty distinct pool within dfu-item-102 through dfu-item-108 and one valid plate material per rank in rank order. The stock ten-rank table starts with Iron. Final ITEM profiles must support the selected materials. |
+| rooms, ship | Order only. Default away rooms at 4, ship fare at 6. Home uses the faction's resolved region at every member rank. No automatic property or travel booking. |
+
+See [author examples](../mod/README.md#configure-guild-services-and-recovery)
+and [owner responsibilities](../fact/STANDING.md#services-and-earned-claims).
+`fact_v1.initialize` may explicitly declare `standing-default-v1` for a new
+definition. `fact_v1.optional_v1` is the independent compatibility rule
+for a membership whose required faction remains present. The final DATA
+policy must agree with the original saved opt-in, group, variant and stable
+rank. See [native checks](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#imp-032-direct-standing).
+
 ## Access, validation and unavailable owners
 
 `lookup(registry,path,id)` returns detached structural records only after actual

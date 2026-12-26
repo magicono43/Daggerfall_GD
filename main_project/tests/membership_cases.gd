@@ -5,6 +5,7 @@ const Overlay = preload("res://tests/guild_overlay.gd")
 
 static func install_membership(h) -> bool:
 	var chosen := FileAccess.get_file_as_string(h.sandbox.path_join("membership")).strip_edges()
+	if chosen in ["order","claim","blocked","retry","used","inactive","return","services"]: return load("res://tests/benefit_cases.gd").install(h,chosen)
 	if chosen=="shop": return setup(h)
 	if chosen not in ["mod","reload","mismatch"]: return true
 	if not Overlay.install(h,chosen): return false
@@ -60,12 +61,28 @@ func hall(h) -> void:
 	h.observations.aimed = [h.core.interactions.target(),_position(h),job.unit.root.global_position+door.position]
 	h.check("guild door",gate,h.core.interactions.target().get("target",{}).get("id",""))
 	if not h.result().ok: return
+	var sorcerer := FileAccess.get_file_as_string(h.sandbox.path_join("membership")).strip_edges()=="sorcerer"
+	if sorcerer:
+		var owner: RefCounted = h.core.factions.membership
+		var scope: String = h.core.gates.session
+		if not _advance(h,11*3600000,"closed"): return
+		var doorways := preload("res://scripts/world/building_routes.gd")
+		var entry: Dictionary = h.core.interactions.target().target
+		owner._commit(owner.qualify(scope,MAGES),5,"joined")
+		h.check("rank 5 closed",false,doorways.status(w,entry).allowed)
+		owner._commit(owner.qualify(scope,MAGES),6,"promoted")
+		h.check("rank 6 entrance",true,doorways.status(w,entry).allowed and not doorways.status(w,entry).hours)
+		if not h.result().ok: return
 	await use._press(h,KEY_2)
 	if not await _trip(h,use,"building",false): return
 	await h.frames(6)
 	var live: RefCounted = h.core.placed_people.live
 	h.observations.hall_staff = [live.room,live.rule,live.clock,_position(h),live.rows.values().map(func(r):return [r.key,r.point,r.actor,r.provider,r.faction])]
 	var row: Dictionary = live.rows["record-00230"]
+	if sorcerer:
+		h.check("closed service",true,not live.clock.hours and preload("res://scripts/econ/provider_access.gd").guild_staff(live,row).reason=="closed")
+		if not _advance(h,13*3600000,"reopen"): return
+		await h.frames(4)
 	h.check("staffed",true,row.provider and row.faction==63 and live.clock.hours)
 	if not h.result().ok: return
 	if not await h._approach(false,Vector3(6.4,0.91,2.5)):
@@ -76,6 +93,9 @@ func hall(h) -> void:
 	h.check("reach",true,t.get("actor")==row.actor)
 	if not h.result().ok: return
 	ready(h)
+	if mode in ["sorcerer","order"]:
+		await load("res://tests/benefit_cases.gd").new().write_hall(h,self)
+		return
 	if mode=="mod":
 		await Overlay.new().exercise(h,self)
 		return
@@ -134,14 +154,15 @@ func see(h,label: String, shot := "") -> bool:
 	if h.rendered and shot!="" and h.result().ok: await h.capture(h.host,shot)
 	return h.result().ok
 
-func open_menu(h, label := "menu", shot := "") -> bool:
-	var row: Dictionary = c.placed_people.live.rows["record-00230"]
+func open_menu(h, label := "menu", shot := "", staff := "record-00230") -> bool:
+	var row: Dictionary = c.placed_people.live.rows[staff]
 	if (await _aim(h,row)).get("actor")!=row.actor:
 		h.check("speaker visible",true,false)
 		return false
 	var t := Time.get_ticks_usec()
 	h.observations.activation = await _click(h,KEY_4)
 	if not h.observations.has("first_us"): h.observations.first_us = Time.get_ticks_usec()-t
+	else: h.observations.repeat_us = Time.get_ticks_usec()-t
 	return await see(h,label,shot)
 
 func press(h,k: Key,label: String,shot := "") -> bool:
@@ -180,8 +201,43 @@ func writer(h) -> void:
 
 func reader(h) -> void:
 	ready(h)
+	if mode in ["inactive","return"]:
+		var south := "ordinary/"+Overlay.Second
+		var source: Dictionary = h.expected.membership
+		var target: Dictionary = source.inactive if mode=="inactive" else source.members
+		var prior: Dictionary = source.members if mode=="inactive" else source.inactive
+		target[south] = prior[south]
+		prior.erase(south)
 	h.check("exact FACT with no replay",true,Native.N.equal_input(h.expected.membership,Native.capture(m)) and events.is_empty())
 	if not h.result().ok: return
+	if mode=="services":
+		await load("res://tests/guild_service_cases.gd").new().exercise(h,self)
+		return
+	if mode=="inactive":
+		var old: String = c.gates.session
+		var identity: Dictionary = h.expected.occupied.identity
+		h.check("history without benefits",true,m.inactive.size()==1 and m.qualify(old,Overlay.Second).get("kind")=="no_provider" and m.group(old,"scribes").members.size()==1)
+		await h.load_slot(identity,true,"",true)
+		await h.frames(3)
+		h.check("cancel releases motion custody",true,h.shell.ground._hold==0 and not h.shell.ground._attempted and h.shell.ground._pending.is_empty())
+		h.check("live cancel preserves scope",true,c.snapshot().ready and old==c.gates.session)
+		if not h.result().ok: return
+		c.saves._policy.prompt_manual = false
+		await h.load_slot(identity,false,"Cancel",true)
+		await h.frames(3)
+		h.check("suppressed cancel releases motion custody",true,h.shell.ground._hold==0 and not h.shell.ground._attempted and h.shell.ground._pending.is_empty())
+		h.check("no discard cancel preserves scope",true,c.snapshot().ready and old==c.gates.session)
+		if not h.result().ok: return
+		var start := Time.get_ticks_msec()
+		await h.load_slot(identity,false,"timer",true)
+		h.check("suppressed prompt timer",true,c.snapshot().ready and old!=c.gates.session and Time.get_ticks_msec()-start>=4000)
+		if not h.result().ok: return
+		await h.frames(6)
+		await h._save("occupied")
+		return
+	if mode in ["visit","claim","blocked","retry","used","return"]:
+		await load("res://tests/benefit_cases.gd").new().read_hall(h,self)
+		return
 	if mode=="reload":
 		await Overlay.new().read(h,self)
 		return
@@ -273,15 +329,15 @@ func _adversarial(h) -> bool:
 		h.check("revalidate "+field,false,m.same_terms(q,other))
 	var access := preload("res://scripts/econ/provider_access.gd")
 	var policy := preload("res://scripts/data/placed_policy.gd")
-	h.check("service remains closed",true,access.resolve(people.live,row).reason=="restricted" and access.resolve(people.live,row,true).reason=="")
+	h.check("service remains closed",true,access.resolve(people.live,row).reason=="restricted" and access.guild_staff(people.live,row).reason=="")
 	h.check("lookalike has no authority",false,policy.guild_provider(c.actors.definitions,people.live.rule,row.merged({"provider":false},true)).ok)
 	h.check("shop 510",false,policy.guild_provider(c.actors.definitions,people.live.rule.merged({"faction":510},true),row).ok)
-	h.check("hours",false,access.resolve(people.live,row.merged({"active":false},true),true).reason=="")
+	h.check("hours",false,access.guild_staff(people.live,row.merged({"active":false},true)).reason=="")
 	h.check("one participant",true,people.bind_participant(c.provider,scope,c.quests))
 	h.check("context bound",true,m.bind([{"owner":"MAGIC","provider":self,"lifetime":"session","ready":true,"membership_set":true}]))
 	if not h.result().ok: return false
 	if not await open_menu(h) or not await press(h,KEY_T,"unavailable") or not await press(h,KEY_ENTER,""): return false
-	if not await open_menu(h) or not await press(h,KEY_G,"unavailable") or not await press(h,KEY_ENTER,""): return false
+	if not await open_menu(h) or not await press(h,KEY_G,"technical") or not await press(h,KEY_ENTER,""): return false
 	for flag in ["permission","hidden","revision","set","retire"]:
 		if not await open_menu(h) or not await press(h,KEY_J,"confirm"): return false
 		match flag:

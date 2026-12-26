@@ -5,8 +5,9 @@ const ID = preload("res://scripts/mod/package_library.gd")
 const Geo = preload("res://scripts/data/geography_inputs.gd")
 const DEEDS := ["exterior-lock","pickpocket","theft","civilian-murder","watch-kill"]
 const PINNED := {"packs/dfu#faction-42":"packs/dfu#quest-160","packs/dfu#faction-108":"packs/dfu#quest-109"}
+const Benefits = preload("res://scripts/fact/benefit_policy.gd")
 const BASE := "membership-v1"
-const OPTIONS := ["base","ranks","admit","entry","review","retain","select","capacity","resign","cooldown","requires","recruit"]
+const OPTIONS := ["base","ranks","admit","entry","review","retain","select","capacity","resign","cooldown","requires","recruit","benefits"]
 
 static func pinned(id: String, quest: String, records: Dictionary) -> bool:
 	if PINNED.get(id)!=quest or not records.has(quest): return false
@@ -35,6 +36,8 @@ static func check(g: Dictionary, rules: Variant) -> String:
 	for key in r.requires:
 		var pair: Variant = r.requires[key]
 		if not seen.has(key) or not pair is Array or pair.size()!=2 or not Geo.valid_ref(pair[0]) or not ID.valid_id(pair[1]): return "Expected guild and rank prerequisite."
+	var error := Benefits.check(r.get("benefits",{}),last)
+	if error!="": return error
 	var p: Variant = r.recruit
 	if not p is Dictionary: return "Invalid recruitment."
 	if p.is_empty(): return ""
@@ -50,6 +53,7 @@ static func prepare(g: Dictionary) -> void:
 	if not r.recruit.is_empty():
 		for field in ["threshold","minutes","retry"]: r.recruit[field] = int(r.recruit[field])
 		for key in r.recruit.weights: r.recruit.weights[key] = int(r.recruit.weights[key])
+	r.erase("benefits") # Indexed separately. Never clone a route table on qualification.
 	g.rules = r
 	g.rank_ids = {}
 	for i in r.ranks.size(): g.rank_ids[r.ranks[i][0]] = i
@@ -63,9 +67,15 @@ static func links(catalog: RefCounted, records: Dictionary, quests: RefCounted) 
 		var r: Dictionary = g.rules
 		var why := ""
 		var target := id
+		if catalog.recovery.has(id) and catalog.recovery[id].ranks!=r.ranks.map(func(row):return row[0]):
+			why = "Optional membership rank IDs must match the full policy."
 		dependencies[id] = []
 		if limits.get(g.group,r.capacity)!=r.capacity: why = "Conflicting membership capacity for "+g.group
 		limits[g.group] = r.capacity
+		for partner in catalog.benefits[id].partners:
+			if not catalog.guilds.has(partner):
+				issues.append(catalog.issue(records,id,"fact_v1",partner,"Missing partner guild."))
+			else: dependencies[id].append(partner)
 		for pair: Array in r.requires.values():
 			if not catalog.guilds.get(pair[0],{}).get("rank_ids",{}).has(pair[1]):
 				why = "Missing required guild or rank."
@@ -88,6 +98,10 @@ static func links(catalog: RefCounted, records: Dictionary, quests: RefCounted) 
 				if not catalog.deeds.has(deed): catalog.deeds[deed] = []
 				catalog.deeds[deed].append(id)
 		if why!="": issues.append(catalog.issue(records,id,"fact_v1",target,why))
+	# A dormant row cannot silently satisfy a required guild dependency,
+	# including when the package returns without explicit reactivation.
+	for list: Array in dependencies.values():
+		for target in list: catalog.dependents[target] = true
 	# Iterative traversal keeps author chain depth independent of script stack.
 	var done := {}
 	for root in dependencies:

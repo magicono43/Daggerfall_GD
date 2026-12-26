@@ -39,7 +39,7 @@ func bind(session: String, services: Array) -> Dictionary:
 	var bound: Dictionary = participants.bind(session,services)
 	if not bound.ok: return bound
 	scope = session; policy = read.record.value; _content = c.actors.definitions.content_ticket()
-	capabilities = {"recovery":"CHAR/RULE hourly","threat":"current NPC/COMBAT/CHAR","checkpoint":"inactive: no CHAR participant","reroll":"inactive: MAGIC/ITEM eligible effects not delivered","lodging":"inactive: dungeon sleep in place only","encounters":"dungeon-rest" if policy.get("encounters",{}).get("enabled",false) else "inactive","elapsed_owners":[]}
+	capabilities = {"recovery":"CHAR/RULE hourly","threat":"current NPC/COMBAT/CHAR","checkpoint":"inactive: no CHAR participant","reroll":"inactive: MAGIC/ITEM eligible effects not delivered","lodging":"inactive: dungeon and authorized hall sleep in place only","encounters":"dungeon-rest" if policy.get("encounters",{}).get("enabled",false) else "inactive","elapsed_owners":[]}
 	for action: Dictionary in participants.end_actions(true,true): capabilities[action.purpose] = action.id
 	for service: Dictionary in services:
 		if service.get("calendar_due_work",false): capabilities.elapsed_owners.append(service.role)
@@ -91,6 +91,10 @@ func query(mode: String) -> Dictionary:
 	if not policy.modes[mode].enabled: return {"ok":true,"kind":"blocked","reason":"restricted"}
 	var site: Dictionary = c.world.nonmagical_context(scope)
 	if not site.ok or c.world.outdoors(): return {"ok":true,"kind":"blocked","reason":"site"}
+	if mode!="loiter" and c.world._state.area.kind=="building":
+		var room: RefCounted = c.placed_people.live
+		if room==null or not c.factions.membership.benefits.hall(scope,room.rule,"rest"):
+			return {"ok":true,"kind":"blocked","reason":"site"}
 	var vital: Dictionary = c.actors.vital_projection(scope,c.player_actor)
 	if not vital.ok: return fail()
 	if vital.zero_health: return {"ok":true,"kind":"blocked","reason":"dead"}
@@ -236,7 +240,7 @@ func _segment_result() -> void:
 	if policy.has("encounters"):
 		c.sensing.expire_alerts(scope,minute)
 		@warning_ignore("integer_division")
-		if result.kind != "interrupted" and minute > start/60000 and c.snapshot().status == "alive":
+		if c.world._state.area.kind=="dungeon" and result.kind != "interrupted" and minute > start/60000 and c.snapshot().status == "alive":
 			_work.batch = {"session":scope,"activity":_work.id,"start":start,"end":end,"mode":_work.mode}
 			_work.phase = "encounter"
 			_settle_encounter()

@@ -85,7 +85,7 @@ func save_named(label: String, expected_commit := true) -> Dictionary:
 	shell.render()
 	return shell.save_picker.selection.get("identity",{}).duplicate(true) if not terminals.is_empty() and terminals[-1].get("committed",false) else {}
 
-func load_slot(identity: Dictionary, cancel := false, disclosure := "") -> void:
+func load_slot(identity: Dictionary, cancel := false, disclosure := "", guild := false) -> void:
 	_load_serial += 1
 	if shell.save_picker != null and shell.save_picker.active(): shell.save_picker.back()
 	if core.snapshot().ready and shell.windows.top().get("window") != "pause": shell.pause()
@@ -113,9 +113,12 @@ func load_slot(identity: Dictionary, cancel := false, disclosure := "") -> void:
 		var details: Dictionary = core.operation_details()
 		observations["warning-"+str(_load_serial)] = details
 		var notices: Array = details.get("consequences",[])
-		check("disclosure without extra discard prompt",true,core.snapshot().phase=="disclosure" and notices.size()==1 and notices[0].policy=="inactive-map-v1" and not notices[0].text.contains("Archive"))
+		if guild:
+			_stale_guild_selection(details)
+			check("exact inactive membership",true,core.snapshot().phase=="disclosure" and notices.size()==1 and notices[0].policy=="inactive-guild-v1" and notices[0].text.contains("south") and notices[0].text.contains("inactive"))
+		else: check("disclosure without extra discard prompt",true,core.snapshot().phase=="disclosure" and notices.size()==1 and notices[0].policy=="inactive-map-v1" and not notices[0].text.contains("Archive"))
 		if core.snapshot().phase != "disclosure": return
-		if disclosure=="timer": check("loose localized disclosure","Your unavailable marks will be kept.",notices[0].text)
+		if disclosure=="timer" and not guild: check("loose localized disclosure","Your unavailable marks will be kept.",notices[0].text)
 		shell.render()
 		await frames(2)
 		if DisplayServer.get_name()!="headless": await capture(host,"warning-"+disclosure)
@@ -131,12 +134,22 @@ func load_slot(identity: Dictionary, cancel := false, disclosure := "") -> void:
 			if DisplayServer.get_name()!="headless": await capture(host,"cancelled")
 		return
 	await wait_entry()
+	if guild:
+		var decision: Dictionary = core.operation_details()
+		_stale_guild_selection(decision)
+		check("discard includes recovery",true,core.snapshot().phase=="confirmation" and decision.consequences.size()==1 and decision.consequences[0].policy=="inactive-guild-v1")
 	if cancel and core.snapshot().phase == "confirmation":
 		shell.render(); select_control("Keep Playing")
 	else: confirm_discard()
 	await wait_entry()
 	shell.render()
 	observations["load-"+str(checks.size())] = {"state":core.snapshot(),"outcome":core._receipts.get(core.last_intent.id,{})}
+
+func _stale_guild_selection(details: Dictionary) -> void:
+	var stale: Dictionary = details.selection.duplicate(true)
+	stale.revision = str(int(stale.revision)+1)
+	check("stale recovery selection","stale_target",core.saves.validate_load(stale,false).get("kind"))
+	check("attested selection remains current",true,core.saves.validate_load(details.selection,false).ok and core.operation_details()==details)
 
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage

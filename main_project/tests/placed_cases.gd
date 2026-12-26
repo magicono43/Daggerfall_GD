@@ -108,7 +108,10 @@ func _identities(h, registry: RefCounted) -> void:
 	var access = preload("res://scripts/econ/provider_access.gd")
 	h.check("guild closed","closed",access.resolve(sample,provider).reason)
 	provider.flags["after-hours"] = true
-	h.check("authorized hall access","",access.resolve(sample,provider).reason)
+	h.check("fabricated flags cannot reopen staffing","closed",access.guild_staff(sample,provider).reason)
+	sample.clock.hours = true
+	provider.flags = {}
+	h.check("public audience","",access.guild_staff(sample,provider).reason)
 	provider.flags.permission = true
 	h.check("independent restriction","restricted",access.resolve(sample,provider).reason)
 	sample.rule = {"type":18,"faction":806}

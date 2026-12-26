@@ -1,11 +1,18 @@
 # IMP-032 Increment 2 · Membership
 
-Windows, December 25 EST. Implemented for user review. No parent, milestone
-or user acceptance is implied. Scope follows the [assignment](../handoffs/IMP-032-INCREMENT-2-PROMPT.md)
+Windows, December 25 EST. Scope follows the [assignment](../handoffs/IMP-032-INCREMENT-2-PROMPT.md)
 and [task](../tasks/IMP-032.md#increment-2-evidence). Baseline
 `ab3fc2b77d503391aa6d0e02b4c5efd9f59a0d92` plus the local acceptance and
 planning edits and assignment. Keep the [Increment 1 limits](IMP-032-1-STANDING-2026-12-25.md#remaining-work-and-acceptance)
 and [M2 boundaries](M2-ACCEPTANCE-2026-12-22.md).
+
+## User acceptance
+
+On December 25, 2026 EST the user confirmed IMP-032 Increment 2 complete
+through `16563406`. This covers membership, rank changes, recruitment and
+the supported native subset within the [recorded limits](#reuse-and-remaining-gates).
+The decision adds no verification runs. [Benefits and persistence](../handoffs/IMP-032-INCREMENT-3-PROMPT.md)
+is next. Parent IMP-032 and M3 remain open.
 
 ## Short player route
 
@@ -444,4 +451,4 @@ IMP-036 opening and IMP-038 joint persistence stay open. PH-25,
 comprehensive feature/project qualification, broad regression, integration,
 corpus, stress, performance and platform sweeps and Windows debug/release
 exports are **deferred, awaiting explicit user instruction and authorization**.
-No M3 or parent acceptance. Changes left uncommitted.
+No M3 or parent acceptance.

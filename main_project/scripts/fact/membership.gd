@@ -6,6 +6,7 @@ const SETS := ["ordinary","vampire"]
 signal changed(outcome: Dictionary)
 var _standing: WeakRef
 var _transform: WeakRef
+var inactive := {}
 var members := {}
 var groups := {}
 var departures := {}
@@ -14,6 +15,8 @@ var revision := 0
 var expires := Clock.MAX
 var busy := false
 var recruitment: RefCounted
+var benefits := preload("res://scripts/fact/benefits.gd").new(self)
+var orders := preload("res://scripts/fact/order_claims.gd").new(self)
 
 func _init(owner: RefCounted) -> void:
 	_standing = weakref(owner)
@@ -27,6 +30,8 @@ func day() -> int: return now()/Clock.DAY
 func bind(services: Array) -> bool:
 	for service: Dictionary in services:
 		if service.get("lifetime")!="session" or not service.get("ready",false): continue
+		if service.get("order_housing")==true and (service.owner!="ECON" or not orders.bind(service.provider)): return false
+		if service.has("guild_service") and not benefits.bind(service): return false
 		if service.get("recruitment_deeds")==true:
 			if recruitment.source_owner!=null or service.owner!="LAW" or service.provider==null: return false
 			recruitment.source_owner = weakref(service.provider)
@@ -88,6 +93,7 @@ func qualify(scope: String, provider: String) -> Dictionary:
 			rank = i
 		elif r.select=="contiguous": break
 	var reason := ""
+	if inactive.has(key): return f.fail("Inactive membership requires validated reactivation.")
 	if not member.is_empty():
 		result.kind = "member"
 		reason = "member"
@@ -111,9 +117,9 @@ func same_terms(current: Dictionary, offered: Dictionary) -> bool:
 	live.actor_revision = offered.actor_revision
 	return live==offered
 
-func available() -> bool:
+func available(settling := false) -> bool:
 	var c := core()
-	return not busy and not fact()._busy and c.gates.ready and not c.busy() and not c._save_capture and not c.calendar.pending() and not c.calendar.committing() and not c.world.crossing.busy() and c.snapshot().status=="alive"
+	return (settling or not busy) and not fact()._busy and c.gates.ready and not c.busy() and not c._save_capture and not c.calendar.pending() and not c.calendar.committing() and not c.world.crossing.busy() and c.snapshot().status=="alive"
 
 func visit(owner: Object, claim: Dictionary) -> Dictionary:
 	if owner!=core().placed_people or not available() or not owner.guild_current(self,claim): return fact().fail()
@@ -142,6 +148,7 @@ func index_member(key: String, m: Dictionary) -> void:
 	if not groups.has(group_key): groups[group_key] = {}
 	groups[group_key][key] = true
 	members[key] = m
+	benefits.track(key,m)
 
 # A bound initiation already satisfied its own admission policy. It needs
 # neither a public representative nor a permanent skill / standing review.
@@ -151,7 +158,7 @@ func award(source: RefCounted, quest: RefCounted, row: Dictionary) -> bool:
 	var instance: int = quest.state.instance
 	var key: String = source.active.get(instance,"")
 	if not is_same(quest,runtime._instances.get(instance)) or not is_same(row,source.records.get(key)): return false
-	if row.status!="active" or quest.state.closing.get("status")!="success" or members.has(key): return false
+	if row.status!="active" or quest.state.closing.get("status")!="success" or members.has(key) or inactive.has(key): return false
 	var id: String = row.guild
 	var policy: Dictionary = fact()._read("recruit",id)
 	if not policy.ok or policy.variant!=row.variant or policy.rule.quest!=row.quest: return false
@@ -167,9 +174,12 @@ func _commit(q: Dictionary, rank: int, cause: String) -> Dictionary:
 	if m.is_empty():
 		serial += 1
 		m = {"instance":serial,"guild":q.guild,"variant":q.variant,"group":q.group,"set":q.set,"joined":q.day}
+		var rule: Dictionary = fact()._read("recovery",q.guild).rule
+		if not rule.is_empty(): m["origin"] = rule.origin
 	if rank<0:
 		var group_key: String = q.set+"/"+q.group
 		members.erase(key)
+		benefits.untrack(key,m)
 		groups[group_key].erase(key)
 		if groups[group_key].is_empty(): groups.erase(group_key)
 		var g: Dictionary = q.policy
@@ -213,8 +223,11 @@ func retire() -> void:
 		var provider: Object = _transform.get_ref()
 		if provider!=null and provider.has_signal("membership_context_changed") and provider.is_connected("membership_context_changed",recruitment.wake):
 			provider.disconnect("membership_context_changed",recruitment.wake)
+	benefits.retire()
+	orders.retire()
 	recruitment.retire()
 	_transform = null
+	inactive = {}
 	members = {}
 	groups = {}
 	departures = {}

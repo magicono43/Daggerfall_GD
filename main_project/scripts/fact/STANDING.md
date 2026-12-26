@@ -77,6 +77,52 @@ owns its pending and active work. Receipts expire on instance removal.
 Closed opportunities govern future eligibility. A failure cooldown instead
 expires to fresh deeds. Retirement clears providers and transient work.
 
+## Services and earned claims
+
+The service route belongs to the current placed visit. ECON checks
+staffing and independent restrictions. Only FACT authorizes a specific
+action under the [resolved policy](../data/FACTION_QUEST_INPUTS.md#guild-benefits).
+Its member test reads committed rank in the current transformation set.
+Entering may restore the missing magicka through CHAR once, after review.
+A full pool, ordinary regeneration or ineligible visit produces no intake.
+Neither hall access nor another quote initiates a review.
+
+CORE can bind a ready session provider with `guild_service`, stable ID,
+owner and provider. One provider per ID. A pure `guild_open(context)`
+returns a detached proposal with `ok`, localized label and integer price.
+Repairs supply the owner's amount, minimum and exact work instead of the
+final price. Training supplies the offered skill ID. CHAR supplies the
+actual level and permanent value. The packet binds character, session,
+candidate ticket, set, membership instance, guild, variant, rank, actor,
+provider, establishment, service, soul access and visit sequence.
+Confirmation rechecks the speaker and proposal. Changed terms require
+renewed consent. `guild_commit(accepted,current)` must validate its own
+inputs and call the single-use guard immediately before its synchronous
+commit. Retaining a callback across visits grants no authority. Missing
+handlers produce technical unavailability. QUEST offers, housing and
+armor cannot be registered through this interface.
+
+Generated gold uses the original issuer. The outstanding QUEST operation
+keeps `quest/guild_payable.gd` until delivery and acknowledges the exact
+frozen result. Neither the quote nor FACT credits inventory. QUEST native
+work remains blocked. A controlled ECON housing provider must check current
+town, ownership and availability again in `allocate_home` before allocation.
+A technical refusal keeps the selected home. An authoritative loss releases
+it. The used fact survives sale. Native allocation still requires IMP-060.
+
+Armor uses the character's order and stable rank independently of set or
+membership instance. Picker IDs index a retained array and may name identical
+pieces. ITEM verifies the current selection, body, profile, material and
+collection admission before allocating one ID. The synchronous guarded
+operation replaces the pool with a used fact. It never requires continued
+custody of the delivered item. Blocked selections remain pending. A departure
+suspends access and a later qualifying membership can resume it.
+
+Only current orders enter the per-set travel index. Rebuild on hydration,
+update on join and departure, release on retirement. Fare previews fold
+the current order thresholds over priced regions once. Begin checks again.
+After payment the owner finishes that trip under its accepted terms.
+
 ## Direct consequence delivery
 
 Only CORE's installed entry provider is admitted for direct deltas and
@@ -106,7 +152,7 @@ order. A qualified LAW sentence consumes each multiple without an adjustment.
 Its separate release duration is ordinary elapsed time.
 
 The ordinary local profile requires `base/standing`, schema
-`standing-native-v2`. Capture settled values, social inputs, biography
+`standing-native-v3`. Capture settled values, social inputs, biography
 reaction, processed multiple and [supported membership facts](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#imp-032-direct-standing).
 Restore never replays changes, awards or visits. Outstanding delivery and
 unsupported live reaction providers block capture. No migration, native

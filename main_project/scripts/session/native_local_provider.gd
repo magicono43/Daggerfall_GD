@@ -20,6 +20,7 @@ func door_combat_service(actor: String, combat: Dictionary) -> Dictionary:
 func _init(shell: RefCounted) -> void: _shell = weakref(shell)
 func lifecycle() -> RefCounted: return _shell.get_ref().core
 func unavailable(reason: String) -> Dictionary: return {"ok":false,"kind":"unsupported_native_local","reason":reason}
+func guild_locale() -> String: return _shell.get_ref().host.controller.providers.presentation.locale
 func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	var core := lifecycle()
 	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v4"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v6"],"base/rules":[core.physical.persistence,"combat-native-v2"]}

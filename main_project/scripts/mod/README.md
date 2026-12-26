@@ -652,6 +652,57 @@ for a longer initiation. Executable providers remain outside these data
 permissions, including for trusted scripts. Restricted Luau has no owner
 or file capability here. IMP-050/051 retain provider qualification.
 
+### Configure guild services and recovery
+
+Include this `benefits` object inside the complete three-rank northern
+chapter's `guild.rules` in the hall example. Resolve the faction region
+to `packs/classic#region-17` in the same `fact_v1`. Patch the complete
+field each time. A loose override can replace an earlier package policy.
+
+```json
+{
+  "base":"order", "materials":["iron","steel","silver"],
+  "pieces":["dfu-item-102","dfu-item-103"],
+  "rooms":1, "ship":2, "rest":0,
+  "trainer":["medical"], "member":75,
+  "repair":5, "partners":["packs/dfu#faction-41"], "limit":2,
+  "gates":{"armor":2,"house":2}, "overrides":{"armor":1},
+  "routes":{
+    "guild-63":["armor","Choose Armour","R",2,1],
+    "guild-802":["house","House","H",2,-1],
+    "guild-801":["repairs","Mend","S",0,-1]
+  }
+}
+```
+
+The role 63 service appears at rank 1. Press R for armor or S to resign.
+The other two routes require ECON providers for fulfillment. HUD text key
+`guild.service.armor` replaces the caption for the locale. Use an added
+row such as the following in a text catalog with the normal header.
+
+```csv
+text-catalog-v1,text-token-v1,hud,en,guild.service.armor,add,en,false,false,,false,Select Armour
+```
+
+For an optional southern chapter, retain a required faction definition
+and include this `optional_v1` value beside the complete `guild` at join.
+
+```json
+{
+  "mode":"active", "origin":"lantern.pack", "group":"scribes",
+  "variant":"south", "ranks":["novice","copyist","illuminator"]
+}
+```
+
+To withdraw the membership definition, keep the faction and rule, change
+mode to `inactive` and omit the guild and its provider. Any required link
+must still resolve. A pending obligation prevents this recovery. To restore
+access, supply the original compatible guild and choose `reactivate`.
+Simply returning with `active` leaves a saved inactive row dormant. Never
+remove required standing. New factions may opt into initialization using
+`"initialize":"standing-default-v1"`. Neither option bypasses content locks
+or authorizes scripts. See [exact fields](../data/FACTION_QUEST_INPUTS.md#guild-benefits).
+
 ### Make quest recovery readable
 
 An authored failure follows its ending even if a required message needs

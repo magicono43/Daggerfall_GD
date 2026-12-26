@@ -619,7 +619,7 @@ func _activate(found: Dictionary, selected: String) -> Dictionary:
 					label = message.text if message.ok and not message.text.strip_edges().is_empty() else "Residence"
 				var access := Buildings.status(core.world,t)
 				if access.ok:
-					if not access.hours: label += "\n"+Greeting.closed(_shell.get_ref(),access)
+					if not access.hours and not access.allowed: label += "\n"+Greeting.closed(_shell.get_ref(),access)
 				return result("handled",label,"building").merged({"building":mark.building})
 		if selected in ["grab","talk"] and world_target:
 			if t.category == "entrance":

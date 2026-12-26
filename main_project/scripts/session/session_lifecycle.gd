@@ -1042,6 +1042,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_commit({"ready":false,"phase":"replacement"},formula_bindings.reason)
 		_cleanup_scope(_state.session,"failure")
 		return true
+	bound_services.append({"owner":"CHAR","lifetime":"session","ready":true,"provider":actors.rest,"vital_intake":"guild-recharge"})
 	var vital_bindings := _validate_vital_bindings(bound_services)
 	if not vital_bindings.ok:
 		_commit({"ready":false,"phase":"replacement"},vital_bindings.reason)

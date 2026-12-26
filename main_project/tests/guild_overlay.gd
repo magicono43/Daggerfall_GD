@@ -22,7 +22,8 @@ static func install(h, mode: String) -> bool:
 	second.rules.resign = false
 	var rows := [Cases.entry("third","",5,{"guild":variant("western")}),Cases.entry("neighbor","",10,{"guild":second}),
 		Cases.entry("chapter","",4,{"guild":chapter}),Cases.entry("annex","",0,{"provider":Guild})]
-	if mode!="mod": rows.reverse()
+	if mode not in ["mod","used"]: rows.reverse()
+	if mode=="return": rows.append(Cases.entry("fresh","",7,{"initialize":"standing-default-v1"}))
 	content.entries.append_array(rows)
 	if mode=="reload":
 		for role: String in ["observe","consume"]:
@@ -35,11 +36,33 @@ static func install(h, mode: String) -> bool:
 	zip.content = ["clerk.json","label.json"]
 	var map := Mods.envelope(Cases.Inputs.DOMAIN,"packs/dfu","patch",[{"id":"faction-40","value":{"fact_v1":{"provider":Guild}}}])
 	var label: Dictionary = Cases.entry("chapter","",4).value.data
-	label.metadata.name = "Keepers" if mode=="mod" else "Renamed Keepers"
+	label.metadata.name = "Keepers" if mode=="mod" else ("Clerks" if mode=="used" else "Renamed Keepers")
 	author.archive(mods.root.path_join("Mods/Night.zip"),{"mod.json":JSON.stringify(zip),"clerk.json":JSON.stringify(map),
 		"label.json":author.patch([{"id":"chapter","value":{"data":label}}])})
 	chapter.rules.merge({"admit":[3,43,34],"entry":1,"review":2,"select":"highest","retain":0,"cooldown":2,
 		"requires":{"admit":[Second,"novice"],"copyist":[Second,"illuminator"]}})
+	if mode in ["order","claim","blocked","retry","used","inactive","return","services"]:
+		# Folder identity, ZIP provider and label, then complete loose policy.
+		chapter.rules.erase("requires")
+		chapter.rules.benefits = {"base":"order","rooms":1,"ship":2,"rest":0,
+			"materials":["iron","steel","silver"],"pieces":["dfu-item-102","dfu-item-103"],
+			"gates":{"armor":2,"house":2},"overrides":{"armor":1},
+			"routes":{"guild-63":["armor","Choose Armour","R",2,1],"guild-802":["house","House","H",2,-1],
+				"guild-801":["repairs","Mend","S",0,-1]},
+			"partners":[Cases.FIGHTERS],"limit":2,"repair":5,"trainer":["medical"],"member":75}
+		if mode=="services":
+			chapter.rules.cooldown = 0
+			chapter.rules.benefits.routes["guild-61"] = ["training","Train","A",1,0]
+			chapter.rules.benefits.routes["guild-66"] = ["scribe","Transcribe","P",1,1]
+		author.write(mods.root.path_join("Overrides/order.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,hud,en,guild.service.armor,add,en,false,false,,false,Select Armour\n")
+		var south := {"mode":"inactive" if mode=="inactive" else ("reactivate" if mode=="return" else "active"),
+			"origin":"lantern.pack","group":second.group,"variant":second.variant,"ranks":["novice","copyist","illuminator"]}
+		var optional := {"optional_v1":south}
+		if mode!="inactive": optional.guild = second
+		var patch := [{"id":"chapter","value":{"fact_v1":{"guild":chapter,"region":"packs/classic#region-17"}}},
+			{"id":"neighbor","value":{"fact_v1":optional}}]
+		author.write(mods.root.path_join("Overrides/winner.json"),author.patch(patch))
+		return Mods._enable(mods,"lantern.pack") and Mods._enable(mods,"night.pack")
 	if mode=="mismatch": chapter.variant = "changed"
 	author.write(mods.root.path_join("Overrides/winner.json"),author.patch([{"id":"chapter","value":{"fact_v1":{"guild":chapter}}}]))
 	return Mods._enable(mods,"lantern.pack") and Mods._enable(mods,"night.pack")

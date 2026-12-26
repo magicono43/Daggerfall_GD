@@ -22,6 +22,31 @@ func context(scope: String, actor: String, restrictions: Dictionary, environment
 		result[key] = restrictions[key]
 	return result
 
+var _refill := {}
+
+func vital_operation_current(request: Dictionary) -> bool:
+	return not _refill.is_empty() and request==_refill
+
+func guild_recharge(owner: RefCounted, scope: String, sequence: int) -> Dictionary:
+	var a: RefCounted = _owner.get_ref()
+	var c: RefCounted = a._core.get_ref()
+	if owner!=c.factions.membership.benefits or not _refill.is_empty(): return fail("Unauthenticated visit.")
+	var actor: String = c.player_actor
+	var traits := context(scope,actor,{},"indoors")
+	var v: Dictionary = a.vital_projection(scope,actor)
+	if not traits.ok or not v.ok: return fail("Unavailable career.")
+	var amount: int = v.maximum.magicka-v.current.magicka
+	if not traits.no_magicka or amount<=0: return {"ok":true,"amount":0}
+	if not owner.entry_current(scope,sequence): return fail("Stale visit.")
+	_refill = {"schema":"vital-intake-v1","session":scope,"actor":actor,"caller":"guild-recharge",
+		"operation":"entry-"+str(sequence),"content":v.content,"revision":v.revision,"action":"recover",
+		"pool":"magicka","unit":"points","amount":amount,"attribution":{"source":"guild","cause":"visit","component":"recharge"}}
+	var result: Dictionary = a.vital_intake(self,_refill)
+	if result.ok: result = a.acknowledge_vital(self,_refill)
+	if result.ok: result = a.release_vital(self,_refill)
+	_refill = {}
+	return {"ok":true,"amount":amount} if result.ok else result
+
 static func recovery_traits(custom: Dictionary, flags: Dictionary) -> Dictionary:
 	var mask := int(flags.get("rapid_healing",0))
 	var blocked := bool(int(flags.get("ability_spell_points",0)) & 8)

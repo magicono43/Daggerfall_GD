@@ -777,6 +777,64 @@ func _calculate(request: Dictionary, authorization: Dictionary) -> Dictionary:
 		if not eligibility.eligible: return fail("Ineligible multiple quantity.")
 	return {"ok":true,"record":record}
 
+## One order selection. No general grant context. Checked construction
+## and collection admission share one pending ID and publication boundary.
+func order_choices(owner: RefCounted, visit: RefCounted, info: Dictionary) -> Dictionary:
+	var c: SessionLifecycle = _core.get_ref()
+	if owner!=c.factions.membership.orders or not owner.authorized(visit,info): return fail("Unauthorized order.")
+	var lease: Dictionary = c.item_random_source(self,_scope)
+	if not lease.ok: return fail("Loot unavailable.")
+	var count: Dictionary = lease.source.bounded(4)
+	if not count.ok: return fail("Loot unavailable.")
+	var pieces := []
+	var pool: Array = info.policy.pieces
+	for i in 3+count.value:
+		var draw: Dictionary = {"ok":true,"value":0} if pool.size()==1 else lease.source.bounded(pool.size())
+		if not draw.ok: return fail("Loot unavailable.")
+		pieces.append(pool[draw.value])
+	return {"ok":true,"pieces":pieces}
+
+func order_preview(profile: String, material: String) -> Dictionary:
+	var c: SessionLifecycle = _core.get_ref()
+	var doll: Dictionary = definitions.query("item.equipment","profiles","paperdoll-stock")
+	var actor: Dictionary = c.actors.projection(_scope,c.player_actor)
+	if not doll.ok or not actor.ok: return fail("Unavailable armor body.")
+	var identity: Dictionary = actor.record.identity
+	var body: String = identity.gender+"-"+str(doll.record.value.morphologies.get(identity.race,""))
+	var request := {"session":_scope,"context":c.player_actor,"request":"order-preview","profile":profile,
+		"category":"plate","material":material,"quantity":1,"body":body}
+	if not _begin(request): return fail("Busy.","busy")
+	var result := _calculate(request,{"pool":[profile],"worn":false})
+	if not result.ok or result.record.kind!="armor": return _end(fail("Incompatible armor."))
+	return _end(result)
+
+func deliver_order_armor(owner: RefCounted) -> Dictionary:
+	var c: SessionLifecycle = _core.get_ref()
+	if owner!=c.factions.membership.orders or not c.factions.membership.busy: return fail("Unauthorized order.")
+	var selected: Dictionary = owner.delivery_current()
+	if not selected.ok: return selected
+	var player: Dictionary = c.interactions.player_inventory_context(_scope,c.player_actor)
+	var doll: Dictionary = definitions.query("item.equipment","profiles","paperdoll-stock")
+	var actor: Dictionary = c.actors.projection(_scope,c.player_actor)
+	if not player.ok or player.requester.get_ref()!=c.provider or not doll.ok or not actor.ok: return fail("Unavailable carried inventory.")
+	var identity: Dictionary = actor.record.identity
+	var body: String = identity.gender+"-"+str(doll.record.value.morphologies.get(identity.race,""))
+	var request := {"session":_scope,"context":player.context.context,"request":"order-armor","profile":selected.profile,
+		"category":"plate","material":selected.material,"quantity":1,"body":body}
+	if not _begin(request): return fail("Busy.","busy")
+	var calculated := _calculate(request,{"pool":[selected.profile],"worn":false})
+	if not calculated.ok: return _end(calculated)
+	var record: Dictionary = calculated.record
+	if record.kind!="armor" or record.identity_category!="item": return _end(fail("Incompatible armor."))
+	var admission := {"session":_scope,"context":request.context,"request":request.request,"action":"insert","destination":player.context.inventory,"quantity":1,"mode":"no_stack"}
+	var target: Dictionary = collections._container(c.provider,admission,admission.destination)
+	if not target.ok: return _end(target)
+	record.id = {"category":"item","number":"pending-0"}
+	record.revision = 1
+	record.custody = {"owner":target.record.owner,"context":request.context,"container":admission.destination}
+	var plan := {_id_key(record.id):record}
+	return _end(collections._commit(c.provider,admission,plan,["item"],"insert",Callable(),owner.delivery_current))
+
 func preview(owner: Object, request: Dictionary) -> Dictionary:
 	var auth := context(owner,request)
 	if not auth.ok: return auth

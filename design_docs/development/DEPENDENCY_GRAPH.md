@@ -58,7 +58,8 @@ is accepted through `aefd4d49` and [Increment 2](evidence/IMP-029-2-RESOURCES-20
 through `bf9e5ffd`. On 2026-12-25 the user accepted
 [Increment 3 and parent IMP-029](evidence/IMP-029-3-DEATH-2026-12-24.md#user-acceptance)
 through `8370db61` and [IMP-032 Increment 1](evidence/IMP-032-1-STANDING-2026-12-25.md#user-acceptance)
-through `ab3fc2b7`. [Membership](evidence/IMP-032-2-MEMBERSHIP-2026-12-25.md) is implemented for user review.
+through `ab3fc2b7`. [Increment 2, membership](evidence/IMP-032-2-MEMBERSHIP-2026-12-25.md#user-acceptance)
+was accepted through `16563406` that day. [Benefits and persistence](evidence/IMP-032-3-BENEFITS-2026-12-26.md) is implemented for user review.
 IMP-030 still requires parent IMP-032.
 
 **IMP-023 complete/user-accepted; IMP-024 Increment-1 handoff prepared, 2026-12-01:** The user accepts Increment 3, parent IMP-023 and its mod review, including delivered repairs; see [parent acceptance](evidence/IMP-023-ACCEPTANCE-2026-12-01.md). Its delivered dependency contribution is closed. IMP-024's listed IMP-002/007/008 prerequisite contributions are delivered and accepted. The [world-presentation assignment](handoffs/IMP-024-INCREMENT-1-PROMPT.md) includes discretion to assess and implement appropriate visual/audio/polish/presentation work within Increment 1. Preparation starts no implementation, runtime checks, exports or agent/chat. Issuing the assignment authorizes that increment and proportionate targeted checks. Later IMP-024 increments, formal settled SAVE-preview agreement, real extension integrations and M2 joint gates remain open. Comprehensive checkpoints and Windows exports remain deferred awaiting specific explicit user authorization. Earlier parent/repair-acceptance-open statements are historical.

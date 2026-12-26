@@ -707,7 +707,7 @@ loss of residency or session, as applicable.
 ## IMP-032 direct standing
 
 The ordinary local game requires FACT `base/standing` /
-`standing-native-v2` even with untouched defaults. See
+`standing-native-v3` even with untouched defaults. See
 [FACT ownership and delivery](../../main_project/scripts/fact/STANDING.md).
 Reject an incompatible required key set, malformed values or inconsistent
 CHAR and TIME links in preflight. Do not rerun creation on load. The
@@ -726,8 +726,30 @@ serials and the ordered deed cursor. Exact millisecond values use decimal
 strings. For each candidate check policy, stable identities, uniqueness,
 rank ranges, capacity, chronology, due arithmetic and the current time
 before replacement. Rebuild group and deadline indexes on hydration.
-Unconfirmed choices never resume. No review, contact, award or time advance
+Rebuild order entitlements from active membership. Unconfirmed modal
+responses never resume. No review, contact, award or time advance
 is a restore action. A ready session may subsequently process eligible work.
+
+Bind the player actor to the required CHAR identity and validate its
+creation inputs. Keep armor choices (three through six ordered profile IDs,
+rank material and optional selected choice index ID) until successful
+admission. Validate against current DATA and ITEM profiles. A used claim
+stores only its stable order, variant, rank and used status. It has no
+remaining item reference. ITEM validates its own custody and identity
+links. There is no partially inserted item to hydrate. Unresolved housing
+allocation blocks the native path. A used housing claim has no ongoing
+ownership condition.
+
+Only the current [versioned policy](../../main_project/scripts/data/FACTION_QUEST_INPUTS.md#guild-benefits)
+can admit new initial standing or recognize a previously opted-in
+membership as inactive. Required standing must remain. Reject incompatible
+identity, rank, outstanding work or capacity before replacement. Preserve
+the original row across another save. Inactive memberships have no group
+slot, review, delivery or benefits. Rebuild a returning membership only
+under explicit reactivation. The attested preflight consequence identifies
+each inactive membership and explains the loss of access. Use the same
+[discard or cancellable disclosure](SAVE_SLOT_WORKFLOW_CONTRACT.md#native-selection-and-core-confirmation)
+as other native recoveries. Cancellation leaves the current scope intact.
 
 Pending admissions, active initiations and unacknowledged awards are
 unsupported. Native QUEST history still blocks the whole capture even

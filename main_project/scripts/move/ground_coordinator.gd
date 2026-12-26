@@ -516,7 +516,10 @@ func physics_step(delta: Variant) -> Dictionary:
 	if not crush_pending.is_empty(): return {"ok":false,"reason":"Settle retained compression before further travel."}
 	if _attempted or not _after_pending.is_empty(): return {"ok":false,"reason":"Settle committed activity before further travel."}
 	if not core.gates.simulation():
-		if _hold == 0 and not _pending.is_empty(): retry_activity()
+		# CORE suspends character writes during replacement decisions.
+		# Keep the performed interval until cancellation restores authority,
+		# or retire it with the outgoing session on confirmed replacement.
+		if _hold == 0 and not _pending.is_empty() and not core.busy(): retry_activity()
 		return {"ok":true,"suspended":true}
 	if typeof(delta) != TYPE_FLOAT or not is_finite(delta) or delta <= 0.0 or delta > 0.1: return _stop("Unsupported physics interval.")
 	var rate: float = core.gates.intended_rate

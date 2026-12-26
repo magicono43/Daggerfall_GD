@@ -67,7 +67,8 @@ through `aefd4d49` and [Increment 2, resources and owners](evidence/IMP-029-2-RE
 through `bf9e5ffd` on the same day. On 2026-12-25 the user accepted
 [Increment 3, death and cleanup, and parent IMP-029](evidence/IMP-029-3-DEATH-2026-12-24.md#user-acceptance)
 through `8370db61` and [IMP-032 Increment 1, identity and standing](evidence/IMP-032-1-STANDING-2026-12-25.md#user-acceptance)
-through `ab3fc2b7`. [Membership](evidence/IMP-032-2-MEMBERSHIP-2026-12-25.md) is implemented for user review.
+through `ab3fc2b7`. The user also accepted [Increment 2, membership](evidence/IMP-032-2-MEMBERSHIP-2026-12-25.md#user-acceptance)
+through `16563406` that day. [Benefits and persistence](evidence/IMP-032-3-BENEFITS-2026-12-26.md) is implemented for user review.
 [Dialogue and social offers](tasks/IMP-030.md) require the full faction task.
 Complete the remaining [climate and light](tasks/IMP-035.md) work in M3.
 Keep the quest, faction, spell, [opening](tasks/IMP-036.md) and restore

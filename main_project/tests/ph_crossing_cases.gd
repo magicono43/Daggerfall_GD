@@ -231,7 +231,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	else:
 		var lights := case_mode.begins_with("lights-") or case_mode.begins_with("expiry-")
 		var opened: bool
-		if stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges()=="write"):
+		if stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer"]):
 			var course = load("res://tests/created_entry_cases.gd").new()
 			course.host = host
 			course.core = core
@@ -244,7 +244,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			course.creator.sandbox = sandbox
 			host.controller.settings.effective["media/creation_videos"] = false
 			await course.settle()
-			opened = await course.build("list","class-00" if FileAccess.file_exists(sandbox.path_join("membership")) else "class-16") and await course.submit_game()
+			opened = await course.build("list",("class-03" if FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges()=="sorcerer" else "class-00") if FileAccess.file_exists(sandbox.path_join("membership")) else "class-16") and await course.submit_game()
 			check("created applicant",true,opened)
 		else: opened = start_scenario("","ph-portable-lights" if lights else "")
 		if opened:
@@ -1120,7 +1120,12 @@ func _reader() -> void:
 				check("presence and detector prepared before first ready callback",true,observed[0].geography.ok and observed[0].geography.law == ["packs/hamlets#west"] and observations.ready_indicators == 1)
 	core.state_changed.connect(restored)
 	var started := Time.get_ticks_usec()
-	if stage=="area-timer":
+	if stage=="town-placed-quest-read" and FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges()=="inactive":
+		await load_slot(expected.occupied.identity,false,"Cancel",true)
+		check("cancel preserves title",true,not core.busy() and not core.snapshot().ready and observed.is_empty())
+		if not result().ok: return
+		await load_slot(expected.occupied.identity,false,"Continue loading",true)
+	elif stage=="area-timer":
 		var tick := Time.get_ticks_msec()
 		await load_slot(expected[stage].identity,false,"timer")
 		check("cancellable reading interval",true,Time.get_ticks_msec()-tick>=4000)

@@ -72,7 +72,7 @@ func deed(source: Object, event: Dictionary) -> Dictionary:
 	var changes := {}
 	for id: String in matched.ids:
 		var key: String = active_set.set+"/"+id
-		if records.has(key) and records[key].status!="points": continue
+		if owner().inactive.has(key) or (records.has(key) and records[key].status!="points"): continue
 		var g: Dictionary = fact()._read("recruit",id)
 		if not g.ok: return fact().fail()
 		var p: Dictionary = g.rule

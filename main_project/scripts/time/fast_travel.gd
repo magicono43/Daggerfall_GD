@@ -102,7 +102,14 @@ func _build(selection: RefCounted, options: Dictionary) -> Dictionary:
 	var now: int = c.calendar.committed_ms(scope)
 	if route.duration_ms<=0 or now<0 or route.duration_ms>Calendar.MAX-now: return _blocked("overflow")
 	if not c.timed_effects.before_activity(route.duration_ms).ok: return _blocked("movement")
-	var line := Fare.price(route.segments,options.inn,int(policy.inn))
+	var waived := {}
+	var orders := {}
+	if options.inn:
+		var lodging: Dictionary = c.factions.membership.benefits.travel(scope,route.segments)
+		if not lodging.ok: return _blocked("tender")
+		waived = lodging.waived
+		if not waived.is_empty(): orders = {"sources":lodging.sources,"regions":waived}
+	var line := Fare.price(route.segments,options.inn,int(policy.inn),waived)
 	if not line.ok: return _blocked("overflow")
 	var price: Dictionary = fare.terms(scope,actor,line)
 	if not price.ok: return _blocked("tender")
@@ -116,7 +123,7 @@ func _build(selection: RefCounted, options: Dictionary) -> Dictionary:
 	return {"ok":true,"session":scope,"actor":actor,"content":content,"origin":c.world.spatial.point(),
 		"frame":frame.generation,"serial":c.placement.placement_serial(),"start":now,"plan":access,
 		"equipment":gear.revision,"capabilities":traits,
-		"site":site,"route":route,"price":price,"risks":risks,"pools":policy.recovery if options.cautious else []}
+		"site":site,"route":route,"orders":orders,"price":price,"risks":risks,"pools":policy.recovery if options.cautious else []}
 
 func _hours(timestamp: int, region: String, policy: Dictionary) -> Array:
 	var calendar: RefCounted = _core.get_ref().calendar

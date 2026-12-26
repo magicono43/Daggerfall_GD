@@ -28,6 +28,18 @@ func open(shell: RefCounted, ticket: Dictionary, callback: Callable) -> void:
 		_guild(canvas,shell.host.controller.providers)
 		_process(0)
 		return
+	if layer.data.kind=="guild" and layer.data.stage=="picker":
+		var armor := preload("res://scripts/ui/order_picker.gd").new()
+		canvas.add_child(armor)
+		if armor.display(shell,layer.data):
+			picker = armor
+			armor.chosen.connect(submit)
+			call_deferred("focus_current",armor.buttons[0])
+		else:
+			armor.queue_free()
+			_choices(canvas,shell.host.controller.providers)
+		_process(0)
+		return
 	if layer.data.kind=="quest-choice":
 		_choices(canvas,shell.host.controller.providers)
 		_process(0)
@@ -40,7 +52,7 @@ func open(shell: RefCounted, ticket: Dictionary, callback: Callable) -> void:
 		return
 	var parts := Message.parchment(canvas,shell.host.controller.providers,layer.data.text,"DungeonText")
 	_scroll = parts.scroll
-	if layer.data.kind=="private" or layer.data.get("stage")=="confirm": _private(parts.panel)
+	if layer.data.kind=="private" or layer.data.get("stage") in ["confirm","service-confirm"]: _private(parts.panel)
 	if layer.data.kind == "text": _question(parts.panel)
 	_process(0)
 
@@ -170,8 +182,8 @@ func route(event: InputEvent) -> bool:
 		if layer.data.stage=="menu":
 			var resign := KEY_S if layer.data.shortcut==KEY_R else KEY_R
 			var keys := [resign if layer.data.member else KEY_J,KEY_T,layer.data.shortcut,KEY_E]
-			if value.kind!="key" or value.code not in keys: return false
-			var action: String = layer.data.responses[keys.find(value.code)]
+			if value.kind!="key" or value.code==0 or value.code not in keys: return false
+			var action: String = "cancel" if value.code==KEY_E else layer.data.responses[keys.find(value.code)]
 			if value.pressed and not value.echo:
 				if action=="join": _answer(action)
 				else:
@@ -182,8 +194,11 @@ func route(event: InputEvent) -> bool:
 				submit(action)
 			return true
 	if picker!=null:
+		if picker.has_method("navigate") and value.kind=="key" and value.code in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]:
+			if value.pressed: picker.navigate(value.code)
+			return true
 		if value.kind=="key" and value.code in [KEY_ENTER,KEY_KP_ENTER]:
-			if value.pressed and not value.echo: submit(layer.data.responses[picker.selected])
+			if value.pressed and not value.echo: submit("cancel" if picker.selected<0 else layer.data.responses[picker.selected])
 			return true
 		return false
 	if layer.data.has("quest") and value.kind=="key" and value.code==KEY_ESCAPE:
@@ -192,7 +207,7 @@ func route(event: InputEvent) -> bool:
 	if value.kind == "mouse" and value.code in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 		if value.pressed: _scroll.scroll_vertical += -_scroll_step if value.code == MOUSE_BUTTON_WHEEL_UP else _scroll_step
 		return true
-	if layer.data.kind=="private" or layer.data.get("stage")=="confirm":
+	if layer.data.kind=="private" or layer.data.get("stage") in ["confirm","service-confirm"]:
 		if value.kind=="key" and value.code in [KEY_Y,KEY_N]:
 			if value.pressed and not value.echo: _answer("yes" if value.code==KEY_Y else "no")
 			return true
@@ -222,7 +237,8 @@ func _guild(canvas: Control, providers: RefCounted) -> void:
 	canvas.add_child(panel)
 	var rects := [Rect2(5,5,120,7),Rect2(5,14,120,7),Rect2(5,23,120,7),Rect2(44,33,43,15)]
 	for i in rects.size():
-		var key: String = layer.data.responses[i]
+		if i==2 and not layer.data.shortcut: continue
+		var key: String = "cancel" if i==3 else layer.data.responses[i]
 		var button := Button.new()
 		button.name = key
 		button.flat = true
@@ -271,6 +287,12 @@ func _guild(canvas: Control, providers: RefCounted) -> void:
 			label.size = button.size
 			label.mouse_filter = MOUSE_FILTER_IGNORE
 			button.add_child(label)
+			# Size after theme propagation. A provisional fallback font can
+			# otherwise leave a long service name wider than the 120px row.
+			label.size = rects[i].size
+			if i==2:
+				label.add_theme_constant_override("shadow_offset_x",0)
+				label.add_theme_constant_override("shadow_offset_y",0)
 		button.button_down.connect(_cue)
 		button.pressed.connect(submit.bind(key))
 		answers[key] = button

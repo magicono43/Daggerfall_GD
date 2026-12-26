@@ -8,6 +8,14 @@ var offer := {}
 var prompt := ""
 var stage := ""
 var operation := ""
+var entered := false
+var route := {}
+var accepted := {}
+var picker := {}
+var selected := ""
+var delivered := {}
+
+func benefits() -> RefCounted: return core().factions.membership.benefits
 
 func _init(people: RefCounted) -> void: _people = weakref(people)
 func people() -> RefCounted: return _people.get_ref()
@@ -20,6 +28,12 @@ func close() -> void:
 	var id := prompt
 	var scope: String = claim.session
 	claim = {}
+	entered = false
+	route = {}
+	accepted = {}
+	picker = {}
+	selected = ""
+	delivered = {}
 	offer = {}
 	prompt = ""
 	operation = ""
@@ -29,11 +43,22 @@ func close() -> void:
 func begin(packet: Dictionary) -> bool:
 	if opened() or shell()==null: return false
 	claim = packet.duplicate(true)
+	# Settle performed motion before CHAR checks intake or rank inputs.
+	if not shell().ground.retry_activity().ok:
+		close()
+		return false
 	offer = core().factions.membership.visit(people(),claim)
 	if not offer.ok:
 		close()
 		return false
-	_show(offer.review.get("cause","menu"),packet.session,packet.sequence)
+	route = benefits().inspect(offer.terms,claim.service.service)
+	var refill: Dictionary = benefits().enter(self)
+	var initial: String = offer.review.get("cause","menu")
+	if refill.get("amount",0)>0: initial = "refilled"
+	elif not refill.ok:
+		core().diagnostic.emit("Guild entry unavailable. "+str(refill.get("reason",refill)))
+		initial = "technical"
+	_show(initial,packet.session,packet.sequence)
 	return not prompt.is_empty()
 
 func _text(key: String, fallback: String, values := {}) -> String:
@@ -92,6 +117,22 @@ func _message(kind: String) -> String:
 		var specific := _mage(kind,q)
 		if specific!="": return specific
 	match kind:
+		"members": return _text(kind,"My services are reserved for members only.")
+		"rank":
+			var hint := _classic(3100)
+			if hint.contains("%"): hint = ""
+			return (hint+"\n" if hint!="" else "")+_text(kind,"You must be rank {rank:string:plain} or higher for this service.",{"rank":str(route.minimum)})
+		"refilled","armor","used","house":
+			var raw := _classic({"refilled":465,"armor":463,"used":461,"house":462}[kind])
+			if raw!="" and not raw.contains("%"): return _text("classic."+kind,raw)
+			return _text(kind,kind.capitalize())
+		"technical","blocked-armor","used-house","no-house","other-town": return _text(kind,"Service unavailable.")
+		"service-confirm":
+			var terms: Dictionary = accepted.terms
+			var line := _text("terms","{action:string:plain} for {price:string:plain} gold?",{"action":accepted.action.label,"price":str(terms.price)})
+			if terms.get("adjustment",0)<0:
+				line = _text("discount","{guild:string:plain} discount of {amount:string:plain} gold.",{"guild":name,"amount":str(-terms.adjustment)})+"\n"+line
+			return line
 		"confirm":
 			if operation=="resign": return _text("resign","Resign from {guild:string:plain}? You will lose member access. Your standing and accepted quests will remain.",values)
 			return _text("join","Are you interested in joining {guild:string:plain}?",values)
@@ -121,12 +162,30 @@ func _show(kind: String, session: String, sequence: int) -> void:
 	var data := {"dungeon":true,"hide_hud":true,"kind":"guild","stage":stage,"responses":["ok","cancel"],"text":""}
 	if stage=="menu":
 		var member: bool = offer.terms.earned>=0
-		var route := Services.label(claim.service.service)
+		var visible := route.has("id")
 		var action := "resign" if member else "join"
 		data["member"] = member
-		data["labels"] = [_text("leave" if member else "apply","Resign" if member else "Join Guild"),_text("talk","Talk"),_text("service."+route[0],route[1]),_text("exit","Exit")]
-		data["responses"] = [action,"talk","service","cancel"]
-		data["shortcut"] = route[2]
+		data["labels"] = [_text("leave" if member else "apply","Resign" if member else "Join Guild"),_text("talk","Talk"),_text("service."+route.id,route.caption) if visible else "",_text("exit","Exit")]
+		data["responses"] = [action,"talk","service","cancel"] if visible else [action,"talk","cancel"]
+		data["shortcut"] = route.shortcut if visible else 0
+	elif stage=="picker":
+		data.labels = []
+		data.responses = []
+		data.hand_in = true
+		data.previews = []
+		var previews := {}
+		for id in picker.choices:
+			var profile: String = picker.choices[id]
+			if not previews.has(profile): previews[profile] = core().items.order_preview(profile,picker.material)
+			var read: Dictionary = previews[profile]
+			if not read.ok:
+				close()
+				return
+			var name := preload("res://scripts/ui/inventory_names.gd").resolve(core().items.definitions,shell().host.controller.providers.presentation,read.record)
+			data.labels.append(_text("piece."+profile,name.name))
+			data.previews.append(read.record)
+			data.responses.append(id)
+		data.responses.append("cancel")
 	else:
 		data.text = _message(stage)
 		if stage=="expelled":
@@ -134,13 +193,14 @@ func _show(kind: String, session: String, sequence: int) -> void:
 				"standing": data.text += "\n"+_text("standing","Your reputation is too low.")
 				"skills": data.text += "\n"+_text("skills","Your skills do not yet qualify you.")
 				"prerequisite": data.text += "\n"+_text("prerequisite","You do not meet the other requirements for membership.")
-		if stage=="confirm": data.responses = ["yes","no","cancel"]
+		if stage in ["confirm","service-confirm"]: data.responses = ["yes","no","cancel"]
 	prompt = shell().show_prompt(data,_reply)
 	if prompt.is_empty(): close()
 
 func _reply(reply: Dictionary) -> Dictionary:
 	if not opened() or reply.prompt!=prompt or shell()==null or shell().windows.top().get("id")!=prompt: return {"ok":false}
 	prompt = ""
+	if stage=="picker" and picker.choices.has(reply.response): selected = reply.response
 	# Modal input owns the pointer. Recast the original aim through MOVE
 	# after the prompt has released its own gameplay gate.
 	call_deferred("_choose",reply.response,claim.session,claim.sequence)
@@ -154,7 +214,9 @@ func _choose(choice: String, session: String, sequence: int) -> void:
 	var next := ""
 	match choice:
 		"ok":
-			if stage in ["promoted","demoted"]: next = "menu"
+			if stage in ["promoted","demoted","rank","members"]: next = "menu"
+			elif stage=="refilled": next = offer.review.get("cause","menu")
+			elif stage=="armor": next = "picker" if benefits().current(self,"armor") else "stale"
 		"join","resign":
 			operation = choice
 			var q: Dictionary = offer.terms
@@ -163,10 +225,40 @@ func _choose(choice: String, session: String, sequence: int) -> void:
 			elif choice=="join" and not q.admission: next = q.reason
 			elif choice=="resign" and not q.policy.rules.resign: next = "exception"
 			else: next = "confirm"
+		"yes" when stage=="service-confirm":
+			var paid: Dictionary = benefits().commit(self)
+			if not paid.ok: next = "service-confirm" if paid.get("changed",false) else ("technical" if paid.get("kind")=="unavailable" else "stale")
 		"yes":
 			var result: Dictionary = core().factions.membership.confirm(people(),offer,operation)
 			offer.result = result
 			next = result.get("cause","stale")
-		"talk","service": next = "unavailable"
+		"talk": next = "unavailable"
+		"service" when stage=="menu": next = _service()
+		_ when stage=="picker" and picker.choices.has(choice):
+			var delivery: Dictionary = core().factions.membership.orders.deliver(self,choice)
+			if not delivery.ok:
+				match delivery.get("kind"):
+					"stale": next = "stale"
+					"admission_rejected": next = "blocked-armor"
+					_:
+						core().diagnostic.emit("Order delivery failed. "+str(delivery))
+						next = "technical"
 	if next.is_empty(): close()
 	else: _show(next,session,sequence)
+
+func _service() -> String:
+	if not benefits().current(self): return "stale"
+	if route.kind=="locked":
+		return "members" if route.minimum==0 else "rank"
+	if route.kind!="authorized": return "technical"
+	if not benefits().current(self,route.id): return "stale"
+	var orders: RefCounted = core().factions.membership.orders
+	match route.id:
+		"armor":
+			picker = orders.offer(self)
+			return "armor" if picker.ok else ("used" if picker.get("kind")=="used" else "technical")
+		"house":
+			var house: Dictionary = orders.house(self)
+			return "house" if house.ok else (house.kind if house.get("kind") in ["used-house","no-house","other-town","stale"] else "technical")
+	accepted = benefits().quote(self)
+	return "service-confirm" if accepted.ok else "technical"

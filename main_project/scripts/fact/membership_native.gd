@@ -8,7 +8,7 @@ const EXACT := 9007199254740991
 
 static func capture(m: RefCounted) -> Dictionary:
 	var r: RefCounted = m.recruitment
-	return {"serial":m.serial,"members":m.members.duplicate(true),"departures":m.departures.duplicate(true),
+	return {"serial":m.serial,"inactive":m.inactive.duplicate(true),"armor":m.orders.armor.duplicate(true),"houses":m.orders.houses.duplicate(true),"members":m.members.duplicate(true),"departures":m.departures.duplicate(true),
 		"cursor":r.cursor,"invitation":r.serial,"contacts":r.records.duplicate(true)}
 
 static func _time(v: Variant) -> bool:
@@ -27,31 +27,47 @@ static func _scheduled(row: Dictionary, p: Dictionary, at: int, invitations: Dic
 	return at<0 or (int(row.crossed)<=at and (row.status=="scheduled")==(due>at))
 
 static func valid(defs: RefCounted, data: Variant, at := -1) -> bool:
-	if not data is Dictionary or data.size()!=6: return false
+	if not data is Dictionary or data.size()!=9 or not preload("res://scripts/fact/order_claims.gd").valid(defs,data): return false
+	for name in ["members","inactive","departures","contacts"]:
+		if not data.get(name) is Dictionary: return false
 	for key in ["serial","cursor","invitation"]:
 		if not N.integer(data.get(key),0,EXACT): return false
 	var ids := {}
 	var counts := {}
 	var invitations := {}
 	var today := Clock.MAX/Clock.DAY if at<0 else at/Clock.DAY
-	for field in ["members","departures","contacts"]:
+	for field in ["members","inactive","departures","contacts"]:
 		if not data.get(field) is Dictionary: return false
 		for key in data[field]:
 			var row: Variant = data[field][key]
 			if not row is Dictionary or row.get("set") not in ["ordinary","vampire"] or not row.get("guild") is String or key!=row.set+"/"+row.guild: return false
+			var policy := Catalog.read(defs,defs.content_ticket(),"recovery",row.guild)
+			if not policy.ok: return false
+			var rule: Dictionary = policy.rule
+			if field in ["members","inactive"]:
+				if field=="inactive" and (rule.is_empty() or data.members.has(key)): return false
+				if rule.is_empty():
+					if row.has("origin"): return false
+				else:
+					if row.get("origin")!=rule.origin or row.get("variant")!=rule.variant or row.get("group")!=rule.group or not N.integer(row.get("rank"),0,rule.ranks.size()-1) or row.get("rank_id")!=rule.ranks[int(row.rank)]: return false
+					if rule.mode=="inactive" or (field=="inactive" and rule.mode!="reactivate"):
+						if policy.dependent or data.departures.has(key) or data.contacts.has(key) or data.houses.has(row.guild) or data.armor.values().any(func(a):return a.guild==row.guild): return false
+						if row.size()!=10 or not N.integer(row.get("instance"),1,int(data.serial)) or ids.has(int(row.instance)) or not N.integer(row.get("joined"),0,today) or not N.integer(row.get("changed"),int(row.joined),today): return false
+						ids[int(row.instance)] = true
+						continue
 			var read := Catalog.read(defs,defs.content_ticket(),"organization",row.guild)
 			if not read.ok or row.get("variant")!=read.policy.variant: return false
 			var g: Dictionary = read.policy
 			match field:
-				"members":
-					if row.size()!=9 or row.get("group")!=g.group or not N.integer(row.get("instance"),1,int(data.serial)) or ids.has(int(row.instance)): return false
+				"members","inactive":
+					if row.size()!=9+int(not rule.is_empty()) or row.get("group")!=g.group or not N.integer(row.get("instance"),1,int(data.serial)) or ids.has(int(row.instance)): return false
 					if not N.integer(row.get("joined"),0,today) or not N.integer(row.get("changed"),int(row.joined),today) or not N.integer(row.get("rank"),0,g.rows.size()-1) or g.rank_ids.get(row.get("rank_id"))!=row.rank: return false
 					ids[int(row.instance)] = true
 					var group: String = row.set+"/"+g.group
 					counts[group] = counts.get(group,0)+1
 					if counts[group]>g.rules.capacity: return false
 				"departures":
-					if row.size()!=5 or data.members.has(key) or g.rules.cooldown<=0 or not N.integer(row.get("day"),0,today) or row.get("until")!=row.day+g.rules.cooldown or (at>=0 and row.until<=today): return false
+					if row.size()!=5 or data.members.has(key) or data.inactive.has(key) or g.rules.cooldown<=0 or not N.integer(row.get("day"),0,today) or row.get("until")!=row.day+g.rules.cooldown or (at>=0 and row.until<=today): return false
 				"contacts":
 					var p: Dictionary = g.rules.recruit
 					if p.is_empty() or data.cursor==0: return false
@@ -65,10 +81,22 @@ static func valid(defs: RefCounted, data: Variant, at := -1) -> bool:
 						_: return false
 	return true
 
+static func dormant(defs: RefCounted, field: String, row: Dictionary) -> bool:
+	if not row.has("origin"): return false
+	var rule: Dictionary = Catalog.read(defs,defs.content_ticket(),"recovery",row.guild).rule
+	return rule.mode=="inactive" or (field=="inactive" and rule.mode!="reactivate")
+
 static func hydrate(m: RefCounted, input: Dictionary) -> void:
 	var data: Dictionary = preload("res://scripts/char/creation_values.gd").exact_numbers(input)
 	m.serial = data.serial
-	for key in data.members: m.index_member(key,data.members[key])
+	m.orders.armor = data.armor
+	m.orders.houses = data.houses
+	var defs: RefCounted = m.core().actors.definitions
+	for field in ["members","inactive"]:
+		for key in data[field]:
+			var row: Dictionary = data[field][key]
+			if dormant(defs,field,row): m.inactive[key] = row
+			else: m.index_member(key,row)
 	m.departures = data.departures
 	for row in m.departures.values():
 		if row.until<=Clock.MAX/Clock.DAY: m.expires = mini(m.expires,row.until*Clock.DAY)

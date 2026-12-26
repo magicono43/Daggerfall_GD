@@ -32,3 +32,17 @@ text-catalog-v1,text-token-v1,hud,en,guild.exception,add,en,false,false,,false,T
 text-catalog-v1,text-token-v1,hud,en,guild.blocked,add,en,false,false,guild:string:plain,false,The invitation from {guild:string:plain} could not be delivered. Its quest is unavailable.
 text-catalog-v1,text-token-v1,hud,en,guild.initiated,add,en,false,false,guild:string:plain,false,You have been admitted to {guild:string:plain}.
 text-catalog-v1,text-token-v1,hud,en,guild.failed,add,en,false,false,guild:string:plain,false,Your invitation from {guild:string:plain} has ended.
+text-catalog-v1,text-token-v1,hud,en,guild.members,add,en,false,false,,false,"My services are reserved for members only."
+text-catalog-v1,text-token-v1,hud,en,guild.rank,add,en,false,false,rank:string:plain,false,"You must be rank {rank:string:plain} or higher for this service."
+text-catalog-v1,text-token-v1,hud,en,guild.refilled,add,en,false,false,,false,"Your spell points have been restored."
+text-catalog-v1,text-token-v1,hud,en,guild.armor,add,en,false,false,,false,"Choose one piece of armor."
+text-catalog-v1,text-token-v1,hud,en,guild.used,add,en,false,false,,false,"You have already received armor at this rank."
+text-catalog-v1,text-token-v1,hud,en,guild.blocked-armor,add,en,false,false,,false,"You cannot carry this armor. Your selection will be held for you."
+text-catalog-v1,text-token-v1,hud,en,guild.no-house,add,en,false,false,,false,"No eligible house is available."
+text-catalog-v1,text-token-v1,hud,en,guild.used-house,add,en,false,false,,false,"You have already received a house."
+text-catalog-v1,text-token-v1,hud,en,guild.other-town,add,en,false,false,,false,"Return to the town where you selected your house."
+text-catalog-v1,text-token-v1,hud,en,guild.inactive,add,en,false,false,guild:string:plain,false,"{guild:string:plain} cannot be restored with the current guild definitions. Your rank is retained, but membership and benefits will be inactive."
+text-catalog-v1,text-token-v1,hud,en,guild.terms,add,en,false,false,action:string:plain|price:string:plain,false,"{action:string:plain} for {price:string:plain} gold?"
+text-catalog-v1,text-token-v1,hud,en,guild.discount,add,en,false,false,guild:string:plain|amount:string:plain,false,"{guild:string:plain} discount of {amount:string:plain} gold."
+text-catalog-v1,text-token-v1,hud,en,guild.piece,add,en,false,false,material:string:plain|piece:string:plain,false,"{material:string:plain} {piece:string:plain}"
+text-catalog-v1,text-token-v1,hud,en,guild.technical,add,en,false,false,,false,"This service is unavailable."

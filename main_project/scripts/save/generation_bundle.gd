@@ -144,6 +144,7 @@ func decode(bytes: PackedByteArray, contracts: Dictionary, compatibility: Dictio
 		if not record_id(id) or not r is Dictionary or r.size() != 6 or not r.get("schema") is String or r.schema.is_empty() or r.schema.length() > 128 or not r.get("required") is bool or not r.get("recovery") is String or r.get("path") != id+".json" or not r.get("bytes") is String or not r.get("sha256") is String or r.sha256.length() != 64: return failure("malformed_manifest","Invalid participant declaration.")
 		allowed[r.path] = true
 		var issue := ""
+		var detail := ""
 		var contract: Variant = contracts.get(id)
 		if not contract is Dictionary or not contract.get("validate") is Callable or not contract.validate.is_valid(): issue = "missing_required_owner"
 		elif contract.get("schema") != r.schema: issue = "unsupported_participant_version"
@@ -158,8 +159,9 @@ func decode(bytes: PackedByteArray, contracts: Dictionary, compatibility: Dictio
 				var checked: Variant = contract.validate.call(payload.value.duplicate(true))
 				if not checked is Dictionary or typeof(checked.get("ok")) != TYPE_BOOL or not checked.ok: issue = str(checked.get("kind","invalid_payload")) if checked is Dictionary else "invalid_payload"
 				else: payloads[id] = payload.value
+				if id=="base/standing" and checked is Dictionary and not issue.is_empty(): detail = " "+str(checked.get("reason",""))
 		if not issue.is_empty():
-			if r.required or not contract is Dictionary or r.recovery.is_empty() or contract.get("recovery") != r.recovery: return failure(issue,"Participant "+id+" rejected: "+issue)
+			if r.required or not contract is Dictionary or r.recovery.is_empty() or contract.get("recovery") != r.recovery: return failure(issue,"Participant "+id+" rejected: "+issue+detail)
 			disclosures.append({"participant":id,"policy":r.recovery,"reason":issue})
 	var preview := PackedByteArray()
 	var display := presentation_metadata(m.get("metadata"),payloads["base/time"])

@@ -52,6 +52,11 @@ func validate_places(read: RefCounted, layouts: RefCounted) -> Array:
 				issues.append({"source":key,"provider":source,"target":declaration.id,"reason":"Missing explicit faction."})
 			if slot.get("service",{}).get("capability")=="guild" and declaration.get("mode")=="exact" and not _facts.providers.has(declaration.id):
 				issues.append({"source":key,"provider":source,"target":declaration.id,"reason":"Missing guild provider for explicit representative."})
+			if slot.get("service",{}).get("capability")=="guild" and declaration.get("mode")=="exact" and _facts.providers.has(declaration.id):
+				var role: String = slot.service.id
+				var policy: Dictionary = _facts.benefits[_facts.providers[declaration.id]]
+				if not policy.routes.has(role) and preload("res://scripts/data/faction_guild_policy.gd").label(role)[0]=="other":
+					issues.append({"source":key,"provider":sources.get("service",source),"target":role,"reason":"Custom representative requires a registered route and rank gate."})
 			if declaration.get("mode") in ["people","court"]:
 				var site: String = slot.room[0]
 				var place: Dictionary = read.query("geography.inputs",site.get_slice("#",0),site.get_slice("#",1))
@@ -96,7 +101,7 @@ func declaration() -> Dictionary:
 		"operations":["add","replace","patch"],"required_resources":[BASE_PATH],"capabilities":["data."+VERSION]}
 
 func reference_targets(_domain: String, _resources: Dictionary) -> Array:
-	return ["profiles#policy"]
+	return ["profiles#policy"]+Facts.Rules.Benefits.PIECES.map(func(key):return "profiles#"+key)
 
 func validate_resource_path(path: String) -> String:
 	var parts := path.split("/")
@@ -368,6 +373,14 @@ func validate_references(resources: Dictionary) -> Array:
 	if checked.ok: checked.issues.append_array(_facts.build(records,checked,_required))
 	checked.issues.append_array(_quests.prepare(records,resources,_shipped_lists))
 	if checked.issues.is_empty(): checked.issues.append_array(Facts.Rules.links(_facts,records,_quests))
+	if checked.issues.is_empty() and resources.has("item.construction:profiles"):
+		var profiles: Dictionary = resources["item.construction:profiles"].records
+		for id in _facts.benefits:
+			var policy: Dictionary = _facts.benefits[id]
+			for key in policy.get("pieces",[]):
+				var profile: Dictionary = profiles.get(key,{}).get("value",{})
+				if profile.get("type")!="armor" or not profile.styles.has("plate") or not policy.materials.all(func(k):return k in profile.materials):
+					checked.issues.append(Facts.issue(records,id,"fact_v1",key,"Missing or incompatible order armor profile."))
 	_index.ok = checked.issues.is_empty()
 	return checked.issues
 

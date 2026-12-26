@@ -22,7 +22,10 @@ static func status(w: RefCounted, target: Dictionary) -> Dictionary:
 	var p := Areas.building_policy(a,target.placement,target.building)
 	if not p.has("access"): return failed("Missing building authority.")
 	var c: RefCounted = w._core.get_ref()
-	return hours(c,w._scope,a.region,p.access).merged({"area":a,"policy":p})
+	var info := hours(c,w._scope,a.region,p.access)
+	if info.ok and not info.hours and not info.holiday and not info.locked and info.permission:
+		info.allowed = c.factions.membership.benefits.hall(w._scope,p.access,"entry")
+	return info.merged({"area":a,"policy":p})
 
 static func hours(c: RefCounted, scope: String, region: String, rule: Dictionary) -> Dictionary:
 	var now: Dictionary = c.calendar.query()

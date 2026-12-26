@@ -134,6 +134,8 @@ func _prepare(owner: Object, ticket: Dictionary, selection: Dictionary) -> Dicti
 		var linked: Variant = profile[id].owner.save_validate_links(decoded.payloads.duplicate(true))
 		if not _active(owner,ticket): return fail("stale_context","Native link validation retired its request.")
 		if not linked is Dictionary or linked.get("ok") != true: return fail("invalid_owner_links","Native owner facts do not agree: "+id)
+	if profile.has("base/standing") and profile["base/standing"].owner==core.factions:
+		consequences.append_array(core.factions.consequences(decoded.payloads["base/standing"],owner.guild_locale() if owner.has_method("guild_locale") else "en"))
 	var dependencies := _dependencies(profile,decoded.payloads)
 	if not dependencies.ok: return dependencies
 	var clock: Dictionary = core.calendar.decode_payload(decoded.payloads["base/time"],clock_compatibility)

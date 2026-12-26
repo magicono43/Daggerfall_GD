@@ -41,6 +41,7 @@ static func install_guilds(author,root: String,path: String,growth: bool) -> voi
 		g.group = "circle-"+str(i)
 		g.variant = g.group
 		g.rules = {"base":"membership-v1","retain":0,"recruit":{"weights":{"exterior-lock":3},"threshold":6,"minutes":1,"context":"anywhere","quest":PACK+("failed" if i==1 else "invite"),"retry":2 if i==1 else -1}}
+		g.rules.benefits = {"base":"order","routes":{"clerk-"+str(i):["armor","Uniform","R",0,-1]}}
 		body.entries.append(entry(g.group,"",-10,{"guild":g}))
 	var options := script.replace("QRC:\nQBN:\ntask $entry entry","QRC:\nMessage: 1\nThe invitation was declined.\n\nQBN:\nending abandoned 1\nClock due 01:00 activation\ntask due deadline")
 	body.entries.append({"id":"decline","value":Inputs.from_text("quest",options).value})
@@ -110,6 +111,8 @@ func exercise(a,play) -> void:
 		var info: Dictionary = r.Catalog.read(c.actors.definitions,f._ticket,"inspect",definition)
 		a.observations.stock.append([id,definition,availability,info.get("value",{}).get("issues",[]).map(func(issue):return [issue.line,issue.target]).slice(0,25)])
 		a.check("secret and unsupported "+id,true,terms.reason=="secret" and terms.policy.rules.retain==0 and not availability.ok)
+	if not a.result().ok: return
+	_benefits(a,count,costs)
 	if not a.result().ok: return
 	# Controlled loss happens after the real binding and owner write.
 	m.recruitment = LostReply.new(m)
@@ -249,3 +252,127 @@ func _delivery(a,count: int,costs: Dictionary) -> void:
 	if not clock._jump(a,next): return
 	contact._dispatch(scope)
 	a.check("indoor deferral at equality",true,contact.waiting.size()==3 and f.next_ms==f.normalization and r._pending.is_empty())
+
+var reward := {}
+func guild_reward_current(packet: Dictionary) -> bool: return packet==reward
+
+func _benefits(a,count: int,costs: Dictionary) -> void:
+	var b: RefCounted = m.benefits
+	var mage: Dictionary = m.qualify(scope,DFU+"40")
+	for row in [[60,-1],[64,0],[65,3],[802,5],[66,6],[62,8]]:
+		mage.earned = row[1]
+		var role := "guild-"+str(row[0])
+		a.check("at "+role,"authorized",b.inspect(mage,role).kind)
+		if row[1]>=0:
+			mage.earned -= 1
+			a.check("below "+role,"locked",b.inspect(mage,role).kind)
+	mage.earned = 3
+	a.check("rank 3 no souls",false,b.inspect(mage,"guild-65").souls)
+	mage.earned = 4
+	a.check("rank 4 souls",true,b.inspect(mage,"guild-65").souls)
+	a.check("no numeric prefix fallback","absent",b.inspect(mage,"guild-65fake").kind)
+	var temple: Dictionary = m.qualify(scope,DFU+"82")
+	a.check("other deity",true,b.inspect(temple,"guild-496").kind=="unavailable" and b.inspect(temple,"guild-455").minimum==4)
+	a.check("nonmember trainer",2000,b.training(temple.guild,-1,"climbing",5,50).price)
+	a.check("member trainer",500,b.training(FIGHTERS,1,"jumping",5,50).price)
+	a.check("51 or unoffered",false,b.training(FIGHTERS,1,"jumping",5,51).ok or b.training(FIGHTERS,1,"medical",5,1).ok)
+	for gate in [[42,0],[108,0],[40,6],[41,6]]:
+		var id := DFU+str(gate[0])
+		var rule := {"type":11,"faction":gate[0]}
+		a.check("nonmember entrance "+id,false,b.hall(scope,rule,"entry"))
+		m._commit(m.qualify(scope,id),gate[1],"joined")
+		a.check("member entrance "+id,true,b.hall(scope,rule,"entry"))
+		a.check("rest only Fighters "+id,gate[0]==41,b.hall(scope,rule,"rest"))
+		form = "vampire"
+		a.check("wrong set "+id,false,b.hall(scope,rule,"entry"))
+		form = "ordinary"
+		m._commit(m.qualify(scope,id),-1,"resigned")
+	var order := DFU+"368"
+	var qualified: Dictionary = m.qualify(scope,order)
+	qualified.earned = 8
+	a.check("housing below nine","locked",b.inspect(qualified,"guild-848").kind)
+	qualified.earned = 9
+	a.check("housing at nine","authorized",b.inspect(qualified,"guild-848").kind)
+	var room: String = f._read("benefits",order).policy.region
+	a.observations.order_home = room
+	a.check("Dragon home","packs/classic#region-17",room)
+	var legs := [{"region":room,"minutes":1440,"mode":"land"},{"region":"away","minutes":1440,"mode":"land"}]
+	var price := preload("res://scripts/econ/travel_fare.gd")
+	for rank in [0,4,6]:
+		m._commit(m.qualify(scope,order),rank,"joined")
+		var travel: Dictionary = b.travel(scope,legs)
+		a.check("rooms and ships "+str(rank),[5 if rank==0 else 0,rank>=6],[price.price(legs,true,5,travel.waived).gold,travel.ship])
+		a.check("waiver never pays camp",0,price.price(legs,false,5,travel.waived).waived)
+	form = "vampire"
+	a.check("other set",{},b.travel(scope,legs).waived)
+	form = "ordinary"
+	m._commit(m.qualify(scope,order),-1,"resigned")
+	m._commit(m.qualify(scope,FIGHTERS),1,"joined")
+	a.check("fixed point rank 1",[89,109],[b.adjusted(FIGHTERS,100,"repair").price,b.adjusted(FIGHTERS,100,"generated").price])
+	m._commit(m.qualify(scope,FIGHTERS),5,"promoted")
+	a.check("rank 5, fixed and ranged",[50,150,100,100,1,12],[b.adjusted(FIGHTERS,100,"repair").price,b.adjusted(FIGHTERS,100,"generated").price,b.adjusted(FIGHTERS,100,"fixed").price,b.adjusted(FIGHTERS,100,"ranged").price,b.adjusted(FIGHTERS,0,"generated").price,b.adjusted(FIGHTERS,1,"repair",12).price])
+	a.check("overflow",false,b.adjusted(FIGHTERS,2147483647,"generated").ok)
+	reward = {"operation":"quest-1-reward-1","issuer":FIGHTERS,"amount":100,"mode":"generated"}
+	var payable := preload("res://scripts/quest/guild_payable.gd").new(self,reward)
+	var frozen := payable.settle(self,b)
+	var pending := payable.pending(self)
+	payable = preload("res://scripts/quest/guild_payable.gd").new(self,reward)
+	m._commit(m.qualify(scope,FIGHTERS),6,"promoted")
+	a.check("entry, rest",true,b.hall(scope,{"type":11,"faction":41},"entry") and b.hall(scope,{"type":11,"faction":41},"rest"))
+	var bad_reward := pending.duplicate(true)
+	bad_reward.payable.sources[0].instance = 0
+	a.check("invalid frozen source",false,payable.restore(self,bad_reward))
+	bad_reward = pending.duplicate(true)
+	bad_reward.payable.issuer = DFU+"40"
+	a.check("issuer mismatch",false,payable.restore(self,bad_reward))
+	a.check("owner restore keeps settlement",true,payable.restore(self,pending) and payable.settle(self,b)==frozen and frozen.price==150 and payable.acknowledge(self,frozen) and not payable.settle(self,b).ok)
+	m._commit(m.qualify(scope,FIGHTERS),-1,"resigned")
+	for bad in [{"routes":{"one":["id","A","A",0,0],"two":["id","B","B",1,0]}},{"base":"order","routes":{"clerk":["armor","A","R",-1,-1]}},{"entry":10},{"trainer":["axe","axe"]},{"base":"order","pieces":["bad"]},{"limit":2},{"partners":[FIGHTERS]},{"member":2147483647},{"routes":{"clerk":["bad","Label","E",0,0]}}]:
+		a.check("invalid benefits "+str(bad.keys()),false,b.Policy.check(bad,9).is_empty())
+	var subject := {"guild":PACK+"circle-0","earned":0}
+	var start := Time.get_ticks_usec()
+	var result: Dictionary = b.inspect(subject,"clerk-0")
+	costs.first_service = Time.get_ticks_usec()-start
+	start = Time.get_ticks_usec()
+	for i in 1000: result = b.inspect(subject,"clerk-0")
+	costs.services = Time.get_ticks_usec()-start
+	a.check("alias-free service",true,result.get("id")=="armor" and result.kind=="authorized")
+	start = Time.get_ticks_usec()
+	for i in 1000: price.price(legs,true,5,b.travel(scope,legs).waived)
+	costs.fares = Time.get_ticks_usec()-start
+	m._commit(m.qualify(scope,order),0,"joined")
+	start = Time.get_ticks_usec()
+	var regional: Dictionary = price.price(legs,true,5,b.travel(scope,legs).waived)
+	costs.first_regional = Time.get_ticks_usec()-start
+	start = Time.get_ticks_usec()
+	for i in 1000: regional = price.price(legs,true,5,b.travel(scope,legs).waived)
+	costs.regional = Time.get_ticks_usec()-start
+	a.check("one home night of two",[2,1,5],[regional.slots,regional.waived,regional.gold])
+	m._commit(m.qualify(scope,order),-1,"resigned")
+	var served := 0
+	start = Time.get_ticks_usec()
+	for i in count:
+		if b.inspect({"guild":PACK+"circle-"+str(i),"earned":0},"clerk-"+str(i)).kind=="authorized": served += 1
+	costs.all_roles = Time.get_ticks_usec()-start
+	a.check("distinct registrations",count,served)
+	for i in count:
+		var guild := PACK+"circle-"+str(i)
+		m.orders.armor[guild+"/rank-0"] = {"guild":guild,"rank":"rank-0","variant":"circle-"+str(i),"used":true}
+	start = Time.get_ticks_usec()
+	var claims := Native.capture(m)
+	costs.capture = Time.get_ticks_usec()-start
+	start = Time.get_ticks_usec()
+	var valid := Native.valid(c.actors.definitions,claims,m.now())
+	costs.validate = Time.get_ticks_usec()-start
+	a.check("claims",true,valid and claims.armor.size()==count)
+	var copy := claims.duplicate(true)
+	var key := PACK+"circle-0"
+	var other: Dictionary = m.qualify(scope,key)
+	copy.serial += 1
+	copy.members["vampire/"+key] = {"instance":copy.serial,"set":"vampire","guild":key,"variant":other.variant,"group":other.group,"rank":0,"rank_id":"rank-0","joined":0,"changed":0}
+	a.check("other set required",true,Native.valid(c.actors.definitions,copy,m.now()))
+	copy.members["vampire/"+key].variant = "wrong"
+	a.check("inactive set mismatch",false,Native.valid(c.actors.definitions,copy,m.now()))
+	claims.armor.values()[0].rank = "broken"
+	a.check("broken claim",false,Native.valid(c.actors.definitions,claims,m.now()))
+	m.orders.armor.clear()

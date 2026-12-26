@@ -971,6 +971,11 @@ func _current_actor(scope: String, actor: String) -> bool:
 	return core != null and core.session_matches(scope) and _actors.has(actor) and _actors[actor].record.session == scope
 
 ## Entry may read choices before gameplay starts. Guild review never sees live boosts.
+func training_inputs(scope: String,actor: String,skill: String) -> Dictionary:
+	var read := standing_inputs(scope,actor,[skill])
+	if not read.ok: return read
+	return {"ok":true,"level":_actors[actor].record.progression.actual_level,"permanent":read.values[skill]}
+
 func standing_inputs(scope: String, actor: String, skills: Array = []) -> Dictionary:
 	if not _current_actor(scope,actor) or actor!=_core.get_ref().player_actor: return {"ok":false}
 	var record: Dictionary = _actors[actor].record

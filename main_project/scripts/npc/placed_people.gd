@@ -637,7 +637,7 @@ func confirm(owner: Object, offer: Dictionary) -> Dictionary:
 
 func _visit(row: Dictionary, offer: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
-	var access := Access.resolve(live,row,true)
+	var access := Access.guild_staff(live,row)
 	if access.get("reason","unstaffed")!="": return _refusal(access.get("reason","unstaffed"),offer)
 	var mapping := Policy.guild_provider(c.actors.definitions,live.rule,row)
 	if not mapping.ok or not guild.begin(offer.merged({"organization":mapping.id})): return _refusal("unavailable")
@@ -649,6 +649,6 @@ func guild_current(owner: RefCounted, claim: Dictionary) -> bool:
 	if not _speaker_current(claim): return false
 	var row: Dictionary = _by_actor[claim.actor]
 	var policy: Dictionary = c.interactions.policy("npc-visible").record.value.placed
-	if Access.resolve(live,row,true).get("reason","unstaffed")!="": return false
+	if Access.guild_staff(live,row).get("reason","unstaffed")!="": return false
 	var mapping := Policy.guild_provider(c.actors.definitions,live.rule,row)
 	return mapping.ok and claim==_offer(row,claim.action,policy[claim.action]).merged({"organization":mapping.id})

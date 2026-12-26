@@ -12,6 +12,10 @@ var defaults := {}
 var exempt := {}
 const Rules = preload("res://scripts/fact/guild_rules.gd")
 var deeds := {}
+var recovery := {}
+var dependents := {}
+var initialize := {}
+var benefits := {}
 var guilds := {}
 var providers := {}
 var region_sources := {}
@@ -25,6 +29,21 @@ static func policy_error(p: Variant) -> String:
 	if not p is Dictionary: return "Expected fact_v1 policy."
 	for k in p:
 		match k:
+			"initialize":
+				if p[k]!="standing-default-v1": return "Explicit new standing policy required."
+			"optional_v1":
+				var rule: Variant = p[k]
+				if not rule is Dictionary or rule.size()!=5 or rule.get("mode") not in ["active","inactive","reactivate"] or not rule.get("ranks") is Array or rule.ranks.is_empty(): return "Invalid optional membership policy."
+				var seen := {}
+				for token in rule.ranks:
+					if not Rules.ID.valid_id(token) or seen.has(token): return "Invalid recovery ranks."
+					seen[token] = true
+				for name in ["origin","group","variant"]:
+					if not Rules.ID.valid_id(rule.get(name)): return "Stable optional identity required."
+				var guild: Dictionary = p.guild if p.get("guild") is Dictionary else {}
+				if rule.mode=="inactive":
+					if not guild.is_empty() or p.get("provider","")!="": return "Inactive guild cannot supply services."
+				elif guild.get("variant")!=rule.variant or guild.get("group")!=rule.group: return "Incompatible recovery target."
 			"normalize":
 				if not p[k] is bool: return "Boolean normalization policy required."
 			"region","provider":
@@ -77,6 +96,8 @@ func build(records: Dictionary, graph: Dictionary, required: Dictionary) -> Arra
 		var d: Dictionary = v.data
 		var m: Dictionary = d.metadata
 		var p: Dictionary = v.get("fact_v1",{})
+		if p.has("optional_v1"): recovery[id] = p.optional_v1
+		if p.has("initialize"): initialize[id] = true
 		var raw := int(m.get("region",-1))
 		var area: String = p.get("region",region(raw))
 		if area!="": region_sources[id] = records[id].fields.get("fact_v1" if p.has("region") else "data",records[id].winner)
@@ -101,6 +122,7 @@ func build(records: Dictionary, graph: Dictionary, required: Dictionary) -> Arra
 		var guild: Dictionary = p.get("guild",{})
 		if not guild.is_empty():
 			guilds[id] = guild.duplicate(true)
+			benefits[id] = Rules.Benefits.prepare(guild.get("rules",{}).get("benefits",{}),area)
 			Rules.prepare(guilds[id])
 			for row in guilds[id].rows:
 				for i in 3: row[i] = int(row[i])
@@ -146,7 +168,8 @@ func affiliation(spec: Dictionary) -> Dictionary:
 func query(q: Dictionary) -> Dictionary:
 	var key: Variant = q.get("key")
 	match q.fact:
-		"initial": return {"ok":true,"values":defaults,"exempt":exempt,"aliases":aliases}
+		"initial": return {"ok":true,"values":defaults,"exempt":exempt,"aliases":aliases,"initialize":initialize}
+		"recovery": return {"ok":true,"rule":recovery.get(key,{}),"dependent":dependents.has(key)}
 		"affiliation":
 			if key is Dictionary: return affiliation(key)
 		"alias":
@@ -164,6 +187,32 @@ func query(q: Dictionary) -> Dictionary:
 			var g: Dictionary = guilds.get(key,{})
 			if not g.is_empty() and not g.rules.recruit.is_empty():
 				return {"ok":true,"variant":g.variant,"group":g.group,"rule":g.rules.recruit,"capacity":g.rules.capacity,"rank_id":g.rules.ranks[0][0]}
+		"order-claim":
+			if key is Array and key.size()==2 and guilds.has(key[0]):
+				var b: Dictionary = benefits[key[0]]
+				if b.base!="order": return invalid()
+				var g: Dictionary = guilds[key[0]]
+				var rank: int = g.rank_ids.get(key[1],-1)
+				return {"ok":true,"variant":g.variant,"rank":rank,"material":b.materials[rank] if rank>=0 else "","pieces":b.pieces}
+		"lodging":
+			if benefits.has(key) and benefits[key].base=="order":
+				var p: Dictionary = benefits[key]
+				return {"ok":true,"region":p.region,"rooms":p.rooms,"ship":p.ship}
+		"benefits":
+			if benefits.has(key):
+				# The registry detaches this answer. No issuer, trainer or
+				# claim needs to copy the guild's role registrations.
+				var p: Dictionary = benefits[key].duplicate()
+				p.erase("routes")
+				p.erase("gates")
+				return {"ok":true,"policy":p}
+		"hall":
+			var target: String = providers.get(aliases.get(str(key),""),"")
+			if target!="": return {"ok":true,"guild":target,"entry":benefits[target].entry,"rest":benefits[target].rest}
+		"route":
+			if key is Array and key.size()==2 and benefits.has(key[0]):
+				var b: Dictionary = benefits[key[0]]
+				return {"ok":true,"route":b.routes.get(key[1],[]),"gates":b.gates,"refill":b.refill}
 		"organization":
 			if guilds.has(key): return {"ok":true,"policy":guilds[key],"name":nodes[key].name}
 		"guild":

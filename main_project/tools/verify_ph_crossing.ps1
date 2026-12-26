@@ -9,7 +9,7 @@ param(
     [switch]$QuestReview,
     [switch]$QuestSites,
     [switch]$QuestResources,
-    [ValidateSet('probe','shop','write','read','mod','reload','mismatch')][string]$Membership,
+    [ValidateSet('probe','shop','sorcerer','order','write','read','mod','reload','mismatch','visit','claim','blocked','retry','used','inactive','return','services')][string]$Membership,
     [switch]$Standing,
     [switch]$StandingMismatch,
     [ValidateSet('clean','recovery','group')][string]$QuestDeaths='',
@@ -18,7 +18,7 @@ param(
     [switch]$VerboseEngine
 )
 if($Membership){
-    $course=if($Membership -in 'read','reload','mismatch'){'town-placed-quest-read'}else{'town-placed-quest'}
+    $course=if($Membership -in 'read','reload','mismatch','visit','claim','blocked','retry','used','inactive','return','services'){'town-placed-quest-read'}else{'town-placed-quest'}
     if($Focus -ne $course -or $Standing -or $StandingMismatch -or $QuestSites -or $QuestReview -or $QuestRecovery -or $QuestResources -or $QuestKnowledge -or $QuestDeaths){throw "Use -Membership $Membership with -Focus $course alone."}
 }
 if($Focus -eq 'origin-view' -and $Mode -ne 'rendered'){throw 'Use rendered mode for the hands-on check.'}
@@ -92,7 +92,7 @@ if($Focus -in @('town-crowd-mod','town-crowd-mod-read','town-crowd-invalid')){$e
 if($QuestDeaths){$extra+=@('tests/ph_visit_checks.gd','tests/magic_casting_cases.gd')}
 if($Membership){
     Set-Content -LiteralPath "$run/membership" -Value $Membership
-    $extra+=@('tests/membership_cases.gd','tests/guild_overlay.gd','tests/quest_fact_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/title_cases.gd')
+    $extra+=@('tests/membership_cases.gd','tests/benefit_cases.gd','tests/guild_service_cases.gd','tests/fast_travel_cases.gd','tests/guild_overlay.gd','tests/quest_fact_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/title_cases.gd')
 }
 if($Standing){$extra+=@('tests/quest_fact_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/title_cases.gd','tests/fixtures/quest/standing.txt')}
 if($QuestSites -or $Focus -like 'town-placed-quest*' -or $Focus -like 'town-fast-quest*'){

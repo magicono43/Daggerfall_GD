@@ -391,6 +391,26 @@ func outside(h, loaded: bool) -> void:
 		h.check("known Privateer's Hold",true,v.dialog.kind=="preview" and v.dialog.token.get("ok",false) and v.dialog.token.site==host.site)
 		if h.result().ok: await _ride(h,v,host.site,false)
 		return
+	if h.stage=="town-fast-payment":
+		var m: RefCounted = h.core.factions.membership
+		var order := "packs/dfu#faction-368"
+		var balance := funds(h.core)
+		m._commit(m.qualify(w._scope,order),4,"joined")
+		await map.press(h,KEY_B)
+		var panel: Control = v.dialog.trip
+		h.check("new eligibility requires consent",true,panel.modal=="changed" and v.dialog.token.gold==0 and v.dialog.token.waived==1 and funds(h.core)==balance)
+		if not h.result().ok: return
+		await map.press(h,KEY_ENTER)
+		h.observations.free = [v.dialog.token,panel.details.text]
+		await map.capture(h,"waiver")
+		await map.press(h,KEY_N)
+		h.check("camp no credit",true,v.dialog.token.gold==0 and v.dialog.token.waived==0)
+		await map.press(h,KEY_N)
+		m._commit(m.qualify(w._scope,order),-1,"resigned")
+		await map.press(h,KEY_B)
+		h.check("waiver lost before Begin",true,panel.modal=="changed" and v.dialog.token.gold==5 and funds(h.core)==balance)
+		await map.press(h,KEY_ENTER)
+		if not h.result().ok: return
 	if h.stage=="town-fast-quote":
 		await _refusals(h,v)
 		if v.active(): v.close()

@@ -45,7 +45,7 @@ static func apply(record: Dictionary, legacy: int, path: String) -> void:
 		guild.skills = Array(GROUPS[legacy][1].split(" "))
 	var ranks := []
 	for title in TITLES[guild.group].split("|"): ranks.append(["rank-"+str(ranks.size()),title])
-	guild.rules = {"base":"membership-v1","ranks":ranks}
+	guild.rules = {"base":"membership-v1","ranks":ranks,"benefits":{"base":"order" if ORDERS.has(legacy) else guild.variant}}
 	if legacy in [42,108]:
 		guild.rules.retain = 0
 		guild.rules.recruit = {"threshold":10 if legacy==42 else 15,"minutes":4320,"context":"outside","retry":-1,
@@ -58,10 +58,12 @@ static func denial(id: String, reason: String) -> int:
 	return 0
 
 static func label(service: String) -> Array:
-	match int(service.trim_prefix("guild-")) if service.begins_with("guild-") else -1:
+	var number := service.trim_prefix("guild-")
+	match int(number) if number.is_valid_int() and service=="guild-"+str(int(number)) else -1:
 		63,851,804,807,240,846: return ["quests","Get Quest",KEY_G]
 		61,849,803,839,247,241,250,249,254,245,252,243: return ["training","Training",KEY_R]
-		60,496: return ["spells","Buy Spells",KEY_B]
+		60: return ["mage-spells","Buy Spells",KEY_B]
+		496: return ["spells","Buy Spells",KEY_B]
 		64,497: return ["make","Make Spells",KEY_M]
 		62: return ["teleport","Teleportation",KEY_L]
 		65,480: return ["items","Buy Magic Items",KEY_B]

@@ -5,7 +5,7 @@ const Clock = preload("res://scripts/time/calendar.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const INTERVAL := 112*Clock.DAY
 const GROUPS := ["commoners","merchants","scholars","nobility","underworld"]
-const VERSION := "standing-native-v2"
+const VERSION := "standing-native-v3"
 const Native = preload("res://scripts/fact/membership_native.gd")
 const RECORD := "base/standing"
 signal changed(result: Dictionary)
@@ -194,14 +194,14 @@ func qualification_current(result: Dictionary) -> bool:
 
 func capture_blocked() -> bool:
 	var r: RefCounted = membership.recruitment
-	return _busy or not _pending.is_empty() or _magic!=null or membership.busy or r._dispatching or not r.queued.is_empty() or not r.active.is_empty()
+	return _busy or not _pending.is_empty() or _magic!=null or membership.busy or membership.orders.unsettled() or r._dispatching or not r.queued.is_empty() or not r.active.is_empty()
 
 func save_revision(_session: String) -> String:
 	return str([revision,boundary,_serial,_pending.size(),_busy,membership.revision,membership.recruitment.version])
 
 func save_capture(request: Dictionary) -> Dictionary:
 	if not current(request.session) or not _core.get_ref()._save_capture or capture_blocked(): return fail("Unsettled standing or unsupported live reaction provider.")
-	return {"ok":true,"payload":{"schema":VERSION,"values":_values.duplicate(),"social":_social.duplicate(),"reaction":_reaction,"boundary":boundary,"membership":Native.capture(membership)}}
+	return {"ok":true,"payload":{"schema":VERSION,"actor":_core.get_ref().player_actor,"values":_values.duplicate(),"social":_social.duplicate(),"reaction":_reaction,"boundary":boundary,"membership":Native.capture(membership)}}
 
 func save_validate(p: Dictionary) -> Dictionary:
 	var result := _validate_payload(p)
@@ -209,12 +209,14 @@ func save_validate(p: Dictionary) -> Dictionary:
 	return result
 
 func _validate_payload(p: Dictionary) -> Dictionary:
-	if p.size()!=6 or p.get("schema")!=VERSION or not p.get("values") is Dictionary or not p.get("social") is Dictionary or not N.integer(p.get("reaction"),-1000000,1000000) or not N.integer(p.get("boundary"),0,Clock.MAX/INTERVAL): return fail("Invalid standing payload.")
+	if p.size()!=7 or not p.get("actor") is String or p.actor.is_empty() or p.get("schema")!=VERSION or not p.get("values") is Dictionary or not p.get("social") is Dictionary or not N.integer(p.get("reaction"),-1000000,1000000) or not N.integer(p.get("boundary"),0,Clock.MAX/INTERVAL): return fail("Invalid standing payload.")
 	var defs: RefCounted = _core.get_ref().actors.definitions
 	var data := Catalog.read(defs,defs.content_ticket(),"initial")
-	if not Native.valid(defs,p.get("membership")): return fail("Invalid membership or invitation.")
-	if not data.ok or p.values.size()!=data.values.size(): return fail("Incompatible faction set.")
+	if p.get("membership") is Dictionary and p.membership.get("houses") is Dictionary and p.membership.houses.values().any(func(row):return row is Dictionary and row.get("used")==false): return fail("Pending housing requires an ECON allocation provider.")
+	if not Native.valid(defs,p.get("membership")): return fail("Check guild definitions, ranks, invitations and retained rewards in both sets.")
+	if not data.ok or not data.values.has_all(p.values.keys()): return fail("Incompatible faction set. Restore the required faction definitions.")
 	for id in data.values:
+		if not p.values.has(id) and data.initialize.has(id): continue
 		if not N.integer(p.values.get(id),-100,100): return fail("Missing or invalid standing for "+id)
 	for i in GROUPS.size():
 		if not p.social.has(str(i)): return fail()
@@ -228,7 +230,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if not time.is_valid_int() or int(time)/INTERVAL!=saved.boundary: return fail("Inconsistent standing boundary.")
 	var actors: Dictionary = payloads.get("base/character",{})
 	var player: Dictionary = actors.get("records",{}).get(actors.get("player",""),{}).get("record",{})
-	if not player.has("choices"): return fail("Missing character.")
+	if saved.actor!=actors.get("player") or not player.has("choices"): return fail("Missing character.")
 	var defs: RefCounted = _core.get_ref().actors.definitions
 	var data := Catalog.read(defs,defs.content_ticket(),"initial")
 	if not data.ok: return fail()
@@ -237,8 +239,19 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if not inputs.ok or inputs.reaction!=saved.reaction or not N.equal_input(inputs.social,saved.social): return fail("Incompatible character standing inputs.")
 	return {"ok":true}
 
-func save_restore_dependencies(_p: Dictionary) -> Dictionary:
-	return {"ok":true,"identities":[],"references":[],"later":[]}
+func consequences(p: Dictionary, locale: String) -> Array:
+	var defs: RefCounted = _core.get_ref().actors.definitions
+	var notices := []
+	for field in ["members","inactive"]:
+		for row in p.membership[field].values():
+			if not Native.dormant(defs,field,row): continue
+			var names := {"guild":row.guild+" ("+row.variant+", "+row.set+")"}
+			var line := preload("res://scripts/save/presentation.gd").text(defs,locale,"guild.inactive","{guild:string:plain} cannot be restored with the current guild definitions. Your rank is retained, but membership and benefits will be inactive.",names,"hud")
+			notices.append({"owner":RECORD,"policy":"inactive-guild-v1","text":line})
+	return notices
+
+func save_restore_dependencies(p: Dictionary) -> Dictionary:
+	return {"ok":true,"identities":[],"references":[{"participant":"base/character","scope":"character","kind":"actor","id":p.actor}],"later":[]}
 
 func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
 	var checked := save_validate(packet.payload)
@@ -253,7 +266,7 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		_scope = packet.ticket.scope
 		var data := _read("initial")
 		_exempt = data.exempt
-		for id in data.values: _values[id] = int(packet.payload.values[id])
+		for id in data.values: _values[id] = int(packet.payload.values.get(id,data.values[id]))
 		for k in packet.payload.social: _social[k] = int(packet.payload.social[k])
 		_reaction = int(packet.payload.reaction)
 		_schedule(int(packet.payload.boundary))
