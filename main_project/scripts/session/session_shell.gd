@@ -452,7 +452,15 @@ func travel_progress(value: String) -> void:
 	_travel_label.text = place_map.letters(_travel_label,value)
 
 func travel_arrival(scope: String) -> bool:
-	if core.travel.phase()!="presentation" or scope!=core.gates.session or not core.climate.establish(scope): return false
+	if core.travel.phase()!="presentation": return false
+	return _exterior_arrival(scope)
+
+func quest_arrival(ticket: Dictionary) -> bool:
+	if not core.crossing_current(ticket) or core.world.crossing.placement_cause()!="scripted": return false
+	return _exterior_arrival(ticket.scope) and core.timed_effects.career.refresh_environment().ok
+
+func _exterior_arrival(scope: String) -> bool:
+	if scope!=core.gates.session or not core.climate.establish(scope): return false
 	var lighting: Node = core.provider._lighting
 	if not is_instance_valid(lighting) or not lighting.has_method("apply"): return false
 	if not _prepare_gameplay_view().ok: return false

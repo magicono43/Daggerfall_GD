@@ -574,6 +574,45 @@ replaces the whole resource, including unrelated records in that path.
   `guild.quests.empty`, `guild.quests.occupied`, `guild.quests.lost`
   and `guild.settings.picker` through the normal text catalog.
 
+### The Sky Ledger
+
+[The Sky Ledger](../../content/faction_quest/SkyLedger.txt) uses an
+outcome prerequisite in the shipped hall list. After A Cold Draft,
+the job binds an exact destination, starts the clock, offers passage on
+exit and records the weather on arrival. See [the grammar](../quest/DEFINITIONS.md#weather-releases-and-arranged-transport)
+and [owner table](../quest/COMMANDS.md).
+
+To try the spell variant, copy the [GuildSignal folder](../../tests/fixtures/quest/GuildSignal)
+with its [manifest](../../tests/fixtures/quest/GuildSignal/mod.json) and
+[quest patch](../../tests/fixtures/quest/GuildSignal/signal.json) into
+your disposable profile's Mods folder. Enable `guild.signal` before
+starting play. The quest keeps the original key and changes the job to
+**The Guild Signal**. Use a character who knows Fire Dart. Visit the
+Gothway Garden desk after completing A Cold Draft. Take the job, step
+outside, accept the free transfer and release the learned projectile
+outdoors at Daggerfall before the deadline. A successful release pays
+nine gold. Save before taking work. Quest state still blocks native saves.
+
+Patch the complete `data.text` and its `line_count` together. Keep message
+and branch references consistent, including the exact map link. Choose
+explicit alternate towns so a desk in the first target town still works.
+Set the clock from the route. Use the locked prompt for passage and
+keep the ordinary route available. Without an actual owner publication
+a marker, a map preview or a prepared spell cannot complete the job.
+The example has no media dependency.
+
+[The installed review](../../tests/quest_action_cases.gd) adds a ZIP with
+a dependency on `guild.signal`, then a loose patch. The ZIP changes the
+source filter to an item. The final definition restores learned casting,
+changes the destination, reverses general marker preference and pays
+eleven. Its additional Cloudy condition uses a matching TIME weather
+override. Use collection `quest-text`, key `packs_sdfu_hsky-ledger.1011`
+and the original `resource.road:string:plain` placeholder to localize the
+question. Use `text-author-v1` with the four ordered `justify_center`
+controls. Preserve the meaning of any exception. The mod can select the
+declared spell-price waiver only. No package command can register a script,
+grant a service, waive general costs or bypass placement authority.
+
 ### Pay a guild job
 
 Start with [Blue Chalk](../../content/faction_quest/BlueChalk.txt). Keep

@@ -73,7 +73,7 @@ static func recover(author,c: RefCounted,path: String) -> bool:
 	unavailable.guild_v1.Chair = {}
 	wrong.entries.append({"id":"topic-list","value":unavailable})
 	var source := FileAccess.get_file_as_string("res://content/faction_quest/BlueChalk.txt")
-	var rejected := {"duplicate":["wages gold","blade gold"],"negative":["fixed 12","fixed -1"],
+	var rejected := {"after-valid":["operation @quest:reward@1 inspection","operation @quest:reward@1 inspection\noptional operation @quest:train@1 free"],"duplicate":["wages gold","blade gold"],"negative":["fixed 12","fixed -1"],
 		"cycle":["1 iron","1 iron after=blade"],"duplicate-guild":["standing issuer 1","membership issuer 1"],
 		"handler":["@quest:reward@1","@quest:reward@2"],"bad-target":["issuer 1","packs/dfu#void 1"]}
 	for key in rejected:
@@ -95,11 +95,17 @@ static func recover(author,c: RefCounted,path: String) -> bool:
 	list.guild_v1.Chair.outcome.quest = "packs/dfu#blue-chalk"
 	var incompatible := plan.duplicate(true)
 	incompatible.entries.append({"id":"impossible","value":Inputs.from_text("quest",source.replace("1 iron","2 iron")).value})
+	var observer := "QuestFormat: 1\nQuest: Signal\nStart: giverless deferred repeat\nQRC:\nQBN:\ntask fire event\ncondition @quest:cast@1 player-learned spell absent\noperation @quest:end@1"
+	for row in incompatible.entries:
+		if row.id=="bad-target": row.value = Inputs.from_text("quest",observer).value
+	incompatible.entries.append({"id":"unknown-effect","value":Inputs.from_text("quest",observer.replace("spell absent","effects absent")).value})
 	author.write(path,JSON.stringify(incompatible))
 	if not author.press("Retry"): return false
 	await a.wait_route()
 	var invalid: Array = c.prepared_content.get("issues",[])
 	a.observations.incompatible = invalid
+	for key in ["bad-target","unknown-effect"]:
+		a.check("original MAGIC writer "+key,true,invalid.any(func(v):return v.get("source")==PACK+key and v.get("target")=="absent" and v.get("command")=="@quest:cast" and v.provider.provider=="lantern.pack" and v.line>0))
 	a.check("no prefix with incompatible weapon",true,c.route=="package_recovery" and not c.mods.locked and author._registry.content_ticket()<0 and invalid.any(func(v):return v.get("source")==PACK+"impossible" and v.get("expected")=="Incompatible reward item"))
 	if not a.result().ok: return false
 	author.write(path,JSON.stringify(plan))

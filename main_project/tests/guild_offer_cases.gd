@@ -369,7 +369,14 @@ func partial(h,prior: Dictionary,after: Dictionary) -> void:
 	h.observations.room = dropped
 	h.check("real drop",true,dropped.has("pile"))
 	if not h.result().ok: return
+	# The fixture drops directly through WORLD after closing inventory.
+	# Let the normal frame publish the new pile before sending the next shortcut.
+	h.observations.drop_boundary = [h.shell.windows.top(),c.gates.gameplay_input(),c.gates.simulation(),runtime._busy]
+	await h.frames(1)
+	h.check("ready for claim after drop",true,h.shell.windows.top().is_empty() and c.gates.gameplay_input() and not runtime._busy and owner.asleep(1))
+	if not h.result().ok: return
 	await claim_action(h,false)
+	if not h.result().ok: return
 	var delivered: Dictionary = c.items.inspect(session,unit.id)
 	var final := possessions()
 	h.check("settled exact unit",true,delivered.ok and delivered.record.condition==unit.condition and delivered.record.material==unit.material and delivered.record.state==unit.state and not delivered.record.state.quest)
@@ -378,6 +385,7 @@ func partial(h,prior: Dictionary,after: Dictionary) -> void:
 
 func claim_action(h,history: bool) -> void:
 	await _key(h,KEY_K)
+	h.observations.claim_boundary = [h.shell.windows.top(),c.gates.gameplay_input(),c.gates.simulation(),h.shell.message,is_instance_valid(runtime.journal.view)]
 	if not await _journal(h,"history" if history else "active"): return
 	var v = runtime.journal.view
 	if history and v.keys[0][1]!=1:

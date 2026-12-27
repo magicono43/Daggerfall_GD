@@ -26,7 +26,7 @@ func record(phase: String, reason: String, definition: String, instance: int, so
 	var span: Dictionary = work.get("span",{})
 	var row := {"phase":phase,"reason":identifier(reason),"definition":identifier(definition),
 		"instance":instance,"scope":context.get("scope",0),"operation":identifier(work.get("operation")),
-		"command":identifier(work.get("command")),"version":context.get("version","unavailable"),
+		"command":identifier(work.get("command")),"command_provider":identifier(str(work.get("command","")).get_slice(":",0)),"version":context.get("version","unavailable"),
 		"owner":identifier(context.get("owner")),"package":identifier(source.get("identity",{}).get("package")),
 		"provider":identifier(provider.get("provider")),"provider_version":identifier(provider.get("version")),
 		"file":identifier(provider.get("file")),"original":identifier(source.get("original")),

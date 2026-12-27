@@ -241,7 +241,7 @@ func _valid(p: Dictionary, q: RefCounted, choice: String) -> bool:
 		if p.status=="answered" and (not cursor.claim.has_all(["revision","activation","access"]) or not people.delivery_current(r,cursor.claim)): return false
 	if s.giver!="" and not r.ports.authorized(r.ports.issuer(s.giver),s.get("guild",{}).get("speaker",s.faction)): return false
 	q._read_error = ""
-	return q._matches(r,t,t.has("interaction") or t.has("crossing") or t.has("item_event")) and q._read_error==""
+	return q._matches(r,t,t.has("interaction") or t.has("crossing") or t.has("item_event") or t.has("cast_event")) and q._read_error==""
 
 func shown(prompt: String, page: int, sender: Control) -> bool:
 	if not current(prompt): return false

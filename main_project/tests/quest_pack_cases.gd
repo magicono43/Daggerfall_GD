@@ -123,6 +123,8 @@ func runnable(root: String, overlays: bool, sites := false, travel := false, res
 		body.entries.append({"id":"dispatch","value":Inputs.from_text("quest",dispatch).value})
 	if sites and travel:
 		add_clue(root,body)
+		var temporary := 'QuestFormat: 1\nQuest: Temporary\nStart: giverless deferred repeat\nQRC:\nMessage: 1\nI returned the borrowed map.\n\nQBN:\nPlace camp site {"kind":"exterior","tiers":[{"scope":"fixed","sites":["packs/lantern.pack#words"]}],"reveal":"exact","temporary":true}\ncleanup site\nending abandoned 1\ntask $entry entry\noperation @quest:reveal@1 camp'
+		body.entries.append({"id":"temporary","value":Inputs.from_text("quest",temporary).value})
 	elif sites:
 		var no_match := 'QuestFormat: 1\nQuest: Empty\nStart: required deferred repeat\nQRC:\nQBN:\nPlace site site {"kind":"settlement","tiers":[{"scope":"remote","sites":["packs/classic#place-04328"]}]}\nvariable seen\ntask visit event\ncondition @quest:enter@1 site\noperation @quest:set@1 seen'
 		body.entries.append({"id":"empty","value":Inputs.from_text("quest",no_match).value})
@@ -633,7 +635,7 @@ func _stock() -> void:
 	var rules := preload("res://scripts/quest/list_edits.gd")
 	var guild := preload("res://scripts/quest/guild_offers.gd")
 	check("no implicit Lantern work",[],read("guild","fighters").value)
-	check("only admitted hall jobs",3,read("guild","mages").value.size())
+	check("only admitted hall jobs",4,read("guild","mages").value.size())
 	check("unknown pool",[],read("guild","unlisted").value)
 	var row := {"membership":"N","minReq":0,"flag":"0"}
 	var b := {"member":0,"earned":-1,"substitute":false}

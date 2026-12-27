@@ -49,6 +49,7 @@ func exercise(audit: RefCounted) -> void:
 	check("selected sources",[4,5],[scripts.size(),_indexes.tables.size()])
 	if scripts.size() != 4 or _indexes.tables.size() != 5: return
 	_rewards()
+	_actions()
 	_prompts()
 	var demo := parse(scripts.__DEMO02)
 	check("legacy demo",[],demo.issues)
@@ -224,11 +225,61 @@ func _sites() -> void:
 	row.exclusive = true
 	check("exclusive site",{},Sites.reserve(row,[first]))
 
+func _actions() -> void:
+	var rows := []
+	for line in FileAccess.get_file_as_string("res://scripts/quest/COMMANDS.md").split("\n"):
+		if line.begins_with("| `@quest:"): rows.append(line.split("`")[1])
+	var expected := []
+	for spec in Commands.BUILTINS:
+		var op: Dictionary = _commands.declarations["@quest:"+spec[0]]
+		check("one handler "+spec[0],true,Commands.executable(op) and ((spec[0] in Commands.LOCAL)!=(spec[0] in Commands.EXTERNAL)))
+		expected.append(op.id+"@"+str(op.version)+" "+op.role+(" "+ " ".join(op.types) if not op.types.is_empty() else ""))
+	check("command inventory",expected,rows)
+	check("no undeclared route",expected.size(),Commands.LOCAL.size()+Commands.EXTERNAL.size())
+	var sky := FileAccess.get_file_as_string("res://content/faction_quest/SkyLedger.txt")
+	check("complete ledger",[],parse(sky).issues)
+	for pair in [["transport@1","transport@2"],["operation @quest:transport","optional operation @quest:transport"],
+			["waive-spell-cost","waive-all"],["general waive","coordinate waive"],["brought walk","walk walk"],
+			["brought walk","leave walk"],["yes depart no walk","yes walk no depart"],["road Sunny","road sunny"],
+			["enter@1 road","cast@1 npc spell fire"],["enter@1 road","cast@1 player-learned effects x,x"],
+			["enter@1 road","cast@1 player-learned spell x,y"],["enter@1 road","cast@1 player-learned effects x\ncondition @quest:enter@1 road"],
+			["operation @quest:reward@1 report","operation @quest:reward@1 report\noperation @quest:missing@1"],
+			["operation @quest:reward@1 report","operation @quest:reward@1 report\noptional operation @quest:train@1 free"]]:
+		var bad := parse(sky.replace(pair[0],pair[1]))
+		check("no prefix "+pair[1],true,not bad.ok and not bad.has("definition") and bad.issues[0].line>0)
+	var signal_text := sky.replace("enter@1 road","cast@1 player-learned effects x,y")
+	check("typed learned cast",[],parse(signal_text).issues)
+	check("typed item cast",[],parse(signal_text.replace("player-learned","player-item")).issues)
+	check("no mixed event source",false,parse(signal_text.replace("effects x,y","effects x,y\ncondition @quest:cast@1 player-item spell x")).ok)
+
+# A host-only allowlist, independent of any executable package. This
+# adapter can only delegate an already-authorized, exact transport cursor.
+class HostPlan:
+	var commands := Commands.new()
+	var declaration := {"provider":"tools.pack","id":"tools.pack:passage","version":1,"role":"operation","types":["place","clock","markers","exception","task","task"],"legacy":[]}
+	func install() -> bool:
+		return commands.register_plan(["tools.pack","consumer.pack"],{"consumer.pack":["tools.pack"]},{"tools.pack":[declaration]}).ok
+	func resolve(token: String, call: Dictionary) -> bool:
+		var words := PackedStringArray(["operation",token])
+		for arg in call.args: words.append(arg.value)
+		var binding: Dictionary = commands.resolve(words,true,"consumer.pack")
+		return binding.ok and binding.declaration==declaration and call.id=="@quest:transport" and Commands.executable(call) and declaration.types==commands.declarations[call.id].types
+	func dispatch(ports: RefCounted, token: String, op: Dictionary) -> Dictionary:
+		var r: RefCounted = ports.core.get_ref().quests
+		if op!=r._operation or not r.transport._bound(op): return {}
+		var q: RefCounted = r._instances[op.instance]
+		var call: Dictionary = q.definition.model.tasks[q.state.resume].commands[0]
+		if not resolve(token,call) or not ports.supports(call.id): return {}
+		return r.core().provider.quest_transfer(r,op)
+
 func _providers() -> void:
 	var decl := {"provider":"tools.pack","id":"tools.pack:ring","version":2,"role":"operation","types":["quantity"],"legacy":["ring","say"]}
 	var order := ["tools.pack","lantern.pack"]
 	var deps := {"lantern.pack":["tools.pack"]}
 	var permitted := {"tools.pack":[decl]}
+	check("no duplicate dependency","duplicate_dependency",_commands.register_plan(order,{"lantern.pack":["tools.pack","tools.pack"]},permitted).kind)
+	var host := HostPlan.new()
+	check("host whitelist",true,host.install() and not Commands.executable(host.declaration))
 	check("provider order","dependency_order",_commands.register_plan(["lantern.pack","tools.pack"],deps,permitted).kind)
 	check("provider unavailable","unavailable",_commands.register_plan([],{},permitted).kind)
 	check("duplicate command","duplicate",_commands.register_plan(order,deps,{"tools.pack":[decl,decl]}).kind)

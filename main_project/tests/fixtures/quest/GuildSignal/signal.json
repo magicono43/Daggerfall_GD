@@ -1,0 +1,16 @@
+{
+  "domain": "faction-quest.inputs",
+  "path": "packs/dfu",
+  "operation": "patch",
+  "entries": [
+    {
+      "id": "sky-ledger",
+      "value": {
+        "data": {
+          "text": "QuestFormat: 1\nQuest: SkyLedger\nDisplayName: The Guild Signal\nStart: required deferred once\nQRC:\nMessage: 1000\nWill you cast Fire Dart outdoors\nin {resource.road:string:plain} as a signal to our scouts?\nUse a learned spell. We pay nine gold.\n\nMessage: 1001\nThen I'll leave the page blank for now.\n\nMessage: 1002\nStep outside. A guild guide will offer\nto take you to {resource.road:string:plain}.\nYou may also make your own way there.\n\nMessage: 1004\nThe scouts saw my signal.\nI earned nine gold for my report.\n\nMessage: 1009\nThe guild closed its ledger before\nI could send my report.\n\nMessage: 1010\nI must cast my learned Fire Dart outdoors\nin {resource.road:string:plain} to signal the guild.\nPayment is nine gold pieces.\n\nMessage: 1011\n<ce>Shall I take you to {resource.road:string:plain} now?\n<ce>The guild pays for the spell.\n<ce>The journey takes no time.\n<ce>You may travel on your own instead.\n\nMessage: 1012\nThe guide brought me to {resource.road:string:plain}.\n\nMessage: 1013\nI'll make my own way to {resource.road:string:plain}.\nI can walk or use the travel map.\n\nMessage: 1014\nReport due {due} ({remaining} left)\n\nMessage: 1015\nReport paused ({remaining} left)\n\nMessage: 1016\nThe report is overdue.\n\nMessage: 1020\nI sent the signal from {resource.road:string:plain}.\n\nQBN:\nPerson host giver\nPlace hall site {\"kind\":\"building\",\"tiers\":[{\"scope\":\"local\",\"issuer\":true}]}\nPlace street site {\"kind\":\"exterior\",\"tiers\":[{\"scope\":\"local\"}]}\nPlace road site {\"kind\":\"settlement\",\"tiers\":[{\"scope\":\"wide\",\"sites\":[\"packs/classic#place-05362\"]},{\"scope\":\"wide\",\"sites\":[\"packs/classic#place-04328\"]}],\"reveal\":\"exact\"}\nClock due site road 3 2880 cautious inn foot activation 1014 1015 1016\nvariable asked\nvariable spark\nobjective 1010 report\nmap-link 1010 road exact\nreward-v1 report wages gold player fixed 9\nending success 1004 pay\nending failure 1009\ntask $entry entry\noperation @quest:reveal@1 road\noperation @quest:journal@1 1010\noperation @quest:say@1 1002\ntask leave event\ncondition @quest:exit@1 hall\ncondition @quest:present@1 street\ncondition @quest:before@1 due\ncondition @quest:when@1 not asked\noperation @quest:prompt@1 1011 yes depart no walk\noperation @quest:set@1 asked\ntask depart legacy\noperation @quest:transport@1 road due general waive-spell-cost brought walk\ntask brought legacy\noperation @quest:journal@1 1012\ntask walk legacy\noperation @quest:journal@1 1013\ntask flash event\ncondition @quest:cast@1 player-learned effects lesser-damage-health\ncondition @quest:present@1 road\ncondition @quest:before@1 due\noperation @quest:set@1 spark\ntask signal event\ncondition @quest:cast@1 player-learned spell starter-fire-dart\ncondition @quest:present@1 road\ncondition @quest:when@1 spark\ncondition @quest:before@1 due\noperation @quest:journal@1 1020\noperation @quest:end@1\ntask due deadline\noperation @quest:fail@1\ntask pay closing\noperation @quest:reward@1 report",
+          "line_count": 102
+        }
+      }
+    }
+  ]
+}

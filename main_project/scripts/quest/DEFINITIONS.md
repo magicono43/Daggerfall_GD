@@ -73,7 +73,7 @@ sources. Missing or unavailable requested entries fail the read.
   pinned script is `packs/dfu#quest-001`. Neither historical list grants
   an offer. The original [A Watchful Eye](../../content/faction_quest/StreetWatch.txt)
   and three social lists are required shipped additions, as are the
-  [hall list](../../content/faction_quest/HallWork.txt) and its three jobs.
+  [hall list](../../content/faction_quest/HallWork.txt) and its four jobs.
 * All reads report `runtime_available=false`. Generation must bind concrete
   entities, sites and inventory later. A valid selector with no match is a
   generation failure. See [runtime admission](EXECUTION.md#admission) for the
@@ -275,6 +275,57 @@ order. Native binds exact ID, role and version. Production uses built-ins
 only. Packages cannot supply registrations in a quest envelope. Approved
 restricted Luau and trusted GDScript activation, compatibility and recovery
 remain IMP-050/051 and IMP-038.
+
+### Weather, releases and arranged transport
+
+See the [command and provider inventory](COMMANDS.md) and
+[complete stock example](../../content/faction_quest/SkyLedger.txt).
+The following are native version 1 forms. Conditions precede operations.
+
+```text
+task observe event
+condition @quest:enter@1 road
+condition @quest:before@1 due
+condition @quest:weather@1 road Cloudy
+operation @quest:journal@1 1021
+
+task signal event
+condition @quest:cast@1 player-learned spell starter-fire-dart
+condition @quest:present@1 road
+operation @quest:end@1
+```
+
+Weather also works in rising and continuous tasks. Use an outdoor
+settlement or exterior binding. Match one exact TIME sky per predicate,
+`Sunny`, `Cloudy`, `Overcast`, `Fog`, `Rain`, `Snow` or `Thunder`.
+A current day and group are required at evaluation. A condition cannot
+ask for remote weather or change it. Provide all cases or a fallback.
+
+Cast is a fresh event. Choose `player-learned` or `player-item`, then
+`spell` and a single MAGIC ID, or `effects` and one or more distinct
+comma-separated effect IDs. Every listed effect must occur on the same
+release, in any order. Extra or repeated components are allowed. IDs must
+exist in the final MAGIC catalog. Do not combine two event sources in
+one task. A ready selection, attempted cast, trap targeting the player,
+scripted payload, NPC cast or impact is never this trigger.
+
+```text
+operation @quest:prompt@1 1011 yes depart no walk
+task depart legacy
+operation @quest:transport@1 road due general waive-spell-cost brought walk
+```
+
+Define the destination as an exact disclosure settlement with explicit
+nonlocal site lists, and the clock as its activation site clock. Reveal
+the place in an earlier task. Use a locked Yes branch as the sole trigger
+and a dedicated legacy task containing exactly this required operation.
+Supply two distinct named legacy operation tasks for success and ordinary
+refusal. `general` tries eligible general markers in DATA order.
+`general-reverse` reverses that list. Only physical obstruction permits
+another candidate. A cleared branch, raw pose, named private marker,
+optional command, wider waiver or unbound command is invalid.
+Use separate arrival and objective conditions. A refusal can share the
+No branch. See [runtime ordering](EXECUTION.md#cross-owner-actions).
 
 ### Ordered rewards
 

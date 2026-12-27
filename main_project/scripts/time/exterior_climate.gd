@@ -8,6 +8,7 @@ var _core: WeakRef
 var _host := ""
 var _ticket := -1
 var _sample := {}
+var _pixel := []
 var policy := {}
 var view := {}
 
@@ -23,6 +24,7 @@ func retire(_scope: String) -> void:
 	_host = ""
 	_ticket = -1
 	_sample = {}
+	_pixel = []
 	policy = {}
 	view = {}
 
@@ -78,6 +80,22 @@ func _update(scope: String, changed: bool) -> bool:
 	lighting.apply(view,false)
 	return true
 
+## Read the already committed selection. A stale daily sample is a missing
+## dependency, never authority to draw or to reuse the preceding location.
+func outdoor_sky(scope: String, site: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var w: RefCounted = c.world
+	if scope!=w._scope or c.climate!=self or not w.spatial.current(c.placement): return {"ok":false}
+	if not w.outdoors() or site not in w.spatial._view.towns: return {"ok":true,"sky":""}
+	if _ticket!=c.actors.definitions.content_ticket() or _host!=w._state.layout or _pixel!=w.spatial._view.pixel: return {"ok":false}
+	var day: int = c.calendar.committed_ms(scope)/Calendar.DAY
+	var saved: Dictionary = w._state.weather
+	var group: String = policy.get("groups",{}).get(_sample.get("category",""),"")
+	if group=="" or saved.get("day")!=day or view.get("day")!=day or view.get("group")!=group: return {"ok":false}
+	var sky: String = saved.groups.get(group,"")
+	if sky not in Policy.SKIES or sky!=saved.id or sky!=view.get("weather"): return {"ok":false}
+	return {"ok":true,"sky":sky}
+
 static func select(row: Dictionary, source: RefCounted) -> String:
 	var total := 0
 	for weight in row.values(): total += int(weight)
@@ -102,7 +120,8 @@ func establish(scope: String, changed := true) -> bool:
 		_ticket = registry.content_ticket()
 		changed = true
 	if changed:
-		_sample = registry.point_query("geography.inputs",{"op":"travel","pixel":w.spatial.point().pixel})
+		_pixel = w.spatial.point().pixel.duplicate()
+		_sample = registry.point_query("geography.inputs",{"op":"travel","pixel":_pixel})
 	if not _sample.get("ok",false) or not policy.groups.has(_sample.category): return false
 	var saved: Dictionary = w._state.weather
 	var clock: Dictionary = c.calendar.query()

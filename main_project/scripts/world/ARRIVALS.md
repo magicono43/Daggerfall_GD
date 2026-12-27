@@ -265,6 +265,26 @@ arrivals also report displacement, site, marker and zero-based backup
 index. A door reports the matched doorway. A refused admission owns no
 work. Cancellation drops only this assignment's retry and preparation.
 
+### Quest-arranged general transfer
+
+The composed session provider accepts a [QUEST transport](../quest/EXECUTION.md#cross-owner-actions)
+cursor only during its current dispatch. The current WORLD host resolves
+the published settlement approach list, filters it by pixel and footprint
+and honors forward or reverse general order. No untrusted position or
+trip is supplied. Check membership, source, access and disclosure during
+preparation and again at physical validation. The active ticket scopes
+the residency demand. The scripted cause shares the bounded provisional
+origin shift, rollback, street fit, actor and MOVE checks with paid travel.
+No fare, calendar settlement, refill, learned spell, anchor or service
+entitlement accompanies it.
+
+Publish the playable context and refresh the environment before reporting
+success. Keep an unsafe failure covered. A public completion signal carries
+no authority. The exact private WORLD result survives a lost reply until
+acknowledged by the same cursor or retired. Ordinary map travel still
+belongs to TIME and advances quest work only through settled time and
+physical presence.
+
 ## Destination readiness
 
 [Terrain](TERRAIN.md) belongs to the exterior assignment. WORLD checks the

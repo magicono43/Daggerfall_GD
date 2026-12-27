@@ -3,12 +3,13 @@ extends RefCounted
 ## Restore into a clean owner, or reconstruct an unchanged current projection.
 const Pass = preload("res://scripts/quest/task_pass.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
-const VERSION := "quest-execution-8"
+const VERSION := "quest-execution-9"
 
 static func fingerprint(source: Dictionary) -> String:
 	return Hash.digest({"definition":source.id,"model":source.model,"metadata":source.metadata,"provider":source.source.provider,"identity":source.source.identity})
 
 static func capture(r: RefCounted) -> Dictionary:
+	if r.casts.receiving or not r._operation.is_empty() or r.core().casting==null or not r.core().casting._work.is_empty(): return {}
 	if not r.social.decision.is_empty() or not r.social.picker.is_empty(): return {}
 	if not r.episodes.attempts.is_empty() or not r.journal.pending.is_empty() or r.core().calendar.committing() or r.core().world.crossing.busy() or r.core()._save_capture: return {}
 	if r.core().calendar.pending() or r.core().rest.active() or r.core().travel.active() or not r.current() or r._busy or not r._choice.is_empty() or not r._confirm.is_empty(): return {}
@@ -29,6 +30,7 @@ static func capture(r: RefCounted) -> Dictionary:
 		data.pending.append({"order":order,"input":input,"origin":p.origin.duplicate(true),"depends":p.depends,"status":p.result.kind,"signature":fingerprint(p.source)})
 	for q: RefCounted in r._instances.values():
 		if q.state.terminal: return {}
+		if not q.state.get("transfer",{}).is_empty() and not r.transport.compatible(q.state): return {}
 		# A requested retry must first run its outstanding reconciliation.
 		if q.state.fault.is_empty() and q.state.resume>=0:
 			var name: String = q.definition.model.tasks[q.state.resume].id
@@ -82,6 +84,7 @@ static func _valid(r: RefCounted, q: RefCounted, value: Dictionary, claims: Dict
 	if not _keys(value,q.state) or not _keys(value.locals,q.state.locals) or not _keys(value.tasks,q.state.tasks): return false
 	# A recorded political fact can be rebound only to its live subscriber.
 	if value.has("reward_targets") and (not r._instances.has(value.instance) or r._instances[value.instance].state.reward_targets!=value.reward_targets): return false
+	if value.has("transfer") and (not r._instances.has(value.instance) or not r.transport.compatible(value)): return false
 	if value.political!=r._instances.get(value.instance,q).state.political: return false
 	var count := 0
 	for name: String in q.definition.model.resources:
@@ -105,7 +108,7 @@ static func _valid(r: RefCounted, q: RefCounted, value: Dictionary, claims: Dict
 	var tasks: Array = q.definition.model.tasks
 	if value.activated<0 or value.activated>r.core().calendar.query().timestamp or value.resume< -1 or value.resume>=tasks.size(): return false
 	if value.terminal or not _timing(r,q,value): return false
-	if not value.fault.is_empty() and value.fault.get("kind") not in ["rejected","uncertain","resource_unavailable","global_unavailable","inventory_unavailable","faction_unavailable","activation_failed","cancel_refused"]: return false
+	if not value.fault.is_empty() and value.fault.get("kind") not in ["rejected","uncertain","resource_unavailable","global_unavailable","inventory_unavailable","climate_unavailable","faction_unavailable","activation_failed","cancel_refused"]: return false
 	if value.fault.get("kind") in ["rejected","uncertain"] and not value.fault.has("operation"): return false
 	if value.fault.get("kind") in ["activation_failed","cancel_refused"] and not value.links.has(value.fault.get("operation")): return false
 	if value.fault.get("kind") in ["uncertain","rejected"] and (value.resume<0 or not value.tasks[tasks[value.resume].id].has("retry")): return false
@@ -143,6 +146,9 @@ static func _valid(r: RefCounted, q: RefCounted, value: Dictionary, claims: Dict
 				if task.commands[n].id in ["@quest:give","@quest:deliver"] and not owed.has(n): return false
 		if not s.claim.is_empty():
 			var event: Dictionary = s.claim
+			if task.has("cast_event"):
+				if not r._instances.has(value.instance) or event!=r._instances[value.instance].state.tasks[task.id].claim: return false
+				continue
 			if task.has("item_event"):
 				if event.size()!=4 or event.get("source")!=task.item_event or event.get("id")!=value.objects.get(task.item_event.role) or not event.get("layout") is String or not event.get("location") is Array or event.location.size()!=3: return false
 				continue
@@ -242,7 +248,7 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		if row.status=="waiting" and (not input.wait or source.value.model.policy.attachment!="wait"): return false
 		var result := {"ok":true,"kind":row.status,"order":row.order}
 		if not row.get("origin") is Dictionary or row.origin.has("error") or row.origin!=r.sites.origin(input,source.value.model): return false
-		queue[row.order] = {"input":input,"origin":row.origin,"source":source.value,"result":result,"depends":row.depends,"children":[],"needs":source.needs}
+		queue[row.order] = {"input":input,"origin":row.origin,"source":source.value,"result":result,"depends":row.depends,"children":[]}
 		if input.sequence>0:
 			if deliveries.has(input.sequence): return false
 			deliveries[input.sequence] = {"input":delivered,"result":result}
@@ -257,6 +263,7 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		if not v.get("giver") is String or not r.valid_faction(v.get("faction")): return false
 		var source: Dictionary = r._resolve(v.definition)
 		if not source.ok or fingerprint(source.value)!=row.get("signature"): return false
+		if source.value.model.has("actions") and not live: return false
 		var policy: Dictionary = source.value.model.policy
 		if v.giver.is_empty() and source.value.model.resources.values().any(func(resource): return resource.get("selector")=="giver"): return false
 		if policy.once:
@@ -337,9 +344,11 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 	r._instances = instances
 	r._givers.clear()
 	r._political.clear()
+	r.casts.waiting.clear()
 	for id in instances:
 		r.index_giver(instances[id],true)
 		r.index_politics(instances[id],true)
+		r.casts.register(instances[id],true)
 		r.sites.remove(id)
 		r.sites.register(instances[id])
 		if r.sites.participant()!=null and r.sites.participant()==r.core().quest_members: r.core().quest_members.register(instances[id])
@@ -368,7 +377,7 @@ static func _fault(r: RefCounted,q: RefCounted) -> bool:
 	var phase := "execution" if s.closing.is_empty() else "finalization"
 	if f.kind=="activation_failed": phase = "activation"
 	if f.get("phase")!=phase or not f.get("operation") is String: return false
-	if f.has("blocked") and f.blocked not in ["resource_unavailable","inventory_unavailable","global_unavailable","faction_unavailable"]: return false
+	if f.has("blocked") and f.blocked not in ["resource_unavailable","inventory_unavailable","global_unavailable","climate_unavailable","faction_unavailable"]: return false
 	for key in f:
 		if key not in ["phase","operation","episode","revision","delivered","kind","command","span","ordinal","reason","blocked"]: return false
 	match f.kind:
@@ -387,14 +396,15 @@ static func _fault(r: RefCounted,q: RefCounted) -> bool:
 	if not q.allowed(t) or f.ordinal<0 or f.ordinal>t.commands.size() or s.resume not in q.wake: return false
 	if f.ordinal<t.commands.size():
 		if f.get("command")!=t.commands[f.ordinal].id or f.get("span")!=q.definition.spans["command:%s:%d"%[t.id,f.ordinal]]: return false
-	if f.kind in ["inventory_unavailable","global_unavailable","faction_unavailable"]:
+	if f.kind in ["inventory_unavailable","global_unavailable","climate_unavailable","faction_unavailable"]:
 		if f.operation!=q.operation_id(t.id,cursor.run,cursor.next)+"/read" or cursor.has("retry"): return false
 		if f.ordinal==t.commands.size(): return t.mode=="monitor" and cursor.next==f.ordinal and f.kind=="global_unavailable"
 		if cursor.next!=f.ordinal and not (cursor.next==0 and t.mode in ["rising","continuous","event"]): return false
+		if f.kind=="climate_unavailable": return f.command=="@quest:weather"
 		if f.kind=="faction_unavailable": return f.command in ["@quest:standing","@quest:reaction","@quest:power","@quest:political","@quest:regional","@quest:transition"]
 		return f.command in ["@quest:has-item","@quest:has-category"] if f.kind=="inventory_unavailable" else f.command=="@quest:when"
 	if f.get("reason") not in ["rejected","uncertain","invalid_clock_start","ending_conflict","circular_wait","consumed","unavailable_child","unavailable_handler","invalid_policy","unavailable_cleanup","unavailable_resource","unavailable_event","unavailable_faction","missing","unavailable"]: return false
-	if not cursor.on or f.kind=="uncertain" and f.command not in ["@quest:give","@quest:deliver","@quest:say","@quest:reveal"]: return false
+	if not cursor.on or f.kind=="uncertain" and f.command not in ["@quest:transport","@quest:give","@quest:deliver","@quest:say","@quest:reveal"]: return false
 	if f.command in ["@quest:give","@quest:deliver","@quest:say","@quest:reveal"] and f.reason!=f.kind: return false
 	return r.ports.compatible_work(f.duplicate(true))
 

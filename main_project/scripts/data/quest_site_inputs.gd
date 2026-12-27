@@ -18,6 +18,7 @@ class Candidate:
 	var read: Callable
 	var ticket: int
 	var routes := {}
+	var spell: Callable
 	var slots := {}
 	var slot_sources := {}
 	var geography := false

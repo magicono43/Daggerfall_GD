@@ -157,7 +157,7 @@ and [author controls](../../scripts/mod/README.md#regional-conditions).
 ## Guild assignments
 
 [Blue Chalk](BlueChalk.txt), [A Cold Draft](ColdDraft.txt),
-[The Outer Ward](WardRound.txt) and [the hall list](HallWork.txt) are
+[The Outer Ward](WardRound.txt), [The Sky Ledger](SkyLedger.txt) and [the hall list](HallWork.txt) are
 original project content under the project's terms, outside DFU's
 receipt inventory. They use the existing required giver and issuer
 building crossing commands. They do not include DFU quest scripts,
@@ -169,4 +169,12 @@ iron dagger (`dfu-item-113`). A small cash fee and common supplies keep
 this a minor job. Ammunition can stack and the weapon has a distinct
 identity, condition and carried weight. Both use the existing replaceable
 ITEM catalog and its provenance. No new asset or license is introduced.
+The Sky Ledger uses the same original project terms. Its almanac,
+seven weather lines, guide and eight-gold award are new writing and
+balancing choices for a short errand. The two ordered destinations
+reference the existing classic geography IDs for Burgley and Gothway
+Garden. Excluding the issuer permits the second destination when
+Burgley issues the job. A successful A Cold Draft unlocks the offer.
+The [installed variant](../../tests/fixtures/quest/GuildSignal/signal.json)
+uses the same license and existing spell and location definitions.
 The historical lists stay inspectable. See [authoring](../../scripts/mod/README.md#guild-jobs).

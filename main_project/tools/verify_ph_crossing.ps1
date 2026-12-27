@@ -10,7 +10,7 @@ param(
     [switch]$QuestReview,
     [switch]$QuestSites,
     [switch]$QuestResources,
-    [ValidateSet('probe','shop','applicant','sorcerer','order','write','read','mod','reload','mismatch','visit','claim','blocked','retry','used','inactive','return','services','offers','rewards','inspection','picker','guild-mod')][string]$Membership,
+    [ValidateSet('probe','shop','applicant','sorcerer','order','write','read','mod','reload','mismatch','visit','claim','blocked','retry','used','inactive','return','services','offers','rewards','inspection','sky','sky-road','sky-stop','sky-check','sky-cancel','sky-late','sky-ready','sky-block','sky-revoke','sky-retry','sky-retire','picker','guild-mod','sky-mod')][string]$Membership,
     [switch]$Work,
     [ValidateSet('visit','policy','notes','empty')][string]$WorkCase,
     [switch]$Talk,
@@ -40,7 +40,7 @@ if($Politics){
     $Standing=$true
 }
 if($Membership){
-    $course=if($Membership -in 'read','reload','mismatch','visit','claim','blocked','retry','used','inactive','return','services','offers','rewards','inspection','picker'){'town-placed-quest-read'}else{'town-placed-quest'}
+    $course=if($Membership -in 'read','reload','mismatch','visit','claim','blocked','retry','used','inactive','return','services','offers','rewards','inspection','sky','sky-road','sky-stop','sky-check','sky-cancel','sky-late','sky-ready','sky-block','sky-revoke','sky-retry','sky-retire','picker'){'town-placed-quest-read'}else{'town-placed-quest'}
     if($Focus -ne $course -or $Standing -or $StandingMismatch -or $QuestSites -or $QuestReview -or $QuestRecovery -or $QuestResources -or $QuestKnowledge -or $QuestDeaths){throw "Use -Membership $Membership with -Focus $course alone."}
 }
 if($Focus -eq 'origin-view' -and $Mode -ne 'rendered'){throw 'Use rendered mode for the hands-on check.'}
@@ -148,7 +148,7 @@ if($Focus -in @('town-crowd-mod','town-crowd-mod-read','town-crowd-invalid')){$e
 if($QuestDeaths){$extra+=@('tests/ph_visit_checks.gd','tests/magic_casting_cases.gd')}
 if($Membership){
     Set-Content -LiteralPath "$run/membership" -Value $Membership
-    $extra+=@('tests/guild_offer_cases.gd','content/faction_quest/BlueChalk.txt','content/faction_quest/ColdDraft.txt','content/faction_quest/HallWork.txt','content/faction_quest/WardRound.txt')
+    $extra+=@('tests/quest_action_cases.gd','tests/quest_owner_cases.gd','tests/guild_offer_cases.gd','content/faction_quest/BlueChalk.txt','content/faction_quest/ColdDraft.txt','content/faction_quest/HallWork.txt','content/faction_quest/WardRound.txt','content/faction_quest/SkyLedger.txt')
     $extra+=@('tests/membership_cases.gd','tests/benefit_cases.gd','tests/guild_service_cases.gd','tests/fast_travel_cases.gd','tests/guild_overlay.gd','tests/quest_fact_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/title_cases.gd')
 }
 if($Standing){$extra+=@('tests/quest_fact_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/title_cases.gd','tests/fixtures/quest/standing.txt')}

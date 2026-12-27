@@ -11,6 +11,8 @@ const PHYSICAL := {"intent":"doorway","mode":"standing","transport":"foot","effe
 var _world: WeakRef
 var _shell: WeakRef
 var _work := {}
+# Only outstanding QUEST delivery. One physical crossing may run at a time.
+var _quest_answers := {}
 var _residency := 0
 var _frame := 0
 var _outside_initialized := false
@@ -187,6 +189,11 @@ func travel_plan(site: String, pixel: Array) -> Dictionary:
 			"travel_pixel":pixel,"town":"","street":false,"bounds":AABB(at-Vector3.ONE,Vector3.ONE*2),
 			"threshold":{"position":door.layout_position,"normal":door.normal,"points":door.points},
 			"facing":{"version":1,"yaw":yaw,"pitch":0.0}}]}
+	return _general_targets(site,pixel)
+
+func _general_targets(site: String, pixel: Array) -> Dictionary:
+	var w := world()
+	var refused := {"ok":false,"reason":"approach"}
 	var read: Dictionary = w.residency.site(site)
 	if not read.ok or not read.area.has("markers"): return refused
 	var a: Dictionary = read.area
@@ -222,12 +229,50 @@ func interrupted_plan(pixel: Vector2i, origin: Dictionary) -> Dictionary:
 
 func matches_landing(anchor: Dictionary, position: Vector3) -> bool:
 	var w := world()
-	if _work.get("intent")!="travel" or not placing(_work.ticket,anchor): return false
+	if _work.get("intent") not in ["travel","scripted"] or not placing(_work.ticket,anchor): return false
+	# The original frame is provisional during land(). Check the exact
+	# source lease and route grant again before accepting any correction.
+	if _work.intent=="scripted" and (w.interaction_revision()!=_work.revision or not _work.access.call(_work.ticket,_work.site,anchor.marker)): return false
 	var offset: Vector3 = w.spatial.translation
 	var point := Routes.travel(w.spatial._route,position,"exterior",offset)
 	if not point.ok or point.pixel!=anchor.travel_pixel: return false
 	var m: Dictionary = w.residency.membership(position,offset,point)
 	return m.ok and (anchor.town.is_empty() or anchor.town in m.towns)
+
+func scripted(provider: Object, op: Dictionary) -> Dictionary:
+	var c := core()
+	var w := world()
+	if provider!=c.provider or c.quests._operation!=op or not c.quests._busy or not c.quests.transport._bound(op): return {}
+	if _quest_answers.has(op.id): return quest_result(c.quests,op)
+	if busy() or not _settled(w._scope,true) or not Buildings.settled(w) or c.placement.air.airborne:
+		return _answer(op,{},"refused")
+	var plan := _general_targets(op.site,op.pixel)
+	if not plan.ok or not plan.targets.all(func(target):return target.town==op.site and target.street):
+		return _answer(op,{},"refused")
+	if op.markers=="general-reverse": plan.targets.reverse()
+	elif op.markers!="general": return {}
+	var response := _local_request("scripted",plan.targets,c.quests.transport.permitted.bind(op),op.site,"",op)
+	if response.get("kind")=="pending":
+		return {"id":op.id,"session":op.session,"kind":"pending","ticket":response.ticket}
+	if _quest_answers.has(op.id): return quest_result(c.quests,op)
+	if not response.has("ticket") and not busy() and c.quests.transport._bound(op):
+		return _answer(op,{},"rejected")
+	return {}
+
+func _answer(op: Dictionary,ticket: Dictionary,kind: String) -> Dictionary:
+	var reply := {"id":op.id,"session":op.session,"ticket":ticket.duplicate(),"kind":kind}
+	_quest_answers[op.id] = {"request":op.duplicate(true),"reply":reply}
+	return reply.duplicate(true)
+
+func quest_result(owner: Object, op: Dictionary) -> Dictionary:
+	if owner!=core().quests or not owner.transport._bound(op): return {}
+	var record: Dictionary = _quest_answers.get(op.id,{})
+	if record.get("request")!=op: return {}
+	return record.reply.duplicate(true)
+
+func consume_quest(owner: Object, op: Dictionary, reply: Dictionary) -> bool:
+	if reply.is_empty() or quest_result(owner,op)!=reply or not owner._busy: return false
+	return _quest_answers.erase(op.id)
 
 func land_trip(owner: Object, id: String) -> Dictionary:
 	var w := world()
@@ -246,7 +291,7 @@ func recall(owner: Object, anchor: Dictionary) -> Dictionary:
 	if not world().spatial.active(): return c.placement.recall_arrival(owner,anchor)
 	return _local_request("recall",[anchor.duplicate(true)],Callable(),"")
 
-func _local_request(intent: String, targets: Array, access: Callable, site: String, trip := "") -> Dictionary:
+func _local_request(intent: String, targets: Array, access: Callable, site: String, trip := "", quest := {}) -> Dictionary:
 	var c := core()
 	var w := world()
 	var refused := {"ok":false,"reason":"Arrival source unavailable."}
@@ -261,6 +306,9 @@ func _local_request(intent: String, targets: Array, access: Callable, site: Stri
 		"source_pose":c.placement.frame_position(),"source_serial":c.placement.placement_serial(),"revision":w.interaction_revision(),
 		"deadline_ms":Time.get_ticks_msec()+30000,"deferred":false}
 	if intent=="travel": _work.trip = trip
+	if intent=="scripted":
+		_work.quest = quest
+		if not c.quests.transport.bind_ticket(self,quest,ticket): return _end_local(ticket,refused)
 	return _advance_local(ticket)
 
 func _authorized(ticket: Dictionary, target: Dictionary) -> bool:
@@ -292,9 +340,9 @@ func _advance_local(ticket: Dictionary) -> Dictionary:
 	while _work.get("ticket") == ticket:
 		var target: Dictionary = _work.targets[_work.index]
 		if Time.get_ticks_msec() >= _work.deadline_ms: return _end_local(ticket,{"ok":false,"reason":"Destination preparation timed out."})
-		if not _authorized(ticket,target): return _end_local(ticket,{"ok":false,"reason":"Destination access revoked."})
+		if not _authorized(ticket,target): return _end_local(ticket,{"ok":false,"reason":"Destination access revoked.","denied":true})
 		var point := Frame.vector(target.position)
-		var projected := Routes.exterior_point(w.spatial._route,point) if _work.intent=="travel" else Routes.travel(w.spatial._route,point,w._state.area.kind)
+		var projected := Routes.exterior_point(w.spatial._route,point) if _work.intent in ["travel","scripted"] else Routes.travel(w.spatial._route,point,w._state.area.kind)
 		if not projected.ok: return _end_local(ticket,{"ok":false,"reason":"Outside the supported destination."})
 		var status: Dictionary = w.residency.destination(point,4.0,ticket)
 		if _work.get("ticket") != ticket: return {"ok":false,"reason":"Superseded."}
@@ -317,7 +365,7 @@ func _advance_local(ticket: Dictionary) -> Dictionary:
 			target.bounds = limits
 		_work.phase = "placing"
 		var result: Dictionary
-		if _work.intent=="travel": result = w.spatial.land(self,ticket,target)
+		if _work.intent in ["travel","scripted"]: result = w.spatial.land(self,ticket,target)
 		elif _work.intent == "recall": result = c.placement.recall_arrival(c.recall,target)
 		else: result = c.placement.local_arrival(self,ticket,target)
 		if _work.get("ticket") != ticket: return {"ok":false,"reason":"Arrival scope retired."}
@@ -326,7 +374,7 @@ func _advance_local(ticket: Dictionary) -> Dictionary:
 			result.marker = target.get("marker",target.get("id",""))
 			result.backup = _work.index
 			return _end_local(ticket,result)
-		if not result.get("unplaceable",false) or _work.intent not in ["general","travel"] or _work.index+1 >= _work.targets.size(): return _end_local(ticket,result)
+		if not result.get("unplaceable",false) or _work.intent not in ["general","travel","scripted"] or _work.index+1 >= _work.targets.size(): return _end_local(ticket,result)
 		_work.index += 1
 		_work.phase = "preparing"
 	return {"ok":false,"reason":"Obsolete assignment."}
@@ -342,8 +390,17 @@ func _end_local(ticket: Dictionary, result: Dictionary) -> Dictionary:
 		if not _work.deferred: shell().begin_crossing()
 		_recovery("Local placement or source lost.")
 		return {"ok":false,"reason":"Arrival recovery required."}
+	if result.intent=="scripted" and result.ok:
+		if result.site not in world().spatial._view.towns or not shell().quest_arrival(ticket) or not world().playable(ticket.scope):
+			if not _work.deferred: shell().begin_crossing()
+			_recovery("Scripted arrival could not publish the destination.")
+			return {"ok":false,"recovery":true,"ticket":ticket}
 	_work.phase = "releasing"
 	world().residency.end_arrival(ticket,result.ok)
+	if result.intent=="scripted":
+		var ordinary: bool = result.get("denied",false) or result.get("unplaceable",false) or result.get("reason")=="cancelled"
+		_answer(_work.quest,ticket,"committed" if result.ok else ("refused" if ordinary else "rejected"))
+		core().quests.transport.completed(self,_work.quest,ticket)
 	var deferred: bool = _work.deferred
 	if deferred: shell().end_crossing("")
 	var anchor: Dictionary = _work.targets[0] if result.intent == "recall" else {}
@@ -665,6 +722,7 @@ func restored_outside() -> void:
 	if world().outdoors(): _outside_initialized = true
 
 func retire(scope: String) -> void:
+	_quest_answers.clear()
 	if busy() and _work.ticket.scope == scope:
 		var notify := phase() != "recovery"
 		var result := {"ok":false,"ticket":_work.ticket.duplicate(),"intent":_work.intent,"reason":"retired"}

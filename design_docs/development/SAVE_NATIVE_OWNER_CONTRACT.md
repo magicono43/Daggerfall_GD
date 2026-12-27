@@ -954,6 +954,11 @@ not establish joint support. Old required schemas are incompatible.
 
 ## IMP-029 quest refusal
 
+**IMP-031 Increment 3.** Keep the last good pre-offer save. Refuse active
+and ended action state, including prompts, watches, matched casts, pending
+crossings and unconsumed owner answers. Controlled projection 9 does not
+authorize native captures. See [joint travel and release fixtures](tasks/IMP-038.md#action-fixtures-from-imp-031).
+
 **IMP-031 Increment 2.** Refuse partial bundles, pending payments,
 required and post-quest claims, and earned quest history, including
 after the last claim. Keep the pre-offer generation. The

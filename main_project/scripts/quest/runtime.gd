@@ -5,14 +5,12 @@ const Catalog = preload("res://scripts/quest/definition_catalog.gd")
 const Pass = preload("res://scripts/quest/task_pass.gd")
 const Ports = preload("res://scripts/quest/execution_ports.gd")
 const Reconstruction = preload("res://scripts/quest/reconstruction.gd")
-const BUILTIN := ["@quest:present-type","@quest:enter-type","@quest:exit-type","@quest:present","@quest:enter","@quest:exit",
-	"@quest:permanent","@quest:forfeit","@quest:used","@quest:recovered","@quest:dropped",
-	"@quest:hide","@quest:show","@quest:mute","@quest:unmute","@quest:move-person","@quest:carrying","@quest:when","@quest:set","@quest:clear","@quest:has-item","@quest:has-category","@quest:clicked","@quest:schedule",
-	"@quest:start-clock","@quest:stop-clock","@quest:restart-clock","@quest:before","@quest:expired","@quest:window",
-	"@quest:end","@quest:fail","@quest:write","@quest:unset","@quest:latest","@quest:journal","@quest:link","@quest:follow"]
+const Commands = preload("res://scripts/quest/command_registry.gd")
+var transport := preload("res://scripts/quest/transport.gd").new(self)
 const PERIOD_NS := 100000000
 const Sites = preload("res://scripts/quest/site_bindings.gd")
 var sites := Sites.new(self)
+var casts := preload("res://scripts/quest/cast_watches.gd").new(self)
 var episodes := preload("res://scripts/quest/recovery.gd").new(self)
 const Words = preload("res://scripts/quest/message_text.gd")
 var guild := preload("res://scripts/quest/guild_offers.gd").new(self)
@@ -63,6 +61,7 @@ func core() -> RefCounted:
 	return _core.get_ref()
 
 func retire(_session: String) -> void:
+	casts.waiting.clear()
 	sites = Sites.new(self)
 	episodes.reset()
 	messages.reset()
@@ -369,7 +368,7 @@ func placed_confirm(offer: Dictionary) -> bool:
 func measure(owner: Object, session: String, enabled: bool) -> Dictionary:
 	if not _bind(owner,session): return {}
 	var result := _probe
-	_probe = {"ticks":0,"tasks":0,"notifications":0,"effects":0,"us":0,"peak_us":0,"expired":[],"occurrences":[],"lookups":0} if enabled else {}
+	_probe = {"ticks":0,"tasks":0,"notifications":0,"effects":0,"us":0,"peak_us":0,"expired":[],"occurrences":[],"lookups":0,"cast_candidates":0,"weather_reads":0} if enabled else {}
 	return result
 
 func count(field: String) -> void:
@@ -454,24 +453,24 @@ func _resolve(id: String, request := {}) -> Dictionary:
 	# Traverse the validated acyclic chain once per admission. No catalog polling.
 	var todo := [result.value]
 	var seen := {id:true}
-	result.needs = {}
+	var needs := {}
 	while not todo.is_empty():
 		var d: Dictionary = todo.pop_back()
 		for step in d.model.get("cleanup",[]):
 			if not ports.supports("cleanup-"+step): return refused("unavailable_cleanup").merged({"definition":d.id,"span":d.spans["cleanup:"+step]})
 		for t: Dictionary in d.model.tasks:
-			if t.mode=="event" and not t.has("interaction") and not t.has("crossing") and not t.has("item_event"): return refused("unavailable_event")
+			if t.mode=="event" and not Commands.event_source(t): return refused("unavailable_event")
 
 			for n in t.commands.size():
 				var cmd: Dictionary = t.commands[n]
-				if cmd.provider!="@quest" or cmd.version!=1 or (cmd.id not in BUILTIN and not ports.supports(cmd.id)):
+				if not Commands.executable(cmd) or not ports.handler(cmd.id):
 					return refused("unavailable_handler").merged({"definition":d.id,"provider":cmd.provider,"command":cmd.id,"version":cmd.version,"span":d.spans["command:%s:%d"%[t.id,n]]})
 				if cmd.id in ["@quest:regional","@quest:transition"]:
 					if self!=core().quests or not core().factions.regional(scope,cmd.args[0].value).ok: return refused("unavailable_region")
 				if cmd.id in ["@quest:power","@quest:political"]:
 					if self!=core().quests or not core().factions.political(scope,cmd.args[0].value).ok: return refused("unavailable_politics")
-				if cmd.id in ["@quest:standing","@quest:reaction"] and not result.needs.has(cmd.id):
-					result.needs[cmd.id] = true
+				if cmd.id in ["@quest:standing","@quest:reaction"] and not needs.has(cmd.id):
+					needs[cmd.id] = true
 					if not request.is_empty() and not ports.faction_input(request,cmd.id=="@quest:reaction").ok: return refused("unavailable_faction")
 				if cmd.id in ["@quest:schedule","@quest:link","@quest:follow"]:
 					var child: String = cmd.args[0].value
@@ -575,14 +574,14 @@ func _submit(request: Dictionary, inherited := {}) -> Dictionary:
 	_order += 1
 	var order := _order
 	var result := {"ok":true,"kind":"queued","order":order}
-	_pending[order] = {"input":request,"depends":request.after,"source":found.value,"origin":geographic,"result":result,"children":[],"needs":found.needs}
+	_pending[order] = {"input":request,"depends":request.after,"source":found.value,"origin":geographic,"result":result,"children":[]}
 	if request.after: _pending[request.after].children.append(order)
 	if request.sequence>0:
 		_sequence = request.sequence
 		_deliveries[_sequence] = {"input":request,"result":result}
 	if request.mode=="immediate" and not _busy:
 		_busy = true
-		_activate(order)
+		_activate(order,true)
 		_busy = false
 	return result.duplicate(true)
 
@@ -621,7 +620,7 @@ func _finish(order: int, kind: String, instance := 0) -> void:
 	for child: int in waiting: _pending[child].depends = 0 if instance>0 else -1
 	if not result.ok: core().diagnostic.emit("QUEST start %d: %s"%[order,kind])
 
-func _activate(order: int) -> void:
+func _activate(order: int, just_checked := false) -> void:
 	var p: Dictionary = _pending[order]
 	if p.depends<0:
 		_finish(order,"dependency_failed")
@@ -646,9 +645,12 @@ func _activate(order: int) -> void:
 	if status!="ready" or core().saves.current_character()!=_character or (policy.once and taken(r.definition)):
 		_finish(order,status if status!="ready" else "eligibility_lost")
 		return
-	for condition in p.needs:
-		if not ports.faction_input(r,condition=="@quest:reaction").ok:
-			_finish(order,"unavailable_faction")
+	# A queued start can outlive a provider, including a scheduled child's.
+	if not just_checked:
+		var admission := _resolve(r.definition,r)
+		if not admission.ok:
+			_diagnose("activation",admission.kind,admission.get("definition",r.definition),0,p.source.source,admission)
+			_finish(order,admission.kind)
 			return
 	var q := Pass.new(p.source,r,_serial+1,now.timestamp)
 	if p.origin!=sites.origin(r,p.source.model) or (settled and p.origin!=social.decision.origin):
@@ -685,6 +687,7 @@ func _activate(order: int) -> void:
 	_instances[_serial] = q
 	index_giver(q,true)
 	index_politics(q,true)
+	casts.register(q,true)
 	sites.register(q)
 	if sites.participant()==core().quest_members: core().quest_members.register(q)
 	if not q.wake.is_empty(): _awake.append(_serial)
@@ -806,10 +809,11 @@ func drop(owner: Object, session: String, id: int, task: String) -> bool:
 	if not _can_remove(owner,session,id): return false
 	var q: RefCounted = _instances[id]
 	var s: Dictionary = q.state.tasks.get(task,{})
-	if rewards.active.has(id) or not q.state.closing.is_empty() or q.definition.model.resources.has(task) or q.definition.model.has("endings"): return false
+	if q.state.has("transfer") or rewards.active.has(id) or not q.state.closing.is_empty() or q.definition.model.resources.has(task) or q.definition.model.has("endings"): return false
 	if s.is_empty() or s.dropped or s.next>0 or not s.claim.is_empty() or not q.state.fault.is_empty(): return false
 	s.dropped = true
 	s.on = false
+	if q.definition.model.tasks[q._index[task]].has("cast_event"): casts.watch(q,q._index[task],false)
 	q.rebuild()
 	if q.wake.is_empty(): _awake.erase(id)
 	_detach(q)
@@ -835,6 +839,7 @@ func release(owner: Object, session: String, id: int) -> bool:
 	sites.remove(id)
 	journal.revision += 1
 	index_politics(q,false)
+	casts.register(q,false)
 	index_giver(q,false)
 	_instances.erase(id)
 	for actor in _talk.keys():
@@ -926,7 +931,7 @@ func abandon(owner: Object, session: String, id: int, operation: String) -> bool
 func can_abandon(q: RefCounted) -> bool:
 	var s: Dictionary = q.state
 	if not q.definition.model.get("endings",{}).has("abandoned") or not s.closing.is_empty(): return false
-	if rewards.active.has(s.instance) or episodes.attempts.has(s.instance) or s.fault.get("kind")=="uncertain" or q.pending_expiry() or not s.deferred.is_empty(): return false
+	if not s.get("transfer",{}).is_empty() or rewards.active.has(s.instance) or episodes.attempts.has(s.instance) or s.fault.get("kind")=="uncertain" or q.pending_expiry() or not s.deferred.is_empty(): return false
 	if s.resume>=0 and s.fault.is_empty(): return false
 	for task: Dictionary in s.tasks.values():
 		if not task.receipts.is_empty() or task.get("retry")=="uncertain": return false
@@ -980,7 +985,7 @@ func _release_links(q: RefCounted) -> bool:
 	return true
 
 func _commit_end(q: RefCounted) -> void:
-	if rewards.active.has(q.state.instance) or not deaths.settled(q): return
+	if not q.state.get("transfer",{}).is_empty() or rewards.active.has(q.state.instance) or not deaths.settled(q): return
 	var ending: String = q.definition.model.get("endings",{}).get(q.state.closing.status,{}).get("message","")
 	var summary := {}
 	if ending!="":
@@ -1021,6 +1026,7 @@ func _commit_end(q: RefCounted) -> void:
 	sites.remove(id)
 	journal.revision += 1
 	index_politics(q,false)
+	casts.register(q,false)
 	index_giver(q,false)
 	_instances.erase(id)
 	for actor in _talk.keys():

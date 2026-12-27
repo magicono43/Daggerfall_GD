@@ -29,6 +29,12 @@ func selection(route: Variant = "", outfit: Variant = "", advancement: Variant =
 	if route != read.record.value.route and not read.record.value.get("review_routes",[]).any(func(r: Dictionary): return r.id == route): return {}
 	if not outfit.is_empty() and Scenario.possessions(read.record.value,outfit).is_empty(): return {}
 	return {"schema":"m2-scenario-selection-v1","key":Scenario.ENTRY_KEY,"content":lifecycle().actors.definitions.content_ticket(),"definition":Hash.digest(read.record),"route":route,"outfit":outfit,"advancement":read.record.value.actor.policy.mode if advancement == "" else advancement}
+## Only the composed executor may request the declared, no-spell-cost route.
+func quest_transfer(owner: RefCounted, op: Dictionary) -> Dictionary:
+	var c: RefCounted = lifecycle()
+	if c.provider!=self or owner!=c.quests or owner._operation!=op or not owner._busy: return {}
+	return c.world.crossing.scripted(self,op)
+
 func fresh_active() -> bool: return not _m2_scope.is_empty() and _m2_scope == lifecycle().snapshot().session
 func _current(ticket: Dictionary, phase: String) -> bool:
 	return lifecycle().provider == self and lifecycle().ticket() == ticket and lifecycle().snapshot().phase == phase

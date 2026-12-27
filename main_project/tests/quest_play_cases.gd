@@ -1207,7 +1207,7 @@ func _resolve_in_journal(h,id: int,tab: String,action: String) -> bool:
 		return false
 	for i in book.keys.find(target): await _key(h,KEY_DOWN)
 	var option := action+"/"+str(id)
-	h.check("one eligible action "+action,true,book.anchor()==target and book._record.actions.keys()==[option] and book._record.text.contains(runtime.journal.label("cleanup" if tab=="history" else "uncertain")))
+	h.check("one eligible action "+action,true,book.anchor()==target and book._record.actions.keys()==[option] and book._record.text.contains(runtime.journal.label("cleanup" if tab=="history" else ("action" if action=="retry" else "uncertain"))))
 	if not h.result().ok: return false
 	await _key(h,KEY_ENTER)
 	if not await _wait(h,"quest-choice"): return false

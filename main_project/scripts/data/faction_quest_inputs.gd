@@ -224,7 +224,7 @@ func _generate_baseline(direct: bool, _cache: RefCounted = null) -> Array:
 		if not list.ok: return bundle_failure(list)
 		list.value.data.targets = {"Watch":ref(BASE_PATH,"street-watch")}
 		entries.append({"id":"work-"+group.to_lower(),"value":list.value})
-	var jobs := {"BlueChalk":"blue-chalk","ColdDraft":"cold-draft","WardRound":"ward-round"}
+	var jobs := {"BlueChalk":"blue-chalk","ColdDraft":"cold-draft","WardRound":"ward-round","SkyLedger":"sky-ledger"}
 	for name in jobs:
 		var job := from_text("quest",FileAccess.get_file_as_string(ROOT+name+".txt"))
 		if not job.ok: return bundle_failure(job)
@@ -236,6 +236,7 @@ func _generate_baseline(direct: bool, _cache: RefCounted = null) -> Array:
 	for name in jobs:
 		desk.value.data.targets[name] = ref(BASE_PATH,jobs[name])
 		desk.value.guild_v1[name] = {}
+	desk.value.guild_v1.SkyLedger = {"outcome":{"selector":"latest","quest":BASE_PATH+"#cold-draft","status":"success"}}
 	entries.append({"id":"hall-work","value":desk.value})
 	for entry: Dictionary in entries:
 		_receipts[entry.id] = entry.value.get("input",{}).duplicate(true)

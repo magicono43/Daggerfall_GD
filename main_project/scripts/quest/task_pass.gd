@@ -19,6 +19,7 @@ func _init(source: Dictionary, request: Dictionary, serial: int, now: int) -> vo
 	state = {"instance":serial,"definition":source.id,"activated":now,"giver":request.giver,
 		"faction":request.faction,"political":{},"locals":{},"tasks":{},"fault":{},"terminal":false,"resume":-1,
 		"clocks":{},"periods":{},"deferred":{},"closing":{},"journal":[],"objectives":{},"earned":{},"shown":{},"clues":{},"links":{},"origin":{},"sites":{},"needed":{},"actors":{},"foes":{},"injuries":{},"defeats":{},"reached":{},"restrictions":{},"objects":{},"dispositions":{},"delivered":{}}
+	if source.model.has("transport"): state.transfer = {}
 	if source.model.has("rewards"): state.reward_targets = {}
 	if request.has("guild"): state.guild = request.guild.duplicate(true)
 	for id: String in source.model.resources:
@@ -60,6 +61,7 @@ func rebuild() -> void:
 			pending_deadlines[t.id] = true
 		if t.mode=="closing" and (not s.on or (t.has("interaction") and s.claim.is_empty())): continue
 		if t.mode=="event" and s.claim.is_empty(): continue
+		if t.has("assigned_only") and (not s.on or (s.next==0 and not s.done.is_empty())): continue
 		if t.mode=="entry" and s.run>0 and s.next==0 and not s.done.is_empty(): continue
 		wake.append(i)
 
@@ -80,6 +82,17 @@ func _condition(runtime: RefCounted, call: Dictionary, clicked: bool) -> bool:
 	var arg: Dictionary = call.args[0]
 	match call.id:
 		"@quest:enter","@quest:exit","@quest:enter-type","@quest:exit-type": return clicked
+		"@quest:cast": return clicked
+		"@quest:weather":
+			if not runtime.ports.supports(call.id):
+				_read_error = "climate_unavailable"
+				return false
+			var weather: Dictionary = runtime.core().climate.outdoor_sky(runtime.scope,state.sites[arg.value].site)
+			runtime.count("weather_reads")
+			if not weather.ok:
+				_read_error = "climate_unavailable"
+				return false
+			return weather.sky==call.args[1].value
 		"@quest:present-type": return runtime.sites.typed(call,runtime.core().world.spatial._view)
 		"@quest:present":
 			var frame: RefCounted = runtime.core().world.spatial
@@ -198,6 +211,7 @@ func operation_id(task: String, run: int, ordinal: int) -> String:
 func _perform(runtime: RefCounted, t: Dictionary, s: Dictionary, call: Dictionary, ordinal: int, reconcile: bool) -> Dictionary:
 	var arg: Variant = call.args[0].value if not call.args.is_empty() else null
 	match call.id:
+		"@quest:transport": return runtime.transport.perform(self,t,s,call,ordinal)
 		"@quest:reward": return runtime.rewards.perform(self,t,s,ordinal,arg)
 		"@quest:permanent","@quest:forfeit":
 			var operation := operation_id(t.id,s.run,ordinal)
@@ -319,6 +333,8 @@ func advance(runtime: RefCounted) -> void:
 		if not completed: return
 		state.resume = -1
 		if s.dropped or t.mode in ["event","entry","deadline","closing"]: wake.erase(i)
+		if t.has("assigned_only"): wake.erase(i)
+		if t.has("cast_event"): runtime.casts.watch(self,i,true)
 		if remaining>1 and state.closing.is_empty(): claim(i,{"crossing":t.crossing,"remaining":remaining-1})
 		if t.mode=="rising" and t.commands.size()>1 and t.commands[0].id in ["@quest:present","@quest:present-type"] and t.commands[1].role=="operation": wake.erase(i)
 		if t.mode in ["deadline","closing"]: s.on = false
@@ -337,7 +353,7 @@ func _earlier(a: String,b: String) -> bool:
 	return due<state.clocks[b].due or (due==state.clocks[b].due and a<b)
 
 func _read_ok(runtime: RefCounted) -> void:
-	if state.fault.get("kind") in ["inventory_unavailable","global_unavailable","faction_unavailable"]:
+	if state.fault.get("kind") in ["inventory_unavailable","global_unavailable","faction_unavailable","climate_unavailable"]:
 		runtime.episodes.resolve(state.instance)
 
 func _visit(runtime: RefCounted, t: Dictionary, s: Dictionary) -> bool:
@@ -408,7 +424,7 @@ func _visit(runtime: RefCounted, t: Dictionary, s: Dictionary) -> bool:
 		if not s.on or (pos<s.done.size() and s.done[pos]==ordinal):
 			s.next += 1
 			continue
-		if s.done.is_empty() and not s.has("retry") and not runtime.rewards.active.has(state.instance): s.run += 1
+		if s.done.is_empty() and not s.has("retry") and state.get("transfer",{}).is_empty() and not runtime.rewards.active.has(state.instance): s.run += 1
 		var outcome := _perform(runtime,t,s,call,ordinal,s.get("retry")=="uncertain")
 		if call.id not in ["@quest:set","@quest:clear"] and not runtime.current(): return false
 		if call.id=="@quest:deliver" and outcome.kind=="rejected":
@@ -419,6 +435,13 @@ func _visit(runtime: RefCounted, t: Dictionary, s: Dictionary) -> bool:
 			s.next = 0
 			_clear(s)
 			return true
+		if outcome.get("kind")=="pending":
+			# The new ticket now owns delivery, even when Retry initiated
+			# the crossing. Keep this cursor awake across a missed wake.
+			if s.has("retry"):
+				runtime.episodes.resolve(state.instance)
+				s.erase("retry")
+			return false
 		if outcome.get("kind")=="waiting":
 			if s.has("retry"):
 				runtime.episodes.resolve(state.instance)

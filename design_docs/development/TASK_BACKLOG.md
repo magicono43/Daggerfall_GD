@@ -16,7 +16,8 @@ through `c1bafe1c` and [Increment 2, merchant access and stock](evidence/IMP-037
 through `387c11a0` that day. The user accepted [Increment 3, quotes](evidence/IMP-037-3-QUOTES-2026-12-27.md#user-acceptance)
 through `e2f0fb19` on December 27 and [Increment 4, settlement, and parent IMP-037](evidence/IMP-037-4-SETTLEMENT-2026-12-27.md#user-acceptance)
 through `b1376b30` that day. The user accepted [IMP-031 Increment 1, guild offers](evidence/IMP-031-1-GUILD-OFFERS-2026-12-27.md#user-acceptance)
-through `bf64aff9` on December 27. [Increment 2, rewards](evidence/IMP-031-2-REWARDS-2026-12-27.md) awaits user review.
+through `bf64aff9` on December 27 and [Increment 2, rewards](evidence/IMP-031-2-REWARDS-2026-12-27.md#user-acceptance)
+through `b5dbaced` that day. [Increment 3, cross-owner actions](handoffs/IMP-031-INCREMENT-3-PROMPT.md) is [implemented for review](evidence/IMP-031-3-ACTIONS-2026-12-27.md).
 IMP-031, native quest restore (IMP-038) and M3 remain open.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance) through `a3c543cf`.**

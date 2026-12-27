@@ -2,8 +2,28 @@ extends RefCounted
 ## Pure declarations. The caller supplies an already authorized, ordered plan.
 ## No manifest data is a registration and nothing here invokes provider code.
 const Paths = preload("res://scripts/mod/package_library.gd")
-const TYPES := ["symbol","task","clock","item","person","place","foe","message","quest","quantity","exact","category","predicate","status","policy","minute","flag","branch","place-kind","place-type","minimum","participant","power","political-event","area","condition-kind","phase","subject"]
+const TYPES := ["symbol","task","clock","item","person","place","foe","message","quest","quantity","exact","category","predicate","status","policy","minute","flag","branch","place-kind","place-type","minimum","participant","power","political-event","area","condition-kind","phase","subject","markers","exception"]
+# The fixed interpreter and the owner ports have disjoint, explicit routes.
+# Adding a declaration alone cannot make a command executable.
+const LOCAL := ["when","set","clear","start-clock","stop-clock","restart-clock","before","expired","window",
+	"schedule","end","fail","write","unset","latest","journal","link","follow"]
+const EXTERNAL := ["present-type","enter-type","exit-type","present","enter","exit","reveal",
+	"permanent","forfeit","used","recovered","dropped","carrying","has-item","has-category","give","deliver",
+	"hide","show","mute","unmute","move-person","clicked","reward","standing","reaction","power","political",
+	"regional","transition","say","prompt","promptmulti","notice","weather","cast","transport"]
+
+static func executable(command: Dictionary) -> bool:
+	if command.provider!="@quest" or command.version!=1 or not command.id.begins_with("@quest:"): return false
+	var verb: String = command.id.substr(7)
+	return verb in LOCAL or verb in EXTERNAL
+
+static func event_source(task: Dictionary) -> bool:
+	return int(task.has("interaction"))+int(task.has("crossing"))+int(task.has("item_event"))+int(task.has("cast_event"))==1
+
 const BUILTINS := [
+	["weather","condition",["place","sky"],[]],
+	["cast","condition",["caster","filter","identifiers"],[]],
+	["transport","operation",["place","clock","markers","exception","task","task"],[]],
 	["regional","condition",["area","condition-kind","phase","subject"],[]],
 	["transition","condition",["area","condition-kind","phase","subject"],[]],
 	["power","condition",["participant","power"],[]],
@@ -81,7 +101,10 @@ func register_plan(order: Array, dependencies: Dictionary, permitted: Dictionary
 	for provider in order:
 		if not Paths.valid_id(provider) or seen.has(provider) or not dependencies.get(provider,[]) is Array:
 			return {"ok":false,"kind":"invalid_plan","provider":provider}
+		var required := {}
 		for dependency in dependencies.get(provider,[]):
+			if required.has(dependency): return {"ok":false,"kind":"duplicate_dependency","provider":provider,"target":dependency}
+			required[dependency] = true
 			if not seen.has(dependency): return {"ok":false,"kind":"dependency_order","provider":provider,"target":dependency}
 		seen[provider] = true
 	for provider in permitted:

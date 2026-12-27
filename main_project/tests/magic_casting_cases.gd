@@ -99,6 +99,19 @@ func install_review() -> void:
 	write(root.path_join("Mods/Magic/profile.json"),JSON.stringify(profile))
 	var file: String = root.path_join("Mods/Magic/mod.json")
 	var package: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
+	if stage=="recovery":
+		const Inputs = preload("res://scripts/data/faction_quest_inputs.gd")
+		var program := "QuestFormat: 1\nQuest: Signal\nStart: giverless deferred repeat\nQRC:\nQBN:\nvariable signaled\n"
+		var filters := ["player-learned spell review-00","player-learned effects review-effect","player-item effects review-effect","player-learned effects review-effect,review-fixed"]
+		for i in range(1,17): filters.append("player-learned spell review-%02d"%i)
+		for i in filters.size():
+			program += "task watch%d event\ncondition @quest:cast@1 %s\noperation @quest:set@1 signaled\n"%[i,filters[i]]
+		var observer := {"domain":Inputs.DOMAIN,"path":"packs/magic.fixture","operation":"add","entries":[{"id":"signal","value":Inputs.from_text("quest",program).value}]}
+		var parent := "QuestFormat: 1\nQuest: Parent\nStart: giverless deferred once\nQRC:\nQBN:\ntask $entry entry\noperation @quest:schedule@1 packs/magic.fixture#signal"
+		observer.entries.append({"id":"parent","value":Inputs.from_text("quest",parent).value})
+		package.content.append("observer.json")
+		package.capabilities.append("data."+Inputs.VERSION)
+		write(root.path_join("Mods/Magic/observer.json"),JSON.stringify(observer))
 	package.content.append("casting.json"); package.capabilities.append("data.magic-casting-v1")
 	write(file,JSON.stringify(package))
 	var costs := []
@@ -141,11 +154,29 @@ func refill() -> void:
 	if v.current.magicka == v.maximum.magicka:
 		check("pool already full on entry",v.maximum.magicka,v.current.magicka)
 		return
-	check("controlled pool setup uses CHAR intake",true,lab.set_pool(core.player_actor,"magicka",int(v.maximum.magicka)).ok)
+	var refill_result: Dictionary = lab.set_pool(core.player_actor,"magicka",int(v.maximum.magicka))
+	if not refill_result.ok: observations.refill_failure = refill_result
+	check("controlled pool setup uses CHAR intake",true,refill_result.ok)
 func start_self() -> void:
 	refill()
 	check("self preparation",true,core.casting.ready(core.magic,selected_entry(1)).ok)
 	check("fresh self request",true,attempt_cast(core.player_actor).ok)
+class MissingRelease extends "res://scripts/quest/execution_ports.gd":
+	func supports(command: String) -> bool:
+		return false if command=="@quest:cast" else super.supports(command)
+
+func _release_window() -> void:
+	core.gates.release(hold,"casting-test")
+	await frames(18)
+	check("settled activity",true,shell.ground.retry_activity().ok)
+	hold = core.gates.acquire("casting-test",core.gates.session,["simulation"])
+
+func _restore_watches(image: Dictionary) -> bool:
+	core.gates.release(hold,"casting-test")
+	var accepted: bool = core.quests.restore(core.provider,core.gates.session,image)
+	hold = core.gates.acquire("casting-test",core.gates.session,["simulation"])
+	return accepted
+
 func failure_checks() -> void:
 	var magic: RefCounted = core.casting; var actor: String = core.player_actor
 	refill()
@@ -153,7 +184,39 @@ func failure_checks() -> void:
 	check("stale same-spell UI handoff cannot cast","stale_handoff",magic.automatic_handoff(old_ready.handoff).kind)
 	check("current exact UI handoff casts once",true,magic.automatic_handoff(new_ready.handoff).ok)
 	check("duplicate consumed UI handoff cannot start again","none",magic.automatic_handoff(new_ready.handoff).kind)
-	check("handoff cast finishes normally",true,tick(280).ok)
+	var bytes := OS.get_static_memory_usage()
+	var at := Time.get_ticks_usec()
+	var release := tick(280)
+	observations.unwatched_us = Time.get_ticks_usec()-at
+	observations.unwatched_bytes = OS.get_static_memory_usage()-bytes
+	check("handoff cast finishes normally",true,release.ok)
+	var q: RefCounted = core.quests
+	var session: String = core.gates.session
+	core.gates.release(hold,"casting-test")
+	var request := preload("res://tests/quest_execution_cases.gd").request(core,1,"packs/magic.fixture#signal","",0)
+	var parent := request.merged({"definition":"packs/magic.fixture#parent","mode":"scheduled"},true)
+	var draws: Dictionary = core.randomness.snapshot()
+	var real_ports: RefCounted = q.ports
+	q.ports = MissingRelease.new(core)
+	var refused: Dictionary = q.start(core.provider,parent)
+	observations.child = refused
+	check("child handler required before any effect",true,refused.get("kind")=="unavailable_handler" and refused.get("definition")==request.definition and refused.get("command")=="@quest:cast" and refused.has("span") and not q.taken(parent.definition) and draws==core.randomness.snapshot())
+	q.ports = real_ports
+	check("queue with owner",true,q.start(core.provider,parent).ok)
+	q.ports = MissingRelease.new(core)
+	await frames(16)
+	check("activation checks child again",true,q.start(core.provider,parent).get("kind")=="unavailable_handler" and not q.taken(parent.definition) and q.acknowledge(core.provider,session,1))
+	q.ports = real_ports
+	check("settle movement after queued activation",true,shell.ground.retry_activity().ok)
+	request.sequence = 2
+	var started: Dictionary = q.start(core.provider,request)
+	observations.watch_start = started
+	hold = core.gates.acquire("casting-test",session,["simulation"])
+	check("real observer activation",true,started.ok and q.acknowledge(core.provider,session,2) and q.casts.waiting.size()==19)
+	if q.view(1).is_empty(): return
+	q.measure(core.provider,session,true)
+	check("no prior release replay",{},q.view(1).tasks.watch0.claim)
+	check("spoofed player trap refused",false,q.casts.receive(magic,{"actor":actor,"source":"trap"}))
 	start_self(); var before := facts(); core.provider.restriction = {"paralyzed":true}
 	var interrupted_request := _last_request.duplicate(true)
 	check("paralysis interrupts unpaid windup",true,tick(200).ok)
@@ -186,6 +249,7 @@ func failure_checks() -> void:
 	start_self(); receiver.fail_after_commit = true; count = receiver.deliveries.size()
 	check("technical failure after delivery requires recovery",false,tick(200).ok)
 	check("technical delivery happened exactly once",count+1,receiver.deliveries.size())
+	check("no preparation, cancellation or debit event",{},q.view(1).tasks.watch0.claim)
 	var paid: Dictionary = facts()
 	check("unfinished release gates SAVE",true,core.gates.blocked("save"))
 	receiver.fail_after_commit = false
@@ -197,6 +261,8 @@ func failure_checks() -> void:
 	if not select_control("Retry"): return
 	await frames(3)
 	check("failed retry preserves paid release and UI",[true,count+1,true],[core.gates.blocked("save"),receiver.deliveries.size(),button("Retry") != null])
+	var fact: Dictionary = magic._work.observation.duplicate(true)
+	check("stable observation before acknowledgement",true,fact.spell=="review-00" and q.view(1).tasks.watch1.claim.is_empty() and q.snapshot().is_empty())
 	receiver.fail_finish = false
 	check("same-ticket technical recovery through stock control",true,select_control("Retry"))
 	await frames(3)
@@ -206,6 +272,27 @@ func failure_checks() -> void:
 	check("recovery releases phase tree",{},magic._step)
 	check("recovery releases CHAR receipt",0,core.actors.projection(core.snapshot().session,actor).record.vitals.receipt_count)
 	check("recovery finishes normally",true,tick(80).ok)
+	check("same release claimed twice by independent listeners",true,q.view(1).tasks.watch0.claim=={"cast":fact.cast} and q.view(1).tasks.watch0.claim==q.view(1).tasks.watch1.claim and q.casts.waiting.size()==18)
+	check("duplicate delivery has no authority",false,q.casts.receive(magic,fact))
+	var matched: Dictionary = q.snapshot()
+	check("matched restore without early rearm",true,not matched.is_empty() and _restore_watches(matched) and q.casts.waiting.size()==18)
+	await _release_window()
+	check("consume and rearm",true,q.view(1).tasks.watch0.run==1 and q.casts.waiting.size()==19)
+	start_self()
+	bytes = OS.get_static_memory_usage()
+	at = Time.get_ticks_usec()
+	release = tick(280)
+	observations.watched_us = Time.get_ticks_usec()-at
+	observations.watched_bytes = OS.get_static_memory_usage()-bytes
+	check("second release",true,release.ok)
+	check("fresh claim",true,q.view(1).tasks.watch0.claim.get("cast",fact.cast)!=fact.cast)
+	await _release_window()
+	var tasks: Dictionary = q.view(1).tasks
+	check("only matching source and every required effect",[2,2,0,0],[tasks.watch0.run,tasks.watch1.run,tasks.watch2.run,tasks.watch3.run])
+	observations.watchers = q.measure(core.provider,session,false)
+	check("no unrelated lookup",6,observations.watchers.cast_candidates)
+	check("waiting restore without replay",true,_restore_watches(q.snapshot()) and q.view(1).tasks.watch1.claim.is_empty())
+	check("dropping watcher releases only its slot",true,q.drop(core.provider,session,1,"watch2") and q.casts.waiting.size()==18 and not q.casts.waiting.has("player-item/effects/review-effect"))
 	start_self(); receiver.fail_finish = true; count = receiver.deliveries.size()
 	check("receiver cleanup failure requires exact recovery",false,tick(200).ok)
 	check("fulfilled payment data is released during outstanding receiver cleanup",false,magic._work.has("paid") or magic._work.has("request"))
@@ -448,12 +535,14 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	start_scenario(); await wait_entry(); await frames(5)
 	check("ordinary PH entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return result()
-	check("one laboratory service after successful entry",1,core.provider._inventory_services.filter(func(s): return s.role == "controlled-casting-laboratory").size())
+	check("one published laboratory service",{"id":"casting-laboratory","domain":"CHAR"},core.vital_consumer(core.gates.session,lab,"casting-laboratory"))
+	check("service staging released",[],core.provider._inventory_services)
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
 	var magic: RefCounted = core.casting; var actor: String = core.player_actor
 	if stage == "recovery":
 		await failure_checks()
 		core.gates.release(hold,"casting-test"); await return_title()
+		check("retired watches",{},core.quests.casts.waiting)
 		return result()
 	check("casting guard uses actual Rest participant composition",true,core.rest.participants.entries.has("magic-casting"))
 	check("settled casting does not veto rest",true,magic.rest_quiet())

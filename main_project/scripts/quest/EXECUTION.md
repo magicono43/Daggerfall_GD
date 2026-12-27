@@ -383,6 +383,47 @@ See [death and ending](#death-and-ending) for bound actors. IMP-032 supplies
 [standing and reaction reads](../fact/STANDING.md) and the narrowly
 bound [initiation consequence](#guild-initiations).
 
+## Cross-owner actions
+
+[Command inventory](COMMANDS.md) · [Forms](DEFINITIONS.md#weather-releases-and-arranged-transport)
+
+Static validation runs without a session. The same built-in ID and
+version boundary applies to reachable offers, initiations and runtime
+admission. A queued start checks capabilities again before creating an
+instance. An eligible pass uses current owner state. Missing required
+climate is a recoverable read fault. Leaving the area is a nonmatch.
+The TIME query never establishes a group. Store the earned line in
+QUEST, independent of subsequent changes to weather.
+
+MAGIC captures the verified player source, cast, spell and distinct effect
+keys only when watches exist, before trimming the paid selection. The
+receiver or flight, practice and outstanding acknowledgements must finish
+before synchronous authenticated delivery. The release callback can
+claim and wake matching tasks only. The index is keyed by source and spell
+or first required effect. Claims unsubscribe immediately and keep only the
+cast ID. The next eligible pass evaluates further conditions in script
+order. A consumed event can arm again. Drop, ending and retirement release
+the watches. An earlier release cannot satisfy a later subscription.
+
+Transport keeps a single outstanding request at its current cursor.
+The operation ID is scoped to the character, definition and fingerprint,
+instance, task, run and ordinal. Session, content, provider version,
+exterior generation and CORE ticket guard the dispatch separately. WORLD
+owns the answer until QUEST consumes the corresponding decision. A
+pending crossing blocks execution under the normal CORE gate. The same
+awake pass checks for the answer on resumption even if notification was
+missed. A stale ticket grants nothing. A known technical noncommit permits
+Retry after eligibility, an uncertain reply requires Check. An ordinary
+refusal assigns the alternative. Success assigns the confirmed task.
+Neither path implies a weather match. Deadline work retains TIME order
+while presentation and owner calls wait for an eligible pass.
+
+Version 9 controlled reconstruction requires matching live action state,
+claims, targets, cursors and any outstanding WORLD result. It rebuilds
+unclaimed watches and invalidates old controls. Active crossings, release
+work and delivery callbacks cannot be captured. Native SAVE refuses
+quest state through History. See [joint fixtures](../../../design_docs/development/tasks/IMP-038.md#action-fixtures-from-imp-031).
+
 ## Reward settlement
 
 The [ordered QBN format](DEFINITIONS.md#ordered-rewards) is opt-in.
@@ -432,7 +473,7 @@ QUEST preserves earned public wording and timestamps for display. Remove
 the last terminal obligation at delivery. Keep public History and the
 actual ITEM and FACT changes.
 
-Controlled `quest-execution-8` compares the ordered progress and protected
+Controlled `quest-execution-9` compares the ordered progress and protected
 units to current owners and the signed definition at the same game time.
 Only unchanged same-session projections can carry rewards. Reject unsafe
 dispatch, recovery, in-flight clicks and omitted or modified work. Restore
@@ -558,7 +599,7 @@ The participant must outlive its obligations. A missing marker suspends
 the quest and keeps the site and member. Restore compatible geometry
 before retry. A failed permanent requirement needs explicit recovery.
 
-Projection `quest-execution-8` checks current content, identities, source
+Projection `quest-execution-9` checks current content, identities, source
 guards, compatible capacity, member needs, pending crossings and WORLD
 contributions before reattachment. Scene handles, subscriptions, type
 cache and search scratch are derived. A new callback needs the current

@@ -199,7 +199,7 @@ func _publish(resolved: Dictionary, notify: bool, shift: Dictionary, cause: Stri
 
 func delivering(offer: Dictionary) -> bool:
 	var w: RefCounted = _world.get_ref()
-	return not _offer.is_empty() and is_same(_offer,offer) and offer.transition == _transition and offer.session == w._scope and offer.cause in ["movement","travel","general","coordinate","recall","door"] and w._source.is_empty() and current(w._core.get_ref().placement) and _view.area == "exterior" and offer.site in _view.eligible
+	return not _offer.is_empty() and is_same(_offer,offer) and offer.transition == _transition and offer.session == w._scope and offer.cause in ["movement","travel","scripted","general","coordinate","recall","door"] and w._source.is_empty() and current(w._core.get_ref().placement) and _view.area == "exterior" and offer.site in _view.eligible
 
 func current(placement: Node3D) -> bool:
 	var w: RefCounted = _world.get_ref()
@@ -366,7 +366,7 @@ func land(owner: Object, ticket: Dictionary, target: Dictionary) -> Dictionary:
 	var w: RefCounted = _world.get_ref()
 	var c: RefCounted = w._core.get_ref()
 	var refused := refuse("Travel frame unavailable.")
-	if owner!=w.crossing or not owner.placing(ticket,target) or owner.placement_cause()!="travel" or not current(c.placement) or not _landing_shift.is_empty(): return refused
+	if owner!=w.crossing or not owner.placing(ticket,target) or owner.placement_cause() not in ["travel","scripted"] or not current(c.placement) or not _landing_shift.is_empty(): return refused
 	var p := Routes.Frame.vector(target.position)
 	var next := -p.snapped(Vector3.ONE*0.25)
 	var delta := next-translation

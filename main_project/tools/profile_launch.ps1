@@ -98,6 +98,9 @@ if($Stage -in 'title-read','created-read','traits-read'){
         Copy-Item -Recurse -LiteralPath (Join-Path $TitleSeed $relative) -Destination $destination
     }
 }
+foreach($name in @('BlueChalk','ColdDraft','WardRound','HallWork','SkyLedger')){
+    $identity.files["content/faction_quest/$name.txt"]=(Get-FileHash -LiteralPath "$project/content/faction_quest/$name.txt").Hash
+}
 if($Stage -eq 'quest-rewards'){
     $identity.files['tests/quest_reward_cases.gd']=(Get-FileHash -LiteralPath "$project/tests/quest_reward_cases.gd").Hash
 }
@@ -129,7 +132,7 @@ if($Stage -eq 'compatibility'){
         $identity.files[$file]=(Get-FileHash -LiteralPath "$project/$file").Hash
     }
 }
-foreach($entry in @(Get-ChildItem "$project/scripts","$project/content","$project/config","$project/scenes" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.tscn','.gdshader','.csv','.txt','.ini','.ttf','.sf2','.bytes')})+@(Get-Item "$project/tests/launch_audit.gd","$project/tests/launch_baseline_cases.gd","$project/tests/launch_cache_cases.gd","$project/tests/launch_cost_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd","$PSCommandPath","$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
+foreach($entry in @(Get-ChildItem "$project/scripts","$project/content","$project/config","$project/scenes" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.tscn','.gdshader','.csv','.txt','.ini','.ttf','.sf2','.bytes')})+@(Get-Item "$project/scripts/quest/COMMANDS.md","$project/tests/launch_audit.gd","$project/tests/launch_baseline_cases.gd","$project/tests/launch_cache_cases.gd","$project/tests/launch_cost_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd","$PSCommandPath","$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
 if($CapturePerformance){

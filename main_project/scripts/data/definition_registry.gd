@@ -483,6 +483,8 @@ func _prepare(mods: RefCounted, include_resources: bool, cache: RefCounted) -> D
 		if quests.has_method("validate_places"):
 			var read := preload("res://scripts/data/quest_site_inputs.gd").Candidate.new()
 			read.ticket = _serial
+			var magic: RefCounted = _adapters.get("magic.definitions",{}).get("adapter")
+			if magic!=null and magic.has_method("validate_candidate_spell"): read.spell = magic.validate_candidate_spell
 			read.geography = _adapters.has("geography.inputs")
 			if read.geography:
 				var geo: RefCounted = _adapters["geography.inputs"].adapter
@@ -529,7 +531,7 @@ func _prepare(mods: RefCounted, include_resources: bool, cache: RefCounted) -> D
 	return projected
 
 func _site_record(domain: String, path: String, id: String, resources: Dictionary) -> Dictionary:
-	if domain not in ["geography.inputs","layout.inputs","item.construction","npc.archetypes"] and not (domain=="item.collections" and path=="policies"): return {"ok":false}
+	if domain not in ["geography.inputs","layout.inputs","item.construction","npc.archetypes","magic.definitions"] and not (domain=="item.collections" and path=="policies"): return {"ok":false}
 	var row: Dictionary = resources.get(domain+":"+path,{}).get("records",{}).get(id,{})
 	return {"ok":true,"record":row.duplicate(true)} if not row.is_empty() else {"ok":false}
 

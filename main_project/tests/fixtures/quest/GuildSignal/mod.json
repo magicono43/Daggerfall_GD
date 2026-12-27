@@ -1,0 +1,12 @@
+{
+  "manifest_version": 1,
+  "id": "guild.signal",
+  "name": "The Guild Signal",
+  "version": "1.0.0",
+  "capabilities": [
+    "data.faction-quest-inputs-v1"
+  ],
+  "content": [
+    "signal.json"
+  ]
+}

@@ -297,6 +297,7 @@ func outside(h, loaded: bool) -> void:
 			request.mode = "scheduled"
 			h.check("no inferred settlement","missing_origin",r.start(h.core.provider,request).kind)
 			request.settlement = HOME
+			h.check("previously unknown",true,not w.discovery.exact(w._scope,setup.PACK+"secret") and not w.discovery.exact(w._scope,setup.PACK+"words"))
 			var initial: int = w.discovery.revision
 			h.check("queued no knowledge",true,r.start(h.core.provider,request).kind=="queued" and w.discovery.revision==initial)
 			if not h.result().ok: return
@@ -304,7 +305,9 @@ func outside(h, loaded: bool) -> void:
 			h.check("pending origin retained",true,not image.is_empty() and r.restore(h.core.provider,w._scope,image))
 			await h.frames(10)
 			clue = r.start(h.core.provider,request).get("instance",0)
-			h.check("real bound route",true,clue==2 and r.acknowledge(h.core.provider,w._scope,2) and r.view(clue).sites.road.site==target and r.view(clue).journal==["1"])
+			h.check("real bound route",true,clue==2 and r.acknowledge(h.core.provider,w._scope,2) and r.view(clue).sites.road.site==target)
+			if clue==2:
+				h.check("Clue retains its first entry and all later updates",["1","2","3","4","5"],r.view(clue).journal)
 			if not h.result().ok: return
 			for id in ["words","rumor","secret"]:
 				var result: Dictionary = w.discovery.site(w._scope,"packs/lantern.pack#"+id)
@@ -320,8 +323,8 @@ func outside(h, loaded: bool) -> void:
 	var v: Control = h.shell.place_map
 	if clue:
 		var hits: Array = v.destinations.search("Lantern Couriers").rows
-		h.check("exact ranks first among fuzzy matches",true,not hits.is_empty() and hits.front().id=="packs/lantern.pack#secret")
-		h.check("Find sees exact twin only",["packs/lantern.pack#secret"],hits.filter(func(row):return row.id.begins_with("packs/lantern.pack#")).map(func(row):return row.id))
+		h.check("exact ranks first among fuzzy matches",true,not hits.is_empty() and hits.front().id=="packs/lantern.pack#fading" and hits[1].id=="packs/lantern.pack#secret")
+		h.check("Find sees both exact twins only",["packs/lantern.pack#fading","packs/lantern.pack#secret"],hits.filter(func(row):return row.id.begins_with("packs/lantern.pack#")).map(func(row):return row.id))
 		h.check("preview cannot select partial",false,v.destinations.choose("packs/lantern.pack#rumor","pin").ok)
 		if not h.result().ok: return
 	if h.stage=="town-fast-retry":
@@ -870,6 +873,18 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 	if not h.result().ok: return
 	await map.capture(h,"arrival")
 	if not await towns._settle_streets(h,"arrival_street"): return
+	if clue:
+		const Setup = preload("res://tests/quest_execution_cases.gd")
+		var site := Setup.PACK+"words"
+		var r: RefCounted = c.quests
+		var short: Dictionary = r.start(c.provider,Setup.request(c,3,Setup.PACK+"temporary","",0))
+		h.observations.disclosure = short
+		h.check("temporary grant",true,short.ok and r.acknowledge(c.provider,w._scope,3))
+		if not h.result().ok: return
+		await h.frames(14)
+		h.check("actual disclosure and withdrawal",true,w.discovery.exact(w._scope,site) and r.abandon(c.provider,w._scope,short.instance,"return-loan"))
+		await h.frames(14)
+		h.check("only temporary grant released",true,not w.discovery.exact(w._scope,site) and w.discovery.exact(w._scope,Setup.PACK+"secret") and w.discovery.exact(w._scope,AWAY) and not w.discovery._temporary.has(short.instance))
 	if h.stage in ["town-fast-writer","town-fast-reader","town-fast-day","town-fast-retry"]:
 		var npc: RefCounted = c.civilians
 		for i in 120:

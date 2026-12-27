@@ -1,0 +1,156 @@
+QuestFormat: 1
+Quest: SkyLedger
+DisplayName: The Sky Ledger
+Start: required deferred once
+QRC:
+Message: 1000
+Our almanac lacks one weather report.
+Will you visit {resource.road:string:plain} and note the sky?
+We pay eight gold pieces for a timely report.
+
+Message: 1001
+Then I'll leave the page blank for now.
+
+Message: 1002
+Step outside. A guild guide will offer
+to take you to {resource.road:string:plain}.
+You may also make your own way there.
+
+Message: 1004
+I sent my weather report to the Mages Guild
+in time and earned eight gold pieces.
+
+Message: 1009
+The guild closed its ledger before
+I could send my report.
+
+Message: 1010
+I must reach {resource.road:string:plain} and record the weather
+outdoors for the Mages Guild.
+Payment is eight gold pieces.
+
+Message: 1011
+<ce>Shall I take you to {resource.road:string:plain} now?
+<ce>The guild pays for the spell.
+<ce>The journey takes no time.
+<ce>You may travel on your own instead.
+
+Message: 1012
+The guide brought me to {resource.road:string:plain}.
+
+Message: 1013
+I'll make my own way to {resource.road:string:plain}.
+I can walk or use the travel map.
+
+Message: 1014
+Report due {due} ({remaining} left)
+
+Message: 1015
+Report paused ({remaining} left)
+
+Message: 1016
+The report is overdue.
+
+Message: 1020
+The sun was shining
+in {resource.road:string:plain}.
+
+Message: 1021
+Clouds drifted across the sky
+in {resource.road:string:plain}.
+
+Message: 1022
+The sky was grey from end to end
+in {resource.road:string:plain}.
+
+Message: 1023
+Fog hid the rooftops
+in {resource.road:string:plain}.
+
+Message: 1024
+Rain pattered on the roofs
+in {resource.road:string:plain}.
+
+Message: 1025
+Snow was falling
+in {resource.road:string:plain}.
+
+Message: 1026
+Thunder rolled overhead
+in {resource.road:string:plain}.
+
+QBN:
+Person host giver
+Place hall site {"kind":"building","tiers":[{"scope":"local","issuer":true}]}
+Place street site {"kind":"exterior","tiers":[{"scope":"local"}]}
+Place road site {"kind":"settlement","tiers":[{"scope":"wide","sites":["packs/classic#place-04329"]},{"scope":"wide","sites":["packs/classic#place-04328"]}],"reveal":"exact"}
+Clock due site road 3 2880 cautious inn foot activation 1014 1015 1016
+variable asked
+objective 1010 report
+map-link 1010 road exact
+reward-v1 report wages gold player fixed 8
+ending success 1004 pay
+ending failure 1009
+task $entry entry
+operation @quest:reveal@1 road
+operation @quest:journal@1 1010
+operation @quest:say@1 1002
+task leave event
+condition @quest:exit@1 hall
+condition @quest:present@1 street
+condition @quest:before@1 due
+condition @quest:when@1 not asked
+operation @quest:prompt@1 1011 yes depart no walk
+operation @quest:set@1 asked
+task depart legacy
+operation @quest:transport@1 road due general waive-spell-cost brought walk
+task brought legacy
+operation @quest:journal@1 1012
+task walk legacy
+operation @quest:journal@1 1013
+task sky0 event
+condition @quest:enter@1 road
+condition @quest:before@1 due
+condition @quest:weather@1 road Sunny
+operation @quest:journal@1 1020
+operation @quest:end@1
+task sky1 event
+condition @quest:enter@1 road
+condition @quest:before@1 due
+condition @quest:weather@1 road Cloudy
+operation @quest:journal@1 1021
+operation @quest:end@1
+task sky2 event
+condition @quest:enter@1 road
+condition @quest:before@1 due
+condition @quest:weather@1 road Overcast
+operation @quest:journal@1 1022
+operation @quest:end@1
+task sky3 event
+condition @quest:enter@1 road
+condition @quest:before@1 due
+condition @quest:weather@1 road Fog
+operation @quest:journal@1 1023
+operation @quest:end@1
+task sky4 event
+condition @quest:enter@1 road
+condition @quest:before@1 due
+condition @quest:weather@1 road Rain
+operation @quest:journal@1 1024
+operation @quest:end@1
+task sky5 event
+condition @quest:enter@1 road
+condition @quest:before@1 due
+condition @quest:weather@1 road Snow
+operation @quest:journal@1 1025
+operation @quest:end@1
+task sky6 event
+condition @quest:enter@1 road
+condition @quest:before@1 due
+condition @quest:weather@1 road Thunder
+operation @quest:journal@1 1026
+operation @quest:end@1
+task due deadline
+operation @quest:fail@1
+task pay closing
+operation @quest:reward@1 report

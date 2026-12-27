@@ -59,10 +59,29 @@ func context(request: Dictionary, policy: Dictionary, now: int) -> String:
 	if person.loaded or policy.attachment=="deferred": return "ready"
 	return "waiting" if policy.attachment=="wait" and request.wait else "unloaded"
 
+func handler(command: String) -> bool:
+	var c: RefCounted = core.get_ref()
+	if command.substr(7) in preload("res://scripts/quest/command_registry.gd").LOCAL: return true
+	match command:
+		"@quest:has-item","@quest:has-category": return c.items!=null
+		"@quest:permanent","@quest:forfeit","@quest:used","@quest:recovered","@quest:dropped","@quest:carrying":
+			return c.items!=null and c.items.quest!=null
+		"@quest:hide","@quest:show","@quest:mute","@quest:unmute","@quest:move-person","@quest:clicked":
+			return c.placed_people!=null
+		"@quest:present","@quest:enter","@quest:exit","@quest:present-type","@quest:enter-type","@quest:exit-type":
+			return c.world!=null and c.world.spatial!=null
+	return supports(command)
+
 func supports(command: String) -> bool:
+	if command in ["@quest:weather","@quest:cast","@quest:transport"]:
+		var c: RefCounted = core.get_ref()
+		if c.quests.ports!=self: return false
+		if command=="@quest:cast": return c.magic!=null and c.casting!=null and c.casting._core.get_ref()==c
+		if c.climate==null or c.climate._core.get_ref()!=c or c.world==null or c.world.spatial==null: return false
+		return command=="@quest:weather" or (c.provider.has_method("quest_transfer") and c.world.crossing!=null and c.world.crossing._shell!=null and c.world.crossing.shell()!=null and c.world.discovery!=null and c.placement!=null)
 	if command=="@quest:reward":
 		var c = core.get_ref()
-		return c.items!=null and c.items.quest!=null and c.factions.current(c.gates.session) and c.quests.ports==self
+		return c.items!=null and c.items.quest!=null and c.factions!=null and c.factions.current(c.gates.session) and c.quests.ports==self
 	if command in ["@quest:standing","@quest:reaction","@quest:power","@quest:political","@quest:regional","@quest:transition"]:
 		var c: RefCounted = core.get_ref()
 		return c.factions!=null and c.factions.current(c.gates.session)
@@ -110,6 +129,7 @@ func predicate(scope: String, arg: Dictionary, minimum: int) -> Dictionary:
 ## An unrecognized response never supplies permission to issue another write.
 static func decision(op: Dictionary, result: Dictionary) -> String:
 	if result.get("id")!=op.id or result.get("session")!=op.session: return "uncertain"
+	if op.get("command")=="@quest:transport" and result.get("kind") in ["pending","refused"]: return result.kind
 	if op.get("command")=="@quest:reward" and result.get("kind") in ["waiting","unpaid","confirm"] and not result.has("receipt"): return result.kind
 	if result.get("kind")=="rejected" and not result.has("receipt"): return "rejected"
 	if result.get("kind")!="committed": return "uncertain"
@@ -120,11 +140,11 @@ func available(work: Dictionary) -> bool:
 	if work.kind=="uncertain" and not can_reconcile(work): return false
 	if work.phase=="cleanup": return supports("cleanup-"+work.owner)
 	var command: String = work.get("command","")
-	if command in ["@quest:reward","@quest:give","@quest:deliver","@quest:say","@quest:prompt","@quest:promptmulti","@quest:notice","@quest:reveal"]: return supports(command)
+	if command in ["@quest:transport","@quest:weather","@quest:cast","@quest:reward","@quest:give","@quest:deliver","@quest:say","@quest:prompt","@quest:promptmulti","@quest:notice","@quest:reveal"]: return supports(command)
 	return true
 
 func can_reconcile(work: Dictionary) -> bool:
-	return work.get("command") in ["@quest:reward","@quest:give","@quest:deliver","@quest:reveal"] or work.get("owner") in ["site","item","members"]
+	return work.get("command") in ["@quest:transport","@quest:reward","@quest:give","@quest:deliver","@quest:reveal"] or work.get("owner") in ["site","item","members"]
 
 func disposition(_id: int) -> bool:
 	var c: RefCounted = core.get_ref()
@@ -136,6 +156,10 @@ func disposition(_id: int) -> bool:
 	return true
 
 func effect(operation: Dictionary, _reconcile: bool) -> Dictionary:
+	if operation.command=="@quest:transport":
+		var c: RefCounted = core.get_ref()
+		if _reconcile: return c.world.crossing.quest_result(c.quests,operation)
+		return c.provider.quest_transfer(c.quests,operation)
 	if operation.command=="@quest:reward": return _reward(operation,_reconcile)
 	if operation.command in ["@quest:give","@quest:deliver"]:
 		var c: RefCounted = core.get_ref()

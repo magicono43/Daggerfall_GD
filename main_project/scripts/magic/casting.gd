@@ -861,11 +861,24 @@ func deliver_item_release(owner: Object, work: Dictionary) -> Dictionary:
 		_flights[work.cast.id] = {"payload":work.payload.duplicate(true),"prepared":work.prepared.duplicate(true),"flight":work.delivery.duplicate(true),"remaining_ns":int(_policy.flight.lifetime_ms)*1000000}
 		return {"ok":true}
 	return _receive("delivery_commit",[work.prepared.ticket,work.payload.duplicate(true),work.delivery.duplicate(true)])
+func delivering_cast(fact: Dictionary) -> bool:
+	return _busy and _work.get("phase")=="quest-release" and is_same(fact,_work.get("observation"))
+
+# A release can outlive its full selection. Preserve only the predicates
+# needed by current subscriptions across payment and receiver cleanup.
+func _observe_player(c: RefCounted, cast: Dictionary, source: String) -> void:
+	if cast.actor!=c.player_actor or c.quests.casts.waiting.is_empty(): return
+	var effects := {}
+	for entry in cast.selection.settings.effects: effects[entry.effect] = true
+	_work.observation = {"session":_scope,"actor":cast.actor,"cast":cast.id,"source":source,
+		"spell":cast.selection.spell,"effects":effects}
+
 func _continue_release() -> Dictionary:
 	var c: RefCounted = _core.get_ref(); var cast: Dictionary = _work.cast; var actor: String = cast.actor
 	if _work.phase == "payment" and _item(cast.selection):
 		var charged: Dictionary = c.items.enchantments.pay_cast(self,_work)
 		if not charged.ok: return charged
+		_observe_player(c,cast,"player-item")
 		_casts[actor].phase = "committing"
 		_work.phase = "receiver-finish"
 	if _work.phase == "payment":
@@ -890,6 +903,7 @@ func _continue_release() -> Dictionary:
 				var practiced: Dictionary = c.actors.magic_practice(self,_work.practice)
 				if not practiced.ok: return practiced
 			if c.magic.validate(cast.selection).ok: _last[actor] = cast.selection.duplicate(true)
+		if cast.selection.source.kind=="learned": _observe_player(c,cast,"player-learned")
 		_work.phase = "vital-finish"
 		_work.erase("awards"); _work.erase("practice")
 		_work.quote = {"cost":_work.quote.cost}; _work.payload = {}; _work.delivery = {"kind":_work.delivery.kind}; _work.cast = {"id":cast.id,"actor":actor}
@@ -900,9 +914,14 @@ func _continue_release() -> Dictionary:
 		if not freed.ok: return freed
 		_work.erase("request")
 		_work.phase = "receiver-finish"
-	if _work.delivery.kind != "flight":
+	if _work.phase=="receiver-finish" and _work.delivery.kind != "flight":
 		var finished := _receive("delivery_finish",[_work.prepared.ticket])
 		if not finished.get("ok",false): return fail("delivery_cleanup_recovery","Delivered release awaits receiver cleanup; payment and practice are already complete.")
+	if _work.has("observation"):
+		_work.phase = "quest-release"
+		if not c.quests.casts.receive(self,_work.observation):
+			return fail("observation_recovery","Committed release awaits quest delivery.")
+		_work.erase("observation")
 	var event := {"session":_scope,"actor":actor,"cast":cast.id,"cost":_work.quote.cost,"spent":_work.debit,"controlled":_controlled}
 	var visual: Dictionary = _work.av.duplicate(true)
 	_casts[actor].phase = "recovery"; _ready.erase(actor)

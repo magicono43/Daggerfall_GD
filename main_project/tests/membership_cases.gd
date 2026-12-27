@@ -5,6 +5,7 @@ const Overlay = preload("res://tests/guild_overlay.gd")
 
 static func install_membership(h) -> bool:
 	var chosen := FileAccess.get_file_as_string(h.sandbox.path_join("membership")).strip_edges()
+	if chosen=="sky-mod": return load("res://tests/quest_action_cases.gd").install_signal(h)
 	if chosen=="guild-mod": return load("res://tests/guild_offer_cases.gd").install_mod(h)
 	if chosen in ["order","claim","blocked","retry","used","inactive","return","services"]: return load("res://tests/benefit_cases.gd").install(h,chosen)
 	if chosen=="shop": return setup(h)
@@ -102,6 +103,9 @@ func hall(h) -> void:
 		h.check("created outsider before work",true,m.members.is_empty() and not c.quests.capture_blocked())
 		h.expected.membership = Native.capture(m)
 		if h.result().ok: await h._save("occupied")
+		return
+	if mode=="sky-mod":
+		await load("res://tests/quest_action_cases.gd").new().play(h,self)
 		return
 	if mode=="guild-mod":
 		await load("res://tests/guild_offer_cases.gd").new().mod_play(h,self)
@@ -223,6 +227,9 @@ func reader(h) -> void:
 		prior.erase(south)
 	h.check("exact FACT with no replay",true,Native.N.equal_input(h.expected.membership,Native.capture(m)) and events.is_empty())
 	if not h.result().ok: return
+	if mode.begins_with("sky"):
+		await load("res://tests/quest_action_cases.gd").new().play(h,self)
+		return
 	if mode=="inspection":
 		await load("res://tests/guild_offer_cases.gd").new().outsider(h,self)
 		return

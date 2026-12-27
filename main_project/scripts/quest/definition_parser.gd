@@ -123,6 +123,7 @@ func parse(text: String, context: Dictionary, indexes: Dictionary, commands: Ref
 			_span = _spans["task:"+task.id]
 			_error("missing",task.id,"trigger condition")
 	if _issues.is_empty(): _validate_bindings()
+	if _issues.is_empty() and _native: _validate_actions()
 	_validate_timing()
 	if _issues.is_empty() and _model.has("rewards"): preload("res://scripts/quest/reward_spec.gd").validate(self)
 	if _issues.is_empty():
@@ -338,7 +339,7 @@ func _qbn(line: String) -> void:
 		return
 	var found: Dictionary = _commands.resolve(words,_native,_context.provider.provider)
 	if not found.ok:
-		_error(found.kind,line,found.expected,{"command":found.get("command",words[0]),"candidates":found.get("candidates",[])})
+		_error(found.kind,line,found.expected,{"command":found.get("command",words[0]),"command_provider":str(found.get("command",words[0])).get_slice(":",0),"candidates":found.get("candidates",[])})
 		return
 	if _task.is_empty():
 		if _native:
@@ -499,6 +500,18 @@ func _bind(call: Dictionary) -> void:
 		var value: Variant = token
 		var valid := true
 		match kind:
+			"sky": valid = token in preload("res://scripts/data/travel_policy.gd").SKIES
+			"caster": valid = token in ["player-learned","player-item"]
+			"filter": valid = token in ["spell","effects"]
+			"identifiers":
+				value = Array(token.split(","))
+				var seen := {}
+				for id in value:
+					if not preload("res://scripts/mod/package_library.gd").valid_id(id) or seen.has(id): valid = false
+					seen[id] = true
+				if args[1].value=="spell" and value.size()!=1: valid = false
+			"markers": valid = token in ["general","general-reverse"]
+			"exception": valid = token=="waive-spell-cost"
 			"bundle": valid = _native and _model.get("rewards",{}).has(token)
 			"answers":
 				value = Messages.answers(call.args.slice(1),decl.id,_tasks,_native)
@@ -708,6 +721,61 @@ func _validate_bindings() -> void:
 		if _model.resources[key].get("bound",{}).get("use")=="intercept" and not _model.tasks.any(func(t):return t.get("item_event")=={"action":"@quest:used","role":key}):
 			_span = _spans["resource:"+key]
 			_error("missing",key,"use event handler")
+
+# Transport is a one-shot positive answer. No variable write, clear,
+# alternate answer or implicit legacy condition can arm the same operation.
+func _validate_actions() -> void:
+	var routes := {}
+	var assignments := {}
+	for task in _model.tasks:
+		for i in task.commands.size():
+			var cmd: Dictionary = task.commands[i]
+			var args: Array = cmd.args
+			_span = _spans["command:%s:%d"%[task.id,i]]
+			var detail := {"command":cmd.id,"command_provider":cmd.provider,"compatibility":cmd.version}
+			if cmd.id in ["@quest:weather","@quest:cast","@quest:transport"]: _model.actions = true
+			match cmd.id:
+				"@quest:set","@quest:clear": assignments[args[0].value] = true
+				"@quest:prompt","@quest:promptmulti":
+					for choice in args[1].value.branches:
+						var target: String = args[1].value.branches[choice].task
+						if not routes.has(target): routes[target] = []
+						routes[target].append(cmd.id=="@quest:prompt" and choice=="yes" and args[1].value.policy=="locked")
+				"@quest:cast":
+					if task.mode!="event" or task.has("cast_event"):
+						_error("unsupported",task.id,"one cast event per event task",detail)
+					task.cast_event = {"source":args[0].value,"filter":args[1].value,"ids":args[2].value}
+					if not _commands.event_source(task): _error("malformed",task.id,"one event source",detail)
+				"@quest:weather","@quest:transport":
+					var place: Dictionary = _model.resources[args[0].value].get("site",{})
+					if place.get("kind") not in ["settlement","exterior"]:
+						_error("wrong_kind",task.id,"outdoor settlement or exterior",detail)
+					elif cmd.id=="@quest:weather":
+						if task.mode not in ["event","rising","continuous"]:
+							_error("unsupported",task.id,"leading weather condition",detail)
+					else:
+						if place.kind!="settlement" or place.has("layout"): _error("unsupported",task.id,"general settlement landing",detail)
+						var clock: Dictionary = _model.resources[args[1].value]
+						for target in [args[4].value,args[5].value]:
+							if _tasks[target].mode!="legacy" or _tasks[target].has("interaction") or target==task.id or _tasks[target].commands.is_empty() or _tasks[target].commands.any(func(c):return c.role=="condition"):
+								_error("unsupported",target,"separate legacy result task",detail)
+							assignments[target] = true
+						if cmd.optional or task.mode!="legacy" or task.commands.size()!=1 or task.has("interaction") or args[4].value==args[5].value:
+							_error("unsupported",task.id,"single required transfer with distinct result tasks",detail)
+						if not clock.get("activation",false) or clock.get("destination")!=args[0].value or place.get("reveal")!="exact" or place.tiers.any(func(t): return t.scope not in ["wide","remote","cross"] or not t.has("sites")):
+							_error("unsupported",task.id,"explicit nonlocal sites, exact disclosure and activated site clock",detail)
+						task.transport = true
+						_model.transport = true
+	for task in _model.tasks:
+		if _model.has("transport") and task.mode=="legacy" and not task.commands.any(func(c):return c.role=="condition"):
+			task.assigned_only = true
+		if task.mode=="event" and not _commands.event_source(task):
+			_span = _spans["task:"+task.id]
+			var first: Dictionary = task.commands[0]
+			_error("malformed",task.id,"one event source",{"command":first.id,"command_provider":first.provider,"compatibility":first.version})
+		if task.has("transport") and (routes.get(task.id)!=[true] or assignments.has(task.id)):
+			_span = _spans["command:"+task.id+":0"]
+			_error("unsupported",task.id,"one locked Yes branch only",{"command":"@quest:transport","command_provider":"@quest","compatibility":1})
 
 func _validate_timing() -> void:
 	for id: String in _model.resources:

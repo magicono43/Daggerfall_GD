@@ -32,11 +32,22 @@ func initiation_compatible(id: String, retry: bool) -> bool:
 	if model.is_empty() or model.policy.giver!="giverless" or "scheduled" not in model.starts or (retry and model.policy.once): return false
 	if model.resources.values().any(func(v):return v.get("selector")=="giver"): return false
 	var terminal := false
-	for task: Dictionary in model.tasks:
-		if task.mode=="event" and not task.has("interaction") and not task.has("crossing") and not task.has("item_event"): return false
-		for cmd: Dictionary in task.commands:
-			if cmd.provider!="@quest" or cmd.version!=1 or cmd.id in ["@quest:standing","@quest:reaction"]: return false
-			if cmd.id in ["@quest:end","@quest:fail"]: terminal = true
+	var pending := [id]
+	var seen := {}
+	while not pending.is_empty():
+		var target: String = pending.pop_back()
+		if seen.has(target): continue
+		seen[target] = true
+		if not _definitions.has(target): return false
+		var program: Dictionary = _definitions[target].model
+		for step in program.get("cleanup",[]):
+			if step not in ["members","item","site"]: return false
+		for task in program.tasks:
+			if task.mode=="event" and not Commands.event_source(task): return false
+			for cmd in task.commands:
+				if not Commands.executable(cmd) or cmd.id in ["@quest:standing","@quest:reaction"]: return false
+				if target==id and cmd.id in ["@quest:end","@quest:fail"]: terminal = true
+				if cmd.id in ["@quest:schedule","@quest:link","@quest:follow"]: pending.append(cmd.args[0].value)
 	return terminal
 
 func query(request: Dictionary) -> Dictionary:
@@ -255,8 +266,9 @@ func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictiona
 func _check_guild_programs(issues: Array) -> void:
 	var seen := {}
 	var pending := []
-	for entries in _guild.values():
-		for row in entries: pending.append(row.quest)
+	for groups in [_guild,_social]:
+		for entries in groups.values():
+			for row in entries: pending.append(row.quest)
 	while not pending.is_empty():
 		var id: String = pending.pop_back()
 		if seen.has(id) or not _definitions.has(id): continue
@@ -275,12 +287,12 @@ func _check_guild_programs(issues: Array) -> void:
 			if not supported:
 				_issue(issues,d,d.spans["resource:"+role],role,"Unsupported guild resource")
 		for task in d.model.tasks:
-			if task.mode=="event" and not task.has("interaction") and not task.has("crossing") and not task.has("item_event"):
+			if task.mode=="event" and not Commands.event_source(task):
 				_issue(issues,d,d.spans["task:"+task.id],task.id,"Unsupported guild event")
 			for i in task.commands.size():
 				var command: Dictionary = task.commands[i]
-				if command.provider!="@quest" or command.version!=1:
-					_issue(issues,d,d.spans["command:%s:%d"%[task.id,i]],command.id,"Unsupported guild command")
+				if not Commands.executable(command):
+					_issue(issues,d,d.spans["command:%s:%d"%[task.id,i]].merged({"command":command.id,"command_provider":command.provider,"compatibility":command.version}),command.id,"Unsupported guild command")
 				elif command.id in ["@quest:schedule","@quest:link","@quest:follow"]:
 					pending.append(command.args[0].value)
 
@@ -291,6 +303,19 @@ func validate_places(read: RefCounted, layouts: RefCounted) -> Array:
 	var site_inputs := preload("res://scripts/data/quest_site_inputs.gd").new(read,layouts)
 	var issues := []
 	for d: Dictionary in _definitions.values():
+		for task in d.model.tasks:
+			if not task.has("cast_event"): continue
+			var filter: Dictionary = task.cast_event
+			for id in filter.ids:
+				var valid: bool
+				if filter.filter=="spell":
+					valid = read.spell.is_valid() and read.spell.call(read.ticket,id).ok
+				else:
+					valid = read.query("magic.definitions","catalog",id).get("record",{}).get("value",{}).get("kind")=="effect"
+				if not valid:
+					var ordinal: int = task.commands.find_custom(func(cmd):return cmd.id=="@quest:cast")
+					var span: Dictionary = d.spans["command:%s:%d"%[task.id,ordinal]]
+					_issue(issues,d,span.merged({"command":"@quest:cast","command_provider":"@quest","compatibility":1}),id,"Unsupported MAGIC "+filter.filter)
 		for branch in d.model.get("rewards",{}):
 			for entry in d.model.rewards[branch].values():
 				if entry.verb!="item": continue
