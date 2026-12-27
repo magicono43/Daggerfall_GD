@@ -198,6 +198,12 @@ partition and expired resale units. A failed fence leaves membership
 and last success intact. The [native contract](SAVE_NATIVE_OWNER_CONTRACT.md#occupied-furniture)
 describes persistence and the save gate.
 
+An [open basket](ECON_QUOTE_CONTRACT.md#current-basket) protects each
+bound source from due replacement. A review never redraws goods or
+changes membership. Release protection on Clear, last removal or exit.
+Buyback stock uses the same physical quantity in the individual shelf
+and combined service and preserves the seller and expiry checks.
+
 In-flight assignment state stores only the exact request, captured profile/table,
 assigned draws/selections and prepared/publication decisions still needed to
 finish required delivery. After acknowledgment, release that processing tree and

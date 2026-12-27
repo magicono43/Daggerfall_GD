@@ -25,7 +25,7 @@ func persistence_providers() -> Dictionary:
 	for rules: Array in result.values(): rules.sort()
 	return result
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item.construction","text.catalogs","media.assets"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"classic_sources":[{"file":"TEXTURE.216","format":"classic-texture-v1"}]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item.construction","text.catalogs","media.assets","geography.inputs"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"classic_sources":[{"file":"TEXTURE.216","format":"classic-texture-v1"}]}
 func validate_resource_path(path: String) -> String:
 	return "" if path == "profiles" else "Profiles required."
 func bundled_contributions() -> Array:
@@ -69,6 +69,11 @@ func validate_record(id: String, v: Dictionary) -> String:
 		"letter":
 			if v.size() != 7 or not Paths.valid_id(v.get("issuer","")) or not Paths.valid_id(v.get("unit","")) or not Paths.valid_id(v.get("provider","")) or not A.integer(v.get("nanokg")): return "Complete distinct credit instrument required."
 			if not supports(v.provider,"intake-v1"): return "Undeclared instrument provider."
+		"merchant-rates":
+			if id!="merchant-rates" or v.size()!=7 or v.get("letter")!="merchant-letter" or not Paths.valid_id(v.get("institution","")) or v.get("rounding")!="exact-lots-v1" or not v.get("regions") is Dictionary: return "Explicit merchant credit terms required."
+			for area in v.regions:
+				var rate: Variant = v.regions[area]
+				if not preload("res://scripts/data/geography_inputs.gd").valid_ref(area) or not rate is Array or rate.size()!=2 or not A.integer(rate[0],1,1000000000) or not A.integer(rate[1],1,1000000000): return "Invalid regional credit lot."
 		"rate":
 			if v.size() != 12 or not A.integer(v.get("numerator"),1,1000000000) or not A.integer(v.get("denominator"),1,1000000000) or v.get("rounding") != "exact-lots-v1": return "Conserving exact rational lots required."
 			for field in ["issuer","institution","region","face_unit","local_unit","provider"]:
@@ -82,6 +87,16 @@ func validate_references(resources: Dictionary) -> Array:
 	var required_kinds := {"baseline-accounting":"accounting","baseline-capacity":"capacity","baseline-access":"access","gold":"denomination","baseline-money":"money","inventory-currency":"currency-view"}
 	for required in required_kinds:
 		if records.get(required,{}).get("value",{}).get("kind") != required_kinds[required]: issues.append({"source":required,"reason":"Required baseline missing or wrong kind."})
+	if records.has("merchant-letter") or records.has("merchant-rates"):
+		var paper: Dictionary = records.get("merchant-letter",{}).get("value",{})
+		var terms: Dictionary = records.get("merchant-rates",{}).get("value",{})
+		if paper.get("kind")!="letter" or paper.get("provider")!="builtin.physical-coins-v1" or paper.get("unit")!="gold":
+			issues.append({"source":"merchant-letter","reason":"Merchant letter requires physical gold credit."})
+		if terms.get("kind")!="merchant-rates": issues.append({"source":"merchant-rates","reason":"Missing merchant credit terms."})
+		for area: String in terms.get("regions",{}):
+			var pack: Dictionary = resources.get("geography.inputs:"+area.get_slice("#",0),{})
+			if pack.get("records",{}).get(area.get_slice("#",1),{}).get("value",{}).get("kind")!="region":
+				issues.append({"source":"merchant-rates","field":"regions","target":area,"reason":"Missing merchant credit region "+area})
 	var rates := {}
 	for id in records:
 		var v: Dictionary = records[id].value

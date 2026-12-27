@@ -28,6 +28,10 @@ var terrain_candidate: WeakRef
 var terrain_window: WeakRef
 var edge_delay_ms := 0
 
+# Controlled callable for the trade failure course. No package code runs.
+func rejected_trade_unit(_input: Dictionary) -> int:
+	return -1
+
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h
 	shell = h.session_shell
@@ -78,7 +82,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			check("travel content setup",true,load("res://tests/fast_travel_cases.gd").install(self))
 		else:
 			check("ordinary town content setup",true,load("res://tests/settlement_cases.gd").install(self))
-		if FileAccess.file_exists(sandbox.path_join("commerce")) and FileAccess.get_file_as_string(sandbox.path_join("commerce")).strip_edges() in ["mod","invalid","empty","many"]:
+		if FileAccess.file_exists(sandbox.path_join("commerce")) and FileAccess.get_file_as_string(sandbox.path_join("commerce")).strip_edges() in ["mod","invalid","empty","many","fault"]:
 			check("merchant overlays",true,load("res://tests/merchant_cases.gd").install_shop(self))
 		if FileAccess.file_exists(sandbox.path_join("talk-mod")):
 			check("disposable Talk overlays",true,load("res://tests/talk_mod_cases.gd").install(self))

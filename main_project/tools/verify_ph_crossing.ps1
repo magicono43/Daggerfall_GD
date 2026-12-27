@@ -6,7 +6,7 @@ param(
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=400,
-    [ValidateSet('stock','mod','guild','invalid','empty','many')][string]$Commerce,
+    [ValidateSet('stock','mod','guild','invalid','empty','many','fault')][string]$Commerce,
     [switch]$QuestReview,
     [switch]$QuestSites,
     [switch]$QuestResources,
@@ -151,7 +151,7 @@ if($Membership){
     $extra+=@('tests/membership_cases.gd','tests/benefit_cases.gd','tests/guild_service_cases.gd','tests/fast_travel_cases.gd','tests/guild_overlay.gd','tests/quest_fact_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/title_cases.gd')
 }
 if($Standing){$extra+=@('tests/quest_fact_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/title_cases.gd','tests/fixtures/quest/standing.txt')}
-if($Standing -or $Membership){$extra+='tests/quest_politics_cases.gd'}
+if($Standing -or $Membership){$extra+=@('tests/quest_politics_cases.gd','tests/observed_market.gd')}
 if($Regional){$extra+='tests/controlled_regional_market.gd'}
 if($Work -or $QuestSites -or $Focus -like 'town-placed-quest*' -or $Focus -like 'town-fast-quest*'){
     $extra+=@('tests/quest_time_cases.gd','tests/quest_link_cases.gd')
@@ -159,10 +159,10 @@ if($Work -or $QuestSites -or $Focus -like 'town-placed-quest*' -or $Focus -like 
     $extra+=@(Get-ChildItem "$project/tests/fixtures/quest" -File -Recurse | ForEach-Object {$_.FullName.Substring($project.Length+1)})
 }
 if($Commerce){
-    $extra+='tests/merchant_cases.gd'
-    if($Commerce -in 'mod','invalid'){
+    $extra+=@('tests/merchant_cases.gd','tests/trade_cases.gd')
+    if($Commerce -in 'mod','invalid','fault'){
         $extra+='tests/mod_cases.gd'
-        $extra+=@('mod.json','sources.json','store.json','words.csv' | ForEach-Object {"tests/fixtures/MerchantExchange/$_"})
+        $extra+=@('mod.json','sources.json','store.json','market.json','words.csv' | ForEach-Object {"tests/fixtures/MerchantExchange/$_"})
     }
 }
 if($Focus -like 'town-placed*'){$extra+=@('tests/fixtures/InnStaff/mod.json','tests/fixtures/InnStaff/staff.json','tests/fixtures/inn_staff_loose.json')}

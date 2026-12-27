@@ -39,7 +39,9 @@ static func custody_binding(definitions: RefCounted) -> Dictionary:
 	return {"profile":"baseline-money","provider":"builtin.physical-coins-v1","coins":read.record.value.order.duplicate(),"letters":[],"operations":["custody"]} if read.ok else {}
 static func travel_binding(definitions: RefCounted) -> Dictionary:
 	var binding := custody_binding(definitions)
-	if not binding.is_empty(): binding.operations.append("tender")
+	if not binding.is_empty():
+		binding.operations.append("tender")
+		binding.letters = ["merchant-letter"]
 	return binding
 
 func request_claimed(key: String) -> bool:
@@ -253,6 +255,73 @@ func _subset(denominations: Array, counts: Dictionary, values: Dictionary, targe
 			selected[id] = n
 			stack.append({"index":node.index+1,"remaining":node.remaining-n*int(values[id]),"selected":selected})
 	return A.fail("exact_tender_unavailable")
+# Shared exact denomination and credit selection. The caller supplies
+# accessible records and a resolved rate table, never a second wallet.
+func funding(records: Array, money: Dictionary, total: int, rates: Array, offer := -1) -> Dictionary:
+	var authority: RefCounted = _authority.get_ref()
+	var remaining := total
+	var values := {}
+	var counts := {}
+	var coin_value := 0
+	for denomination in money.order:
+		var d: Dictionary = authority.capacity.policy(denomination,"denomination")
+		if not d.ok: return d
+		values[denomination] = int(d.value.value)
+		counts[denomination] = 0
+	for r: Dictionary in records:
+		if not r.has("money") or r.money.form!="coin" or not values.has(r.profile): continue
+		var count := A.add(counts[r.profile],r.quantity)
+		var product := A.multiply(r.quantity,values[r.profile])
+		if not product.ok or not count.ok: return A.fail("overflow")
+		counts[r.profile] = count.value
+		var sum := A.add(coin_value,product.value)
+		if not sum.ok: return sum
+		coin_value = sum.value
+	var debits := []
+	var available := coin_value
+	var unsupported := false
+	for r: Dictionary in records:
+		if not r.has("money") or r.money.form!="letter": continue
+		var instrument: Dictionary = r.money
+		var rate := {}
+		for candidate: Dictionary in rates:
+			if candidate.issuer!=instrument.issuer or candidate.face_unit!=instrument.unit or candidate.provider!=instrument.provider or candidate.local_unit!=money.unit: continue
+			if not rate.is_empty(): return A.fail("conflicting_rate")
+			rate = candidate
+		if rate.is_empty():
+			unsupported = true
+			if coin_value<total and remaining>0: return A.fail("unsupported_rate")
+			continue
+		var lots: int = int(instrument.remaining)/int(rate.denominator)
+		var possible := A.multiply(lots,rate.numerator)
+		if not possible.ok: return possible
+		var sum := A.add(available,possible.value)
+		if not sum.ok: return sum
+		available = sum.value
+		if coin_value>=total or remaining==0: continue
+		lots = mini(lots,remaining/int(rate.numerator))
+		if lots==0: continue
+		var debit: int = lots*int(rate.denominator)
+		var credit: int = lots*int(rate.numerator)
+		remaining -= credit
+		debits.append({"id":r.id.duplicate(),"face_unit":instrument.unit,"face":debit,"local_unit":money.unit,"local":credit,"rate":rate.duplicate(true)})
+	var offered: int = remaining if offer<0 else offer
+	if offered<remaining or offered>coin_value: return A.fail("insufficient_funds").merged({"available":available})
+	var selected := _subset(money.order,counts,values,offered,money.search_limit)
+	if not selected.ok: return selected
+	return {"ok":true,"selected":selected.selected,"offered":offered,"remaining":remaining,"debits":debits,"available":available,"coins":coin_value,"unsupported":unsupported}
+
+func _reduce(record: Dictionary, amount: int, plan: Dictionary) -> void:
+	var key: String = _authority.get_ref()._id_key(record.id)
+	var changed := record.duplicate(true)
+	changed.revision += 1
+	if changed.has("money") and changed.money.form=="letter":
+		changed.money.remaining -= amount
+		plan[key] = changed if changed.money.remaining>0 else {}
+	else:
+		changed.quantity -= amount
+		plan[key] = changed if changed.quantity>0 else {}
+
 func _move(owner: Object, request: Dictionary, record: Dictionary, quantity: int, destination: Dictionary, plan: Dictionary, categories: Array) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
 	var local: Dictionary = request.merged({"context":record.custody.context,"action":"transfer","id":record.id,"quantity":quantity,"destination":destination,"mode":"no_stack"},true)
@@ -294,58 +363,22 @@ func _prepare(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionar
 		facts[key] = found.collection.revision
 		records.append_array(found.records)
 	records.sort_custom(func(a: Dictionary,b: Dictionary): return IDs.less(a.id,b.id))
-	var values := {}
-	var counts := {}
-	var coin_value := 0
-	for denomination in money.value.order:
-		var d: Dictionary = authority.capacity.policy(denomination,"denomination")
-		if not d.ok: return d
-		values[denomination] = int(d.value.value)
-		counts[denomination] = 0
-	for r: Dictionary in records:
-		if not r.has("money") or r.money.form != "coin": continue
-		if not values.has(r.profile): continue
-		var sum := A.add(counts[r.profile],r.quantity)
-		if not sum.ok: return sum
-		counts[r.profile] = sum.value
-		var product := A.multiply(r.quantity,values[r.profile])
-		if not product.ok: return product
-		var added := A.add(coin_value,product.value)
-		if not added.ok: return added
-		coin_value = added.value
+	var rates := []
+	if records.any(func(row):return row.get("money",{}).get("form")=="letter"):
+		for rate_id in q.rates:
+			var read: Dictionary = authority.capacity.policy(rate_id,"rate")
+			if not read.ok: return read
+			var v: Dictionary = read.value
+			if v.institution==q.institution and v.region==q.region and v.local_unit==q.unit and v.provider==q.provider: rates.append(v)
+	var selected := funding(records,money.value,remaining,rates,-1 if q.tender=="exact" else q.coin_offer)
+	if not selected.ok: return selected
+	remaining = selected.remaining
+	var offered: int = selected.offered
+	var face_debits: Array = selected.debits
 	var plan := {}
 	var categories: Array = []
-	var face_debits: Array = []
-	if coin_value < remaining:
-		for r: Dictionary in records:
-			if remaining == 0: break
-			if not r.has("money") or r.money.form != "letter": continue
-			var instrument: Dictionary = r.money
-			var rate := {}
-			for rate_id in q.rates:
-				var read: Dictionary = authority.capacity.policy(rate_id,"rate")
-				if not read.ok: return read
-				var v: Dictionary = read.value
-				if v.issuer == instrument.issuer and v.institution == q.institution and v.region == q.region and v.face_unit == instrument.unit and v.local_unit == q.unit and v.provider == q.provider:
-					if not rate.is_empty(): return A.fail("conflicting_rate")
-					rate = v
-			if rate.is_empty(): return A.fail("unsupported_rate")
-			# Exact lots leave no unowned rounding residual. Tiny unrepresentable
-			# payments fail or use coins; travel/display never edits face amount.
-			var lots: int = mini(int(instrument.remaining)/int(rate.denominator),remaining/int(rate.numerator))
-			if lots == 0: continue
-			var debit: int = lots*int(rate.denominator)
-			var credit: int = lots*int(rate.numerator)
-			var changed: Dictionary = r.duplicate(true)
-			changed.money.remaining -= debit
-			changed.revision += 1
-			plan[authority._id_key(r.id)] = changed if changed.money.remaining > 0 else {}
-			remaining -= credit
-			face_debits.append({"id":r.id.duplicate(),"face_unit":instrument.unit,"face":debit,"local_unit":q.unit,"local":credit,"rate":rate.duplicate(true)})
-	var offered: int = remaining if q.tender == "exact" else q.coin_offer
-	if offered < remaining: return A.fail("insufficient_funds")
-	var selected := _subset(money.value.order,counts,values,offered,money.value.search_limit)
-	if not selected.ok: return selected
+	for debit in face_debits:
+		_reduce(authority._possessions[authority._id_key(debit.id)],debit.face,plan)
 	# A virtual inn supplies a consumed service. Retire exactly the selected
 	# coin units in the same guarded collection plan as any other tender.
 	# No reusable service inventory or unbounded stock of paid coins.
@@ -380,8 +413,8 @@ func _prepare(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionar
 			var found: Dictionary = authority.inspect(request.session,output.id)
 			if not found.ok or found.record.custody.get("container") != q.recipient or output.quantity > found.record.quantity: return A.fail("missing_output_supply")
 			if group == "change":
-				if not found.record.has("money") or found.record.money.form != "coin" or found.record.money.unit != q.unit or not values.has(found.record.profile): return A.fail("invalid_change")
-				var product := A.multiply(output.quantity,values[found.record.profile])
+				if not found.record.has("money") or found.record.money.form != "coin" or found.record.money.unit != q.unit or found.record.profile not in money.value.order: return A.fail("invalid_change")
+				var product := A.multiply(output.quantity,found.record.money.value)
 				if not product.ok: return product
 				var sum := A.add(change_value,product.value)
 				if not sum.ok: return sum

@@ -6,6 +6,7 @@
     {
       "id": "stock-sources",
       "value": {
+        "pricing": {"condition":"durable-ratio","buy_min":7,"sell_min":3,"fee":2},
         "types": {
           "0": "shop-0",
           "2": "shop-2",

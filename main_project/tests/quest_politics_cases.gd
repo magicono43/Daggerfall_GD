@@ -62,8 +62,12 @@ func merchandise(h, course) -> void:
 		if not h.result().ok: return
 		if rank==3: full = rows
 		if rank==4: h.check("shared day",true,full==rows.filter(func(r):return r.kind!="soul-container"))
-		var result: Dictionary = view.activate(view._capture(rows[0],view.context))
+		var result: Dictionary = view.activate(view._capture(traps[0] if rank==4 else rows[0],view.context),1)
 		h.check("guild checked selection",true,result.ok and trade.revalidate(trade.selection()))
+		var offered: Dictionary = trade.review()
+		h.check("guild price "+str(rank),true,offered.get("quote",{}).has("price"))
+		if not h.result().ok: return
+		trade.reply(offered.token,false)
 		if h.rendered: await h.capture(h.host,"guild-"+str(rank))
 		if rank==4:
 			var source: String = traps[0].custody.context
@@ -314,7 +318,8 @@ func regional_vectors(a, info: Dictionary) -> void:
 	var row: Dictionary = rules.areas[REGION]
 	a.check("regional joins",true,rules.ids.size()==44 and rules.excluded.size()==18 and row.province==WEST and row.temple==D+"36" and row.coven==D+"423" and rules.areas[OTHER].temple==D+"84" and rules.areas["packs/classic#region-23"].province==FAR)
 	a.check("absent not invalid",true,f.regional(scope,"").kind=="unassigned" and f.regional(scope,"packs/classic#region-15").kind=="unassigned" and f.regional(scope,"missing").kind=="invalid" and not f.regional("stale",REGION).ok)
-	a.check("no invented prices","not_installed",f.regional(scope,REGION).market.kind)
+	var first: Dictionary = f.regional(scope,REGION).market
+	a.check("real economy initial draws",true,first.ready and first.kind=="published" and rules.ids.all(func(id):return f.politics.market.values[id] in range(750,1251)) and c.randomness.snapshot().sources.economy.logical_count==rules.ids.size())
 	var now := Time.get_ticks_usec()
 	for i in 1000: f.regional(scope,REGION)
 	info.read_1000_us = Time.get_ticks_usec()-now
@@ -527,14 +532,14 @@ func calendar(a,owner,timer) -> void:
 	if not a.result().ok: return
 	var bad_wars: Dictionary = f._links.wars.duplicate(true)
 	bad_wars[F.Links.pair(WEST,EAST)].phase = "ongoing"
-	a.check("reject premature ongoing",false,F.Politics.new().restore(s.capture(),s.rules,bad_wars))
+	a.check("reject premature ongoing",false,F.Politics.new().restore(s.capture(),s.rules,bad_wars,c.regional_market))
 	var started := Time.get_ticks_usec()
 	var standing := {"government":s.capture(),"politics":f._links.capture()}
 	info.capture_us = Time.get_ticks_usec()-started
 	info.live_bytes = JSON.stringify(standing).to_utf8_buffer().size()
 	started = Time.get_ticks_usec()
 	var hydrated := F.Politics.new()
-	a.check("live political preflight",true,hydrated.restore(standing.government,s.rules,standing.politics.wars))
+	a.check("live political preflight",true,hydrated.restore(standing.government,s.rules,standing.politics.wars,c.regional_market))
 	info.hydrate_us = Time.get_ticks_usec()-started
 	var remote := {}
 	for suffix in ["17","18","23"]:
@@ -569,7 +574,7 @@ func calendar(a,owner,timer) -> void:
 			"ruler": bad.rulers[WEST].id = bad.rulers[EAST].id
 			"power": bad.powers[WEST] = 0
 			"signature": bad.signature = "wrong"
-		a.check("reject "+field,false,F.Politics.new().restore(bad,s.rules,f._links.wars))
+		a.check("reject "+field,false,F.Politics.new().restore(bad,s.rules,f._links.wars,c.regional_market))
 	began = Time.get_ticks_usec()
 	before = c.randomness.snapshot().sources["fact-politics"].logical_count
 	if not timer._jump(a,s.drift-end): return
@@ -599,6 +604,7 @@ func calendar(a,owner,timer) -> void:
 	seen.clear()
 	c.calendar._timestamp = TIE-1
 	f._schedule((TIE-1)/F.INTERVAL)
+	s.market.publish((TIE-1)/Clock.DAY,s.market.values)
 	s.schedule(TIE-1)
 	align_wars(f)
 	press.expire(TIE-1)
@@ -608,6 +614,9 @@ func calendar(a,owner,timer) -> void:
 	a.check("power first at day 146034",true,seen.size()==2 and seen[0].occurrence.begins_with("fact-power-") and seen[1].occurrence.begins_with("fact-diplomacy-") and seen[1].deltas.is_empty())
 	f.political_changed.disconnect(observe)
 	_compare(a,timer,info)
+	if not a.result().ok: return
+	info.live = {}
+	_compare(a,timer,info.live,true)
 	if a.result().ok: _growth(a,info)
 
 
@@ -616,10 +625,13 @@ static func align_wars(owner) -> void:
 	for war in owner._links.wars.values():
 		if war.phase=="beginning": war.began = owner.politics.period
 
-func _compare(a,timer,info: Dictionary) -> void:
+func _compare(a,timer,info: Dictionary, live := false) -> void:
 	# Fork the exact pre-advance fixture. No live game operation resets RNG.
 	var sim: RefCounted = f.politics
 	var saved: Dictionary = sim.capture()
+	var economy: RefCounted = c.randomness._active.sources.economy.branch()
+	var start_draws: int = economy.logical_count
+	var observed = preload("res://tests/observed_market.gd")
 	var graph: RefCounted = f._links.stage()
 	var stream: RefCounted = c.randomness._active.sources["fact-politics"].branch()
 	var prior: Array = c.conversation.press.entries.duplicate(true)
@@ -639,14 +651,19 @@ func _compare(a,timer,info: Dictionary) -> void:
 			c.conversation.press.next_ms = Clock.MAX
 			c.conversation.press.publish(prior)
 			sim.rulers.clear()
-			a.check("controlled branch",true,sim.restore(saved,graph.rules.simulation,graph.wars))
+			c.randomness._active.sources.economy = economy.branch()
+			a.check("controlled branch",true,sim.restore(saved,graph.rules.simulation,graph.wars,c.regional_market))
 		var market := F.Politics.Exchange.new()
 		sim.market = market
 		var ids: Array = sim.rules.regional.ids
-		a.check("controlled ECON",true,market.bind(Market,scope,start,ids,{},false))
+		a.check("ECON participant",true,market.bind(c.regional_market if live else Market,scope,start,ids,saved.market if live else {},live,c))
+		if not a.result().ok: return
+		if live:
+			market.provider = observed.new()
+			market.provider.configure(c,market,scope,market.parameters)
 		var provider: RefCounted = market.provider
-		provider.core = weakref(c)
-		if not split: provider.failure = start+38*Clock.DAY
+		if not live: provider.core = weakref(c)
+		if not split: provider.failure = sim.diplomacy if live else start+38*Clock.DAY
 		var seen := []
 		var observe := func(row): seen.append(row)
 		f.political_changed.connect(observe)
@@ -659,6 +676,7 @@ func _compare(a,timer,info: Dictionary) -> void:
 		info["split_max_us" if split else "long_max_us"] = timer.peak_us
 		if not split: info.market_retry_us = timer.recovery_us
 		f.political_changed.disconnect(observe)
+		if not split: info.faults = provider.checks
 		if not split: a.check("lost market apply and release",true,provider.checks==[true,true] and provider.lost and provider.dropped)
 		a.check("day-major settlement",true,provider.trace.size()==38*ids.size() and provider.held.is_empty() and market.pending.is_empty() and market.day==start/Clock.DAY+38)
 		var ordered := true
@@ -668,7 +686,30 @@ func _compare(a,timer,info: Dictionary) -> void:
 		a.check("stable region order",true,ordered)
 		var view: Dictionary = f.regional(scope,ids.front())
 		var last: Array = provider.trace[-ids.size()]
-		a.check("yesterday high, today low",true,seen.back().counts.high==3 and seen.back().counts.low==0 and view.market.band=="low" and view.market.ready and last[6]==2001 and last[3]==view.power and last[4]==view.merchant_power and last[5]==view.revision)
+		if live:
+			var oracle: RefCounted = economy.branch()
+			var previous: Dictionary = saved.market.values.duplicate()
+			var valid := true
+			var prior_counts := {}
+			for event in seen:
+				if event.occurrence.begins_with("fact-diplomacy-"): prior_counts[event.at] = event.counts
+			for item in provider.trace:
+				if item[1]==0 and prior_counts.has(item[0]):
+					var counts: Dictionary = prior_counts[item[0]]
+					var low := previous.values().filter(func(v):return v<500).size()
+					var high := previous.values().filter(func(v):return v>2000).size()
+					a.check("real previous bands",true,low==counts.low and high==counts.high)
+					prior_counts.erase(item[0])
+				var v: int = previous[item[2]]
+				var chance: int = (int(item[4])-int(item[3]))/5+50-(v-1000)/25
+				var rise: bool = oracle.bounded(100).value<clampi(chance,0,100)
+				previous[item[2]] = clampi(v*(51 if rise else 49)/50,250,4000)
+				valid = valid and item[6]==v and item[7]==previous[item[2]]
+			a.check("daily political inputs",true,provider.powers_match and prior_counts.is_empty())
+			info.draws = c.randomness.snapshot().sources.economy.logical_count-start_draws
+			a.check("independent live daily decisions",true,valid and previous==market.values and info.draws==38*ids.size() and last[3]==view.power and last[4]==view.merchant_power and last[5]==view.revision and view.market.ready)
+		else:
+			a.check("yesterday high, today low",true,seen.back().counts.high==3 and seen.back().counts.low==0 and view.market.band=="low" and view.market.ready and last[6]==2001 and last[3]==view.power and last[4]==view.merchant_power and last[5]==view.revision)
 		a.check("quiet days use settled inputs",true,provider.trace[0][5]==saved.revision and provider.trace[ids.size()][5]==saved.revision)
 		results.append([seen.map(func(event): return [event.events,event.regional_deltas]),provider.trace])
 		results.append([sim.capture(),f._links.capture(),c.conversation.press.entries.duplicate(true),c.randomness.snapshot().sources["fact-politics"]])
@@ -681,12 +722,15 @@ func _compare(a,timer,info: Dictionary) -> void:
 			"policy": altered.market.policy = "other"
 			"value": altered.market.values[REGION] = 4001
 			"coverage": altered.market.values.erase(REGION)
-		a.check("invalid market "+field,false,F.Politics.new().restore(altered,sim.rules,f._links.wars,Market))
+		a.check("invalid market "+field,false,F.Politics.new().restore(altered,sim.rules,f._links.wars,c.regional_market if live else Market))
 	var quiet := Time.get_ticks_usec()
 	if not timer._jump(a,Clock.DAY): return
 	info.quiet_us = Time.get_ticks_usec()-quiet
 	a.check("next quiet day",true,sim.revision==settled.revision and sim.market.day==settled.market.day+1)
-	sim.market = F.Politics.Exchange.new()
+	if not live:
+		sim.market = F.Politics.Exchange.new()
+		saved.market.day = c.calendar.query().timestamp/Clock.DAY
+		a.check("resume live participant",true,sim.market.bind(c.regional_market,scope,c.calendar.query().timestamp,sim.rules.regional.ids,saved.market,true,c))
 
 func _growth(a,info: Dictionary) -> void:
 	var links: RefCounted = f._links.stage()

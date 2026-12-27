@@ -4,6 +4,19 @@ extends RefCounted
 const Buildings = preload("res://scripts/world/building_routes.gd")
 const Access = preload("res://scripts/econ/provider_access.gd")
 const Words = preload("res://scripts/ui/talk_words.gd")
+const Price = preload("res://scripts/rule/trade_price.gd")
+const Plan = preload("res://scripts/item/merchant_plan.gd")
+var _basket := {}
+var _slots := {}
+var _draft := 0
+var _serial := 0
+var _review := {}
+var _operation := {}
+var _handoff := {}
+var _preview := {}
+var _busy := false
+var _pricing_source := ""
+var receiver := Callable()
 var _world: WeakRef
 var _sequence := 0
 var _route := {}
@@ -32,6 +45,10 @@ func close() -> void:
 	if not active(): return
 	var kind: String = _route.kind
 	_route = {}
+	_basket = {}
+	_slots = {}
+	_edited()
+	receiver = Callable()
 	_shop = {}
 	_contact = {}
 	_sources = {}
@@ -100,6 +117,7 @@ func _open(kind: String, claim: Dictionary, mode: String) -> bool:
 	_contact = {}
 	var policy: Dictionary = c.items.stock.policy()
 	if policy.is_empty(): return false
+	_pricing_source = c.items.stock.pricing_source
 	var profile: String = policy.types.get(str(int(room.rule.type)),"")
 	if kind!="guild":
 		var read: Dictionary = c.items.loot.definition(profile,"merchant")
@@ -125,7 +143,7 @@ func _open(kind: String, claim: Dictionary, mode: String) -> bool:
 		"claim":claim.duplicate(true),"establishment":room.establishment,"provider":claim.get("actor",staff.get("actor","")),
 		"service":entitlement.get("id",claim.get("service",{}).get("service","shelf")),"entitlement":entitlement,"staff":staff,
 		"price_inputs":{"region":room.region,"quality":int(room.rule.quality),"type":int(room.rule.type),"policy":profile,
-			"market":{"ready":false,"reason":"regional_exchange_pending"}}}
+			"market":_market(room.region)}}
 	if not _current() or not _collect(room) or not _current():
 		_reset_failed()
 		return false
@@ -212,50 +230,242 @@ func _add(r: Dictionary, direction: String, source: String) -> void:
 		"generation":_sources.get(r.custody.context,{}).get("generation",{}).duplicate(),
 		"disposition":_shop.sold.duplicate(true) if direction=="buyback" else {}}
 
+func _record(line: Dictionary) -> Dictionary:
+	var c := core()
+	var read: Dictionary = c.items.inspect(_route.session,line.id)
+	if not read.ok or read.record.custody!=line.custody: return {}
+	var r: Dictionary = read.record
+	if line.direction=="sell": return r if _can_sell(r) else {}
+	var row: Dictionary = world().fixtures.records.get(line.custody.context,{})
+	if row.get("generation")!=line.generation or row.get("container")!=line.custody.container or row.fixture.stock!=line.source: return {}
+	if line.direction=="buyback":
+		if c.items.stock.resale(r,row,day())!="buyback": return {}
+	elif r.state.provenance.get("merchandise")!=line.custody.context or r.state.provenance.has("merchant-sold"): return {}
+	if _route.kind=="guild" and not visible_at_guild(r,_route.entitlement): return {}
+	return r
+
 func list_items(remote: bool) -> Array:
 	var entries := []
+	if not active(): return entries
+	var changed: bool = core().items.inventory_revision()!=_revision
 	for line in _eligible.values():
 		if (line.direction!="sell")!=remote: continue
-		var found: Dictionary = core().items.inspect(_route.session,line.id)
-		if found.ok and found.record.revision==line.revision and found.record.custody==line.custody: entries.append(found.record)
+		var r: Dictionary = _record(line) if changed else core().items.inspect(_route.session,line.id).get("record",{})
+		if not r.is_empty() and r.custody==line.custody: entries.append(r)
 	return entries
+
+func quantity(id: Dictionary) -> int:
+	return _basket.get(core().items._id_key(id),{}).get("quantity",0)
+
+func direction() -> String:
+	if _basket.is_empty(): return "buy" if buying() else "sell"
+	return "sell" if _basket.values().front().direction=="sell" else "buy"
+
+func protects(id: String) -> bool:
+	return active() and _sources.has(id) and not _basket.is_empty()
 
 func check(target: Dictionary, amount: int) -> Dictionary:
 	var stale := {"ok":false,"kind":"obsolete"}
-	if not _current() or core().items.inventory_revision()!=_revision or target.get("merchant")!=sequence(): return stale
+	if _busy or not _current() or target.get("merchant")!=sequence(): return stale
+	if target.get("draft",_draft)!=_draft: return stale
 	if not target.get("id") is Dictionary or not target.id.get("number") is String or target.id.get("category") not in ["item","stack"]: return stale
-	var line: Dictionary = _eligible.get(core().items._id_key(target.id),{})
-	if line.is_empty() or line.id!=target.id or target.get("item_revision")!=line.revision or target.get("inventory")!=line.custody.container: return stale
-	var read: Dictionary = core().items.inspect(_route.session,target.id)
-	if not read.ok or read.record.custody!=line.custody or read.record.revision!=line.revision or read.record.quantity!=line.available: return stale
-	if line.direction=="sell":
-		if not _can_sell(read.record): return stale
-	elif world().fixtures.records.get(line.custody.context,{}).get("generation")!=line.generation: return stale
-	if line.direction=="buyback" and core().items.stock.resale(read.record,world().fixtures.records.get(line.custody.context,{}),day())!="buyback": return stale
-	if amount<1 or amount>line.available: return {"ok":false,"kind":"quantity"}
-	return {"ok":true,"intent":line.duplicate(true).merged({"quantity":amount,"route":_route.duplicate(true),"inventory_revision":_revision})}
+	var key: String = core().items._id_key(target.id)
+	var line: Dictionary = _eligible.get(key,{})
+	if line.is_empty() or line.id!=target.id or target.get("inventory")!=line.custody.container: return stale
+	var r := _record(line)
+	if r.is_empty() or target.get("item_revision")!=r.revision or target.get("quantity",r.quantity)!=r.quantity: return stale
+	if amount<1 or amount>r.quantity: return {"ok":false,"kind":"quantity"}
+	return {"ok":true,"intent":line.duplicate(true).merged({"quantity":amount,"available":r.quantity,"revision":r.revision,
+		"route":_route.duplicate(true),"inventory_revision":core().items.inventory_revision()},true)}
 
-func available() -> bool:
-	return _current() and core().items.inventory_revision()==_revision
+func available() -> bool: return _current()
+
+func _edited() -> void:
+	_draft += 1
+	_review = {}
+	_selection = {}
+	_preview = {}
 
 func select(target: Dictionary, amount: int) -> Dictionary:
 	var result := check(target,amount)
-	if result.ok: _selection = result.intent.duplicate(true)
+	if not result.ok: return result
+	if not _basket.is_empty() and (result.intent.direction=="sell")!=(direction()=="sell"):
+		return {"ok":false,"kind":"mixed"}
+	var prior := _preview
+	_edited()
+	var key: String = core().items._id_key(target.id)
+	if not _slots.has(key): _slots[key] = _basket.size()
+	_basket[key] = _eligible[key].merged({"quantity":amount})
+	_selection = result.intent.duplicate(true)
+	_selection.draft = _draft
+	result.intent = selection()
+	_preview = _calculate(false,key,prior)
 	return result
 
+func remove_line(id: Dictionary, draft: int) -> bool:
+	if not id.get("number") is String or id.get("category") not in ["item","stack"]: return false
+	if _busy or draft!=_draft or not active(): return false
+	var key: String = core().items._id_key(id)
+	if _basket.get(key,{}).get("id")!=id: return false
+	_basket.erase(key)
+	_slots.clear()
+	for remaining in _basket: _slots[remaining] = _slots.size()
+	_edited()
+	if not _basket.is_empty(): _preview = _calculate(false)
+	return true
+
 func revalidate(intent: Dictionary) -> bool:
-	if _selection.is_empty() or intent!=_selection: return false
-	var target := {"merchant":intent.route.sequence,"id":intent.id,"item_revision":intent.revision,"inventory":intent.custody.container}
-	if check(target,intent.quantity).get("intent")==intent: return true
-	# A stale audience cannot become current again if the obstruction
-	# clears. Only the exact issued intent can invalidate this audience.
+	if _busy or _selection.is_empty() or intent!=_selection: return false
+	if not _current():
+		_expire()
+		return false
+	for line in _basket.values():
+		var row := _record(line)
+		if row.is_empty() or row.quantity<line.quantity or (line.id==intent.id and row.revision!=intent.revision): return false
+	return true
+
+func _expire() -> void:
 	var view: RefCounted = shell().inventory_view
 	if view.trading:
 		if not view.quantity_draft.is_empty(): view.cancel_quantity()
 		if view.active():
 			view.feedback = ""
+			view.trade_panel = {}
 			view.close()
 	if active(): close()
-	return false
 
-func clear() -> void: _selection = {}
+func clear() -> void:
+	if _busy: return
+	_basket = {}
+	_slots = {}
+	_edited()
+
+func preview() -> Dictionary: return _preview.duplicate(true)
+
+func display_cost() -> String:
+	if _basket.is_empty(): return "0"
+	return str(_preview.price.base) if _preview.has("price") and _preview.inventory_revision==core().items.inventory_revision() else "!"
+
+func _market(area: String) -> Dictionary:
+	var region: Dictionary = core().factions.regional(world()._scope,area)
+	if not region.get("ok",false): return {"ready":false}
+	return region.market.merged({"source":region.price_source,"score":core().formulas.trade_provider("trade.rise-score")})
+
+func planning() -> bool:
+	return _busy and active() and _operation.get("session")==world()._scope and _operation.get("draft")==_draft
+
+func formula_operation_current(operation: Dictionary) -> bool:
+	return planning() and operation==_operation
+
+func _invoke(hook: String, data: Dictionary) -> Dictionary:
+	var c := core()
+	if c.formulas.trade_builtin(hook): return {"ok":true,"value":data.baseline,"provider":"@builtin"}
+	return c.formulas.invoke(hook,data,c,self,_route.session,_operation)
+
+func _calculate(full: bool, key := "", prior := {}) -> Dictionary:
+	if _busy or not active() or not core().gates.safe: return {"ok":false,"kind":"obsolete"}
+	if _basket.is_empty(): return {"ok":false,"kind":"empty"}
+	_busy = true
+	_operation = {"session":_route.session,"sequence":sequence(),"draft":_draft,"review":_serial}
+	var result := _quote(full,key,prior)
+	if not planning(): result = {"ok":false,"kind":"obsolete"}
+	_operation = {}
+	_busy = false
+	return result
+
+func _quote(full: bool, key: String, prior: Dictionary) -> Dictionary:
+	if core().calendar.pending() or core().calendar.committing(): return {"ok":false,"kind":"market"}
+	if not _current(): return {"ok":false,"kind":"route"}
+	var c := core()
+	var room: RefCounted = c.placed_people.live
+	var area: String = room.region
+	if area!=_route.price_inputs.region: return {"ok":false,"kind":"route"}
+	var quote := {"ok":false,"kind":"invalid","direction":direction(),"lines":[],"draft":_draft}
+	var market := _market(area)
+	var revision: int = c.items.inventory_revision()
+	# Reuse only detached builtin results in this audience. A change of
+	# inventory, region, policy inputs or an invalid line forces a rebuild.
+	var reuse: bool = not full and key!="" and prior.has("price") and prior.inventory_revision==revision and prior.market==market and prior.price.quality==int(room.rule.quality) and c.formulas.trade_builtin("trade."+quote.direction+"-unit") and c.formulas.trade_builtin("trade."+quote.direction+"-basket")
+	var slot: int = _slots[key] if reuse else -1
+	if reuse: quote.lines = prior.lines.duplicate()
+	var units := []
+	for original: Dictionary in ([_basket[key]] if reuse else _basket.values()):
+		var r := _record(original)
+		var line: Dictionary = original.duplicate(true)
+		line.available = r.get("quantity",0)
+		line.eligible = line.available>=line.quantity
+		if reuse and slot<quote.lines.size(): quote.lines[slot] = line
+		else: quote.lines.append(line)
+		if not line.eligible: continue
+		line.revision = r.revision
+		units.append({"profile":r.profile,"quantity":line.quantity,"value":r.value,"condition":r.condition,"maximum":r.maximum_condition})
+	if units.size()!=(1 if reuse else _basket.size()): return quote
+	quote.inventory_revision = revision
+	if not market.ready:
+		quote.kind = "market"
+		return quote
+	var live: Dictionary = c.actors.trade_inputs(_route.session,_route.actor)
+	if not live.ok: return quote
+	var pricing: Dictionary = c.items.stock.policy().get("pricing",{})
+	var price := Price.edit(prior.price,slot,units[0],live.skill,live.personality) if reuse else Price.evaluate(units,quote.direction,market.value,int(room.rule.quality),live.skill,live.personality,pricing,_invoke)
+	if not price.ok:
+		quote.kind = price.get("kind","price")
+		return quote
+	price.source = _pricing_source
+	quote.price = price
+	quote.market = market
+	if full:
+		quote.route = _route.duplicate(true)
+		quote.route.price_inputs.market = market
+		quote.route.price_inputs.quality = int(room.rule.quality)
+		quote.operation = _operation.duplicate()
+		var terms := Plan.preview(c.items,self,quote.lines,price,area)
+		quote.terms = terms
+		if not terms.ok:
+			quote.kind = terms.kind
+			return quote
+		if not _current(): return {"ok":false,"kind":"route"}
+	quote.kind = "offer" if full else "preview"
+	quote.ok = true
+	return quote
+
+func review() -> Dictionary:
+	if _busy or not active(): return {"ok":false,"kind":"obsolete"}
+	_serial += 1
+	_review = {}
+	return _present(_calculate(true),false)
+
+func _present(quote: Dictionary, changed: bool) -> Dictionary:
+	if quote.kind=="route":
+		_expire()
+		return quote
+	_preview = quote.duplicate()
+	for field in ["operation","terms","route"]: _preview.erase(field)
+	if not quote.has("lines"): return quote.duplicate(true)
+	# An opaque, unique capability. Reopening the same actor, including
+	# after Load Game, cannot recreate the earlier callback.
+	_review = {"token":RefCounted.new(),"quote":quote}
+	return {"token":_review.token,"quote":quote.duplicate(true),"ok":quote.ok,"kind":quote.kind,"changed":changed}
+
+func reply(token: RefCounted, yes: bool) -> Dictionary:
+	if _busy or token==null or _review.get("token")!=token: return {"ok":false,"kind":"obsolete"}
+	var accepted: Dictionary = _review.quote
+	_review = {}
+	if not yes or not accepted.ok: return {"ok":false,"kind":"back"}
+	var latest := _calculate(true)
+	if latest!=accepted:
+		_serial += 1
+		if latest.has("operation"): latest.operation.review = _serial
+		return _present(latest,true)
+	_busy = true
+	_handoff = latest
+	var response := _settle()
+	_handoff = {}
+	_busy = false
+	return response
+
+func _settle() -> Dictionary:
+	# Synchronous ECON boundary. No committed outcome or retained work
+	# exists until the atomic exchange owner is installed.
+	if receiver.is_valid(): receiver.call(_handoff.duplicate(true))
+	return {"ok":false,"kind":"unavailable"}

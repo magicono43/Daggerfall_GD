@@ -1,0 +1,23 @@
+{
+  "domain": "faction-quest.inputs",
+  "path": "packs/dfu",
+  "operation": "patch",
+  "entries": [
+    {
+      "id": "province-borders",
+      "value": {
+        "regional_v1": {
+          "prices": {
+            "initial_low": 850,
+            "initial_high": 850,
+            "low": 850,
+            "high": 1750,
+            "offset": 1000,
+            "rise": 52,
+            "days": 2
+          }
+        }
+      }
+    }
+  ]
+}

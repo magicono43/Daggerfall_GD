@@ -8,6 +8,23 @@ func _input(event: InputEvent) -> void:
 	if view == null or view.shell == null or view.context.is_empty(): return
 	if is_instance_valid(view.shell.lantern_picker) and view.shell.lantern_picker.active(): return
 	if view.shell.windows.top().get("window") not in ["inventory","inventory-quantity"]: return
+	if view.trading and view.active() and not view.trade_panel.is_empty():
+		if event is InputEventKey and event.pressed and event.keycode in [KEY_PAGEUP,KEY_PAGEDOWN]:
+			var scroll: ScrollContainer = view._pane_nodes.get("review-scroll")
+			if is_instance_valid(scroll): scroll.scroll_vertical += (1 if event.keycode==KEY_PAGEDOWN else -1)*100
+			get_viewport().set_input_as_handled()
+		return
+	if view.trading and view.active() and view.feedback.is_empty() and event is InputEventKey and event.keycode in [KEY_B,KEY_L]:
+		var key: int = KEY_B if view.shell.core.world.trade.direction()=="buy" else KEY_L
+		if event.keycode==key and not event.echo:
+			if event.pressed:
+				view.trade_key = key
+				view.click()
+			elif view.trade_key==key:
+				view.trade_key = 0
+				view.trade_review()
+		get_viewport().set_input_as_handled()
+		return
 	if view.trading and view.active() and view.feedback.is_empty() and event is InputEventKey and event.pressed and not event.echo:
 		var key: String = {KEY_S:"mode-select",KEY_I:"mode-info",KEY_C:"clear",KEY_X:"exit"}.get(event.keycode,"")
 		if key!="" and view.buttons.has(key):

@@ -69,6 +69,7 @@ func _init(bindings: RefCounted = null) -> void:
 	if _baseline_setup.ok: _baseline_setup = formulas.declare_ground_hook(preload("res://scripts/rule/ground_formulas.gd").new().calculate)
 	if _baseline_setup.ok: _baseline_setup = formulas.declare_air_hook("move.jump-impulse",preload("res://scripts/rule/air_formulas.gd").new().impulse)
 	if _baseline_setup.ok: _baseline_setup = formulas.declare_air_hook("move.landing-damage",preload("res://scripts/rule/air_formulas.gd").new().damage)
+	if _baseline_setup.ok: _baseline_setup = preload("res://scripts/rule/trade_price.gd").new().declare(formulas)
 	if _baseline_setup.ok: _baseline_setup = preload("res://scripts/rule/item_formulas.gd").new().declare(formulas)
 	if _baseline_setup.ok: _baseline_setup = formulas.declare_stealth_hook(preload("res://scripts/rule/stealth_formula.gd").new().calculate)
 	if _baseline_setup.ok: _baseline_setup = formulas.declare_climbing_hook(preload("res://scripts/rule/climbing_formula.gd").new().calculate)
@@ -265,7 +266,7 @@ func enable_item_construction() -> Dictionary:
 	if not registered.ok: return registered
 	item_capacity_tender = preload("res://scripts/data/item_capacity_tender.gd").new()
 	item_capacity_tender.media = media
-	item_capacity_tender.declare_provider("builtin.physical-coins-v1",["custody-v1","intake-v1","quote-v1"])
+	item_capacity_tender.declare_provider("builtin.physical-coins-v1",["custody-v1","intake-v1","quote-v1","valuation-v1"])
 	registered = register_content_adapter(item_capacity_tender,"",[])
 	if not registered.ok: return registered
 	registered = enable_equipment_inputs()

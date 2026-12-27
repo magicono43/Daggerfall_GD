@@ -35,6 +35,22 @@ func signature(callback: Variant, contract: String = CONTRACT) -> bool:
 			return method.args.size() == 1 and method.args[0].type == (TYPE_INT if contract == CONTRACT else TYPE_DICTIONARY) and method["return"].type == (TYPE_FLOAT if contract in ["ground-speed-v1","air-formula-v1","player-timing-v1"] else TYPE_INT) and method.default_args.is_empty() and (int(method.flags) & METHOD_FLAG_VARARG) == 0
 	return false
 
+const Trade = preload("res://scripts/rule/trade_price.gd")
+
+func declare_trade_hook(id: String, builtin: Callable) -> Dictionary:
+	if not _editable() or not _contributions.is_empty() or not _candidate.is_empty() or id not in Trade.HOOKS or _hooks.has(id) or not signature(builtin,Trade.contract(id)): return failure("invalid_declaration","Expected pure trade stage.")
+	_hooks[id] = builtin
+	_contracts[id] = Trade.contract(id)
+	_builtin_owners[id] = builtin.get_object()
+	_revision += 1
+	return {"ok":true}
+
+func trade_provider(hook: String) -> String:
+	return _active.get("winners",{}).get(hook,{}).get("provider","") if hook in Trade.HOOKS else ""
+
+func trade_builtin(hook: String) -> bool:
+	return trade_provider(hook)=="@builtin"
+
 func declare_lockpick_hook(id: String, builtin: Callable) -> Dictionary:
 	var lockpick = preload("res://scripts/rule/lockpicking.gd")
 	if not _editable() or not _contributions.is_empty() or not _candidate.is_empty() or id not in lockpick.HOOKS or _hooks.has(id) or not signature(builtin,lockpick.CONTRACT): return failure("invalid_declaration","Expected pure lockpicking (Dictionary) -> int hook.")
@@ -270,7 +286,7 @@ func active() -> Dictionary:
 
 ## Snapshot metadata only; callbacks and transient publication tickets stay here.
 func item_persistence_compatibility() -> Dictionary:
-	return persistence_compatibility(["item."],["char.capacity"])
+	return persistence_compatibility(["item.","trade."],["char.capacity"])
 
 func persistence_compatibility(prefixes: Array, exact: Array = []) -> Dictionary:
 	if _active.is_empty(): return {"ok":false,"kind":"before_readiness"}
@@ -313,6 +329,7 @@ func invoke(hook: String, value: Variant, core: RefCounted, owner: Object, scope
 	if _contracts[hook] == "climbing-formula-v1": valid = preload("res://scripts/rule/climbing_formula.gd").valid_input(value)
 	if _contracts[hook] == "lockpicking-formula-v1": valid = preload("res://scripts/rule/lockpicking.gd").valid_input(value)
 	if _contracts[hook] == "physical-adjustment-v1": valid = preload("res://scripts/rule/physical_adjustments.gd").valid_input(value)
+	if hook in Trade.HOOKS: valid = Trade.valid_input(hook,value)
 	if not valid:
 		return failure("invalid_input","Input violates the published " + _contracts[hook] + " domain.","",hook)
 	var selected: Dictionary = _active.winners[hook]
@@ -333,6 +350,7 @@ func invoke(hook: String, value: Variant, core: RefCounted, owner: Object, scope
 		problem = "invalid_result"
 	elif _disposed or not _context(core,owner,hook,scope,captured):
 		problem = "stale_context"
+	if problem.is_empty() and hook in Trade.HOOKS and not Trade.valid_output(hook,output): problem = "invalid_result"
 	if problem.is_empty() and item_contract and not preload("res://scripts/rule/item_formulas.gd").valid_output(hook,value,output): problem = "invalid_result"
 	if problem.is_empty() and _contracts[hook] == "physical-adjustment-v1" and not preload("res://scripts/rule/physical_adjustments.gd").valid_output(hook,output): problem = "invalid_result"
 	if not problem.is_empty():

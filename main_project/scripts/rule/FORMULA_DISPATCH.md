@@ -11,6 +11,29 @@ truncated derived hook milliseconds remain COMBAT-owned. This registry support
 does not enable package script activation. See the
 [player contract](../../../design_docs/development/PLAYER_ATTACK_TIMING_CONTRACT.md).
 
+## IMP-037 trade hooks
+
+Each name below has its own contract formed by appending `-v1`.
+The callback is a pure `(Dictionary) -> int` method. It receives a
+detached input including the integer `baseline`. Returning that input
+unchanged implements the stock policy. See [domains](trade_price.gd).
+
+| Hook | Inputs besides baseline | Result |
+| --- | --- | --- |
+| `trade.buy-unit`, `trade.sell-unit` | direction, region (thousandths), quality, profile, constructed value, condition, maximum | Nonnegative adjusted unit after shop calculation, before quantity |
+| `trade.buy-basket`, `trade.sell-basket` | direction, region, quality, base, skill, personality | Signed raw total before normalization and minimum |
+| `trade.rise-score` | merchant, province, previous | Signed percentage before the one RULE-001 draw |
+
+The absolute result limit is 10^15. Intermediate arithmetic also obeys
+ITEM's exact domain. No callback may spend, roll, mutate or retain a
+request. The locked builtin returns the validated baseline directly.
+CORE checks the live ECON operation for a selected replacement, including
+the pending assignment for the market. A failed provider blocks the
+offer or unfinished day and triggers normal session recovery. It cannot
+change the chosen provider. Trade winners participate in save compatibility.
+For installed data see [merchants](../mod/README.md#configure-a-merchant).
+Package script activation remains separate.
+
 ## IMP-020 Stealth hook
 
 `npc.remaining-hidden` uses `stealth-formula-v1`: a pure Dictionary-to-integer

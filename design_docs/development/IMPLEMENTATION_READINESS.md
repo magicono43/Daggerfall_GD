@@ -11,8 +11,10 @@ through `378836e2` on December 26. The user accepted
 through `83d8b304` and [Increment 2, political updates](evidence/IMP-062-2-POLITICS-2026-12-26.md#user-acceptance)
 through `36366e4a` that day. The user accepted [Increment 3 and parent IMP-062](evidence/IMP-062-3-REGIONS-2026-12-26.md#user-acceptance)
 through `5bc50efe` on December 26. The user accepted [IMP-037 Increment 1, initial state](evidence/IMP-037-1-ACCOUNTS-2026-12-26.md#user-acceptance)
-through `c1bafe1c` that day. [Increment 2, merchant access and stock](handoffs/IMP-037-INCREMENT-2-PROMPT.md)
-is [under review](evidence/IMP-037-2-MERCHANTS-2026-12-26.md). Parent IMP-037, native quest restore (IMP-038) and M3 remain open.
+through `c1bafe1c` and [Increment 2, merchant access and stock](evidence/IMP-037-2-MERCHANTS-2026-12-26.md#user-acceptance)
+through `387c11a0` that day. [Increment 3, quotes](handoffs/IMP-037-INCREMENT-3-PROMPT.md)
+is [ready for user review](evidence/IMP-037-3-QUOTES-2026-12-27.md) as of December 27.
+Settlement remains with Increment 4. Parent IMP-037, native quest restore (IMP-038) and M3 remain open.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance).**
 Quest resource binding has its listed prerequisites.
@@ -869,7 +871,8 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 | IMP-062 Increment 2 | [Political updates](evidence/IMP-062-2-POLITICS-2026-12-26.md#user-acceptance) accepted through `36366e4a`. |
 | IMP-062 Increment 3 and parent | [Regional projection](evidence/IMP-062-3-REGIONS-2026-12-26.md#user-acceptance) accepted through `5bc50efe`. Live market consumption remains with IMP-037. |
 | IMP-037 Increment 1 | [Initial state](evidence/IMP-037-1-ACCOUNTS-2026-12-26.md#user-acceptance) accepted through `c1bafe1c`. [All four prerequisites](tasks/IMP-037.md#prerequisites-and-proposed-integration) are accepted. |
-| IMP-037 Increment 2 | [Merchant access and stock](evidence/IMP-037-2-MERCHANTS-2026-12-26.md) under review. Quotes and settlement follow separately. |
+| IMP-037 Increment 2 | [Merchant access and stock](evidence/IMP-037-2-MERCHANTS-2026-12-26.md#user-acceptance) accepted through `387c11a0`. |
+| IMP-037 Increment 3 | [Quotes and live market](evidence/IMP-037-3-QUOTES-2026-12-27.md) ready for user review. Settlement remains with Increment 4. |
 
 The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).
 Earlier dated readiness statements describe their original scopes.

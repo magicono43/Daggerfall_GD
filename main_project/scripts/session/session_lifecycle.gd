@@ -40,7 +40,7 @@ var reconstruction: RefCounted
 var completion: RefCounted
 var world: RefCounted # WORLD owns the supported local visit context, not LOC geometry.
 # Optional ECON implementation supplied by composition before entry.
-var regional_market: Script
+var regional_market: Script = preload("res://scripts/econ/market.gd")
 var economy: RefCounted
 var factions: RefCounted
 var quests: RefCounted
@@ -1081,7 +1081,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	random_services.append(enemies.service_binding())
 	random_services.append(civilians.service_binding())
 	random_services.append({"provider":conversation,"lifetime":"session","ready":true,"random_purposes":["npc-dialogue"]})
-	random_services.append({"provider":factions,"lifetime":"session","ready":true,"random_purposes":["fact-politics"]})
+	random_services.append({"provider":factions,"lifetime":"session","ready":true,"random_purposes":["fact-politics","economy"]})
 	random_services.append(climate.service_binding())
 	if magic.definitions!=null: random_services.append(quests.service_binding())
 	if sensory_binding.available: random_services.append(sensing.service_binding())
@@ -1214,6 +1214,8 @@ func formula_owner_valid(scope: String, owner: Object, hook: String) -> bool:
 	# every call, including after callbacks. Only the independent initialization
 	# grant needs to walk the visit lease. RNG still requires its own permit.
 	if _state.ready and is_instance_valid(owner) and not scope.is_empty() and scope == _state.session and gates.safe and not busy() and not _publishing and not _finishing:
+		if hook=="trade.rise-score": return owner==factions.politics.market.provider and factions._busy
+		if hook in preload("res://scripts/rule/trade_price.gd").HOOKS: return owner==world.trade and world.trade.active()
 		var binding: Dictionary = _formula_bindings.get(owner.get_instance_id(),{})
 		if not binding.is_empty() and binding.owner.get_ref() == owner and hook in binding.hooks: return true
 	return owner == items and hook in preload("res://scripts/rule/item_formulas.gd").HOOKS and item_initialization_current(scope)

@@ -273,6 +273,12 @@ func dialogue_name(scope: String) -> String:
 	var actor: String = _core.get_ref().player_actor
 	return _actors[actor].record.identity.get("name","") if _current_actor(scope,actor) else ""
 
+func trade_inputs(scope: String, actor: String) -> Dictionary:
+	if actor!=_core.get_ref().player_actor or not can_converse(scope,actor): return fail("Current trader required.")
+	var derived: Dictionary = _actors[actor].derived
+	if not derived.skills.has("mercantile"): return fail("Mercantile unavailable.")
+	return {"ok":true,"personality":derived.attributes.personality.live,"skill":derived.skills.mercantile.live}
+
 func talk_inputs(scope: String, skill: String) -> Dictionary:
 	var actor: String = _core.get_ref().player_actor
 	if skill not in ["","streetwise","etiquette"] or not _current_actor(scope,actor): return fail("Current speaker required.")

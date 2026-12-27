@@ -9,6 +9,11 @@ var _quantity_overlay: Control
 var context := {}
 var layer := ""
 var trading := false
+const Review = preload("res://scripts/ui/trade_review.gd")
+var trade_panel := {}
+var trade_details := false
+var trade_index := 0
+var trade_key := 0
 var mode := "info"
 var category := "equipment"
 var notice := ""
@@ -109,6 +114,8 @@ func _retire(scope: String) -> void:
 	_release_quantity_surface()
 	_names.clear(); _name_epoch = ""
 	trading = false
+	trade_panel = {}
+	trade_key = 0
 	context.clear()
 	world_transfer_notice = ""
 	_condition_notices.clear()
@@ -130,6 +137,8 @@ func open() -> Dictionary:
 	var opened: Dictionary = shell.windows.open("inventory",context.session,{"screen":"inventory.stock-v1"})
 	if opened.kind != "applied": return opened.merged({"ok":false})
 	layer = opened.id
+	trade_panel = {}
+	trade_key = 0
 	trading = shell.core.world.trade.active()
 	mode = _presentation.get("carried_mode","info") if not context.has("remote") else "info"
 	category = inventory_options().default_category
@@ -148,6 +157,7 @@ func open() -> Dictionary:
 func close() -> void:
 	if not active(): return
 	if shell.lantern_picker.active(): shell.lantern_picker.close(); return
+	if not trade_panel.is_empty(): trade_reply(trade_panel.token,false); return
 	if not feedback.is_empty(): dismiss_feedback(); return
 	_mode_context.clear()
 	_release_quantity_surface()
@@ -195,7 +205,9 @@ func _capture(record: Dictionary, pane: Dictionary, slot := "") -> Dictionary:
 	var captured := {"session":context.session,"context":pane.context,"inventory":pane.inventory.duplicate(true),"destination":destination.duplicate(true),"id":record.id.duplicate(true),"item_revision":record.revision,"quantity":record.quantity,"equipment_revision":_equipment.revision,"actor":context.actor,"layout":context.layout,"slot":slot,"request":_request_id(),"generation":_generation,"layer":layer,"remote":remote,
 		"binding":shell.core.interactions.player_inventory_binding(),"content":shell.core.items.definitions.content_ticket(),
 		"world_access":context.get("world_access",""),"render_generation":shell.host.render_generation,"window_generation":shell.windows.context_generation}
-	if trading: captured["merchant"] = shell.core.world.trade.sequence()
+	if trading:
+		captured["merchant"] = shell.core.world.trade.sequence()
+		captured["draft"] = shell.core.world.trade._draft
 	if record.kind == "oil" or record.state.resources.has("fuel"):
 		captured.portable = "oil" if record.kind == "oil" else "light"
 		captured.label = _name(record)
@@ -444,8 +456,56 @@ func equip_to_slot(slot: String) -> Dictionary:
 	target.slot = slot
 	target.request = _request_id()
 	return activate(target)
+func trade_review() -> void:
+	if not active() or not trading or not feedback.is_empty() or not trade_panel.is_empty(): return
+	var result: Dictionary = shell.core.world.trade.review()
+	_trade_show(result)
+
+func _trade_show(result: Dictionary) -> void:
+	if result.kind=="obsolete" and trade_panel.is_empty(): return
+	trade_panel = {}
+	trade_details = false
+	trade_index = 0
+	trade_key = 0
+	var t: RefCounted = shell.core.world.trade
+	if result.has("token"):
+		trade_panel = result
+		for i in result.quote.lines.size():
+			if not result.quote.lines[i].eligible:
+				trade_index = i
+				break
+		set_navigation(true)
+	elif result.kind=="route":
+		shell.gameplay_hud.notify(context.session,{"key":"talk.trade.stale","context":"merchant","text":Review.message(t,"route")})
+		return
+	elif result.kind not in ["back","obsolete"]:
+		feedback_message(Review.message(t,result.kind))
+		return
+	_focus = "trade-action"
+	refresh()
+
+func trade_reply(token: RefCounted, yes: bool) -> void:
+	if not active() or token==null or trade_panel.get("token")!=token: return
+	for b: Button in buttons.values(): b.disabled = true
+	_trade_show(shell.core.world.trade.reply(token,yes))
+
+func trade_remove(token: RefCounted, id: Dictionary, draft: int) -> void:
+	if not active() or token==null or trade_panel.get("token")!=token: return
+	if shell.core.world.trade.remove_line(id,draft):
+		notice = ""
+		_trade_show({"kind":"back"})
+
+func trade_toggle() -> void:
+	trade_details = not trade_details
+	refresh()
+
+func trade_next() -> void:
+	trade_index = (trade_index+1)%trade_panel.quote.lines.size()
+	refresh()
+
 func trade_action(target: Dictionary, amount := -1) -> Dictionary:
-	if not trading or not _current(target): return {"ok":false}
+	if not trading or not trade_panel.is_empty() or not _current(target): return {"ok":false}
+	trade_key = 0
 	var trade: RefCounted = shell.core.world.trade
 	if not target.get("slot","").is_empty() and trade.available():
 		var equipped: Dictionary = shell.core.items.inspect(context.session,target.id)
@@ -470,6 +530,7 @@ func trade_action(target: Dictionary, amount := -1) -> Dictionary:
 		return checked
 	if amount<0 and record.quantity>1: return open_quantity(target)
 	var selected: Dictionary = trade.select(target,maxi(amount,1))
+	if selected.get("kind")=="mixed": feedback_message(Review.message(trade,"mixed"))
 	if selected.ok:
 		hovered = target.duplicate(true)
 		_focus = "item-"+("remote" if target.remote else "carried")+"-"+str(target.id.category)+"-"+str(target.id.number)
@@ -479,6 +540,7 @@ func trade_action(target: Dictionary, amount := -1) -> Dictionary:
 
 func trade_clear() -> void:
 	if not trading: return
+	trade_key = 0
 	shell.core.world.trade.clear()
 	selection.clear()
 	notice = shell.core.world.trade.empty_reason()
@@ -591,6 +653,7 @@ func _button(parent: Node, key: String, text: String, callback: Callable) -> But
 	var button := Button.new()
 	var action_key: String = key.trim_prefix("mode-")
 	button.text = str(_presentation.get("actions",{}).get(action_key,text))
+	if trading and key=="quantity" and button.text=="Split / Move Quantity": button.text = text
 	if key == "quantity" and button.text.length() > 12:
 		var last_space := button.text.rfind(" ")
 		if last_space > 0: button.text = button.text.substr(0,last_space)+"\n"+button.text.substr(last_space+1)
@@ -747,7 +810,7 @@ func render() -> void:
 	buttons.clear(); _scrollers.clear(); _pane_nodes.clear()
 	var skin := Classic.new()
 	skin.render(self)
-	if active() and feedback.is_empty() and quantity_draft.is_empty(): _mode_context = skin.mode_context
+	if active() and trade_panel.is_empty() and feedback.is_empty() and quantity_draft.is_empty(): _mode_context = skin.mode_context
 
 func render_legacy() -> void:
 	_generation += 1
@@ -825,6 +888,8 @@ func render_legacy() -> void:
 	_label(actions,"Action mode")
 	if trading:
 		_button(actions,"mode-select",shell.core.world.trade.phrase("select","Select"),set_mode.bind("select"))
+		var t: RefCounted = shell.core.world.trade
+		_button(actions,"trade-action",t.phrase(t.direction(),t.direction().capitalize()),trade_review)
 		_button(actions,"clear",shell.core.world.trade.phrase("clear","Clear"),trade_clear)
 	for value in (["info"] if trading else ["info","equip","remove","transfer","use"]):
 		var action: String = value
@@ -848,14 +913,11 @@ func render_legacy() -> void:
 	_label(page,notice)
 	_label(page,"Tab / arrows / controller: navigate · Confirm: active mode · Back: close")
 	var focused: Button = buttons.get(_focus,buttons.get("filter-equipment"))
-	if not feedback.is_empty():
+	if not trade_panel.is_empty(): focused = Review.show(self,frame,false)
+	elif not feedback.is_empty():
 		for control: Button in buttons.values(): control.disabled = true
 		var popup := preload("res://scripts/ui/inventory_feedback.gd").new(self,frame)
-		popup._page.set_as_top_level(true)
-		var viewport: Vector2 = shell.host.get_viewport_rect().size
-		var factor := minf(viewport.x/640.0,viewport.y/400.0)
-		popup._page.scale = Vector2.ONE*factor
-		popup._page.global_position = (viewport-Vector2(640,400)*factor)/2
+		popup.fit_inside_frame()
 		popup.show()
 		focused = buttons["notice/dismiss"]
 	if focused != null: call_deferred("_focus_if_current",_generation,weakref(focused),layer)
@@ -871,10 +933,15 @@ func _pane(parent: Node, pane: Dictionary, title: String, key: String) -> void:
 	for record: Dictionary in grid_entries(projection.entries,key == "carried"):
 		var target := _capture(record,pane)
 		if selection.get("id") == record.id and selection.get("inventory") == target.inventory: selection = target.duplicate(true)
-		var button := _button(rows,"item-"+key+"-"+str(record.id.category)+"-"+record.id.number,_name(record)+" ×"+str(record.quantity)+(" [E]" if record.state.equipped else ""),func():
+		var caption := _name(record)+" ×"+str(record.quantity)+(" [E]" if record.state.equipped else "")
+		if trading:
+			var chosen: int = shell.core.world.trade.quantity(record.id)
+			if chosen>0: caption = "[+"+str(chosen)+"] "+caption
+		var button := _button(rows,"item-"+key+"-"+str(record.id.category)+"-"+record.id.number,caption,func():
 			select(target)
 			if mode in ["remove","transfer"] and Input.is_key_pressed(KEY_CTRL): open_quantity(target)
 			else: activate(target))
+		if trading: button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.focus_entered.connect(select.bind(target))
 func render_quantity() -> void:
 	if quantity_draft.is_empty(): return

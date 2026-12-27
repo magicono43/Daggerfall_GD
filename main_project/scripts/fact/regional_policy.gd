@@ -1,5 +1,6 @@
 extends RefCounted
 ## Final-winner joins, independent of faction iteration and press visibility.
+const Market = preload("res://scripts/econ/market.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Borders = preload("res://scripts/world/province_borders.gd")
 const KEY = Borders.KEY
@@ -46,6 +47,8 @@ static func invalid(spec: Variant) -> String:
 	if not spec is Dictionary: return "Expected regional_v1 object."
 	for k in spec:
 		match k:
+			"prices":
+				if Market.resolve(spec[k]).is_empty(): return "Invalid regional price parameters."
 			"after":
 				if spec[k]!=ORDER: return "Require diplomacy, conditions, market in order."
 			"feedback","roles","areas":
@@ -86,6 +89,9 @@ static func build(c, records: Dictionary, sim: Dictionary, stock: bool) -> Array
 	sim.regional = result
 	if not stock or not records.has(KEY): return []
 	var spec: Dictionary = records[KEY].value.get("regional_v1",{})
+	sim.price_source = records[KEY].fields.get("regional_v1",{}).get("provider","@builtin") if spec.has("prices") else "@builtin"
+	result.prices = Market.resolve(spec.get("prices",{}))
+	if result.prices.is_empty(): return [issue(c,records,KEY,"Invalid pricing policy.")]
 	for i in EXCLUDED: result.excluded[ORIGIN+"%02d"%i] = true
 	for k in spec.get("feedback",{}): result.feedback[k] = int(spec.feedback[k])
 	for k in ROLES:

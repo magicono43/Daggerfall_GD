@@ -37,7 +37,7 @@ func bind(f, c, scope: String, restoring: bool) -> bool:
 	if not selected.ok: return false
 	banks = selected.banks
 	var now: int = c.calendar.query().timestamp
-	if not market.bind(c.regional_market,scope,now,rules.regional.ids,_restoring_market,restoring): return false
+	if not market.bind(c.regional_market,scope,now,rules.regional.ids,_restoring_market,restoring,c,rules.regional.prices): return false
 	_restoring_market = {}
 	if restoring:
 		return current_time(now)
@@ -71,7 +71,7 @@ func regional(area: String, now: int, settled: bool) -> Dictionary:
 		"province":row.province,"power":power[row.province],"merchant":merchant,"merchant_power":power[merchant],
 		"temple":row.temple,"temple_power":power[row.temple],"coven":row.coven,"coven_power":power.get(row.coven,0),
 		"conditions":conditions.get(area,{}).duplicate(true),"wars":by_region.get(area,{}).duplicate(true),
-		"market":market.view(area,now,settled)}
+		"price_source":rules.get("price_source","@builtin"),"market":market.view(area,now,settled)}
 
 func apply(f,c,packet: Dictionary) -> bool:
 	if packet.occurrence.begins_with("fact-market-"):
@@ -148,7 +148,7 @@ func restore(data: Variant, context: Dictionary, wars: Dictionary, factory: Scri
 	var weekly: int = Clock.DAY*rules.policy.week
 	var political: int = Clock.DAY*rules.policy.period
 	if not N.integer(data.get("serial"),rules.ids.size(),LIMIT) or not N.integer(data.get("week"),0,Clock.MAX/weekly) or not N.integer(data.get("period"),0,Clock.MAX/political): return false
-	if not N.integer(data.get("revision"),1,LIMIT) or not Exchange.valid(data.get("market"),rules.regional.ids,factory): return false
+	if not N.integer(data.get("revision"),1,LIMIT) or not Exchange.valid(data.get("market"),rules.regional.ids,factory,rules.regional.prices if factory==Exchange.Market else Exchange.Market.DEFAULT): return false
 	_restoring_market = data.market.duplicate(true)
 	week = int(data.week)
 	period = int(data.period)

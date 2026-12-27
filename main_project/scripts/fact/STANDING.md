@@ -212,8 +212,9 @@ The ordinary local profile requires `base/standing`, schema
 wars alongside settled values, social inputs, biography
 reaction, processed multiple and [supported membership facts](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#imp-032-direct-standing).
 Restore never replays changes, awards or visits. Outstanding delivery and
-unsupported live reaction providers block capture. No migration, native
-QUEST progress or regional pricing is supplied.
+unsupported live reaction providers block capture. Migration and native
+QUEST progress remain unsupported. IMP-037 Increment 3 requires a settled
+[market publication](../time/SCHEDULER.md#regional-exchange) in government.
 
 ## Political settlement
 
@@ -326,11 +327,12 @@ the total actual regional change per actor separately from weekly deltas.
    before either charge. At 55 against 30 check 6%, leaving 53 for
    continuing success or 54 when clearing.
 5. Count each participating region once per category. Use yesterday's
-   completed bands if installed. Apply merchant changes at three or
+   completed bands from ECON. Apply merchant changes at three or
    more in order High +1, Low −1, any current famine −1, any war +1.
    Two High give zero. Three or four give +1 once. At 100 with three
    High and three Low, the result is 99. No automatic service, legal,
-   disease, quest or price consequence.
+   disease or quest consequence. ECON then uses the committed powers
+   for the next price step.
 
 See [configuration](../data/FACTION_QUEST_INPUTS.md#regional-policy)
 and [native state](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#imp-032-direct-standing).

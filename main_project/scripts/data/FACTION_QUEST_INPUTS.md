@@ -388,6 +388,7 @@ geography record and subjects.
 | feedback | threshold 1–1000000, signed high, low, famine, war, thieves, brotherhood steps within ±100 |
 | areas | Stable area to partial override of province, temple, coven or any condition object below |
 | closures | List of exact region, service capability, kind and non-inactive phase. Supported capabilities are train, inn, sell, sell-repair and bank |
+| prices | Validated [ECON parameters](../mod/README.md#configure-quotes) for all mapped territories. Included in the government signature. |
 | price_news | Distinct participating region keys for local band changes after a completed daily publication. Default empty |
 
 All five objects take boolean enabled, public and phases, integer variant

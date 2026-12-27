@@ -3,6 +3,8 @@ extends "res://tests/placed_cases.gd"
 ## activation and use the same buttons and quantity modal as the player.
 const Stock = preload("res://scripts/item/merchant_stock.gd")
 
+var stale_reply: RefCounted
+
 static func install_shop(h) -> bool:
 	var mods: RefCounted = h.host.controller.mods
 	var variation := FileAccess.get_file_as_string(h.sandbox.path_join("commerce")).strip_edges()
@@ -17,7 +19,7 @@ static func install_shop(h) -> bool:
 		return true
 	var author := preload("res://tests/mod_cases.gd").new()
 	var root: String = mods.root.path_join("Mods/MerchantExchange")
-	for file in ["mod.json","store.json","sources.json","words.csv"]:
+	for file in ["mod.json","store.json","sources.json","market.json","words.csv"]:
 		author.write(root.path_join(file),FileAccess.get_file_as_string("res://tests/fixtures/MerchantExchange/"+file))
 	if FileAccess.get_file_as_string(h.sandbox.path_join("commerce")).strip_edges()=="invalid":
 		var source: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(root.path_join("sources.json")))
@@ -33,15 +35,33 @@ static func install_shop(h) -> bool:
 	var zip := author.manifest("exchange.zip")
 	zip.dependencies = [{"id":"exchange.shop"}]
 	zip.capabilities = ["data.loot-v1","data.dungeon-crossing-v1"]
-	zip.content = ["store.json","hours.json"]
+	zip.content = ["store.json","hours.json","prices.json"]
 	var profile := Mods.envelope("item.loot","catalog","patch",[{"id":"exchange-store","value":{"days":4,"pairs":[[9,100],[7,70]]}}])
 	var hours := Mods.envelope(Mods.DOMAIN,"packs/ph","patch",[{"id":"entrance","value":{"building_rules":{"types":{"11":{"open":8}}}}}])
-	author.archive(mods.root.path_join("Mods/Exchange.zip"),{"mod.json":JSON.stringify(zip),"store.json":JSON.stringify(profile),"hours.json":JSON.stringify(hours)})
-	var loose := Mods.envelope("item.loot","catalog","patch",[{"id":"exchange-store","value":{"days":2}}])
+	var prices := Mods.envelope("item.loot","catalog","patch",[{"id":"stock-sources","value":{"pricing":{"buy_min":8,"fee":1}}}])
+	author.archive(mods.root.path_join("Mods/Exchange.zip"),{"prices.json":JSON.stringify(prices),"mod.json":JSON.stringify(zip),"store.json":JSON.stringify(profile),"hours.json":JSON.stringify(hours)})
+	var loose := Mods.envelope("item.loot","catalog","patch",[{"id":"exchange-store","value":{"days":2}},{"id":"stock-sources","value":{"pricing":{"buy_min":7,"sell_min":3,"fee":2,"condition":"durable-ratio"}}}])
 	if not Mods._put(mods.root.path_join("Overrides/exchange.json"),loose): return false
 	var ui := Mods.envelope("item.equipment","profiles","patch",[{"id":"stock-view","value":{"accent":"eed284"}}])
 	if not Mods._put(mods.root.path_join("Overrides/exchange-ui.json"),ui): return false
-	return Mods._enable(mods,"exchange.shop") and Mods._enable(mods,"exchange.zip")
+	if not Mods._enable(mods,"exchange.shop") or not Mods._enable(mods,"exchange.zip"): return false
+	var registry: RefCounted = h.host.controller.providers.formulas
+	var unit := "trade.buy-unit"
+	var first := {"hook":unit,"contract":unit+"-v1","callback":registry._hooks[unit]}
+	if not registry.stage("exchange.shop","1.0.0",[first]).ok: return false
+	var wrong := first.merged({"contract":"trade.sell-unit-v1"},true)
+	if not registry.stage("exchange.zip","1.0.0",[wrong]).ok: return false
+	var rejected: Dictionary = registry.prepare(mods)
+	h.check("incompatible stage rejects all",true,not rejected.ok and rejected.winners.is_empty() and rejected.issues.any(func(i):return i.kind=="signature" and i.provider=="exchange.zip"))
+	var entries := [first.duplicate()]
+	if variation=="fault": entries[0].callback = h.rejected_trade_unit
+	for hook in ["trade.buy-basket","trade.rise-score"]:
+		entries.append({"hook":hook,"contract":hook+"-v1","callback":registry._hooks[hook]})
+	if not registry.replace_stage("exchange.zip","1.0.0",entries).ok: return false
+	var repaired: Dictionary = registry.prepare(mods)
+	h.check("ordered trade providers",true,repaired.ok and repaired.winners[unit]=="exchange.zip" and repaired.winners["trade.sell-unit"]=="@builtin" and repaired.provenance.size()==4)
+	registry.discard_candidate()
+	return h.result().ok
 
 static func retry(h) -> bool:
 	var controller: RefCounted = h.host.controller
@@ -70,7 +90,7 @@ static func vectors(h) -> void:
 	h.check("changed hall hours",8,registry.query(Mods.DOMAIN,"packs/ph","entrance").record.value.building_rules.types["11"].open)
 	for edit in [{"pairs":[[9]]},{"sold":{"mode":"buyback"}},{"days":0},{"accept":[1,1]}]:
 		h.check("reject invalid policy "+str(edit),true,check.reason("exchange-store",store.value.merged(edit,true))!="")
-	for edit in [{"oil":[6,1]},{"types":{}},{"filled":101},{"bands":[[]]}]:
+	for edit in [{"pricing":{"quality_scale":0}},{"pricing":{"sell_min":-1}},{"pricing":{"rounding":"unknown"}},{"oil":[6,1]},{"types":{}},{"filled":101},{"bands":[[]]}]:
 		h.check("reject invalid sources "+str(edit),true,check.reason("stock-sources",source.merged(edit,true))!="")
 	var empty: Dictionary = registry.query("item.loot","catalog","shop-7").record.value
 	h.check("furniture buyer, empty shelf",true,empty.accept.any(func(n):return int(n)==8) and empty.pairs.is_empty() and empty.guaranteed.is_empty())
@@ -140,6 +160,19 @@ func staffing(h, modified: bool) -> bool:
 	await h.frames(24)
 	if not occupied: npc._consumer = null
 	h.check("no replacement inventory",true,clerk.active and before==snapshot(h))
+	if modified:
+		await _aim_fixture(h,"record-00652")
+		await _click(h,KEY_2)
+		var trade: RefCounted = c.world.trade
+		var view: RefCounted = h.shell.inventory_view
+		var item: Dictionary = trade.list_items(true)[0]
+		trade.select(view._capture(item,view.context),1)
+		var old: Dictionary = trade.review()
+		clerk.revision += 1
+		var denied: Dictionary = trade.reply(old.token,true) if old.ok else trade.review()
+		clerk.revision -= 1
+		await h.frames(4)
+		h.check("staff changed at same prices",true,denied.kind=="route" and not trade.active() and not view.active() and before==snapshot(h))
 	return h.result().ok
 
 func access_limits(h, target: Dictionary) -> bool:
@@ -187,7 +220,17 @@ func cycle(h, target: Dictionary, modified: bool) -> bool:
 	# Stock UI suspends TIME. Remove just its window gate synchronously
 	# to model a non-pausing presentation while ECON still holds the intent.
 	h.check("suspend presentation",true,h.shell.windows.close(view.layer).kind=="applied" and trade.revalidate(intent))
-	if not h.result().ok or not _advance(h,86400000,"merchant-midnight"): return false
+	var previous: Dictionary = c.factions.politics.market.capture()
+	var rolls: int = c.randomness.snapshot().sources.economy.logical_count
+	if not h.result().ok: return false
+	if not _advance(h,86400000,"merchant-midnight"):
+		var market: RefCounted = c.factions.politics.market
+		h.observations.market_failure = [market.pending.get("request"),market.pending.get("phase"),c._plain_data(market.pending.get("request")),c.formulas.active().last_failure]
+		return false
+	var published: Dictionary = c.factions.politics.market.capture()
+	var due: bool = not modified or int(published.day)%2==0
+	h.check("restored day and exact next draws",true,published.day==previous.day+1 and c.randomness.snapshot().sources.economy.logical_count-rolls==(44 if due else 0))
+	if modified: h.check("installed cadence and factors",true,published.values.values().all(func(v):return v==(884 if due else 850)))
 	h.check("no retargeting",true,not trade.revalidate(intent) and not trade.active() and snapshot(h)==before)
 	# The controlled presentation detached its own layer above.
 	view.trading = false
@@ -278,6 +321,11 @@ func controls(h) -> bool:
 	if not h.result().ok: return false
 	var item: Dictionary = rows[0]
 	var key := "item-remote-"+str(item.id.category)+"-"+str(item.id.number)
+	var before_hover: int = trade._serial
+	var tick := Time.get_ticks_usec()
+	for i in 64: view.buttons[key].mouse_entered.emit()
+	h.observations.hover_us = (Time.get_ticks_usec()-tick)/64
+	h.check("hover has no quote",true,trade._serial==before_hover and trade.preview().is_empty())
 	var point: Vector2 = view.buttons[key].get_global_rect().get_center()
 	for down in [true,false]:
 		var event := InputEventMouseButton.new()
@@ -316,8 +364,67 @@ func controls(h) -> bool:
 	h.check("checked partial quantity",true,view.submit_quantity_text("2",view.quantity_draft.prompt).ok and trade.selection().quantity==2)
 	await h.frames(5)
 	if h.rendered: await h.capture(h.host,"merchant-quantity")
+	if not await review_controls(h,item,rows): return false
 	await use._press(h,KEY_C)
 	h.check("clear with no changes",true,trade.selection().is_empty() and snapshot(h)==old and draws==h.core.randomness.snapshot().sources.loot)
+	return h.result().ok
+
+func review_controls(h, item: Dictionary, rows: Array) -> bool:
+	var t: RefCounted = h.core.world.trade
+	var view: RefCounted = h.shell.inventory_view
+	var before := trade_facts(h)
+	var goods := snapshot(h)
+	var random: Dictionary = h.core.randomness.snapshot().sources
+	var sent := []
+	var other: Dictionary = rows[2]
+	var start := Time.get_ticks_usec()
+	var added: Dictionary = view.activate(view._capture(other,view.context),1)
+	h.observations.edit_us = Time.get_ticks_usec()-start
+	await h.frames(5)
+	h.observations.preview = t.preview().get("price",{})
+	h.check("basket contains both identities",true,added.ok and t.quantity(item.id)==2 and t.quantity(other.id)==1 and t.preview().get("ok",false))
+	if not h.result().ok: return false
+	if h.rendered: await h.capture(h.host,"merchant-basket")
+	h.key(KEY_B,true)
+	await h.frames(2)
+	h.check("wait for release",true,view.trade_panel.is_empty())
+	h.key(KEY_B,false)
+	await h.frames(5)
+	h.observations.review = [view.trade_panel.get("kind"),view.trade_panel.get("quote",{}).get("terms",{})]
+	h.check("review focus",true,view.trade_panel.has("token") and view.buttons.has("trade-no") and view.buttons["trade-no"].has_focus())
+	if not h.result().ok: return false
+	if h.rendered:
+		await h.capture(h.host,"merchant-review")
+		preload("res://tests/trade_cases.gd").visible(h,view,["trade-yes","trade-no","trade-details","trade-remove","trade-next"])
+	view.buttons["trade-details"].pressed.emit()
+	await h.frames(4)
+	h.check("details",true,view.trade_details)
+	if h.rendered: await h.capture(h.host,"merchant-details")
+	await use._press(h,KEY_ESCAPE)
+	h.check("Back retains basket",true,view.active() and t.quantity(item.id)==2 and t.quantity(other.id)==1)
+	if not h.result().ok: return false
+	preload("res://tests/trade_cases.gd").purchase(h,item,other)
+	if not h.result().ok: return false
+	t.remove_line(other.id,t._draft)
+	view.activate(view._capture(item,view.context),1)
+	await h.frames(4)
+	await use._press(h,KEY_B)
+	h.observations.second = [view.trade_panel.get("kind"),view.trade_panel.get("quote",{}).get("terms",{})]
+	h.check("affordable",true,view.trade_panel.get("ok",false))
+	if not h.result().ok: return false
+	var token: RefCounted = view.trade_panel.token
+	stale_reply = token
+	var shown: Dictionary = view.trade_panel.quote.duplicate(true)
+	t.receiver = func(offer):
+		sent.append(offer)
+		h.check("reentrant callback",true,t.reply(token,true).kind=="obsolete")
+	view.buttons["trade-yes"].pressed.emit()
+	await h.frames(5)
+	h.check("one exact offer",true,sent==[shown] and t.reply(token,true).kind=="obsolete" and t._review.is_empty() and t._handoff.is_empty() and not view.feedback.is_empty())
+	t.receiver = Callable()
+	if h.rendered: await h.capture(h.host,"merchant-unavailable")
+	await use._press(h,KEY_ESCAPE)
+	h.check("no mutation through review",true,before==trade_facts(h) and goods==snapshot(h) and random==h.core.randomness.snapshot().sources)
 	return h.result().ok
 
 func preflight(h) -> bool:
@@ -345,6 +452,24 @@ func preflight(h) -> bool:
 		h.observations.link_us = Time.get_ticks_usec()-start
 		h.observations.archive_bytes = bytes.size()
 		if not h.result().ok: return false
+		var standing: Dictionary = payloads["base/standing"]
+		var market: Dictionary = standing.government.market
+		var saved := market.duplicate(true)
+		var actual: Dictionary = c.factions.politics.market.capture()
+		h.check("load settled market without draws",true,Policy.N.equal_input(saved,actual) and c.randomness.snapshot().sources.economy.logical_count==0 and c.factions.politics.market.next_ms==(actual.day+1)*Stock.DAY)
+		h.check("live preflight",true,c.factions.save_validate(standing).ok and c.factions.save_validate_links(payloads).ok)
+		for field in ["day","area","multiplier","policy","old"]:
+			standing.government.market = saved.duplicate(true)
+			var bad: Dictionary = standing.government.market
+			match field:
+				"day": bad.day += 1
+				"area": bad.values.erase(bad.values.keys()[0])
+				"multiplier": bad.values[bad.values.keys()[0]] = 0
+				"policy": bad.policy = "other"
+				"old": bad.clear()
+			h.check("reject market "+field,false,c.factions.save_validate(standing).ok and c.factions.save_validate_links(payloads).ok)
+		standing.government.market = saved
+		h.check("unchanged original publication",true,actual==c.factions.politics.market.capture() and c.factions.save_validate(standing).ok)
 		var fixtures: Dictionary = world.fixtures
 		var id: String = fixtures.keys()[0]
 		var row: Dictionary = fixtures[id]
@@ -416,6 +541,7 @@ func shop(h, reader: bool) -> void:
 	h.check("rare threshold, books, texture", [16,0,100,2,5,0,1,2,3,4],[Stock.chance(20,5),Stock.chance(0,5),Stock.chance(100,0),Stock.books(0),Stock.books(17),Stock.band(41001),Stock.band(41002),Stock.band(41010),Stock.band(41011),Stock.band(41015)])
 	var modified: bool = policy.types["9"]=="exchange-store"
 	if modified:
+		h.check("locked hooks",true,c.formulas.active().winners["trade.buy-basket"]=="exchange.zip" and not c.formulas.stage("exchange.zip","1.0.0",[]).ok)
 		var custom: Dictionary = c.items.loot.definition("exchange-store","merchant").record
 		h.check("installed and loose rule winners",true,custom.fields.days.provider=="@loose" and custom.fields.pairs.provider=="exchange.zip" and custom.value.days==2 and custom.value.require_staff and custom.value.combined and custom.value.accept.is_empty())
 	h.check("idle no generation",true,before.rows.size()==(h.expected.merchandise.rows.size() if reader else 0))
@@ -443,7 +569,21 @@ func shop(h, reader: bool) -> void:
 			h.check("empty generation retained",true,w.fixtures.records[id].generation.empty and w.trade.list_items(true).is_empty() and not w.trade.empty_reason().is_empty())
 			await use._press(h,KEY_ESCAPE)
 			continue
+		if variation=="fault":
+			var subject: Dictionary = w.trade.list_items(true)[0]
+			var stock_before := snapshot(h)
+			var money_before := trade_facts(h)
+			var sent := []
+			w.trade.receiver = func(value): sent.append(value)
+			w.trade.select(h.shell.inventory_view._capture(subject,h.shell.inventory_view.context),1)
+			var failure: Dictionary = c.formulas.active().last_failure
+			h.check("bad unit enters recovery",true,failure.get("kind")=="invalid_result" and failure.provider=="exchange.zip" and failure.hook=="trade.buy-unit" and c.snapshot().application=="recovery")
+			h.check("no partial quote or fallback",true,not w.trade.preview().has("price") and not w.trade.review().ok and sent.is_empty() and snapshot(h)==stock_before and trade_facts(h)==money_before)
+			return
 		if variation=="many":
+			if old.rows.is_empty():
+				await preload("res://tests/trade_cases.gd").growth(h)
+				if not h.result().ok: return
 			h.check("larger authored pool",true,w.trade.list_items(true).size()>=26)
 			if not await _goods(h,record,true): return
 			continue
@@ -478,7 +618,11 @@ func shop(h, reader: bool) -> void:
 		h.check("initial custody",true,w.trade.revalidate(intent))
 		h.check("controlled disposition",true,change(h,shelf,"resale" if modified else "deplete"))
 		h.check("stale after custody change",false,w.trade.revalidate(intent))
-		h.check("invalidation releases view",true,not w.trade.active() and not view.active())
+		var invalid: Dictionary = w.trade.review()
+		h.check("invalid line stays editable",true,w.trade.active() and view.active() and invalid.kind=="invalid" and invalid.quote.lines[0].quantity==1 and not invalid.quote.lines[0].eligible)
+		if not h.result().ok: return
+		w.trade.reply(invalid.token,false)
+		await use._press(h,KEY_ESCAPE)
 		await h.frames(4)
 		if not modified:
 			var second := await _aim_fixture(h,"record-00653")
@@ -486,6 +630,11 @@ func shop(h, reader: bool) -> void:
 		if not h.result().ok: return
 	if not await _leg(h,"back aisle",Vector2(-1.6,-0.65),false) or not await _leg(h,"back door",Vector2(start.x,start.z),false): return
 	var merchandise := snapshot(h)
+	var cursor: int = w.trade._serial
+	var idle := Time.get_ticks_usec()
+	await h.frames(8)
+	h.observations.idle_frames_us = Time.get_ticks_usec()-idle
+	h.check("idle closed releases all terms",true,not w.trade.active() and w.trade._serial==cursor and w.trade.preview().is_empty() and w.trade._review.is_empty() and w.trade._basket.is_empty())
 	if not await visit(h): return
 	var after := snapshot(h)
 	h.check("Sell preserves current merchandise",true,merchandise.goods.keys().all(func(id):return (modified and reader and merchandise.rows[id].generation.day<w.trade.day()) or merchandise.goods[id]==after.goods[id]))
@@ -502,4 +651,11 @@ func shop(h, reader: bool) -> void:
 	h.check("still playing",true,c.gates.gameplay_input() and snapshot(h)==merchandise)
 	if not h.result().ok: return
 	h.expected.merchandise = merchandise
-	await h._save("outside")
+	if not await h._save("outside"): return
+	if stale_reply!=null and not h.rendered:
+		var former: String = c.snapshot().session
+		await h.load_slot(h.expected.outside.identity)
+		await h.frames(5)
+		h.check("reject actual pre-load callback",true,c.snapshot().ready and c.snapshot().session!=former and c.world.trade.reply(stale_reply,true).kind=="obsolete" and not c.world.trade.active())
+		stale_reply = null
+		if h.shell.windows.top().get("window")=="pause": await h.resume_play()

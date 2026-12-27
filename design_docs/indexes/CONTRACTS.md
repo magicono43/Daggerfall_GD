@@ -47,6 +47,7 @@ The [proposed decisions](../analysis/architecture/ARCHITECTURAL_DECISIONS.md#pro
 ## Inventory and equipment
 
 - [Construction and identity](../development/ITEM_CONSTRUCTION_CONTRACT.md) · [Collections](../development/ITEM_COLLECTIONS_CONTRACT.md) · [Capacity and tender](../development/ITEM_CAPACITY_TENDER_CONTRACT.md)
+- [Merchant quotes and inventory review](../development/ECON_QUOTE_CONTRACT.md) · [Valuation and confirmation](../development/ECON_QUOTE_CONTRACT.md#valuation-and-confirmation)
 - [Equipment](../development/ITEM_EQUIPMENT_CONTRACT.md) · [Requests](../development/ITEM_EQUIPMENT_CONTRACT.md#requester-and-request-contract) · [Stock UI and customization](../development/ITEM_EQUIPMENT_CONTRACT.md#stock-ui-and-supported-customization)
 - [Protection and powers](../development/ITEM_PROTECTION_POWERS_CONTRACT.md) · [Condition and breakage](../development/ITEM_CONDITION_CONTRACT.md)
 - [Paper doll](../development/ITEM_PAPERDOLL_CONTRACT.md) · [Inventory persistence](../development/ITEM_PERSISTENCE_CONTRACT.md) · [Quest evidence custody](../development/ITEM_COLLECTIONS_CONTRACT.md#imp-029-evidence-custody)

@@ -1,5 +1,13 @@
 # RULE numeric interfaces — IMP-006 increment 1
 
+IMP-037 Increment 3 adds the independent `economy` purpose. The bound
+market can draw only during covered initialization or an authorized
+[TIME slice](../time/SCHEDULER.md#regional-exchange). Neither the
+ordinary source interface nor [trade valuation](trade_price.gd) can
+spend it. Restore starts with the saved publication. FACT's own stream
+and the seed derivation of all previous purposes remain unchanged.
+See the [formula contracts](FORMULA_DISPATCH.md#imp-037-trade-hooks).
+
 IMP-020 Increment 2 adds `stealth_formula.gd` and the scoped raw-percent hook
 `npc.remaining-hidden` (`stealth-formula-v1`). Explicit metre/classic scale,
 distance truncation and signed integer floor preserve RULE-011. NPC owns

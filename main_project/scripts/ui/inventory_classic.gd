@@ -177,7 +177,8 @@ func render(stock: RefCounted) -> void:
 	else: grid({},"remote",261)
 	var focused: Button = view.buttons.get(view._focus,view.buttons.get("filter-equipment"))
 	if not view.world_transfer_notice.is_empty(): show_notice()
-	if not view.feedback.is_empty():
+	if not view.trade_panel.is_empty(): focused = view.Review.show(view,root,true)
+	elif not view.feedback.is_empty():
 		for control: Button in view.buttons.values(): control.disabled = true
 		preload("res://scripts/ui/inventory_feedback.gd").new(view,root).show()
 		focused = view.buttons["notice/dismiss"]
@@ -185,7 +186,7 @@ func render(stock: RefCounted) -> void:
 
 func _trade_buttons() -> void:
 	var trade: RefCounted = view.shell.core.world.trade
-	var sheet := "trade-buy" if trade.buying() else "trade-sell"
+	var sheet := "trade-buy" if trade.direction()=="buy" else "trade-sell"
 	image(root,sheet,Rect2(222,10,39,190))
 	if trade.buying(): image(root,"remote",Rect2(263,12,55,34))
 	for spec in [["info",36,"Info"],["select",58,"Select"],["clear",156,"Clear"]]:
@@ -194,8 +195,8 @@ func _trade_buttons() -> void:
 		if view.mode==key: image(root,"trade-sell-gold",rect,Rect2(4,spec[1]-10,31,14))
 		var callback: Callable = view.trade_clear if key=="clear" else view.set_mode.bind(key)
 		button(root,"clear" if key=="clear" else "mode-"+key,trade.phrase(key,spec[2]),rect,callback,false)
-	# No checkout, theft or wagon commands in this increment.
-	for y in [14,112,134]:
+	button(root,"trade-action",trade.phrase(trade.direction(),trade.direction().capitalize()),Rect2(226,134,31,14),view.trade_review,false)
+	for y in [14,112]:
 		var cover := ColorRect.new()
 		cover.color = Color(0,0,0,0.62)
 		cover.position = Vector2(226,y)
@@ -204,14 +205,19 @@ func _trade_buttons() -> void:
 
 func _trade_caption() -> void:
 	image(root,"trade-cost",Rect2(49,13,111,9))
-	var label := text(root,view.notice,Rect2(80,14,79,8),true)
-	label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	var width := label.get_theme_font("font").get_string_size(view.notice,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x
-	var fit := minf(1.0,79.0/maxf(width,1.0))
-	label.scale = Vector2.ONE*fit
-	label.size = Vector2(79/fit,8/fit)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.clip_text = true
+	var t: RefCounted = view.shell.core.world.trade
+	var wallet: Dictionary = view.shell.core.items.money.wallet(view.requester.get_ref(),view.context,view.context.inventory)
+	var cost: String = t.display_cost()
+	var money: Dictionary = view.shell.core.items.capacity.policy("baseline-money","money")
+	var gold := str(wallet.get("totals",{}).get(money.value.unit,0)) if wallet.ok and money.ok else "--"
+	for spec in [[cost,77,37],[gold,117,42]]:
+		var label := text(root,spec[0],Rect2(spec[1],15,spec[2],8))
+		label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		var width := label.get_theme_font("font").get_string_size(spec[0],HORIZONTAL_ALIGNMENT_LEFT,-1,7).x
+		var fit := minf(1.0,float(spec[2])/maxf(width,1.0))
+		label.scale = Vector2.ONE*fit
+		label.size = Vector2(spec[2]/fit,8/fit)
+		label.clip_text = true
 
 func show_notice() -> void:
 	if is_instance_valid(details): detail_text(view.world_transfer_notice)
@@ -426,6 +432,12 @@ func grid_cell(rows: Control, pane: Dictionary, key: String, entries: Array, ind
 		count.add_theme_color_override("font_shadow_color",Color.TRANSPARENT)
 		count.add_theme_constant_override("shadow_offset_x",0); count.add_theme_constant_override("shadow_offset_y",0)
 		count.set_meta("stack_count",true)
+	if view.trading:
+		var picked: int = view.shell.core.world.trade.quantity(record.id)
+		if picked>0:
+			var mark := text(control,"+"+str(picked),Rect2(1,0,46,8))
+			mark.scale = Vector2.ONE*0.52
+			mark.autowrap_mode = TextServer.AUTOWRAP_OFF
 	if record.state.equipped: text(control,"E",Rect2(19,12,5,6),true)
 	return cell
 

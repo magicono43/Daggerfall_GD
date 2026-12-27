@@ -1046,16 +1046,55 @@ func _goods(h, label: String, buy: bool) -> bool:
 		if not view.quantity_draft.is_empty(): view.submit_quantity(1)
 		await h.frames(3)
 		intent = trade.selection()
-		h.check("exact checked selection "+label,true,trade.revalidate(intent) and intent.get("id")==r.id and not intent.route.price_inputs.market.ready)
+		h.check("exact checked selection "+label,true,trade.revalidate(intent) and intent.get("id")==r.id and intent.route.price_inputs.market.ready)
 		if not h.result().ok: return false
 		intent.quantity += 1
 		h.check("detached and immutable eligibility "+label,true,not trade.revalidate(intent) and trade.revalidate(trade.selection()))
 		intent = trade.selection()
 		if not h.result().ok: return false
+	if not rows.is_empty() and FileAccess.file_exists(h.sandbox.path_join("commerce")):
+		var family := FileAccess.get_file_as_string(h.sandbox.path_join("commerce")).strip_edges()
+		if not buy and family=="stock":
+			if label=="stock-grab": preload("res://tests/trade_cases.gd").sale(h,rows[0])
+			if not h.result().ok: return false
+			await use._press(h,KEY_L)
+			h.check("Sell review "+label,true,view.trade_panel.get("ok",false) and view.trade_panel.quote.direction=="sell")
+			if not h.result().ok: return false
+			if h.rendered: await h.capture(h.host,label+"-sale")
+			view.buttons["trade-yes"].pressed.emit()
+			await h.frames(4)
+			h.check("sale stopped at settlement",true,not view.feedback.is_empty())
+			await use._press(h,KEY_ESCAPE)
+		if family=="mod" and label.begins_with("stock-"):
+			var more: Array = rows.filter(func(r):return r.custody!=rows[0].custody)
+			h.check("multiple sources",true,not more.is_empty())
+			if not h.result().ok: return false
+			view.activate(view._capture(more.front(),view.context),1)
+			await h.frames(4)
+			await use._press(h,KEY_B)
+			var q: Dictionary = view.trade_panel.get("quote",{})
+			h.observations["combined-"+label] = [q.get("kind"),q.get("price",{}),q.get("terms",{})]
+			h.check("combined terms and replacement controls",true,q.has("price") and q.lines.size()==2 and q.price.source=="@loose" and q.price.policy.condition=="durable-ratio" and q.price.policy.fee==2 and q.price.minimum==7 and q.price.policy.sell_min==3 and view.buttons["trade-details"].text=="Reckoning")
+			if not h.result().ok: return false
+			h.check("real hook provenance",true,q.market.source=="exchange.shop" and q.market.score=="exchange.zip" and q.price.provider=="exchange.zip" and q.price.lines.all(func(line):return line.provider=="exchange.zip"))
+			if h.rendered: await h.capture(h.host,label+"-combined")
+			await use._press(h,KEY_ESCAPE)
+			if not h.result().ok: return false
+			await preload("res://tests/trade_cases.gd").combined(h,label)
+			if not h.result().ok: return false
+		elif buy and h.stage=="town-street":
+			var fresh: Dictionary = trade.review()
+			h.check("new price after load "+label,true,fresh.has("quote") and fresh.quote.has("price") and trade.reply(RefCounted.new(),true).kind=="obsolete")
+			if not h.result().ok: return false
+			trade.reply(fresh.token,false)
 	h.check("no payment, transfer, practice or permission change "+label,true,untouched==trade_facts(h))
 	var release := Time.get_ticks_usec()
-	await use._press(h,KEY_ESCAPE)
+	if label=="stock-grab" and trade._shop.get("combined",false):
+		view.buttons["exit"].pressed.emit()
+		await h.frames(4)
+	else: await use._press(h,KEY_ESCAPE)
 	h.observations["release-"+label] = Time.get_ticks_usec()-release
+	if trade.active() or view.active(): h.observations.failed_trade_close = [h.shell.windows.top(),view._focus,view.feedback,view.layer,trade.active()]
 	h.check("discard "+label,true,not trade.active() and not trade.revalidate(intent) and not view.active())
 	return h.result().ok
 

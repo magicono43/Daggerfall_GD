@@ -79,8 +79,10 @@ through `378836e2` on December 26. The user accepted
 through `83d8b304` and [Increment 2, political updates](evidence/IMP-062-2-POLITICS-2026-12-26.md#user-acceptance)
 through `36366e4a` that day. The user accepted [Increment 3 and parent IMP-062](evidence/IMP-062-3-REGIONS-2026-12-26.md#user-acceptance)
 through `5bc50efe` on December 26. The user accepted [IMP-037 Increment 1, initial state](evidence/IMP-037-1-ACCOUNTS-2026-12-26.md#user-acceptance)
-through `c1bafe1c` that day. [Increment 2, merchant access and stock](handoffs/IMP-037-INCREMENT-2-PROMPT.md)
-is [under review](evidence/IMP-037-2-MERCHANTS-2026-12-26.md). Parent IMP-037, native quest restore (IMP-038) and M3 remain open.
+through `c1bafe1c` and [Increment 2, merchant access and stock](evidence/IMP-037-2-MERCHANTS-2026-12-26.md#user-acceptance)
+through `387c11a0` that day. [Increment 3, quotes](handoffs/IMP-037-INCREMENT-3-PROMPT.md)
+is [ready for user review](evidence/IMP-037-3-QUOTES-2026-12-27.md) as of December 27.
+Settlement remains with Increment 4. Parent IMP-037, native quest restore (IMP-038) and M3 remain open.
 Complete the remaining [climate and light](tasks/IMP-035.md) work in M3.
 Keep the quest, faction, spell, [opening](tasks/IMP-036.md) and restore
 obligations in M3. [M4](MILESTONES.md#m4) retains the wider

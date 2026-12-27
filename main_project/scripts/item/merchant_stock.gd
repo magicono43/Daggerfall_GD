@@ -6,6 +6,7 @@ var _items: WeakRef
 var pending := {}
 var publishing := {}
 var _policy := {}
+var pricing_source := ""
 
 func _init(items: RefCounted) -> void: _items = weakref(items)
 func items() -> RefCounted: return _items.get_ref()
@@ -14,6 +15,7 @@ func retire() -> void:
 	pending.clear()
 	publishing = {}
 	_policy = {}
+	pricing_source = ""
 
 # Definitions stay locked for this ITEM session. Share only immutable
 # inputs and discard the reference on retirement.
@@ -29,6 +31,7 @@ func policy() -> Dictionary:
 	if _policy.is_empty():
 		var read: Dictionary = items().loot.definition("stock-sources","merchant")
 		if not read.ok: return {}
+		pricing_source = read.record.fields.get("pricing",{}).get("provider","@builtin")
 		_policy = read.record.value
 		_freeze(_policy)
 	return _policy
@@ -215,6 +218,7 @@ func refresh(owner: RefCounted, id: String, row: Dictionary, day: int, shop: Dic
 	var a := items()
 	var c: RefCounted = a._core.get_ref()
 	if owner!=c.world.fixtures or not is_same(owner.records.get(id),row) or not publishing.is_empty() or c._save_capture: return false
+	if c.world.trade.protects(id): return false
 	if not guard.is_valid() or not guard.call() or day!=c.world.collection_now()/DAY or policy().is_empty(): return false
 	var room: RefCounted = c.placed_people.live
 	if room==null or row.fixture.room!=room.room or row.fixture.establishment!=room.establishment: return false

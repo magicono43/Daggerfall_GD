@@ -383,6 +383,10 @@ hydrate. At the next admitted access resolve due work once. Close the
 menu and finish any interrupted generation before saving. The session's
 assigned retry units and open intents are transient. Regional accounts
 remain independent. The IMP-029 quest refusal still applies.
+[Increment 3](ECON_QUOTE_CONTRACT.md) keeps the active visit capture
+guard through review. No draft, token, payment plan or acceptance
+history crosses a load. ITEM compatibility includes locked trade
+formula winners and the carried credit binding.
 
 [IMP-027 Increment 3](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md)
 adds optional `base/world.fixtures` on first admitted inspection or
@@ -881,6 +885,13 @@ Rebuild wars by area and exclusive price bands without advancing time.
 The [ECON delivery](../../main_project/scripts/time/SCHEDULER.md#regional-exchange)
 blocks capture during partial work. No pending market restore, replay,
 implicit provider or automatic migration. Native QUEST refusal still applies.
+
+IMP-037 Increment 3 installs `regional-prices-v1` for ordinary play.
+Require the completed absolute day, exactly one integer thousandths
+value per politically mapped WORLD key and the locked policy and
+simulation signature. Previous empty-market saves are incompatible.
+Check before replacement. Derive bands and the next midnight on
+restore, without consuming any initial or missed-day draws.
 
 Increment 2 requires `government` with a final simulation fingerprint,
 week and diplomacy ordinals at the saved TIME instant, powers, assigned

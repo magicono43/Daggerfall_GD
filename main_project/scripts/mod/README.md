@@ -991,8 +991,7 @@ With a daily market installed, add `"price_news":["packs/classic#region-17"]`
 beside closures to post local changes between low, high and normal.
 Use `talk.regional.price.low.0.spoken` and `talk.regional.price.low.0.notice`
 for arrival in Low, with the first placeholder for the province. Change
-low to high or normal for those bands. The stock game has no daily
-market yet.
+low to high or normal for those bands. The stock market updates daily. News is opt-in.
 
 ### Configure Talk
 
@@ -1262,8 +1261,8 @@ The same files can be zipped with `mod.json` at archive root. Install
 only one copy of a package ID. Enter First Class Supply Store in
 Gothway Garden during opening hours. Its shelves require an available
 clerk. Sell opens a combined view, shares each shelf's ITEM quantities
-and accepts no player category. Selecting a quantity stops before any
-price, payment, transfer or legal effect.
+and accepts no player category. Select quantities, open Buy, inspect Details and try Yes. This checks
+the current offer and returns to the basket without settlement.
 
 Declare `data.loot-v1` and add a merchant to `item.loot:catalog`.
 Use a stable profile ID. Patch `stock-sources.types` with the complete
@@ -1294,7 +1293,42 @@ automatically includes every installed item.
 The sample HUD catalog changes the semantic Select label. Classic
 buttons have baked lettering. For a text layout patch
 `item.equipment:profiles` record `stock-view` with an accent such as
-`eed284`. Keep action IDs `mode-info`, `mode-select`, `clear` and `exit`.
+`eed284`. Keep action IDs `mode-info`, `mode-select`, `trade-action`, `clear` and `exit`.
 Use the bound inventory controls so stale layer, item, custody, rank and
 reach checks remain active. Loose top-level patches win last. Repair
 the file named by a rejected reference, rescan and Retry before entry.
+
+### Configure quotes
+
+- Patch the complete `regional_v1` object of
+  `faction-quest.inputs:packs/dfu#province-borders`. Preserve existing
+  mapping, closures and news as needed. The example's `prices` starts
+  at 850 thousandths, steps every second absolute day and increases
+  by a factor of 52/50 on a rise. See [defaults](../econ/market.gd).
+  Integers range from 1 through 100000, with signed offset including
+  zero and days limited to 36500. Keep floor, initial range and ceiling
+  ordered, thresholds inside the bounds, fall at most scale and rise
+  at least scale. Unmapped regions cannot quote. Start a fresh game
+  after changing locked terms.
+- Patch `stock-sources.pricing` in `item.loot:catalog`. For example
+  `{"condition":"durable-ratio","buy_min":7,"sell_min":3,"fee":2}`
+  scales the constructed value once by remaining durability when a
+  maximum exists. Stock uses `ignore`. Fee applies once to purchases
+  after the minimum. Fee and independent minima accept 0–1000000000.
+  [Coefficients](../rule/trade_price.gd) accept 0–1024. Use a positive
+  base factor and a quality scale greater than the center. Rounding
+  defaults to `truncate-shift-v1`. Use `floor-quality-v1` to floor
+  only the signed quality adjustment. Other formulas require [registered
+  providers](../rule/FORMULA_DISPATCH.md#imp-037-trade-hooks).
+- In [capacity and tender](../../content/items/capacity_tender.json)
+  keep a physical gold `merchant-letter` with explicit issuer and
+  nanokg weight. Supply a complete `merchant-rates.regions` object
+  with exact WORLD references and positive [local, face] lots.
+  A pair [3,2] spends two face units per three local units. No
+  suffix matching, inferred rates, bank withdrawal or change.
+- Localize `talk.trade.review`, `changed`, `unavailable`, `details`,
+  `summary`, `remove`, `next`, `yes`, `no`, `fee` and other
+  [review keys](../ui/trade_review.gd) under the same prefix.
+  Keep button labels short and retain the explicit review-only
+  warning. Both inventory views use the same scrolling confirmation,
+  safe No and fresh input after a change.

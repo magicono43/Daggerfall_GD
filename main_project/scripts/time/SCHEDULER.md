@@ -269,8 +269,8 @@ The validated order is diplomacy, conditions, market. Weekly drift
 runs only on its own multiples. Budgets, interruption and the ordinary
 shortcut consult the same minimum. No market means no extra deadline.
 
-CORE can supply a session participant script in regional_market before
-entry. [ECON](../econ/regional_exchange.gd) constructs it per session.
+CORE installs [regional-prices-v1](../econ/market.gd) before fresh entry and
+restore. Controlled tests can substitute a session participant script. [ECON](../econ/regional_exchange.gd) constructs it per session.
 It declares a stable POLICY string. On new entry initial(scope, now,
 ids) returns complete keyed multipliers. Restore instead validates the
 saved policy, exact day, coverage and values, then derives bands. Low
@@ -290,5 +290,11 @@ Discard delivery state on acknowledgment, never keep dedup histories.
 Only the final release publishes the complete day. Keep the previous
 publication visible but unready during catch-up. No dependent politics
 or capture during failure. The settled publication is ECON's portion
-of the government envelope. IMP-037 owns the actual pricing participant,
-draws, trade guards, changed quote acceptance and settlement.
+of the government envelope. Each slice acquires the economy source under
+the exact FACT due authorization and releases its reference on return.
+Initial draws require the covered New Game operation. A missing mapping
+never implies neutral pricing. The locked [price parameters](../mod/README.md#configure-quotes)
+replace the default bounds and thresholds in both live and restored data.
+On a cadence of N whole days, due day numbers are multiples of N. Other
+days close after politics without changing values, bands or draw counts.
+The calendar head still tracks every midnight. Increment 4 owns settlement.

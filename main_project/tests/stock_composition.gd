@@ -28,7 +28,7 @@ const EXPECTED := {
 	"faction-quest.inputs":{"packs/dfu":648},
 	"geography.inputs":{"packs/classic":15325},
 	"item-spell.inputs":{"catalog":436},
-	"item.capacity-tender":{"profiles":9},
+	"item.capacity-tender":{"profiles":11},
 	"item.collections":{"policies":18},
 	"item.construction":{"profiles":358},
 	"item.equipment":{"profiles":238},

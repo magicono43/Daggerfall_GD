@@ -234,6 +234,7 @@ func _calendar(a) -> void:
 	events.clear()
 	clock._timestamp = f.normalization-2
 	f.politics.schedule(clock._timestamp)
+	f.politics.market.publish(clock._timestamp/86400000,f.politics.market.values)
 	preload("res://tests/quest_politics_cases.gd").align_wars(f)
 	c.conversation.press.expire(clock._timestamp)
 	if not timer._jump(a,1): return
@@ -245,7 +246,7 @@ func _calendar(a) -> void:
 	c.timed_effects.calendar_facade = original
 	clock.scheduler.budget = 64
 	if not ok: return
-	a.check("failed acknowledgment reconciled",true,lost.calls==2 and lost.releases==3 and lost._route.is_empty() and f.standing(scope,ISSUER).value==-1 and f.standing(scope,FIGHTERS).value==1)
+	a.check("failed acknowledgment reconciled",true,lost.calls==5 and lost.releases==6 and f.politics.market.day==clock._timestamp/86400000 and lost._route.is_empty() and f.standing(scope,ISSUER).value==-1 and f.standing(scope,FIGHTERS).value==1)
 	a.check("silent neutral and opt-out",true,f.standing(scope,PACK+"fixed").value==4 and not events.any(func(row):return row[0] in [OTHER,PACK+"fixed"]))
 	if not timer._jump(a,1): return
 	a.check("no duplicate",-1,f.standing(scope,ISSUER).value)
@@ -254,6 +255,7 @@ func _calendar(a) -> void:
 	a.check("backward",false,clock.activity(timer,spoof.merged({"duration_ms":-1,"reason":"jail"},true)).ok)
 	clock._timestamp = f.normalization-1
 	f.politics.schedule(clock._timestamp)
+	f.politics.market.publish(clock._timestamp/86400000,f.politics.market.values)
 	preload("res://tests/quest_politics_cases.gd").align_wars(f)
 	c.conversation.press.expire(clock._timestamp)
 	clock._activities["sentence"] = weakref(self)
@@ -270,6 +272,7 @@ func _calendar(a) -> void:
 	if not a.result().ok: return
 	clock._timestamp = f.normalization-14400000
 	f.politics.schedule(clock._timestamp)
+	f.politics.market.publish(clock._timestamp/86400000,f.politics.market.values)
 	preload("res://tests/quest_politics_cases.gd").align_wars(f)
 	c.conversation.press.expire(clock._timestamp)
 	if not timer._jump(a,14400000): return
@@ -283,6 +286,7 @@ func _calendar(a) -> void:
 	write(ISSUER,-1)
 	clock._timestamp = f.normalization-600000
 	f.politics.schedule(clock._timestamp)
+	f.politics.market.publish(clock._timestamp/86400000,f.politics.market.values)
 	preload("res://tests/quest_politics_cases.gd").align_wars(f)
 	c.conversation.press.expire(clock._timestamp)
 	var id := timer._start(a,"equal")
@@ -300,6 +304,7 @@ func _calendar(a) -> void:
 	clock._activities.erase("controlled-jail")
 	clock._timestamp = f.normalization-60000
 	f.politics.schedule(clock._timestamp)
+	f.politics.market.publish(clock._timestamp/86400000,f.politics.market.values)
 	preload("res://tests/quest_politics_cases.gd").align_wars(f)
 	c.conversation.press.expire(clock._timestamp)
 	var prior_week: int = f.politics.week
@@ -313,7 +318,7 @@ func _calendar(a) -> void:
 		if not c.rest.active() or c.rest.projection().phase=="failed": break
 		c.rest.advance(0.05,true)
 	a.observations.rest.append(c.rest.projection())
-	a.check("real rest reaches zero",true,not c.rest.active() and c.rest.close_menu().ok and f.politics.week==prior_week+1 and f.standing(scope,ISSUER).value==0)
+	a.check("real rest reaches zero",true,not c.rest.active() and c.rest.close_menu().ok and f.politics.market.day==clock._timestamp/86400000 and f.politics.week==prior_week+1 and f.standing(scope,ISSUER).value==0)
 
 func calendar_activity_current(request_: Dictionary) -> bool: return activity==request_
 

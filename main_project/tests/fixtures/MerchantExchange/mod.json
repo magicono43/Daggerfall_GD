@@ -5,11 +5,13 @@
   "version": "1.0.0",
   "capabilities": [
     "data.loot-v1",
+    "data.faction-quest-inputs-v1",
     "text-catalog-v1"
   ],
   "content": [
     "store.json",
     "sources.json",
+    "market.json",
     "words.csv"
   ]
 }

@@ -269,6 +269,31 @@ residual to discard or reproduce. Unrepresentable tiny amounts require other
 accepted funds or rejection. Unsupported/missing/conflicting rates reject; no
 1:1 fallback exists. Queries, travel and repricing never alter face amount.
 
+## Merchant preview
+
+[Merchant planning](../../main_project/scripts/item/merchant_plan.gd) uses
+the bound carried inventory and a scoped read operation. Resolve explicit
+gold conversion and purchase fee, use the same ordered funding search as
+`prepare` and check no-stack arrivals with provisional keys. ECON verifies
+each original source. Do not grant general transfers from shop custody.
+The current service accepts exact payment only and offers no change,
+wagon, bank or virtual inn recipient. The player context can hold
+`merchant-letter`. Travel has no merchant rates.
+
+For each supported area the `merchant-rates` profile names an institution
+and exact pair of positive local and face units keyed by full WORLD
+reference. The paper profile binds issuer, provider, unit and weight.
+Stock uses explicit parity for the 44 mapped regions and weightless paper.
+Preserve partially used IDs and show remaining face. A sale removes
+selected carried quantities from the capacity plan before testing a full
+gold payout. Check positive intake against current and resulting load.
+If inadmissible try one full-value letter subject to exact representation,
+entry, weight and admission checks. A zero sale proposes no instrument.
+Return detached terms only. Never allocate IDs, publish a plan or issue
+paper here. See the [confirmation contract](ECON_QUOTE_CONTRACT.md).
+
+## Committed tender
+
 `prepare` returns the quote, exact plan, coin debit/change, face debits/local
 credits, source and provider revisions and capacity/access facts. Confirmation
 passes this complete accepted result to `commit`; changed material facts require

@@ -25,7 +25,8 @@ static func reason(id: String, v: Dictionary) -> String:
 		if sold=={"mode":"retire"}: return ""
 		if not sold is Dictionary or sold.size()!=7 or sold.get("mode")!="buyback" or sold.get("owner")!="establishment" or sold.get("buyer")!="seller" or not ids(sold.get("goods")) or sold.goods.is_empty() or not N.integer(sold.get("days"),1,36500) or sold.get("expiry")!="retire" or sold.get("terms")!="rule-021": return "Incomplete merchant disposition "+id
 		return ""
-	if v.size()!=17 or not ids(v.get("unstocked_transport")) or not v.get("types") is Dictionary or not v.get("groups") is Dictionary or not v.get("bands") is Array or v.bands.size()!=5: return "Expected shop bindings, groups and five furniture bands."
+	if preload("res://scripts/rule/trade_price.gd").resolve(v.get("pricing",{})).is_empty(): return "Invalid price stages."
+	if v.size()!=17+int(v.has("pricing")) or not ids(v.get("unstocked_transport")) or not v.get("types") is Dictionary or not v.get("groups") is Dictionary or not v.get("bands") is Array or v.bands.size()!=5: return "Expected shop bindings, groups and five furniture bands."
 	if not v.types.has_all(["0","2","5","6","7","8","9","12","13"]): return "Missing shop binding."
 	for field in ["types","groups","souls"]:
 		if not v.get(field) is Dictionary or v[field].is_empty(): return "Missing stock inputs "+field

@@ -10,6 +10,24 @@ func _init(view: RefCounted, parent: Control) -> void:
 	_presentation = shell.host.controller.providers.presentation
 	_page = Control.new(); _page.size = Vector2(640,400); _page.scale = Vector2(0.5,0.5)
 	parent.add_child(_page)
+# Give a replacement layout's PanelContainer an unscaled child to
+# arrange. It must never resize or reset the scaled parchment itself.
+func fit_inside_frame() -> void:
+	var holder := Control.new()
+	var page := _page
+	var parent := page.get_parent()
+	parent.remove_child(page)
+	parent.add_child(holder)
+	holder.add_child(page)
+	holder.z_index = 50
+	holder.mouse_filter = Control.MOUSE_FILTER_STOP
+	var resize := func():
+		var factor := minf(holder.size.x/640.0,holder.size.y/400.0)
+		page.scale = Vector2.ONE*factor
+		page.position = ((holder.size-Vector2(640,400)*factor)/2).floor()
+	holder.resized.connect(resize)
+	if holder.size.x>0 and holder.size.y>0: resize.call()
+
 func display_text(value: String, _field: String) -> String:
 	return "Wagon access is not available yet." if value == "Wagon access requires its gameplay owner." else value
 func _bind_button(button: Button, key: String, callback: Callable) -> void:

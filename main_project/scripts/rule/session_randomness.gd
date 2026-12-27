@@ -136,6 +136,14 @@ func _political_authorized(owner: Object, scope: String, dispatch: Dictionary) -
 		return _suspended and _active.mode=="new" and _active.ticket==c._operation.get("random_ticket") and owner.revision==0
 	return _check(scope,owner,"fact-politics",_epoch).ok and c.timed_effects._due_authorized(dispatch,false) and owner.matches(dispatch)
 
+# Only the bound ECON participant, under covered fresh entry or this exact
+# TIME head, may use the independent market stream. No ordinary source lease.
+func market_source(provider: RefCounted, scope: String, dispatch: Dictionary) -> RefCounted:
+	var f: RefCounted = _core.get_ref().factions
+	if provider!=f.politics.market.provider or not _political_authorized(f,scope,dispatch): return null
+	if not dispatch.is_empty() and (not dispatch.occurrence.begins_with("fact-market-") or not _check(scope,f,"economy",_epoch).ok): return null
+	return _active.sources.economy
+
 func political_branch(owner: Object, scope: String, dispatch: Dictionary) -> RefCounted:
 	if not _political_authorized(owner,scope,dispatch): return null
 	return _active.sources["fact-politics"].branch()
@@ -146,7 +154,7 @@ func commit_politics(owner: Object, scope: String, dispatch: Dictionary, branch:
 	return true
 
 func source(scope: String, consumer: Object, purpose: String) -> Dictionary:
-	if purpose=="fact-politics": return {"ok":false,"error":"requires_political_transaction"}
+	if purpose in ["fact-politics","economy"]: return {"ok":false,"error":"requires_political_transaction"}
 	var checked := _check(scope, consumer, purpose, _epoch)
 	if not checked.ok:
 		return checked
@@ -167,7 +175,7 @@ func _check(scope: String, consumer: Object, purpose: String, epoch: int) -> Dic
 	return {"ok": true}
 
 func draw(scope: String, consumer: Object, purpose: String, epoch: int, bounded: bool, bound: Variant = 0) -> Dictionary:
-	if purpose=="fact-politics": return {"ok":false,"error":"requires_political_transaction"}
+	if purpose in ["fact-politics","economy"]: return {"ok":false,"error":"requires_political_transaction"}
 	var checked := _check(scope, consumer, purpose, epoch)
 	if not checked.ok:
 		return checked
