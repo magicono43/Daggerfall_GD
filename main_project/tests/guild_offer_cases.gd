@@ -17,6 +17,8 @@ func begin(h, caller) -> void:
 	session = c.gates.session
 	course = caller
 	visit = c.placed_people.guild
+	runtime.rewards.probe = {"calls":[]}
+	h.observations.reward_probe = runtime.rewards.probe
 	runtime.guild.probe = {"calls":0,"draws":[]}
 	h.observations.offer_probe = runtime.guild.probe
 	h.observations.offer_times = timings
@@ -53,6 +55,25 @@ func decline(h,caller,member: bool) -> bool:
 	if not await course.press(h,KEY_ENTER,"menu"): return false
 	h.check("reused visit and released refusal",true,visit.claim==claim and not runtime.capture_blocked() and not visit.benefits().enter(visit).ok and h.shell.dungeon_message.answers.cancel.has_focus())
 	return await course.press(h,KEY_E,"")
+
+func outsider(h,caller) -> void:
+	c = h.core
+	session = c.gates.session
+	h.check("no membership before work",true,caller.m.members.is_empty() and not c.quests.capture_blocked())
+	var time: int = c.calendar.query().timestamp%86400000
+	if time/3600000!=12:
+		if not caller._advance(h,(129600000-time)%86400000,"noon"): return
+		await h.frames(6)
+	var before := possessions()
+	h.observations.hour = c.calendar.query().timestamp%86400000
+	h.check("noon",12,h.observations.hour/3600000)
+	if not h.result().ok or not await caller.open_menu(h): return
+	if not await decline(h,caller,false): return
+	h.check("decline paid nothing",before,possessions())
+	h.check("observer bound",true,runtime.observe(c.provider,session,self))
+	if not h.result().ok: return
+	await _preference(h,"guild_picker")
+	if h.result().ok: await pick_and_finish(h)
 
 func exercise(h,caller) -> void:
 	begin(h,caller)
@@ -141,7 +162,41 @@ func cold(h,caller) -> void:
 	await _key(h,KEY_ESCAPE)
 	h.check("ordinary closed",false,runtime.capture_blocked())
 
+func possessions(target := MAGES) -> Dictionary:
+	var a = c.items
+	var access: Dictionary = a.quest.inventory()
+	if access.is_empty(): return {}
+	var loadout: Dictionary = a.capacity.projection(access.player,access.context,access.container.id)
+	var wallet: Dictionary = a.money.wallet(access.player,access.context,access.container.id)
+	if not loadout.ok or not wallet.ok: return {}
+	var result := {"gold":wallet.counts.get("gold",0),"standing":c.factions.standing(session,target).value,
+		"weight":loadout.load,"capacity":loadout.capacity,"arrows":0,"ammunition":[],"daggers":[],"coins":[]}
+	for unit in a.collections._records(access.container.id):
+		if unit.profile=="dfu-item-131":
+			result.arrows += unit.quantity
+			result.ammunition.append({"id":unit.id,"quantity":unit.quantity,"revision":unit.revision,"condition":unit.condition,"material":unit.material})
+		if unit.profile=="dfu-item-113": result.daggers.append(unit.id)
+		if unit.profile=="gold": result.coins.append(unit)
+	return result
+
+func fill(h, free: int) -> void:
+	var a = c.items
+	var before := possessions()
+	var access: Dictionary = a.quest.inventory()
+	var coin: Dictionary = before.coins[0]
+	coin.quantity += before.capacity-before.weight-free
+	coin.revision += 1
+	if not a._begin({}):
+		h.check("fixture lock",true,false)
+		return
+	var result: Dictionary = a.quest._commit(access,{a._id_key(coin.id):coin},[],"fixture-ballast")
+	a._end(result)
+	h.check("exact coin ballast",true,result.ok and possessions().weight==before.capacity-free)
+
 func pick_and_finish(h) -> void:
+	var initial := possessions()
+	h.check("real inventory",true,not initial.is_empty())
+	if not h.result().ok: return
 	var before: Dictionary = c.randomness.snapshot()
 	if not await course.open_menu(h,"menu","jobs-menu"): return
 	if h.rendered:
@@ -190,7 +245,32 @@ func pick_and_finish(h) -> void:
 	await h.frames(20)
 	timings.idle20 = Time.get_ticks_usec()-start
 	h.check("no idle selection",calls,runtime.guild.probe.calls)
-	await finish(h,1)
+	h.check("preview and acceptance no reward",initial,possessions())
+	var blocked: bool = course.mode=="rewards"
+	if blocked: fill(h,12)
+	if not h.result().ok: return
+	var prior := possessions()
+	h.observations.before_rewards = prior
+	await cross_door(h)
+	if not h.result().ok: return
+	var after := possessions()
+	h.observations.after_rewards = after
+	h.observations.closing = runtime.view(1)
+	h.observations.lines = runtime.rewards.public_lines
+	h.check("credit issuer and ammo",true,after.gold==prior.gold+12 and after.standing==prior.standing+1 and after.arrows==prior.arrows+6)
+	h.check("nonmember unchanged",true,course.m.qualify(session,MAGES).earned==-1)
+	if not h.result().ok: return
+	if blocked: await partial(h,prior,after)
+	elif h.rendered: await h.capture(h.host,"reward-hud")
+	if not h.result().ok: return
+	released(h,1)
+	var final := possessions()
+	h.observations.settled = final
+	h.check("ammunition unchanged by claim",after.ammunition,final.ammunition)
+	h.check("one dagger",prior.daggers.size()+1,final.daggers.size())
+	var ready: Dictionary = c.items.ammunition.select(session,c.player_actor,c.archery.policy().value)
+	h.check("normal archery can select the reward",true,ready.get("available",false) and final.ammunition.any(func(stack):return stack.id==ready.units[0].id))
+	h.check("released processing",true,runtime.rewards.active.is_empty() and runtime.rewards.post.is_empty() and c.items.quest.rewards.held.is_empty() and c.items.quest.rewards.deliveries.is_empty())
 	if not h.result().ok: return
 	await _key(h,KEY_K)
 	if not await _journal(h,"history"): return
@@ -199,8 +279,133 @@ func pick_and_finish(h) -> void:
 	await _key(h,KEY_ESCAPE)
 	h.check("terminal native refusal",true,c.saves.capture(c.saves.save_request({})).get("blocker")=="quest_state")
 	h.check("terminal reconstruction",true,runtime.restore(c.provider,session,runtime.snapshot()))
+	if not h.result().ok: return
+	var input := preload("res://tests/reading_inventory_cases.gd").new()
+	input._host = weakref(h)
+	var blade: Dictionary = final.daggers.filter(func(key):return key not in prior.daggers)[0]
+	var item: Dictionary = c.items.inspect(session,blade).record
+	var capacity: Dictionary = c.items.capacity.policy("baseline-accounting","accounting")
+	var weight: Dictionary = c.items.capacity.unit_weight(item,capacity.value)
+	h.observations.permanent = item
+	h.check("weight in quanta",after.weight+(weight.value-400 if blocked else 0),final.weight)
+	h.check("net increase",prior.weight+12+(0 if blocked else weight.value),after.weight)
+	await _key(h,KEY_B)
+	if not await input._click("filter-equipment") or not await input._click("mode-equip") or not await input._click(input._key(item)): return
+	h.check("permanent blade equips",true,c.items.inspect(session,blade).record.state.equipped)
+	if h.rendered: await h.capture(h.host,"reward-equipped")
+	await _key(h,KEY_ESCAPE)
+	if not h.result().ok or not await reenter(h): return
+	h.check("desk return",true,await h._approach(false,Vector3(6.4,0.91,2.5)))
+	if not h.result().ok or not await course.open_menu(h): return
+	if not await course.press(h,KEY_G,"getting") or not await course.press(h,KEY_ENTER,"jobs"): return
+	h.check("only unrewarded job remains",true,visit.picker.ids==[DRAFT])
+	if not await course.press(h,KEY_ESCAPE,"menu"): return
+	await course.press(h,KEY_E,"")
+
+func partial(h,prior: Dictionary,after: Dictionary) -> void:
+	var owner = runtime.rewards
+	var escrow = c.items.quest.rewards
+	h.check("blocked and occupied",true,runtime.outcome(1).is_empty() and owner.asleep(1) and runtime.occupied(runtime.view(1).giver) and runtime.recovery(1).is_empty())
+	h.check("only dagger",true,escrow.held.size()==1 and after.weight==after.capacity and after.daggers==prior.daggers)
+	if not h.result().ok: return
+	var unit: Dictionary = escrow.held.values()[0].record.duplicate(true)
+	h.check("not spendable",true,not c.items.inspect(session,unit.id).ok and unit.material=="iron" and unit.condition>0)
+	var controls := {}
+	owner.present(1,[],controls)
+	var stale: Dictionary = controls.values()[0].token
+	var start := Time.get_ticks_usec()
+	var image: Dictionary = runtime.snapshot()
+	timings.capture = Time.get_ticks_usec()-start
+	h.check("partial capture",true,image.has("rewards") and runtime._awake.is_empty())
+	if not h.result().ok: return
+	var bad := image.duplicate(true)
+	bad.rewards.records[0].rows.reverse()
+	bad.erase("coherence")
+	bad.coherence = runtime.Reconstruction.Hash.digest(bad)
+	h.check("reorder rejected",false,runtime.restore(c.provider,session,bad))
+	for defect in ["missing","extra","quantity","target","session"]:
+		bad = image.duplicate(true)
+		var record: Dictionary = bad.rewards.records[0]
+		match defect:
+			"missing": record.rows.pop_back()
+			"extra": record.rows.append(record.rows.back().duplicate(true))
+			"quantity": record.units[0].quantity += 1
+			"target": record.rows.back().op.target = MAGES
+			"session": record.rows.back().op.session = "obsolete"
+		bad.erase("coherence")
+		bad.coherence = runtime.Reconstruction.Hash.digest(bad)
+		h.check("partial rejected "+defect,false,runtime.restore(c.provider,session,bad))
+	h.check("restore waiting",true,runtime.restore(c.provider,session,image) and not owner.submit(c.provider,stale,"claim"))
+	h.check("protected",false,runtime.abandon(c.provider,session,1,"drop"))
+	var calls: int = owner.probe.calls.size()
+	await h.frames(18)
+	h.check("sleep",true,owner.probe.calls.size()==calls and runtime._awake.is_empty())
+	if not h.result().ok: return
+	await _key(h,KEY_K)
+	if not await _journal(h): return
+	h.check("owed action",true,runtime.journal.view.visible_text.contains("Owed") and runtime.journal.view.buttons.recover.visible)
+	if h.rendered: await h.capture(h.host,"reward-blocked")
+	var view = runtime.journal.view
+	runtime.journal.revision += 1
+	view._recover()
+	h.check("changed page refreshes without claim",true,view.current() and view._stamp==view._version() and owner.asleep(1))
+	await _key(h,KEY_DOWN)
+	h.check("scroll past claim",true,view.current() and not view.buttons.recover.visible)
+	await _key(h,KEY_UP)
+	h.check("return without submission",true,view.buttons.recover.visible and owner.asleep(1))
+	await _key(h,KEY_ENTER)
+	if not await _wait(h,"quest-choice"): return
+	await _key(h,KEY_ESCAPE)
+	h.check("cancel returns to K",true,view.current() and owner.asleep(1))
+	await _key(h,KEY_ESCAPE)
+	h.check("close no payment",after,possessions())
+	h.check("partial native refusal",true,c.saves.capture(c.saves.save_request({})).get("blocker")=="quest_state")
+	await _key(h,KEY_B)
+	h.check("inventory usable while closing",true,h.shell.inventory_view.active())
+	if h.rendered: await h.capture(h.host,"reward-room")
+	await _key(h,KEY_ESCAPE)
+	var coin: Dictionary = after.coins[0]
+	var dropped: Dictionary = c.world.piles.drop(c.provider,{"session":session,"context":coin.custody.context,"request":"free-space","id":coin.id,"quantity":400},coin.revision)
+	h.observations.room = dropped
+	h.check("real drop",true,dropped.has("pile"))
+	if not h.result().ok: return
+	await claim_action(h,false)
+	var delivered: Dictionary = c.items.inspect(session,unit.id)
+	var final := possessions()
+	h.check("settled exact unit",true,delivered.ok and delivered.record.condition==unit.condition and delivered.record.material==unit.material and delivered.record.state==unit.state and not delivered.record.state.quest)
+	h.check("no duplicate",true,final.gold==after.gold-400 and final.standing==after.standing and final.arrows==after.arrows and owner.public_lines[1].size()==4)
+	if h.rendered: await h.capture(h.host,"reward-settled")
+
+func claim_action(h,history: bool) -> void:
+	await _key(h,KEY_K)
+	if not await _journal(h,"history" if history else "active"): return
+	var v = runtime.journal.view
+	if history and v.keys[0][1]!=1:
+		v.selected = v.keys.find(["history",1,"title"])
+		v._layout_page()
+	var choices: Dictionary = v._record.actions
+	h.check("one action",1,choices.size())
+	if not h.result().ok: return
+	var chosen: Dictionary = choices.values()[0]
+	if h.rendered:
+		await h.capture(h.host,"reward-claim-history" if history else "reward-return")
+		await _mouse(h,v.buttons.recover.get_global_rect().get_center())
+	else: await _key(h,KEY_ENTER)
+	if not await _wait(h,"quest-choice"): return
+	if h.rendered: await h.capture(h.host,"reward-choose")
+	await _key(h,KEY_DOWN)
+	var at := Time.get_ticks_usec()
+	await _key(h,KEY_ENTER)
+	await h.frames(12)
+	timings.claim = Time.get_ticks_usec()-at
+	h.check("duplicate ignored",false,runtime.rewards.submit(c.provider,chosen.token,chosen.action))
+	h.check("play returned",true,c.gates.gameplay_input())
 
 func finish(h,id: int) -> void:
+	await cross_door(h)
+	if h.result().ok: released(h,id)
+
+func cross_door(h) -> void:
 	var w: RefCounted = c.world
 	await _key(h,KEY_2)
 	var gate := "rmb-00009-0000-record-00000-141"
@@ -212,8 +417,12 @@ func finish(h,id: int) -> void:
 	await h.frames(5)
 	h.observations.exit = c.interactions.target()
 	h.check("actual exit",gate,h.observations.exit.get("target",{}).get("id"))
+	var began := Time.get_ticks_usec()
 	if not h.result().ok or not await course._trip(h,course.use,"exterior"): return
+	timings.crossing = Time.get_ticks_usec()-began
 	await h.frames(15)
+
+func released(h,id: int) -> void:
 	h.observations.outcome = runtime.outcome(id)
 	h.check("released giver",true,runtime.outcome(id).get("status")=="success" and not runtime.occupied(runtime.outcome(id).giver))
 
@@ -233,7 +442,14 @@ static func install_mod(h) -> bool:
 	body.entries.append(Overlay.Cases.entry("neighbor","",0,{"guild":Overlay.variant("south")}))
 	var source := FileAccess.get_file_as_string("res://content/faction_quest/BlueChalk.txt")
 	source = source.replace("Quest: BlueChalk","Quest: Charter").replace("Blue Chalk","First Copy").replace("Will you step","<page>\nWill you step")
-	body.entries.append({"id":"charter","value":Pack.Inputs.from_text("quest",source).value})
+	var stock := source.substr(source.find("reward-v1"),source.find("ending success")-source.find("reward-v1"))
+	var terms := "reward-v1 inspection copy standing issuer 5\nreward-v1 inspection seal standing issuer 5 after=copy\nreward-v1 inspection honor gold player fixed 15\nreward-v1 inspection fletching item player charter-arrow 3 silver post\n"
+	source = source.replace(stock,terms).replace("12 gold pieces, six arrows\nand an iron dagger.","19 gold pieces and three silver arrows.").replace("12 gold, six arrows and a dagger.","19 gold and three silver arrows.")
+	# Each layer advertises its own price. The folder works without
+	# the ZIP's construction and ammunition registrations.
+	var folder := source.replace("19 gold","15 gold").replace("three silver arrows","three arrows").replace("charter-arrow 3 silver","dfu-item-131 3 -")
+	var zipped := source.replace("19 gold","17 gold").replace("fixed 15","fixed 17")
+	body.entries.append({"id":"charter","value":Pack.Inputs.from_text("quest",folder).value})
 	var follow := FileAccess.get_file_as_string("res://content/faction_quest/ColdDraft.txt").replace("Quest: ColdDraft","Quest: Copy")
 	body.entries.append({"id":"copy","value":Pack.Inputs.from_text("quest",follow).value})
 	# Same fixed installed content. Change only standing to vary matches,
@@ -260,8 +476,13 @@ static func install_mod(h) -> bool:
 	author.write(path,JSON.stringify(body))
 	var zip := author.manifest("night.pack")
 	zip.dependencies = [{"id":"lantern.pack"}]
-	zip.capabilities = ["data."+Pack.Inputs.VERSION]
-	zip.content = ["hall.json","overlap.json","patch.json"]
+	zip.capabilities = ["data."+Pack.Inputs.VERSION,"data.item-construction-v1","data.archery-v1"]
+	zip.content = ["hall.json","overlap.json","patch.json","arrows.json","archery.json"]
+	var ammo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/construction.json")).entries.filter(func(v):return v.id=="dfu-item-131")[0].value
+	ammo.materials = ["silver"]
+	ammo.default_dye = "silver"
+	var arrows := Mods.envelope("item.construction","profiles","add",[{"id":"charter-arrow","value":ammo}])
+	var archery := Mods.envelope("combat.archery","profiles","patch",[{"id":"stock","value":{"ammo":{"charter-arrow":0,"dfu-item-131":5}}}])
 	var map := Mods.envelope(Pack.Inputs.DOMAIN,"packs/dfu","patch",[{"id":"faction-40","value":{"fact_v1":{"provider":Overlay.Guild}}}])
 	var rule := {"rank":1,"standing":5,"mature":true,"defer_ms":600000}
 	var overlap: Dictionary = Pack.Inputs.from_text("list","schema: "+Pack.Inputs.Formats.LIST_SCHEMA+"\nAgain,scribes,M,1,1,Same job").value
@@ -272,14 +493,15 @@ static func install_mod(h) -> bool:
 		{"op":"add","id":"Next","fields":{"target":Pack.Inputs.ref(Pack.PACK,"copy"),"group":"scribes","membership":"M","minReq":0,"flag":"0","notes":"Next",
 			"guild_v1":{"actual_rank":0,"standing":5,"outcome":{"quest":CUSTOM,"selector":"latest","status":"success"}}}}]
 	author.archive(mods.root.path_join("Mods/Night.zip"),{"mod.json":JSON.stringify(zip),"hall.json":JSON.stringify(map),"overlap.json":JSON.stringify(lists),
-		"patch.json":author.patch([{"id":"jobs","value":{"list_edit_v1":edits}}])})
+		"arrows.json":JSON.stringify(arrows),"archery.json":JSON.stringify(archery),
+		"patch.json":author.patch([{"id":"jobs","value":{"list_edit_v1":edits}},{"id":"charter","value":{"data":Pack.Inputs.from_text("quest",zipped).value.data}}])})
 	var title := preload("res://scripts/quest/message_templates.gd").key(CUSTOM,"title")
 	var replacement: Dictionary = Pack.Inputs.from_text("list","schema: "+Pack.Inputs.Formats.LIST_SCHEMA+"\nWinner,scribes,M,1,1,Whole list").value
 	replacement.data.targets = {"Winner":Pack.Inputs.ref(Pack.PACK,"charter")}
 	var winner := {"data":replacement.data,"guild_v1":{"Winner":rule}}
 	author.write(mods.root.path_join("Overrides/replace-list.json"),JSON.stringify(Mods.envelope(Pack.Inputs.DOMAIN,Pack.ZIP,"patch",[{"id":"overlap","value":winner}])))
-	author.write(mods.root.path_join("Overrides/desk.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,hud,en,guild.quests.empty,add,en,false,false,,false,No manuscripts today.\ntext-catalog-v1,text-token-v1,quest-text,en,"+title+",add,en,false,false,,false,The Sealed Charter\n")
-	author.write(mods.root.path_join("Overrides/desk.json"),author.patch([{"id":"charter","value":{"data":Pack.Inputs.from_text("quest",source.replace("I'll ask the apprentice to look instead.","I shall find another scribe.")).value.data}}]))
+	author.write(mods.root.path_join("Overrides/desk.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,hud,en,guild.quests.empty,add,en,false,false,,false,No manuscripts today.\ntext-catalog-v1,text-token-v1,quest-text,en,"+title+",add,en,false,false,,false,The Sealed Charter\ntext-catalog-v1,text-token-v1,hud,en,reward.post,add,en,false,false,,false,Your silver arrows await you in History.\n")
+	author.write(mods.root.path_join("Overrides/desk.json"),author.patch([{"id":"charter","value":{"data":Pack.Inputs.from_text("quest",source.replace("fixed 15","fixed 19").replace("I'll ask the apprentice to look instead.","I shall find another scribe.")).value.data}}]))
 	return Mods._enable(mods,"lantern.pack") and Mods._enable(mods,"night.pack")
 
 func open_custom(h, staff := "record-00230") -> bool:
@@ -310,6 +532,7 @@ func mod_play(h,caller) -> void:
 	var o: Dictionary = owner.offers.values()[0]
 	var prior := [o.id,o.message.duplicate(true),o.sites.duplicate(true),o.until]
 	h.observations.custom = o.duplicate(true)
+	h.check("winning offer matches payable",true,o.message.source.provider.provider=="@loose" and o.message.tokens.back().text=="You'll earn 19 gold pieces and three silver arrows.")
 	h.check("whole list replaced",true,o.sources.any(func(s): return s.entry=="Winner"))
 	h.check("one draw two sources",true,o.sources.size()==2 and o.input.definition==CUSTOM and o.input.guild.substitute and o.input.guild.earned==0 and o.input.faction==Overlay.Second and runtime.guild.probe.draws==[[[CUSTOM],0]])
 	h.check("partial page cannot accept",false,runtime.messages.respond({"prompt":h.shell.windows.top().id,"response":"yes"}).ok)
@@ -371,8 +594,36 @@ func mod_play(h,caller) -> void:
 	wrong.active[0].state.faction = Overlay.Guild
 	h.check("target remains locked",true,not runtime.restore(c.provider,session,wrong) and runtime.restore(c.provider,session,image) and runtime.view(1).faction==Overlay.Second)
 	if not h.result().ok: return
+	course.facts.write(Overlay.Second,99)
+	var previous := possessions(Overlay.Second)
 	await finish(h,1)
+	var after := possessions(Overlay.Second)
+	h.observations.charter = runtime.rewards.public_lines.duplicate(true)
+	h.check("loose winner paid once",true,after.gold==previous.gold+19 and after.standing==100 and c.factions.standing(session,Overlay.Guild).value==3)
+	var results: Array = runtime.rewards.public_lines.get(1,[])
+	h.check("ordered changes +1 and zero",true,results.size()==3 and results[0].text.contains("+1") and results[1].text.contains(" 0.") and results[2].text.contains("19"))
+	h.check("deferred custody",true,runtime.rewards.post.has(1) and c.items.quest.rewards.held.size()==1)
+	if not h.result().ok: return
+	var unit: Dictionary = c.items.quest.rewards.held.values()[0].record.duplicate(true)
+	h.check("custom profile",true,unit.profile=="charter-arrow" and unit.material=="silver" and unit.quantity==3)
+	var ammo: Dictionary = c.archery.policy().value
+	var before: Dictionary = c.items.ammunition.select(session,c.player_actor,ammo)
+	h.check("reserved arrows unavailable",true,before.ok and not before.units.any(func(arrow):return arrow.id==unit.id))
+	var saved: Dictionary = runtime.snapshot()
+	var missing := saved.duplicate(true)
+	missing.rewards.records.clear()
+	missing.erase("coherence")
+	missing.coherence = runtime.Reconstruction.Hash.digest(missing)
+	h.check("missing claim refused",false,runtime.restore(c.provider,session,missing))
+	var actions := {}
+	var lines := []
+	runtime.rewards.present(1,lines,actions)
+	h.check("winning claim instructions",true,"\n".join(lines).contains("Your silver arrows await you in History.") and actions.size()==1)
+	if not h.result().ok: return
+	var stale: Dictionary = actions.values()[0].token
 	h.check("target after ending",true,runtime.latest(CUSTOM).get("faction")==Overlay.Second and runtime.restore(c.provider,session,runtime.snapshot()))
+	h.check("obsolete history control",false,runtime.rewards.submit(c.provider,stale,"claim"))
+	h.check("terminal claim blocks save",true,c.saves.capture(c.saves.save_request({})).get("blocker")=="quest_state")
 	if not h.result().ok: return
 	course.facts.write(Overlay.Guild,5)
 	m._commit(m.qualify(session,MAGES),0,"joined")
@@ -390,6 +641,14 @@ func mod_play(h,caller) -> void:
 		if not h.result().ok: return
 		await finish(h,id)
 		h.check("latest commit",id,runtime.latest(NEXT).get("instance"))
+		if id==2:
+			h.check("claim outlives next job",true,runtime.rewards.post.has(1) and runtime.restore(c.provider,session,runtime.snapshot()))
+			if not h.result().ok: return
+			await claim_action(h,true)
+			var delivered: Dictionary = c.items.inspect(session,unit.id)
+			var selected: Dictionary = c.items.ammunition.select(session,c.player_actor,ammo)
+			h.check("ZIP arrow priority",true,selected.get("available",false) and selected.units[0].id==unit.id)
+			h.check("post once",true,delivered.ok and delivered.record.profile=="charter-arrow" and delivered.record.quantity==3 and runtime.rewards.post.is_empty() and c.items.quest.rewards.held.is_empty() and possessions().gold==after.gold)
 		if not h.result().ok: return
 
 func reenter(h) -> bool:

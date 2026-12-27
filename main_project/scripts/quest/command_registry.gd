@@ -32,6 +32,7 @@ const BUILTINS := [
 	["recovered","condition",["item"],[]],
 	["dropped","condition",["item"],[]],
 	["carrying","condition",["item"],[]],
+	["reward","operation",["bundle"],[]],
 	["give","operation",["item"],["give pc"]],
 	["clicked","condition",["person"],["clicked npc"]],
 	["present-type","condition",["place-kind","place-type"],[]],

@@ -13,6 +13,12 @@ func reset() -> void:
 	pending.clear()
 	active = 0
 
+func reward(operation: String, text: String) -> void:
+	var r = _runtime.get_ref()
+	if r.ports.shell==null or r.ports.shell.get_ref()==null: return
+	var hud = r.ports.shell.get_ref().gameplay_hud
+	if hud!=null: hud.notify(r.scope,{"key":"quest.reward","context":operation.sha256_text(),"text":text})
+
 func enqueue(op: Dictionary) -> bool:
 	var r: RefCounted = _runtime.get_ref()
 	if r==null or not r.current() or not r._busy or r._operation!=op or active!=0: return false

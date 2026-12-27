@@ -19,6 +19,7 @@ func _init(source: Dictionary, request: Dictionary, serial: int, now: int) -> vo
 	state = {"instance":serial,"definition":source.id,"activated":now,"giver":request.giver,
 		"faction":request.faction,"political":{},"locals":{},"tasks":{},"fault":{},"terminal":false,"resume":-1,
 		"clocks":{},"periods":{},"deferred":{},"closing":{},"journal":[],"objectives":{},"earned":{},"shown":{},"clues":{},"links":{},"origin":{},"sites":{},"needed":{},"actors":{},"foes":{},"injuries":{},"defeats":{},"reached":{},"restrictions":{},"objects":{},"dispositions":{},"delivered":{}}
+	if source.model.has("rewards"): state.reward_targets = {}
 	if request.has("guild"): state.guild = request.guild.duplicate(true)
 	for id: String in source.model.resources:
 		if source.model.resources[id].kind=="variable": state.locals[id] = false
@@ -197,6 +198,7 @@ func operation_id(task: String, run: int, ordinal: int) -> String:
 func _perform(runtime: RefCounted, t: Dictionary, s: Dictionary, call: Dictionary, ordinal: int, reconcile: bool) -> Dictionary:
 	var arg: Variant = call.args[0].value if not call.args.is_empty() else null
 	match call.id:
+		"@quest:reward": return runtime.rewards.perform(self,t,s,ordinal,arg)
 		"@quest:permanent","@quest:forfeit":
 			var operation := operation_id(t.id,s.run,ordinal)
 			if not runtime.core().items.quest.disposition(runtime,self,call,operation): return {"kind":"rejected"}
@@ -269,7 +271,7 @@ func _perform(runtime: RefCounted, t: Dictionary, s: Dictionary, call: Dictionar
 	return {"kind":"committed"}
 
 func advance(runtime: RefCounted) -> void:
-	if state.terminal or not runtime.messages.resume(self): return
+	if state.terminal or runtime.rewards.asleep(state.instance) or not runtime.messages.resume(self): return
 	var fault: Dictionary = state.fault
 	var retrying := not fault.is_empty()
 	if retrying and not runtime.episodes.attempts.has(state.instance): return
@@ -342,8 +344,9 @@ func _visit(runtime: RefCounted, t: Dictionary, s: Dictionary) -> bool:
 	_read_ordinal = -1
 	var legacy: bool = t.mode in ["legacy","monitor","entry","deadline","closing"]
 	# A click is intent. The delivery is still revocable at owner intake.
-	var retrying: bool = s.get("retry")=="rejected"
-	if (t.mode=="event" and s.next==0 or retrying and t.mode in ["event","rising","continuous"]) and state.closing.is_empty():
+	var resuming_reward: bool = runtime.rewards.active.has(state.instance)
+	var retrying: bool = s.get("retry")=="rejected" and not resuming_reward
+	if not resuming_reward and (t.mode=="event" and s.next==0 or retrying and t.mode in ["event","rising","continuous"]) and state.closing.is_empty():
 		var eligible := _matches(runtime,t,t.mode=="event")
 		if not _read_error.is_empty(): return false
 		_read_ok(runtime)
@@ -360,7 +363,7 @@ func _visit(runtime: RefCounted, t: Dictionary, s: Dictionary) -> bool:
 			s.next = 0
 			_clear(s)
 			return true
-	if s.next==0 and not legacy:
+	if s.next==0 and not legacy and not resuming_reward:
 		if t.mode=="event":
 			if s.claim.is_empty(): return true
 			_clear(s)
@@ -392,7 +395,7 @@ func _visit(runtime: RefCounted, t: Dictionary, s: Dictionary) -> bool:
 			continue
 		# An earlier prompt or local write does not commit a transfer. A
 		# retained uncertain owner decision must be looked up even after cutoff.
-		if call.id in ["@quest:give","@quest:deliver"] and s.get("retry")!="uncertain" and t.mode in ["event","rising","continuous"]:
+		if not runtime.rewards.active.has(state.instance) and call.id in ["@quest:give","@quest:deliver","@quest:reward"] and s.get("retry")!="uncertain" and t.mode in ["event","rising","continuous"]:
 			for condition: Dictionary in t.commands:
 				if condition.id in ["@quest:before","@quest:expired","@quest:window"] and not _condition(runtime,condition,t.mode=="event"):
 					if s.has("retry"):
@@ -405,7 +408,7 @@ func _visit(runtime: RefCounted, t: Dictionary, s: Dictionary) -> bool:
 		if not s.on or (pos<s.done.size() and s.done[pos]==ordinal):
 			s.next += 1
 			continue
-		if s.done.is_empty() and not s.has("retry"): s.run += 1
+		if s.done.is_empty() and not s.has("retry") and not runtime.rewards.active.has(state.instance): s.run += 1
 		var outcome := _perform(runtime,t,s,call,ordinal,s.get("retry")=="uncertain")
 		if call.id not in ["@quest:set","@quest:clear"] and not runtime.current(): return false
 		if call.id=="@quest:deliver" and outcome.kind=="rejected":
@@ -416,6 +419,11 @@ func _visit(runtime: RefCounted, t: Dictionary, s: Dictionary) -> bool:
 			s.next = 0
 			_clear(s)
 			return true
+		if outcome.get("kind")=="waiting":
+			if s.has("retry"):
+				runtime.episodes.resolve(state.instance)
+				s.erase("retry")
+			return false
 		if outcome.get("kind")!="committed":
 			s.retry = "rejected" if outcome.get("kind")=="rejected" else "uncertain"
 			runtime.episodes.suspend(self,{"kind":s.retry,"operation":operation_id(t.id,s.run,ordinal),"command":call.id,"ordinal":ordinal,

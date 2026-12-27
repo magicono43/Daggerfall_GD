@@ -318,7 +318,7 @@ func _choices(canvas: Control, providers: RefCounted) -> void:
 	var size := 7
 	# Keep the stock list bounds. Long inventory labels use the same small
 	# classic face as the item details, including the quantity and index.
-	if layer.data.get("hand_in",false) and labels.any(func(line): return font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x>137):
+	if (layer.data.get("hand_in",false) or layer.data.get("reward",false)) and labels.any(func(line): return font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x>137):
 		font = art.small_font(font)
 		size = 4
 	for title: String in labels:

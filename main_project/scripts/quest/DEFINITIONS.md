@@ -276,6 +276,50 @@ only. Packages cannot supply registrations in a quest envelope. Approved
 restricted Luau and trusted GDScript activation, compatibility and recovery
 remain IMP-050/051 and IMP-038.
 
+### Ordered rewards
+
+Native `QuestFormat: 1` uses `reward-v1` declarations in QBN and
+`operation @quest:reward@1 BRANCH`. Each branch has one required call
+site in an entry, event, rising, deadline or closing task. Bind a closing
+task to one outcome. Put the command before any end command or in the
+ending task itself. Use a new branch for a different milestone.
+
+```text
+reward-v1 BRANCH ENTRY gold player fixed N
+reward-v1 BRANCH ENTRY gold player ranged LOW HIGH
+reward-v1 BRANCH ENTRY gold player generated BASE_OR_auto
+reward-v1 BRANCH ENTRY standing TARGET DELTA [direct|dfu]
+reward-v1 BRANCH ENTRY item player PROFILE COUNT MATERIALS [post]
+reward-v1 BRANCH ENTRY pay issuer PRICE coins|tender FEES
+```
+
+* Branch and entry keys use package ID syntax. Up to 64 entries per
+  branch, unique within it. Use canonical decimal integers. Money uses
+  positive gold units up to 2,147,483,647 including fees. Generated base
+  and fees allow zero. Ranges include both ends. DELTA is nonzero signed
+  32-bit. TARGET is `issuer` (required giver), `person:ROLE` (actual
+  bound person's affiliation) or a full faction key. Admission binds
+  targets. Each standing row is a separate signed effect, even at a cap.
+* PROFILE names a resolved construction template with ordinary ITEM
+  collection support. Use one weapon with a comma-separated choice of
+  1–32 distinct material IDs, one neutral book or light where supported,
+  or 1–1,024 arrows with their compatible material list. Use `-` for
+  neutral items without material selection. Multiple arrows require
+  eligible stacking. Use separate entries for different individual items.
+  Only `post` items wait explicitly for collection after an ending.
+* Append `after=ENTRY,ENTRY` for required earlier rows. A conditional
+  predecessor must share the dependent's exact condition. A post item
+  cannot be a prerequisite. Append `when=PAYMENT:paid`, `:unpaid` or
+  `:refused` to a non-payment row. Use all three arms for every payment.
+  Omit `when` for independent work. A later declaration alone does not
+  require earlier delivery. Only a selected arm executes.
+* Membership uses the qualifying initiation contract alone. There is
+  no additional membership verb, implicit reputation, LAW fallback,
+  execution-time local jurisdiction, bank transfer or mod handler.
+  Unsupported required commands invalidate native content. Historical
+  inspection has no execution authority. See the [owner table](EXECUTION.md#reward-settlement)
+  and [installed example](../mod/README.md#pay-a-guild-job).
+
 ### Reference trace
 
 Read-only DFU 1.1.1, `Assets/Scripts/Game/Questing/`. The route is

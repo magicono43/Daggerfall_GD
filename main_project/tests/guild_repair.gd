@@ -22,6 +22,8 @@ static func install(author, root: String,path: String,broken: bool) -> void:
 				"seal","ink":
 					g.rules.recruit = {"weights":{"theft":2},"threshold":2,"minutes":5,"retry":-1,"context":"town","quest":PACK+("lantern" if name=="seal" else "missing")}
 		body.entries.append(Cases.entry(name,"",0,{"guild":g}))
+	var source := FileAccess.get_file_as_string("res://content/faction_quest/BlueChalk.txt")
+	body.entries.append({"id":"bad-target","value":Inputs.from_text("quest",source).value})
 	if broken:
 		var list: Dictionary = Inputs.from_text("list","schema: "+Inputs.Formats.LIST_SCHEMA+"\nChair,historians,N,0,0,Chair").value
 		list.data.targets = {"Chair":Inputs.ref("packs/dfu","cold-draft")}
@@ -34,7 +36,7 @@ static func install(author, root: String,path: String,broken: bool) -> void:
 	zip.content = ["name.json"]
 	var label: Dictionary = Cases.entry("east","",0).value.data
 	label.metadata.name = "Night school"
-	author.archive(root.path_join("Mods/Night.zip"),{"mod.json":JSON.stringify(zip),"name.json":author.patch([{"id":"east","value":{"data":label}},{"id":"smith","value":{"data":label}},
+	author.archive(root.path_join("Mods/Night.zip"),{"mod.json":JSON.stringify(zip),"name.json":author.patch([{"id":"bad-target","value":{"mappings":[]}},{"id":"east","value":{"data":label}},{"id":"smith","value":{"data":label}},
 		{"id":"chairs","value":{"list_edit_v1":[{"id":"Chair","op":"patch","fields":{"notes":"ZIP relabel"}}]}}])})
 
 static func recover(author,c: RefCounted,path: String) -> bool:
@@ -70,16 +72,36 @@ static func recover(author,c: RefCounted,path: String) -> bool:
 	unavailable.data.targets.Chair = Inputs.ref("packs/lantern.pack","topic")
 	unavailable.guild_v1.Chair = {}
 	wrong.entries.append({"id":"topic-list","value":unavailable})
+	var source := FileAccess.get_file_as_string("res://content/faction_quest/BlueChalk.txt")
+	var rejected := {"duplicate":["wages gold","blade gold"],"negative":["fixed 12","fixed -1"],
+		"cycle":["1 iron","1 iron after=blade"],"duplicate-guild":["standing issuer 1","membership issuer 1"],
+		"handler":["@quest:reward@1","@quest:reward@2"],"bad-target":["issuer 1","packs/dfu#void 1"]}
+	for key in rejected:
+		var bad: Dictionary = Inputs.from_text("quest",source.replace(rejected[key][0],rejected[key][1])).value
+		if key=="bad-target":
+			for entry in wrong.entries:
+				if entry.id==key: entry.value = bad
+		else: wrong.entries.append({"id":key,"value":bad})
 	author.write(path,JSON.stringify(wrong))
 	if not author.press("Retry"): return false
 	await a.wait_route()
 	var failures: Array = c.prepared_content.get("issues",[])
 	a.observations.guild_rejected = failures
 	a.check("atomic guild offer rejection",true,c.route=="package_recovery" and not c.mods.locked and author._registry.content_ticket()<0 and author._registry._adapters[Inputs.DOMAIN].adapter._quests==null)
-	for key in ["chairs","rogue","audience","once","threshold","unsupported","topic"]:
+	for key in ["chairs","rogue","audience","once","threshold","unsupported","topic"]+rejected.keys():
 		a.check("responsible offer source "+key,true,failures.any(func(v):return v.get("source")==PACK+key and v.provider.provider=="lantern.pack"))
+	a.check("broken target owns data before ZIP overlay",true,failures.any(func(v):return v.get("source")==PACK+"bad-target" and v.get("target")=="packs/dfu#void" and v.field=="data" and v.provider.provider=="lantern.pack"))
 	if not a.result().ok: return false
 	list.guild_v1.Chair.outcome.quest = "packs/dfu#blue-chalk"
+	var incompatible := plan.duplicate(true)
+	incompatible.entries.append({"id":"impossible","value":Inputs.from_text("quest",source.replace("1 iron","2 iron")).value})
+	author.write(path,JSON.stringify(incompatible))
+	if not author.press("Retry"): return false
+	await a.wait_route()
+	var invalid: Array = c.prepared_content.get("issues",[])
+	a.observations.incompatible = invalid
+	a.check("no prefix with incompatible weapon",true,c.route=="package_recovery" and not c.mods.locked and author._registry.content_ticket()<0 and invalid.any(func(v):return v.get("source")==PACK+"impossible" and v.get("expected")=="Incompatible reward item"))
+	if not a.result().ok: return false
 	author.write(path,JSON.stringify(plan))
 	if not author.press("Retry"): return false
 	await a.wait_route()

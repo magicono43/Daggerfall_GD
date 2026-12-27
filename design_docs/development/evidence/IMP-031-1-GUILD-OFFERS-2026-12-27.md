@@ -1,7 +1,15 @@
 # IMP-031 Increment 1 · Guild offers
 
-2026-12-27 · Implemented for user review. [Assignment](../handoffs/IMP-031-INCREMENT-1-PROMPT.md)
-and [task](../tasks/IMP-031.md). Parent IMP-031 and M3 remain open.
+[Assignment](../handoffs/IMP-031-INCREMENT-1-PROMPT.md) and
+[task](../tasks/IMP-031.md).
+
+## User acceptance
+
+On 2026-12-27 the user accepted IMP-031 Increment 1 through `bf64aff9`
+with the [coverage](#acceptance-map) and [limits](#retention-and-remaining-gates)
+recorded below. Acceptance added no verification runs.
+[Increment 2, rewards](../handoffs/IMP-031-INCREMENT-2-PROMPT.md)
+can proceed. Parent IMP-031 and M3 remain open.
 
 ## Short player route
 
@@ -326,4 +334,4 @@ Keep IMP-036 opening and IMP-038 joint reload open. PH-25, comprehensive
 qualification, broad regression, integration, corpus, stress, performance
 and platform sweeps, and Windows debug/release export builds and
 qualification are **deferred, awaiting explicit user instruction and
-authorization**. Stop for user review of Increment 1.
+authorization**.

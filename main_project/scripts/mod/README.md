@@ -574,6 +574,57 @@ replaces the whole resource, including unrelated records in that path.
   `guild.quests.empty`, `guild.quests.occupied`, `guild.quests.lost`
   and `guild.settings.picker` through the normal text catalog.
 
+### Pay a guild job
+
+Start with [Blue Chalk](../../content/faction_quest/BlueChalk.txt). Keep
+its QRC numbers and edit the offer, objective and ending along with the
+terms. Put the following before the tasks in QBN, replacing its existing
+reward declarations. Keep `ending success 1004 collect` and the call to
+`@quest:reward@1 inspection` in `task collect closing`.
+
+```text
+reward-v1 inspection copy standing issuer 5
+reward-v1 inspection seal standing issuer 5 after=copy
+reward-v1 inspection honor gold player fixed 19
+reward-v1 inspection fletching item player charter-arrow 3 silver post
+```
+
+This is [The Sealed Charter](../../tests/guild_offer_cases.gd). Its
+`lantern.pack` folder supplies the script with 15 gold and ordinary
+arrows. The dependent `Night.zip` changes the complete script data to
+17 gold and silver arrows. The loose patch raises the price to 19.
+Each layer also changes the offer and objective. The ZIP registers `charter-arrow` under `item.construction`,
+using the profile of `dfu-item-131` with `materials` set to `["silver"]`
+and `default_dye` to `silver`. It also assigns the new ammo priority 0
+and the old ammo 5 in `combat.archery`. Without those additions use
+`dfu-item-131 3 - post`. The chapter checks its own standing. Both
+increases apply to the designated neighbor, including after resignation.
+Open K then N and use Actions to claim the arrows, even during another job.
+Remove `post` for immediate admission and mandatory collection if full.
+
+For a cost, try these rows in place of the entire block above. The fee
+is additional. The player sees the actual tender before consenting.
+Only a shortage chooses `unpaid`. A stale preview can require another
+confirmation. Use `coins` instead of `tender` to exclude letters.
+
+```text
+reward-v1 inspection dues pay issuer 6 tender 1
+reward-v1 inspection thanks standing issuer 1 when=dues:paid
+reward-v1 inspection short standing issuer -2 when=dues:unpaid
+reward-v1 inspection decline standing issuer -1 when=dues:refused
+```
+
+See the [format and limits](../quest/DEFINITIONS.md#ordered-rewards).
+Use `quest-text` for titles and quest lines. Replace `hud` keys under
+`reward.` with the matching typed placeholders in
+[reward_text.gd](../quest/reward_text.gd), for example `reward.post`
+with “Your silver arrows await you in History.” Keep the collection
+directions accurate. Earned lines keep their committed wording.
+These are data declarations. A mod cannot supply a payment callback,
+create currency through the public inventory, or enable a legacy command
+by naming it here. Test with a fresh pre-offer save and the intended
+locked content. Native saves after acceptance await IMP-038.
+
 ### Social jobs
 
 Start with [A Watchful Eye](../../content/faction_quest/StreetWatch.txt)
@@ -1174,7 +1225,7 @@ The optional sibling of `guild.rules` below is from
 chapter uses level substitution even though its guild default disables
 it. Standing is checked with the chapter. The neighbor receives the
 authorized consequence binding. Neither field changes the speaker's
-affiliation. Use full winning faction IDs. No reward is delivered here.
+affiliation. Use full winning faction IDs. [The Sealed Charter](#pay-a-guild-job) uses this target at settlement.
 
 ```json
 {"offers": {

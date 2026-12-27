@@ -124,6 +124,7 @@ func parse(text: String, context: Dictionary, indexes: Dictionary, commands: Ref
 			_error("missing",task.id,"trigger condition")
 	if _issues.is_empty(): _validate_bindings()
 	_validate_timing()
+	if _issues.is_empty() and _model.has("rewards"): preload("res://scripts/quest/reward_spec.gd").validate(self)
 	if _issues.is_empty():
 		var checked := Messages.compile(_model,_native)
 		for issue in checked.issues:
@@ -238,6 +239,18 @@ func _qbn(line: String) -> void:
 	var words := line.replace("\t"," ").split(" ",false)
 	if words.is_empty(): return
 	var key := words[0].to_lower()
+	if _native and key=="reward-v1":
+		if not _model.has("rewards"): _model.rewards = {}
+		var branch := words[1] if words.size()>1 else ""
+		var rows: Dictionary = _model.rewards.get(branch,{})
+		var entry := preload("res://scripts/quest/reward_spec.gd").parse(words,rows)
+		if entry.is_empty():
+			_error("malformed",line,"unique ordered reward-v1 entry")
+			return
+		rows[entry.id] = entry
+		_model.rewards[branch] = rows
+		_spans["reward:"+branch+":"+entry.id] = _span
+		return
 	# Journal metadata is applied only at the first committed journal operation.
 	if _native and key in ["objective","map-link"]:
 		if words.size() not in [3,4] or number(words[1])<0 or str(number(words[1]))!=words[1] or _symbol.search(words[2])==null or _spans.has(key+":"+words[1]):
@@ -486,6 +499,7 @@ func _bind(call: Dictionary) -> void:
 		var value: Variant = token
 		var valid := true
 		match kind:
+			"bundle": valid = _native and _model.get("rewards",{}).has(token)
 			"answers":
 				value = Messages.answers(call.args.slice(1),decl.id,_tasks,_native)
 				valid = not value.is_empty()

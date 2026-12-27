@@ -161,6 +161,12 @@ and [author controls](../../scripts/mod/README.md#regional-conditions).
 original project content under the project's terms, outside DFU's
 receipt inventory. They use the existing required giver and issuer
 building crossing commands. They do not include DFU quest scripts,
-classic work IDs or rewards. The group, audience and minimum conventions
+classic work IDs or imported reward schedules. The group, audience and minimum conventions
 come from the pinned QuestList-Classic header and QuestListsManager.
+Only Blue Chalk opts into an original one-time inspection fee of 12 gold,
++1 direct issuer standing, six ordinary arrows (`dfu-item-131`) and one
+iron dagger (`dfu-item-113`). A small cash fee and common supplies keep
+this a minor job. Ammunition can stack and the weapon has a distinct
+identity, condition and carried weight. Both use the existing replaceable
+ITEM catalog and its provenance. No new asset or license is introduced.
 The historical lists stay inspectable. See [authoring](../../scripts/mod/README.md#guild-jobs).

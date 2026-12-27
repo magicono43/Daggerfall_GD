@@ -157,6 +157,17 @@ cursor and outstanding pairs. Reusing a released sequence is obsolete.
 QUEST retains its own operation state. The [execution contract](../quest/EXECUTION.md#admission)
 covers the separate immutable issuer binding.
 
+### Ordered quest consequences
+
+[QUEST rewards](../quest/EXECUTION.md#reward-settlement) take the next
+shared FACT sequence under the active session, character and content
+dispatch. Only the CORE provider writes. The target is bound before
+movement or resignation. Validate the current standing and graph revision
+at intake. Retain the identical request and result through reconciliation
+and acknowledgement. Consume the initiating actual delta for feedback,
+including zero. FACT still publishes the affected recipients. No later
+listener converts a successful guild job into standing or membership.
+
 ## Propagated consequences
 
 Add **both** `policy` and `graph_revision` to the direct packet for a

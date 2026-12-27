@@ -954,6 +954,13 @@ not establish joint support. Old required schemas are incompatible.
 
 ## IMP-029 quest refusal
 
+**IMP-031 Increment 2.** Refuse partial bundles, pending payments,
+required and post-quest claims, and earned quest history, including
+after the last claim. Keep the pre-offer generation. The
+[controlled projection](../../main_project/scripts/quest/EXECUTION.md#reward-settlement)
+is same-session only. IMP-038 must coordinate QUEST, ECON, ITEM and FACT
+without replaying spent operations. No payload or migration here.
+
 **IMP-031 Increment 1.** Get Quest applies this refusal to guild selection,
 retained terms and unfinished decisions, then to active work, terminal
 history and once facts. Neither the live picker nor a historical

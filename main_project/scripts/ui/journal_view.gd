@@ -334,6 +334,10 @@ func _map() -> void:
 
 func _recover() -> void:
 	if not current() or not buttons.recover.visible: return
+	# Never substitute a different action for a stale payment or claim.
+	if _stamp!=_version() and _record.actions.values().any(func(o):return o.action in ["claim","pay","refuse"]):
+		_refresh(anchor())
+		return
 	journal.choose(self,_record.actions)
 
 func confirm_abandon(choice: Dictionary) -> void:

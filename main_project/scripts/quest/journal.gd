@@ -190,7 +190,7 @@ func keys(tab: String) -> Array:
 	var active := tab=="active"
 	for id in (r._instances if active else r._outcomes):
 		var s: Dictionary = r._instances[id].state if active else r._outcomes[id]
-		if active and s.journal.is_empty() and s.fault.is_empty() and not s.clocks.keys().any(func(clock): return r._instances[id].definition.model.resources[clock].has("display")): continue
+		if active and not r.rewards.active.has(id) and not r.rewards.public_lines.has(id) and s.journal.is_empty() and s.fault.is_empty() and not s.clocks.keys().any(func(clock): return r._instances[id].definition.model.resources[clock].has("display")): continue
 		result.append([tab,id,"title"])
 		for msg in s.journal: result.append([tab,id,msg])
 		if not active and s.message!="": result.append([tab,id,"summary"])
@@ -230,7 +230,9 @@ func record(key: Array, words: Dictionary) -> Dictionary:
 	var lines := [row.search+" #"+str(id)]
 	if not active: lines.append(caption(s.status))
 	_status(id,lines,row.actions,{})
-	if active:
+	r.rewards.present(id,lines,row.actions)
+	row.search = "\n".join(lines)
+	if active and s.closing.is_empty():
 		for objective in s.objectives.values():
 			lines.append(caption("objective")+"\n"+r.Words.historical(r,d,s.earned[objective],r.Words.locale(r)))
 		for clock in r.deadlines(id):
@@ -276,7 +278,7 @@ func choose(parent: Control, controls: Dictionary) -> void:
 	var labels := [label("cancel_action")]
 	for option: Dictionary in controls.values(): labels.append(option.label)
 	_serial += 1
-	parent.shell.show_prompt({"dungeon":true,"kind":"quest-choice","hide_hud":true,"quest":"recovery",
+	parent.shell.show_prompt({"dungeon":true,"kind":"quest-choice","hide_hud":true,"quest":"recovery","reward":controls.values().any(func(o):return o.action in ["pay","claim","refuse"]),
 		"responses":["cancel"]+controls.keys(),"labels":labels},
 		_respond.bind(_serial,r.scope,controls.duplicate(true),weakref(r.core().provider)))
 
@@ -319,4 +321,5 @@ func _dispatch(serial: int, choice: Dictionary, owner: WeakRef) -> void:
 	if r==null or ticket.session!=r.scope or not r.current() or r.ports.shell==null: return
 	var view: RefCounted = r.ports.shell.get_ref()
 	if view==null or view.windows.context_generation!=ticket.generation or not view.windows.top().is_empty(): return
-	r.retry(owner.get_ref(),choice.token,choice.action)
+	if choice.action in ["claim","pay","refuse"]: r.rewards.submit(owner.get_ref(),choice.token,choice.action)
+	else: r.retry(owner.get_ref(),choice.token,choice.action)

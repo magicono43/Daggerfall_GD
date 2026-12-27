@@ -60,6 +60,9 @@ func context(request: Dictionary, policy: Dictionary, now: int) -> String:
 	return "waiting" if policy.attachment=="wait" and request.wait else "unloaded"
 
 func supports(command: String) -> bool:
+	if command=="@quest:reward":
+		var c = core.get_ref()
+		return c.items!=null and c.items.quest!=null and c.factions.current(c.gates.session) and c.quests.ports==self
 	if command in ["@quest:standing","@quest:reaction","@quest:power","@quest:political","@quest:regional","@quest:transition"]:
 		var c: RefCounted = core.get_ref()
 		return c.factions!=null and c.factions.current(c.gates.session)
@@ -107,20 +110,21 @@ func predicate(scope: String, arg: Dictionary, minimum: int) -> Dictionary:
 ## An unrecognized response never supplies permission to issue another write.
 static func decision(op: Dictionary, result: Dictionary) -> String:
 	if result.get("id")!=op.id or result.get("session")!=op.session: return "uncertain"
+	if op.get("command")=="@quest:reward" and result.get("kind") in ["waiting","unpaid","confirm"] and not result.has("receipt"): return result.kind
 	if result.get("kind")=="rejected" and not result.has("receipt"): return "rejected"
 	if result.get("kind")!="committed": return "uncertain"
-	if op.get("command") in ["@quest:give","@quest:deliver"] and result.get("receipt")==null: return "uncertain"
+	if op.get("command") in ["@quest:give","@quest:deliver","@quest:reward"] and result.get("receipt")==null: return "uncertain"
 	return "committed"
 
 func available(work: Dictionary) -> bool:
 	if work.kind=="uncertain" and not can_reconcile(work): return false
 	if work.phase=="cleanup": return supports("cleanup-"+work.owner)
 	var command: String = work.get("command","")
-	if command in ["@quest:give","@quest:deliver","@quest:say","@quest:prompt","@quest:promptmulti","@quest:notice","@quest:reveal"]: return supports(command)
+	if command in ["@quest:reward","@quest:give","@quest:deliver","@quest:say","@quest:prompt","@quest:promptmulti","@quest:notice","@quest:reveal"]: return supports(command)
 	return true
 
 func can_reconcile(work: Dictionary) -> bool:
-	return work.get("command") in ["@quest:give","@quest:deliver","@quest:reveal"] or work.get("owner") in ["site","item","members"]
+	return work.get("command") in ["@quest:reward","@quest:give","@quest:deliver","@quest:reveal"] or work.get("owner") in ["site","item","members"]
 
 func disposition(_id: int) -> bool:
 	var c: RefCounted = core.get_ref()
@@ -132,6 +136,7 @@ func disposition(_id: int) -> bool:
 	return true
 
 func effect(operation: Dictionary, _reconcile: bool) -> Dictionary:
+	if operation.command=="@quest:reward": return _reward(operation,_reconcile)
 	if operation.command in ["@quest:give","@quest:deliver"]:
 		var c: RefCounted = core.get_ref()
 		return c.items.quest.effect(c.quests,operation,_reconcile)
@@ -145,6 +150,45 @@ func effect(operation: Dictionary, _reconcile: bool) -> Dictionary:
 		if delivery==null or not supports(operation.command) or not delivery.enqueue(operation): return refusal
 		return {"id":operation.id,"session":operation.session,"kind":"committed"}
 	return refusal
+
+func _reward(op: Dictionary, reconcile: bool) -> Dictionary:
+	var c = core.get_ref()
+	var r = c.quests
+	if not r.rewards.authorized(op): return {}
+	var reply := {"session":op.session,"id":op.id,"kind":"rejected"}
+	var result: Dictionary
+	match op.entry.verb:
+		"item": result = c.items.quest.rewards.apply(r,op,reconcile)
+		"gold","pay": result = r.rewards.economy.post(op,reconcile)
+		"standing": result = c.factions.quest_change(r,op,reconcile)
+		_: return reply
+	if result.get("committed",false):
+		reply.kind = "committed"
+		reply.receipt = result
+	elif reconcile and result.get("kind")!="absent": return {}
+	elif result.get("kind") in ["access","admission_rejected","stale_world_access"]:
+		reply.kind = "waiting"
+		reply.reason = result.kind
+	elif result.get("kind")=="insufficient_funds" and op.entry.verb=="pay": reply.kind = "unpaid"
+	elif result.get("kind")=="confirm":
+		reply.kind = "confirm"
+		reply.quote = result.quote
+	r.rewards.attest(op,reply)
+	return reply
+
+func reward_matches(op: Dictionary, receipt: Dictionary) -> bool:
+	var c = core.get_ref()
+	if op.entry.verb=="standing":
+		var prior: Dictionary = c.factions._pending.get(op.packet.sequence,{})
+		return prior.get("request")==op.packet and prior.result.merged({"committed":true})==receipt
+	var posted: Dictionary = c.items.quest.rewards.deliveries.get(op.id,{})
+	return posted.get("input")==op and posted.result==receipt
+
+func release_reward(op: Dictionary, receipt: Dictionary) -> bool:
+	var c = core.get_ref()
+	if not c.quests.rewards.consuming(op) or not reward_matches(op,receipt): return false
+	if op.entry.verb=="standing": return c.factions.acknowledge(c.provider,op.session,op.packet.sequence)
+	return c.items.quest.rewards.acknowledge(op,receipt)
 
 func release(_receipt: Dictionary) -> void:
 	core.get_ref().items.quest.release(_receipt)

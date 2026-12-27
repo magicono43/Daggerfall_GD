@@ -45,8 +45,8 @@ Recover an uncertain delivery using the identical packet. Release the
 FACT pair after the consequence owner takes the result. Do not plan
 again from a later graph, speaker, region or reaction ancestor. Distinct
 effects require distinct sequences. The installed provider exercises this
-interface. Real reward bundles and durable QUEST retries remain with
-IMP-031/038. Native QUEST refusal still applies.
+interface. [Ordered entries](#reward-settlement) now use it directly.
+Durable QUEST retries remain with IMP-038. Native QUEST refusal still applies.
 
 ### Guild decisions
 
@@ -351,7 +351,7 @@ and any undelivered notice. A subsequent fault has its own identity.
   CORE retirement clears gameplay indexes and callbacks. Historical
   diagnostics remain bounded for DEV-004, outside character state.
 
-Controlled projection version 6 checks the committed time, locked model,
+Controlled projection version 8 checks the committed time, locked model,
 metadata, provider, original identity, receipt compatibility, phase,
 cursor, links, cleanup owner, episode serial and ordered notice debts.
 Only supported suspended or settled work is included. Retry in progress,
@@ -379,10 +379,65 @@ character carrying that fact remains unsupported for that session pending
 IMP-038. Never clear history to make a save succeed. Ordinary quest-free
 saves and `base/dungeon-flags` keep their schema and restoration path.
 See [committed time and outcomes](#committed-time-and-outcomes) below.
-See [death and ending](#death-and-ending) for bound actors. Offers,
-general rewards and benefits remain open. IMP-032 supplies
+See [death and ending](#death-and-ending) for bound actors. IMP-032 supplies
 [standing and reaction reads](../fact/STANDING.md) and the narrowly
 bound [initiation consequence](#guild-initiations).
+
+## Reward settlement
+
+The [ordered QBN format](DEFINITIONS.md#ordered-rewards) is opt-in.
+Admission binds issuer and person targets. The accepted guild context
+separates the original guild, speaker and consequence target. No offers,
+inspection or Journal reads perform reward operations.
+
+| Entry | Intake and consumer | Ordinary outcome and bounds |
+| --- | --- | --- |
+| gold | QUEST assigns base, then FACT benefits on first pricing. ECON posts to ITEM with a separate money cursor and current QUEST authority. | Exact physical gold to player inventory. Blocked access or capacity keeps the payable, including entitlement and price. |
+| pay | ECON asks ITEM for exact physical tender to the resolved issuer. Confirmation binds IDs, revisions, rate lots and fees. | Requote changed terms. Only insufficient funds selects unpaid. Explicit refusal selects refused. Committed tender selects paid. |
+| item | QUEST selects an authored alternative with its owned stream. ITEM constructs, protects and admits. | Whole quantity to player inventory, or a claim. A post item is constructed now and made collectible on terminal publication. No floor fallback. |
+| standing | FACT checks a signed delta against current standing and graph revisions on its shared owner sequence. | Direct unless explicit DFU propagation. Consume actual result including a clamped zero. Separate authored rows stack. |
+| initiation | FACT recruitment alone checks the active invitation and settles before release of links and people. | Successful matching set and guild grants missing membership. A settled invitation waits for teardown acknowledgement. No second award verb. |
+
+Gold is in formula units. Only generated auto uses the DFU
+`Questing/Item.cs` model. Take `P = clamp(level / 2 + 1, 1, 10)` and
+power 50, or `P = clamp(rank + 1, 1, 10)` and the issuing guild's
+political power where available for a current member. Use the committed
+market in the current WORLD region, falling back to the bound origin
+only for an explicitly unassigned region. Draw inclusively from `150P` to `200P`, then
+apply `roll * (market / 2 + 500) / 1000 * (power + 50) / 100` with
+integer truncation at each division. Nonnegative signed 32-bit market,
+power 0–100 and P at most 10 keep intermediates within signed 64-bit.
+Require a representable signed 32-bit base and payable. A generated
+literal skips generation. FACT applies its 256-based factors in policy
+order, with generated minimum one. Stock fixed and ranged entries
+skip adjustment. Partner stacking and authored adjustment require the
+corresponding guild policy.
+
+The stable operation key includes character, definition, instance, task,
+run, ordinal, outcome or milestone, branch and entry. Session and content
+ticket guard access. A command retains progress only while interrupted.
+Earlier entries can settle while a sibling waits. A completed row shrinks
+to its entry and decision for the remaining dependencies. Technical faults
+suspend on the same run. A missing or mismatched response requires checking
+the exact owner operation. An outstanding receipt is consumed and released
+before advancing. An acknowledged receipt cannot authorize a second write.
+
+Waiting work leaves the runnable queue. K offers the owner-authorized
+action on the title even without an authored journal line. Releasing
+both UI gates precedes submission. The claim token includes the pending
+unit where applicable, a serial and reconstruction generation. A claim
+wakes its task or addresses retained History custody. No polling, time
+expiry, ordinary abandonment, item use or sale can create another claim.
+QUEST preserves earned public wording and timestamps for display. Remove
+the last terminal obligation at delivery. Keep public History and the
+actual ITEM and FACT changes.
+
+Controlled `quest-execution-8` compares the ordered progress and protected
+units to current owners and the signed definition at the same game time.
+Only unchanged same-session projections can carry rewards. Reject unsafe
+dispatch, recovery, in-flight clicks and omitted or modified work. Restore
+rebuilds task indexes, preserves sleeping work and invalidates UI tokens.
+Native SAVE still refuses the quest state. IMP-038 owns joint restoration.
 
 ## Committed time and outcomes
 
@@ -443,7 +498,7 @@ capture coordinator refuses active QUEST work and unsupported history,
 including outcomes and story flags after teardown. No migration. Native
 `base/dungeon-flags` remains separate. The placed reservation is live.
 Explicit person, item and foe roles use [live owners](#resource-ownership-and-release).
-General dialogue follow-ups and reward bundles remain outside this slice.
+See [reward settlement](#reward-settlement) for the additional closing gate.
 
 ## Logical sites and placement
 
@@ -503,7 +558,7 @@ The participant must outlive its obligations. A missing marker suspends
 the quest and keeps the site and member. Restore compatible geometry
 before retry. A failed permanent requirement needs explicit recovery.
 
-Projection `quest-execution-6` checks current content, identities, source
+Projection `quest-execution-8` checks current content, identities, source
 guards, compatible capacity, member needs, pending crossings and WORLD
 contributions before reattachment. Scene handles, subscriptions, type
 cache and search scratch are derived. A new callback needs the current

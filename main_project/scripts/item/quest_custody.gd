@@ -2,14 +2,17 @@ extends RefCounted
 ## ITEM keeps live links until actual disposition and results only until
 ## QUEST consumes the outstanding suffix. Scene objects never own a unit.
 var _owner: WeakRef
+var rewards: RefCounted
 var links := {}
 var pending := {}
 var _permitted := {}
 
 func _init(owner: RefCounted) -> void:
 	_owner = weakref(owner)
+	rewards = preload("res://scripts/item/quest_rewards.gd").new(owner)
 
 func retire() -> void:
+	rewards.reset()
 	links.clear()
 	pending.clear()
 	_permitted.clear()

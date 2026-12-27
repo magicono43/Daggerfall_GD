@@ -30,6 +30,7 @@ func reset() -> void:
 func fault(id: int) -> Dictionary:
 	var r: RefCounted = _runtime.get_ref()
 	if r._cleanup.has(id): return r._cleanup[id]
+	if r.rewards.faults.has(id): return r.rewards.faults[id]
 	if r._instances.has(id): return r._instances[id].state.fault
 	return {}
 
@@ -97,6 +98,12 @@ func suspend(q: RefCounted, work: Dictionary) -> void:
 		work = prior.merged({"blocked":work.kind},true)
 	_record(s.instance,phase,work,prior,q.definition.source,context)
 	s.fault = work
+
+func reward_fault(id: int, row: Dictionary) -> void:
+	var r = _runtime.get_ref()
+	var work := {"kind":row.state,"operation":row.op.id,"command":"@quest:reward"}
+	_record(id,"claim",work,r.rewards.faults.get(id,{}),{},{"owner":"ITEM","status":"claim"})
+	r.rewards.faults[id] = work
 
 func cleanup(id: int, work: Dictionary, prior: Dictionary, source: Dictionary) -> void:
 	var r: RefCounted = _runtime.get_ref()

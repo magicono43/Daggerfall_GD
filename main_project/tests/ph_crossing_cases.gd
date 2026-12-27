@@ -242,7 +242,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	else:
 		var lights := case_mode.begins_with("lights-") or case_mode.begins_with("expiry-")
 		var opened: bool
-		if FileAccess.file_exists(sandbox.path_join("commerce")) or stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer"]):
+		if FileAccess.file_exists(sandbox.path_join("commerce")) or stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer","applicant"]):
 			var course = load("res://tests/created_entry_cases.gd").new()
 			course.host = host
 			course.core = core
@@ -255,7 +255,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			course.creator.sandbox = sandbox
 			host.controller.settings.effective["media/creation_videos"] = false
 			await course.settle()
-			opened = await course.build("list",("class-03" if FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges()=="sorcerer" else "class-00") if FileAccess.file_exists(sandbox.path_join("membership")) else "class-16") and await course.submit_game()
+			opened = await course.build("list",("class-03" if FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["sorcerer","applicant"] else "class-00") if FileAccess.file_exists(sandbox.path_join("membership")) else "class-16") and await course.submit_game()
 			check("created applicant",true,opened)
 		else: opened = start_scenario("","ph-portable-lights" if lights else "")
 		if opened:

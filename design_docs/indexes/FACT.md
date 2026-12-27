@@ -5,7 +5,7 @@
 Open the feature ID for its full record. Check the [decision log](../design/GAMEPLAY_DECISIONS.md)
 for amendments and cross-references. The IMP identifies the backlog owner.
 
-[IMP-031 approved increments](../development/tasks/IMP-031.md#approved-offer-and-reward-increments) · [Guild offers assignment](../development/handoffs/IMP-031-INCREMENT-1-PROMPT.md) · [Guild offers evidence](../development/evidence/IMP-031-1-GUILD-OFFERS-2026-12-27.md)
+[IMP-031 approved increments](../development/tasks/IMP-031.md#approved-offer-and-reward-increments) · [Guild offers assignment](../development/handoffs/IMP-031-INCREMENT-1-PROMPT.md) · [Guild offers acceptance](../development/evidence/IMP-031-1-GUILD-OFFERS-2026-12-27.md#user-acceptance) · [Rewards assignment](../development/handoffs/IMP-031-INCREMENT-2-PROMPT.md) · [Rewards evidence](../development/evidence/IMP-031-2-REWARDS-2026-12-27.md)
 
 [Conversation scope and owner contracts](../development/tasks/IMP-030.md) · [IMP-030 Increment 1 evidence](../development/evidence/IMP-030-1-CONTEXT-2026-12-26.md)
 

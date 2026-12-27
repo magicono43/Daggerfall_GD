@@ -291,6 +291,11 @@ func validate_places(read: RefCounted, layouts: RefCounted) -> Array:
 	var site_inputs := preload("res://scripts/data/quest_site_inputs.gd").new(read,layouts)
 	var issues := []
 	for d: Dictionary in _definitions.values():
+		for branch in d.model.get("rewards",{}):
+			for entry in d.model.rewards[branch].values():
+				if entry.verb!="item": continue
+				if not preload("res://scripts/quest/reward_spec.gd").available(read,entry):
+					_issue(issues,d,d.spans["reward:"+branch+":"+entry.id],entry.profile,"Incompatible reward item")
 		for id in d.model.resources:
 			var resource: Dictionary = d.model.resources[id]
 			if resource.has("bound"):

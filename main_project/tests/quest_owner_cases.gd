@@ -17,6 +17,23 @@ func check(label: String, expected: Variant, actual: Variant) -> void:
 func parse(text: String, consumer := "lantern.pack") -> Dictionary:
 	return Parser.new().parse(text,Q.context(ID,{"provider":consumer,"file":"quests.json"}),_indexes,_commands)
 
+func _rewards() -> void:
+	_indexes.factions = {"packs/dfu#faction-40":true}
+	var source := FileAccess.get_file_as_string("res://content/faction_quest/BlueChalk.txt")
+	check("stock settlement",[],parse(source).issues)
+	for pair in [["wages gold","blade gold"],["fixed 12","fixed -1"],["fixed 12","fixed 2147483648"],
+			["fixed 12","ranged 7 2"],["fixed 12","fixed 1.5"],["issuer 1","person:nobody 1"],
+			["issuer 1","packs/dfu#void 1"],["issuer 1","issuer 1 after=blade"],["iron","iron after=blade"],
+			["gold player","gold bank"],["6 -","0 -"],["6 -","6 - post"],["1 iron","1 iron after=missing"],
+			["issuer 1","issuer -5 when=wages:paid"],["gold player fixed 12","pay issuer 12 coins 0"],
+			["gold player fixed 12","membership issuer 1"],["@quest:reward@1","@quest:reward@2"],
+			["success 1004 collect","success 1004"],["success 1004 collect","failure 1004 collect"],["issuer 1","current-region 5"]]:
+		var bad := source.replace(pair[0],pair[1])
+		if pair[1]=="6 - post": bad = bad.replace("1 iron","1 iron after=shafts")
+		check("reward rejection "+pair[1],false,parse(bad).ok)
+	var plan := "pay issuer 7 tender 1\nreward-v1 inspection fee gold player fixed 1 when=wages:paid\nreward-v1 inspection cancel standing issuer -1 when=wages:refused\nreward-v1 inspection broke standing issuer -2 when=wages:unpaid"
+	check("distinct alternatives",[],parse(source.replace("gold player fixed 12",plan)).issues)
+
 func exercise(audit: RefCounted) -> void:
 	_audit = audit
 	var scripts := {}
@@ -31,6 +48,7 @@ func exercise(audit: RefCounted) -> void:
 		else: scripts[row.legacy] = text
 	check("selected sources",[4,5],[scripts.size(),_indexes.tables.size()])
 	if scripts.size() != 4 or _indexes.tables.size() != 5: return
+	_rewards()
 	_prompts()
 	var demo := parse(scripts.__DEMO02)
 	check("legacy demo",[],demo.issues)

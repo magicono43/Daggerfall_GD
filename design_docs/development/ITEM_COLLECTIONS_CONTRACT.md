@@ -339,6 +339,19 @@ touches only named possessions. Permanent conversion retains ordinary
 properties and revision tracking. See [command settlement and release](../../main_project/scripts/quest/EXECUTION.md#resource-ownership-and-release).
 Active QUEST capture remains unavailable.
 
+## Permanent rewards in IMP-031
+
+[ITEM reward custody](../../main_project/scripts/item/quest_rewards.gd)
+holds a fully constructed ordinary unit or homogeneous quantity under
+its typed ID and exact QUEST operation. It remains outside possession,
+equipment, piles and linked evidence until full collection admission.
+Use normal planning, stack caps, revisions and final access checks.
+At commitment the receipt maps the reserved source to actual changes,
+including merge or split. Retire the reservation at transfer and release
+delivery evidence after QUEST consumes it. No quest marker on delivered
+stock. The held unit can outlive the quest only under its explicit
+terminal authorization. Native restore awaits IMP-038.
+
 ## IMP-029 evidence custody
 
 A linked readable book for a specific dead foe has one exact owner

@@ -529,7 +529,7 @@ func _prepare(mods: RefCounted, include_resources: bool, cache: RefCounted) -> D
 	return projected
 
 func _site_record(domain: String, path: String, id: String, resources: Dictionary) -> Dictionary:
-	if domain not in ["geography.inputs","layout.inputs","item.construction","npc.archetypes"]: return {"ok":false}
+	if domain not in ["geography.inputs","layout.inputs","item.construction","npc.archetypes"] and not (domain=="item.collections" and path=="policies"): return {"ok":false}
 	var row: Dictionary = resources.get(domain+":"+path,{}).get("records",{}).get(id,{})
 	return {"ok":true,"record":row.duplicate(true)} if not row.is_empty() else {"ok":false}
 

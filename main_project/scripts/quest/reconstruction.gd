@@ -3,7 +3,7 @@ extends RefCounted
 ## Restore into a clean owner, or reconstruct an unchanged current projection.
 const Pass = preload("res://scripts/quest/task_pass.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
-const VERSION := "quest-execution-7"
+const VERSION := "quest-execution-8"
 
 static func fingerprint(source: Dictionary) -> String:
 	return Hash.digest({"definition":source.id,"model":source.model,"metadata":source.metadata,"provider":source.source.provider,"identity":source.source.identity})
@@ -50,6 +50,9 @@ static func capture(r: RefCounted) -> Dictionary:
 	if r.social.blocked() or not r.social.policies.is_empty() or not r.social.retained.is_empty() or not r.social.rumors.is_empty():
 		data.social = {"serial":r.social.serial,"offers":_offers(r.social.offers),"follow":_pack(r.social.follow),
 			"rumors":_pack(r.social.rumors),"policies":_pack(r.social.policies),"retained":r.social.retained.duplicate(true)}
+	var rewards: Dictionary = r.rewards.checkpoint()
+	if rewards.is_empty(): return {}
+	if not rewards.lines.is_empty() or not rewards.records.is_empty(): data.rewards = rewards
 	data.coherence = Hash.digest(data)
 	return data
 
@@ -78,6 +81,7 @@ static func _keys(value: Variant, expected: Dictionary) -> bool:
 static func _valid(r: RefCounted, q: RefCounted, value: Dictionary, claims: Dictionary) -> bool:
 	if not _keys(value,q.state) or not _keys(value.locals,q.state.locals) or not _keys(value.tasks,q.state.tasks): return false
 	# A recorded political fact can be rebound only to its live subscriber.
+	if value.has("reward_targets") and (not r._instances.has(value.instance) or r._instances[value.instance].state.reward_targets!=value.reward_targets): return false
 	if value.political!=r._instances.get(value.instance,q).state.political: return false
 	var count := 0
 	for name: String in q.definition.model.resources:
@@ -194,7 +198,7 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 	plain.erase("coherence")
 	if data.timestamp!=r.now() or data.coherence!=Hash.digest(plain): return false
 	var live: bool = r._serial!=0 or r._order!=0
-	if (live or existing.has("social") or data.has("social")) and data!=existing: return false
+	if (live or data.has("rewards") or existing.has("rewards") or existing.has("social") or data.has("social")) and data!=existing: return false
 	if live and data.outcomes.keys()!=existing.outcomes.keys(): return false
 	if not live and (data.has("invitations") or not data.presentations.is_empty()): return false
 	if data.serial<0 or data.sequence<0 or data.order<data.serial or data.order<data.sequence or data.elapsed<0 or data.elapsed>=r.PERIOD_NS: return false
@@ -262,6 +266,10 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		if v.has("guild"):
 			if not live or not r.guild.compatible(v): return false
 			check.guild = v.guild
+		elif live and r.rewards.asleep(v.instance) and r.ports.issuer(v.giver).is_empty():
+			# Exact live comparison above already attests this admitted
+			# obligation. A missing speaker cannot revoke an earned claim.
+			if v.reward_targets!=r._instances[v.instance].state.reward_targets: return false
 		elif r.ports.context(check,policy.merged({"attachment":"deferred"},true),v.activated)!="ready": return false
 		var q := Pass.new(source.value,v,v.instance,v.activated)
 		# Only the unchanged same-session provider can supply the live
@@ -313,6 +321,7 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 	if plan.is_empty() or not r.social.compatible(data.get("social",{}),instances,data.outcomes): return false
 	if notices!=data.notices or not _boundary(r) or not r.rebind(instances,live): return false
 	if not r.messages.stage(plan): return false
+	r.rewards._generation += 1
 	r.episodes.reset()
 	r.journal.reset()
 	r.episodes.serial = data.episode
@@ -345,6 +354,7 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 	for q: RefCounted in instances.values():
 		r.book.index_instance(q,true)
 		var waiting: bool = q.state.links.values().any(func(link): return not link.result.is_empty())
+		if r.rewards.asleep(q.state.instance): continue
 		if plan.pending.get(q.state.instance,{}).get("status")=="deferred": continue
 		if (waiting or not q.wake.is_empty() or not q.state.closing.is_empty()) and q.state.fault.is_empty(): r._awake.append(q.state.instance)
 	r._talk = data.get("talk",{})

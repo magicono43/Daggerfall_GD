@@ -300,6 +300,18 @@ only departing shelf tags. A purchased trap retains its validated
 
 ## Committed tender
 
+[Quest settlement](../../main_project/scripts/econ/quest_settlement.gd)
+has its own cursor. A current entry, accepted player binding and live
+ECON posting jointly authorize ITEM. Gold credits use the existing
+formula conversion, denomination and carried capacity. Costs cover
+price plus fee exactly. With tender enabled use ITEM funding order,
+the accepted merchant letter policy and regional exact lots. A partial
+letter retains its identity and remaining face. The issuing faction
+supplies no physical change. Unsupported rates or nonrepresentable sums
+are technical failures. No merchant practice, storage, wagon or bank
+fallback. Changed physical debits require a fresh player decision.
+See [current consumers](../../main_project/scripts/quest/EXECUTION.md#reward-settlement).
+
 `prepare` returns the quote, exact plan, coin debit/change, face debits/local
 credits, source and provider revisions and capacity/access facts. Confirmation
 passes this complete accepted result to `commit`; changed material facts require

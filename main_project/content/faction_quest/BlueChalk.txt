@@ -7,6 +7,8 @@ Message: 1000
 Our apprentice dusted the lintel with blue chalk.
 Will you step outside and check the mark
 from the street?
+You'll earn 12 gold pieces, six arrows
+and an iron dagger.
 
 Message: 1001
 I'll ask the apprentice to look instead.
@@ -21,16 +23,23 @@ The blue mark was clear from the street.
 Message: 1010
 {resource.host:string:plain} in {town:string:plain} asked me to
 check the chalk mark above the hall door.
+I was promised 12 gold, six arrows and a dagger.
 
 QBN:
 Person host giver
 Place hall site {"kind":"building","tiers":[{"scope":"local","issuer":true}]}
 objective 1010 outside
 map-link 1010 hall exact
-ending success 1004
+reward-v1 inspection wages gold player fixed 12
+reward-v1 inspection thanks standing issuer 1
+reward-v1 inspection shafts item player dfu-item-131 6 -
+reward-v1 inspection blade item player dfu-item-113 1 iron
+ending success 1004 collect
 task $entry entry
 operation @quest:journal@1 1010
 operation @quest:say@1 1002
 task outside event
 condition @quest:exit@1 hall
 operation @quest:end@1
+task collect closing
+operation @quest:reward@1 inspection

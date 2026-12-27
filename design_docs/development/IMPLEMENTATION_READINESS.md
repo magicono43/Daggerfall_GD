@@ -14,8 +14,8 @@ through `5bc50efe` on December 26. The user accepted [IMP-037 Increment 1, initi
 through `c1bafe1c` and [Increment 2, merchant access and stock](evidence/IMP-037-2-MERCHANTS-2026-12-26.md#user-acceptance)
 through `387c11a0` that day. The user accepted [Increment 3, quotes](evidence/IMP-037-3-QUOTES-2026-12-27.md#user-acceptance)
 through `e2f0fb19` on December 27 and [Increment 4, settlement, and parent IMP-037](evidence/IMP-037-4-SETTLEMENT-2026-12-27.md#user-acceptance)
-through `b1376b30` that day. [IMP-031 Increment 1, guild offers](handoffs/IMP-031-INCREMENT-1-PROMPT.md)
-is [implemented for user review](evidence/IMP-031-1-GUILD-OFFERS-2026-12-27.md).
+through `b1376b30` that day. The user accepted [IMP-031 Increment 1, guild offers](evidence/IMP-031-1-GUILD-OFFERS-2026-12-27.md#user-acceptance)
+through `bf64aff9` on December 27. [Increment 2, rewards](evidence/IMP-031-2-REWARDS-2026-12-27.md) awaits user review.
 IMP-031, native quest restore (IMP-038) and M3 remain open.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance).**
@@ -876,7 +876,8 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 | IMP-037 Increment 2 | [Merchant access and stock](evidence/IMP-037-2-MERCHANTS-2026-12-26.md#user-acceptance) accepted through `387c11a0`. |
 | IMP-037 Increment 3 | [Quotes and live market](evidence/IMP-037-3-QUOTES-2026-12-27.md#user-acceptance) accepted through `e2f0fb19`. |
 | IMP-037 Increment 4 and parent | [Settlement](evidence/IMP-037-4-SETTLEMENT-2026-12-27.md#user-acceptance) accepted through `b1376b30`. |
-| IMP-031 Increment 1 | [Guild offers](evidence/IMP-031-1-GUILD-OFFERS-2026-12-27.md) await user review. [All four prerequisites](tasks/IMP-031.md#prerequisites-and-proposed-integration) are accepted. |
+| IMP-031 Increment 1 | [Guild offers](evidence/IMP-031-1-GUILD-OFFERS-2026-12-27.md#user-acceptance) accepted through `bf64aff9`. [All four prerequisites](tasks/IMP-031.md#prerequisites-and-proposed-integration) are accepted. |
+| IMP-031 Increment 2 | [Rewards](evidence/IMP-031-2-REWARDS-2026-12-27.md) delivered for user review. Cross-owner actions remain with Increment 3. |
 
 The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).
 Earlier dated readiness statements describe their original scopes.

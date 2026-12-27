@@ -212,6 +212,19 @@ func _notify(results: Dictionary) -> void:
 	reaction_targets.emit(affected.duplicate())
 	for id in affected: changed.emit(results[id].duplicate())
 
+# Share the CORE sequence allocator at intake. A saved packet may
+# reconcile only its own outstanding change, never a later sequence.
+func quest_change(r, op: Dictionary, reconcile: bool) -> Dictionary:
+	var c = _core.get_ref()
+	if c.quests!=r or not r.rewards.authorized(op) or op.entry.verb!="standing": return {}
+	var packet: Dictionary = op.packet
+	if packet.session!=_scope or packet.target!=op.target or packet.amount!=op.entry.delta or packet.mode!="delta" or packet.policy!=op.entry.policy: return {}
+	if reconcile and _pending.get(packet.sequence,{}).get("request")!=packet: return {"ok":false,"kind":"absent"}
+	if not reconcile and packet.sequence!=_serial+1: return {}
+	var response := change(c.provider,packet)
+	if response.ok: response.committed = true
+	return response
+
 func change(owner: Object, request: Dictionary) -> Dictionary:
 	if not _writable(owner,request.get("session")): return fail()
 	var routed := request.has("policy")

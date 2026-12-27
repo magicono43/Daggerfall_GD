@@ -18,6 +18,7 @@ const Words = preload("res://scripts/quest/message_text.gd")
 var guild := preload("res://scripts/quest/guild_offers.gd").new(self)
 var social := preload("res://scripts/quest/social_offers.gd").new(self)
 var messages := preload("res://scripts/quest/message_delivery.gd").new(self)
+var rewards := preload("res://scripts/quest/rewards.gd").new(self)
 var journal := preload("res://scripts/quest/journal.gd").new(self)
 var _core: WeakRef
 var ports: RefCounted
@@ -68,6 +69,7 @@ func retire(_session: String) -> void:
 	guild = preload("res://scripts/quest/guild_offers.gd").new(self)
 	social = preload("res://scripts/quest/social_offers.gd").new(self)
 	journal.reset()
+	rewards = preload("res://scripts/quest/rewards.gd").new(self)
 	_observer = null
 	_talk = {}
 	book.reset("")
@@ -658,7 +660,7 @@ func _activate(order: int) -> void:
 	if not generation.is_empty():
 		_finish(order,generation)
 		return
-	if not (social.bind_pass(q) if settled else _select_people(q)) or not core().placed_people.stage_generated(self,q) or not _attach(q):
+	if not (social.bind_pass(q) if settled else _select_people(q)) or not core().placed_people.stage_generated(self,q) or not rewards.bind(q) or not _attach(q):
 		core().placed_people.release_generated(q)
 		_finish(order,"binding_failed")
 		return
@@ -753,6 +755,7 @@ func _tick() -> void:
 		_probe.peak_us = maxi(_probe.peak_us,us)
 
 func _wake(id: int) -> void:
+	if rewards.asleep(id): return
 	if _instances.has(id) and not _instances[id].state.fault.is_empty() and not episodes.attempts.has(id): return
 	var pos := _awake.bsearch(id)
 	if pos==_awake.size() or _awake[pos]!=id: _awake.insert(pos,id)
@@ -764,6 +767,7 @@ func retry(owner: Object, token: Dictionary, action: String) -> bool:
 	var f := episodes.fault(id)
 	if action=="abandon":
 		return _abandon(_instances[id],"abandon-"+str(f.episode),true)
+	if f.phase=="claim": return rewards.retry_claim(id,f.operation)
 	f.revision += 1
 	episodes.attempts[id] = true
 	if _cleanup.has(id):
@@ -802,7 +806,7 @@ func drop(owner: Object, session: String, id: int, task: String) -> bool:
 	if not _can_remove(owner,session,id): return false
 	var q: RefCounted = _instances[id]
 	var s: Dictionary = q.state.tasks.get(task,{})
-	if not q.state.closing.is_empty() or q.definition.model.resources.has(task) or q.definition.model.has("endings"): return false
+	if rewards.active.has(id) or not q.state.closing.is_empty() or q.definition.model.resources.has(task) or q.definition.model.has("endings"): return false
 	if s.is_empty() or s.dropped or s.next>0 or not s.claim.is_empty() or not q.state.fault.is_empty(): return false
 	s.dropped = true
 	s.on = false
@@ -821,7 +825,7 @@ func release(owner: Object, session: String, id: int) -> bool:
 	if not q.state.fault.is_empty() or q.state.resume>=0 or not q.state.closing.is_empty() or not q.state.links.is_empty() or _parents.has(id): return false
 	for clock: Dictionary in q.state.clocks.values():
 		if clock.status=="expired": return false
-	if q.definition.model.has("endings") or q.definition.model.has("cleanup"): return false
+	if q.definition.model.has("rewards") or q.definition.model.has("endings") or q.definition.model.has("cleanup"): return false
 	for s: Dictionary in q.state.tasks.values():
 		if not s.claim.is_empty() or not s.receipts.is_empty(): return false
 	if not sites.release_members(q): return false
@@ -922,7 +926,7 @@ func abandon(owner: Object, session: String, id: int, operation: String) -> bool
 func can_abandon(q: RefCounted) -> bool:
 	var s: Dictionary = q.state
 	if not q.definition.model.get("endings",{}).has("abandoned") or not s.closing.is_empty(): return false
-	if episodes.attempts.has(s.instance) or s.fault.get("kind")=="uncertain" or q.pending_expiry() or not s.deferred.is_empty(): return false
+	if rewards.active.has(s.instance) or episodes.attempts.has(s.instance) or s.fault.get("kind")=="uncertain" or q.pending_expiry() or not s.deferred.is_empty(): return false
 	if s.resume>=0 and s.fault.is_empty(): return false
 	for task: Dictionary in s.tasks.values():
 		if not task.receipts.is_empty() or task.get("retry")=="uncertain": return false
@@ -976,7 +980,7 @@ func _release_links(q: RefCounted) -> bool:
 	return true
 
 func _commit_end(q: RefCounted) -> void:
-	if not deaths.settled(q): return
+	if rewards.active.has(q.state.instance) or not deaths.settled(q): return
 	var ending: String = q.definition.model.get("endings",{}).get(q.state.closing.status,{}).get("message","")
 	var summary := {}
 	if ending!="":
@@ -984,8 +988,6 @@ func _commit_end(q: RefCounted) -> void:
 		if summary.is_empty():
 			episodes.suspend(q,{"kind":"resource_unavailable"})
 			return
-	if not _release_links(q): return
-	if "members" not in q.definition.model.get("cleanup",[]) and not sites.release_members(q): return
 	var s: Dictionary = q.state
 	var id: int = s.instance
 	var model: Dictionary = q.definition.model
@@ -994,6 +996,8 @@ func _commit_end(q: RefCounted) -> void:
 	if not contact.settle(self,q):
 		_awake.erase(id)
 		return
+	if not _release_links(q): return
+	if "members" not in q.definition.model.get("cleanup",[]) and not sites.release_members(q): return
 	var msg: String = model.get("endings",{}).get(status,{}).get("message","")
 	var title: String = q.definition.metadata.title
 	if title.is_empty(): title = q.definition.metadata.name
@@ -1007,6 +1011,7 @@ func _commit_end(q: RefCounted) -> void:
 	if s.has("guild"): record.guild = s.guild.duplicate(true)
 	social.outcome(q,status)
 	_outcomes[id] = record
+	rewards.published(id)
 	_latest[s.definition] = id
 	if not s.fault.is_empty(): episodes.resolve(id)
 	s.terminal = true
@@ -1040,6 +1045,7 @@ func _commit_end(q: RefCounted) -> void:
 	if scope==session and _cleanup.has(id): _clean(id,q.definition)
 
 func deliver(op: Dictionary, reconcile: bool) -> Dictionary:
+	if not _operation.is_empty(): return {}
 	_operation = op
 	var response: Dictionary = ports.effect(op.duplicate(true),reconcile)
 	_operation = {}

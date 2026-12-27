@@ -364,6 +364,7 @@ func exercise(audit: RefCounted) -> void:
 	if guild_repair: load("res://tests/guild_repair.gd").install(self,c.mods.root,path,true)
 	elif audit.fixture.stage.begins_with("quest-membership"): load("res://tests/membership_owner_cases.gd").install_guilds(self,c.mods.root,path,audit.fixture.stage.ends_with("-growth"))
 	if audit.fixture.stage in ["quest-fact","quest-fact-growth"]: load("res://tests/quest_fact_cases.gd").install(self,c.mods.root,path,audit.fixture.stage=="quest-fact-growth")
+	if audit.fixture.stage=="quest-rewards": load("res://tests/quest_reward_cases.gd").install(self,path)
 	if audit.fixture.stage in ["quest-execute","quest-time"]: runnable(c.mods.root,false)
 	if not press("Rescan Mods") or not press("Enable · lantern.pack"): return
 	if guild_repair and not press("Enable · night.pack"): return
@@ -453,6 +454,8 @@ func exercise(audit: RefCounted) -> void:
 			load("res://tests/membership_owner_cases.gd").new().exercise(audit,play)
 		if audit.fixture.stage=="quest-time" and audit.result().ok:
 			load("res://tests/quest_time_cases.gd").new().exercise(audit,play)
+		if audit.fixture.stage=="quest-rewards" and audit.result().ok:
+			await load("res://tests/quest_reward_cases.gd").new().exercise(audit,play)
 		if audit.fixture.stage=="quest-execute":
 			if not audit.result().ok: return
 			await load("res://tests/quest_execution_cases.gd").new().exercise(audit,play)
