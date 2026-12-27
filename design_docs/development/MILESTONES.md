@@ -632,8 +632,11 @@ through `7eeaff85` and [IMP-030 Increment 1, context](evidence/IMP-030-1-CONTEXT
 through `08052584`. The user accepted [Increment 2, text and choices](evidence/IMP-030-2-TEXT-2026-12-26.md#user-acceptance)
 through `b4400318` and [Increment 3, offers and authored dialogue](evidence/IMP-030-3-OFFERS-2026-12-26.md#user-acceptance)
 through `87c46474` that day. The user accepted [Increment 4 and parent IMP-030](evidence/IMP-030-4-JOURNAL-2026-12-26.md#user-acceptance)
-through `378836e2` on December 26. [IMP-062 Increment 1, relationships and propagation](handoffs/IMP-062-INCREMENT-1-PROMPT.md)
-is [implemented and awaiting acceptance](evidence/IMP-062-1-RELATIONSHIPS-2026-12-26.md). Native quest restore remains with IMP-038. M3 remains open.
+through `378836e2` on December 26. The user accepted
+[IMP-062 Increment 1, relationships and propagation](evidence/IMP-062-1-RELATIONSHIPS-2026-12-26.md#user-acceptance)
+through `83d8b304` that day. [Increment 2, political updates](handoffs/IMP-062-INCREMENT-2-PROMPT.md)
+is [implemented for review](evidence/IMP-062-2-POLITICS-2026-12-26.md). Increment 3,
+native quest restore (IMP-038), parent IMP-062 and M3 remain open.
 The full [campaign opening](tasks/IMP-036.md) depends on later M3 work.
 
 **Playable locations and maps.** Use a created character in ordinary play.

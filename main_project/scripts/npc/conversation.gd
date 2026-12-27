@@ -36,7 +36,14 @@ func delivery(packet: Dictionary) -> Dictionary:
 var rolls := {}
 var count := 0
 var spent := 0
+const Press = preload("res://scripts/npc/regional_news.gd")
+var press := Press.new()
 var news := {}
+
+func notice(session: String, site: String, locale := "en") -> Dictionary:
+	var c := core()
+	if not c.factions.current(session) or not c.gates.ready or c.calendar.pending() or c.calendar.committing(): return {"ok":false}
+	return press.notice(c.actors.definitions,site,now(),locale)
 var _grant := {}
 var _practice := {}
 var _pending := {}
@@ -91,6 +98,7 @@ func time_changed(event: Dictionary) -> void:
 			else: _expires = mini(_expires,expiry)
 
 func retire(_session: String) -> void:
+	press = Press.new()
 	work.reset()
 	close()
 	memory = {}

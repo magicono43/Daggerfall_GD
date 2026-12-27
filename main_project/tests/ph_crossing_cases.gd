@@ -1080,6 +1080,8 @@ func _reader() -> void:
 		check("origin exterior generation required",true,expected.mode in ["origin","origin-areas","origin-areas-presence","origin-areas-discovery","origin-areas-world","origin-areas-terrain","origin-ground"] and expected.has("outside"))
 		if not result().ok: return
 		expected[stage] = expected.outside
+	if FileAccess.file_exists(sandbox.path_join("updates")) and FileAccess.get_file_as_string(sandbox.path_join("updates")).strip_edges().ends_with("ongoing"):
+		expected[stage] = expected.ongoing
 	check("writer generation present",true,expected.has(stage))
 	if not expected.has(stage): return
 	var before: Dictionary = expected[stage].state.duplicate(true)
@@ -1207,6 +1209,9 @@ func _reader() -> void:
 			if FileAccess.file_exists(sandbox.path_join("membership")):
 				if result().ok: await load("res://tests/membership_cases.gd").new().reader(self)
 				return
+			if FileAccess.file_exists(sandbox.path_join("updates")):
+				if result().ok: await load("res://tests/quest_politics_cases.gd").new().reader(self,load("res://tests/placed_cases.gd").new())
+				return
 			if result().ok: await load("res://tests/quest_play_cases.gd").new().play(self,load("res://tests/placed_cases.gd").new())
 			return
 		if stage=="town-placed-drain" and result().ok:
@@ -1281,10 +1286,12 @@ func _incompatible() -> void:
 	check("incompatible recovery preserves source and pause",true,pose == shell.placement.snapshot().position and not core.gates.simulation())
 	observations.incompatible = core._receipts.get(core.last_intent.id,{})
 	if stage=="town-placed-quest-read":
-		check("missing exact standing rejected","invalid_standing",observations.incompatible.get("result",{}).get("failure_kind"))
+		check("incompatible standing rejected","invalid_standing",observations.incompatible.get("result",{}).get("failure_kind"))
 		check("failure preserves current world and character",true,before==_facts() and random==core.randomness.snapshot().sources)
 		if FileAccess.file_exists(sandbox.path_join("membership")):
 			check("no imported memberships",true,core.factions.membership.members.is_empty())
+		elif FileAccess.file_exists(sandbox.path_join("updates")) and FileAccess.get_file_as_string(sandbox.path_join("updates")).begins_with("mod"):
+			check("prior policy, ruler and empty news intact",true,core.factions.politics.rules.policy.minutes==30001 and core.factions.political(scope,"packs/lantern.pack#harbor").ruler.id==1 and core.conversation.press.entries.is_empty())
 		else:
 			check("prior standing intact",4,core.factions.standing(scope,"packs/lantern.pack#unrelated").get("value"))
 		return

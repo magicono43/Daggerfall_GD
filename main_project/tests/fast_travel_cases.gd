@@ -275,7 +275,7 @@ func outside(h, loaded: bool) -> void:
 			var standing: RefCounted = h.core.factions
 			var lead := 2400000 if h.stage.ends_with("-stop") else 600000
 			var setup_clock := preload("res://tests/placed_cases.gd").new()
-			var threshold: int = standing.next_ms-lead+600000
+			var threshold: int = standing.normalization-lead+600000
 			if not setup_clock._advance(h,threshold-259200000-clock.committed_ms(w._scope),"deed-time"): return
 			var contacts: RefCounted = standing.membership.recruitment
 			for i in 13:
@@ -284,6 +284,7 @@ func outside(h, loaded: bool) -> void:
 			if not h.result().ok: return
 			if not setup_clock._advance(h,threshold-600000-clock.committed_ms(w._scope),"travel-standing"): return
 			h.observations.travel_boundary = standing.normalization
+			h.observations.power_boundary = standing.politics.drift
 			h.check("both due at ten minutes",true,contacts.records.size()==2 and contacts.next_ms==threshold)
 			h.check("chapter before departure",-1,standing.standing(w._scope,"packs/lantern.pack#chapter").get("value"))
 			if not h.result().ok: return
@@ -811,6 +812,7 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 		if h.observations.has("travel_boundary"):
 			var endpoint: int = c.calendar.committed_ms(w._scope)
 			h.observations.travel_endpoint = endpoint
+			h.check("power advances to actual endpoint",true,c.factions.politics.week==endpoint/(7*86400000) and (endpoint<h.observations.power_boundary)==interrupt)
 			h.check("only crossed boundary applies",true,(endpoint<h.observations.travel_boundary)==interrupt and c.factions.standing(w._scope,"packs/lantern.pack#chapter").value==(-1 if interrupt else 0))
 			var contacts: RefCounted = c.factions.membership.recruitment
 			for i in 90:

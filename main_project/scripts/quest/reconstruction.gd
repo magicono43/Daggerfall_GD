@@ -3,7 +3,7 @@ extends RefCounted
 ## Restore into a clean owner, or reconstruct an unchanged current projection.
 const Pass = preload("res://scripts/quest/task_pass.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
-const VERSION := "quest-execution-6"
+const VERSION := "quest-execution-7"
 
 static func fingerprint(source: Dictionary) -> String:
 	return Hash.digest({"definition":source.id,"model":source.model,"metadata":source.metadata,"provider":source.source.provider,"identity":source.source.identity})
@@ -77,6 +77,8 @@ static func _keys(value: Variant, expected: Dictionary) -> bool:
 
 static func _valid(r: RefCounted, q: RefCounted, value: Dictionary, claims: Dictionary) -> bool:
 	if not _keys(value,q.state) or not _keys(value.locals,q.state.locals) or not _keys(value.tasks,q.state.tasks): return false
+	# A recorded political fact can be rebound only to its live subscriber.
+	if value.political!=r._instances.get(value.instance,q).state.political: return false
 	var count := 0
 	for name: String in q.definition.model.resources:
 		var person: Dictionary = q.definition.model.resources[name]
@@ -321,7 +323,9 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 	r._flags = data.flags.duplicate()
 	r.book.reset(session)
 	r._instances = instances
+	r._political.clear()
 	for id in instances:
+		r.index_politics(instances[id],true)
 		r.sites.remove(id)
 		r.sites.register(instances[id])
 		if r.sites.participant()!=null and r.sites.participant()==r.core().quest_members: r.core().quest_members.register(instances[id])
@@ -372,7 +376,7 @@ static func _fault(r: RefCounted,q: RefCounted) -> bool:
 		if f.operation!=q.operation_id(t.id,cursor.run,cursor.next)+"/read" or cursor.has("retry"): return false
 		if f.ordinal==t.commands.size(): return t.mode=="monitor" and cursor.next==f.ordinal and f.kind=="global_unavailable"
 		if cursor.next!=f.ordinal and not (cursor.next==0 and t.mode in ["rising","continuous","event"]): return false
-		if f.kind=="faction_unavailable": return f.command in ["@quest:standing","@quest:reaction"]
+		if f.kind=="faction_unavailable": return f.command in ["@quest:standing","@quest:reaction","@quest:power","@quest:political"]
 		return f.command in ["@quest:has-item","@quest:has-category"] if f.kind=="inventory_unavailable" else f.command=="@quest:when"
 	if f.get("reason") not in ["rejected","uncertain","invalid_clock_start","ending_conflict","circular_wait","consumed","unavailable_child","unavailable_handler","invalid_policy","unavailable_cleanup","unavailable_resource","unavailable_event","unavailable_faction","missing","unavailable"]: return false
 	if not cursor.on or f.kind=="uncertain" and f.command not in ["@quest:give","@quest:deliver","@quest:say","@quest:reveal"]: return false

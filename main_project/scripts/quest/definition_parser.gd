@@ -495,6 +495,12 @@ func _bind(call: Dictionary) -> void:
 			"place-type":
 				value = number(token)
 				valid = i==1 and value>=0 and value<={"settlement":31,"exterior":31,"building":255,"dungeon":254}.get(call.args[0],-1)
+			"participant":
+				valid = _native and _indexes.get("participants",{}).has(token)
+			"power":
+				value = number(token,1)
+				valid = value>=1 and value<=100
+			"political-event": valid = token in ["succession","declaration","victory"]
 			"minimum":
 				valid = token.is_valid_int() and token==str(int(token)) and int(token)>=-2147483648 and int(token)<=2147483647
 				value = int(token) if valid else 0
@@ -637,6 +643,8 @@ func _validate_bindings() -> void:
 			var cmd: Dictionary = task.commands[n]
 			_span = _spans["command:%s:%d"%[task.id,n]]
 			if cmd.id=="@quest:clicked": clicked = cmd.args[0].value
+			if cmd.id in ["@quest:power","@quest:political"] and task.mode not in ["event","rising","continuous"]:
+				_error("unsupported",cmd.id,"leading political condition")
 			if cmd.id in ["@quest:standing","@quest:reaction"]:
 				if _model.policy.giver!="required" or task.mode not in ["event","rising","continuous"]: _error("unsupported",cmd.id,"required issuer and leading condition")
 				if cmd.id=="@quest:reaction" and (task.mode!="event" or _model.resources.get(clicked,{}).get("selector")!="giver"):

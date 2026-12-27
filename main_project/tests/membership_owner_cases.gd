@@ -193,7 +193,7 @@ func _delivery(a,count: int,costs: Dictionary) -> void:
 	a.check("before custom deadline",true,contact.waiting.is_empty() and f.next_ms==m.now()+1)
 	if not clock._jump(a,1): return
 	contact._dispatch(scope)
-	a.check("inactive set waits",true,contact.waiting.size()==count and r._pending.is_empty() and f.next_ms==both)
+	a.check("inactive set waits",true,contact.waiting.size()==count and r._pending.is_empty() and contact.next_ms==both and f.next_ms==mini(both,f.politics.diplomacy))
 	form = "ordinary"
 	t = Time.get_ticks_usec()
 	contact._dispatch(scope)
@@ -251,7 +251,7 @@ func _delivery(a,count: int,costs: Dictionary) -> void:
 	var next: int = int(contact.records[SET+THIEF].due)-m.now()
 	if not clock._jump(a,next): return
 	contact._dispatch(scope)
-	a.check("indoor deferral at equality",true,contact.waiting.size()==3 and f.next_ms==f.normalization and r._pending.is_empty())
+	a.check("indoor deferral at equality",true,contact.waiting.size()==3 and contact.next_ms==F.Clock.MAX and f.next_ms==mini(f.normalization,mini(f.politics.drift,f.politics.diplomacy)) and r._pending.is_empty())
 
 var reward := {}
 func guild_reward_current(packet: Dictionary) -> bool: return packet==reward

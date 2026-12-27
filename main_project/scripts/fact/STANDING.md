@@ -208,9 +208,77 @@ order. A qualified LAW sentence consumes each multiple without an adjustment.
 Its separate release duration is ordinary elapsed time.
 
 The ordinary local profile requires `base/standing`, schema
-`standing-native-v4`. Capture effective relationship overrides and active
+`standing-native-v5`. Capture effective relationship overrides and active
 wars alongside settled values, social inputs, biography
 reaction, processed multiple and [supported membership facts](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#imp-032-direct-standing).
 Restore never replays changes, awards or visits. Outstanding delivery and
 unsupported live reaction providers block capture. No migration, native
-QUEST progress or timed politics is supplied.
+QUEST progress or regional pricing is supplied.
+
+## Political settlement
+
+Read `political(session, faction)` for current power, assigned ruler,
+immunity, title and news region. Use `relationship` for live war and
+directional sources. These are detached. A committed
+`political_changed` reports the occurrence, timestamp, actual weekly
+deltas or diplomatic changes and public facts. It is for observation only.
+No automatic reputation, price, reward, legal or combat change follows.
+FACT-008 remains separate. Its future projection must read the prior
+published bands and finish before daily pricing.
+
+The [TIME dispatcher](../time/SCHEDULER.md) uses calendar zero and
+`floor(now / interval) + 1`, checked before multiplying. Settlement
+includes the end and excludes the start. No twelve opening double
+passes. At a tie normalize first, expire old notices, run weekly power,
+then diplomacy. A sentence skips only standing adjustment.
+
+Use [final inputs](../data/FACTION_QUEST_INPUTS.md#political-inputs).
+Each check consumes one bounded percentile even at the limits. Compare
+roll 1–100 to the clamped integer threshold inclusively. All divisions
+below floor nonnegative terms. Read distinct outgoing allies and enemies
+independently, including directional authored edges.
+
+1. Weekly use a single pre-pass map. Add parent power / 10 (absent zero),
+   ally total / 10 and bonus. Subtract enemy total / 10. For 80, 39,
+   41 and 25 this gives 50. Roll 50 succeeds and 51 fails. Add or subtract
+   one, clamp 1–100, expose actual delta including zero. No child extra.
+2. Diplomacy freezes the prior wars by ascending serial. Visit actors by
+   order and key. Within each actor use allies before enemies and slot
+   order. For expiry evaluate a simulated pair only at the lesser key.
+   Preserve authored sources, war sources and bordering province rivalries.
+   Score is floor((floor(power / 5) + bonus + common × (distinct shared
+   allies + distinct shared enemies)) / 5). Expire allies at 30 minus
+   score and rivals at score. Power 80, bonus 41 and two common links
+   give 12, so 18% and 12%.
+3. In a second traversal try one candidate per available side. Draw
+   uniformly from all participants including self. Skip self, full
+   reciprocal capacity, ancestors, descendants, existing pairs,
+   conflicting two-hop paths (opposite link kinds through an intermediary)
+   and shared-root alliances. Alliance chance is alliance + score,
+   rivalry is rivalry − score − 10 for a shared root (otherwise omit
+   the last deduction). Thus 12%, 8% and 18% respectively in the example.
+   The first accepted transition changes subsequent tests and capacity.
+   No resampling. Visit outgoing rival slots again. The first eligible
+   direction per bordering, non-allied province pair with available
+   reciprocal space checks declaration at 100%. Beginning starts here.
+4. For each nonimmune actor roll replacement − floor(bonus / 3).
+   At bonus 41 this gives 17%. Assign one successor with a fresh serial,
+   uniform bonus and retained name, preserving both identities for the
+   event. Initial fixed individuals do not rename NPCs or signs.
+5. Resolve only prior wars. Beginning advances to Ongoing without a roll.
+   Thereafter check 95%. On a hit snapshot each strength as power plus
+   floor(allied power / 5). In declaration order draw each own loss
+   uniformly from 1 through max(1, floor(opposing strength / 10)).
+   Subtract each from stored power with floor one. Compare strengths
+   less their own loss with floor zero. Only strictly more than twice
+   the other wins. At 60/32 and 50/15 allies the strengths are 70/35.
+   Losses 2/1 leave 68/34, still fighting. Losses 2/2 leave 68/33,
+   victory at stored powers 58/30. No bonus. Resolve peace in the same
+   batch. Later wars see earlier changes.
+
+Stage touched endpoint rows, war records, live values, the RULE stream
+and required deliveries privately. Only then adopt, advance the cursor,
+publish to NPC and QUEST and notify observers. The checked facade keeps
+one assigned result until TIME accepts it. A rejected plan exposes no
+rolls. Save the ordinals and current facts under the
+[native contract](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#imp-032-direct-standing).

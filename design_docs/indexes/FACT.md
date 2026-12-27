@@ -7,7 +7,7 @@ for amendments and cross-references. The IMP identifies the backlog owner.
 
 [Conversation scope and owner contracts](../development/tasks/IMP-030.md) · [IMP-030 Increment 1 evidence](../development/evidence/IMP-030-1-CONTEXT-2026-12-26.md)
 
-[Political increments](../development/tasks/IMP-062.md#approved-political-increments) · [Relationships and propagation assignment](../development/handoffs/IMP-062-INCREMENT-1-PROMPT.md) · [Increment 1 evidence and mod review](../development/evidence/IMP-062-1-RELATIONSHIPS-2026-12-26.md)
+[Political increments](../development/tasks/IMP-062.md#approved-political-increments) · [Relationships and propagation assignment](../development/handoffs/IMP-062-INCREMENT-1-PROMPT.md) · [Increment 1 acceptance and evidence](../development/evidence/IMP-062-1-RELATIONSHIPS-2026-12-26.md#user-acceptance) · [Political updates assignment](../development/handoffs/IMP-062-INCREMENT-2-PROMPT.md) · [Increment 2 evidence](../development/evidence/IMP-062-2-POLITICS-2026-12-26.md) · [Political ownership](../development/evidence/IMP-062-2-POLITICS-2026-12-26.md#ownership-and-integration)
 
 [Direct standing and owner contracts](../development/tasks/IMP-032.md#increment-1-evidence) · [IMP-032 Increment 1 evidence](../development/evidence/IMP-032-1-STANDING-2026-12-25.md)
 

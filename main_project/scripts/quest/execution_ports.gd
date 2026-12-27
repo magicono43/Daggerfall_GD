@@ -55,7 +55,7 @@ func context(request: Dictionary, policy: Dictionary, now: int) -> String:
 	return "waiting" if policy.attachment=="wait" and request.wait else "unloaded"
 
 func supports(command: String) -> bool:
-	if command in ["@quest:standing","@quest:reaction"]:
+	if command in ["@quest:standing","@quest:reaction","@quest:power","@quest:political"]:
 		var c: RefCounted = core.get_ref()
 		return c.factions!=null and c.factions.current(c.gates.session)
 	if command=="cleanup-members": return core.get_ref().quest_members!=null and core.get_ref().quests.sites.participant()==core.get_ref().quest_members

@@ -35,6 +35,7 @@ var _talk := {} # Explicit, active quest actor permissions only.
 var _pending := {}
 var _deliveries := {}
 var _instances := {}
+var _political := {}
 var _history := {}
 var _awake: Array[int] = []
 var _routes := {}
@@ -78,6 +79,7 @@ func retire(_session: String) -> void:
 	_pending = {}
 	_deliveries = {}
 	_instances = {}
+	_political.clear()
 	_routes = {}
 	_history = {}
 	_awake = []
@@ -380,6 +382,41 @@ func taken(definition: String) -> bool:
 static func refused(kind: String) -> Dictionary:
 	return {"ok":false,"kind":kind,"runtime_available":false}
 
+## One first matching occurrence since activation per declared predicate.
+## Only this owner writes task facts. A completed predicate is unsubscribed.
+func index_politics(q: RefCounted, subscribe: bool) -> void:
+	for task in q.definition.model.tasks:
+		for cmd in task.commands:
+			if cmd.id!="@quest:political": continue
+			var key: String = cmd.args[1].value+"|"+cmd.args[0].value
+			if subscribe and not q.state.political.has(key):
+				if not _political.has(key): _political[key] = {}
+				_political[key][q.state.instance] = true
+			elif _political.has(key):
+				_political[key].erase(q.state.instance)
+				if _political[key].is_empty(): _political.erase(key)
+
+func prepare_politics(owner: Object, packet: Dictionary, events: Array) -> Dictionary:
+	if _political.is_empty(): return {"ok":true,"matches":{}}
+	if owner!=core().factions or not owner._busy or not current() or not core().timed_effects._due_authorized(packet,false): return {"ok":false}
+	var matches := {}
+	for event in events:
+		var key: String = event.kind+"|"+event.first
+		if not _political.has(key) or matches.has(key): continue
+		for id in _political[key]:
+			if not _instances.has(id) or _instances[id].state.political.has(key): return {"ok":false}
+		matches[key] = {"id":event.id,"at":packet.timestamp}
+	return {"ok":true,"matches":matches}
+
+# Synchronous adoption only. Nothing can release a subscriber between
+# preparation and publication inside the checked calendar dispatch.
+func record_politics(owner: Object, packet: Dictionary, matches: Dictionary) -> void:
+	if matches.is_empty() or owner!=core().factions or not owner._busy or not core().timed_effects._due_authorized(packet,false): return
+	for key in matches:
+		for id in _political[key]:
+			_instances[id].state.political[key] = matches[key].duplicate()
+		_political.erase(key)
+
 func capability(owner: Object, session: String, id: String) -> Dictionary:
 	if not _bind(owner,session): return refused("unauthorized")
 	var found := _resolve(id)
@@ -404,6 +441,8 @@ func _resolve(id: String, request := {}) -> Dictionary:
 				var cmd: Dictionary = t.commands[n]
 				if cmd.provider!="@quest" or cmd.version!=1 or (cmd.id not in BUILTIN and not ports.supports(cmd.id)):
 					return refused("unavailable_handler").merged({"definition":d.id,"provider":cmd.provider,"command":cmd.id,"version":cmd.version,"span":d.spans["command:%s:%d"%[t.id,n]]})
+				if cmd.id in ["@quest:power","@quest:political"]:
+					if self!=core().quests or not core().factions.political(scope,cmd.args[0].value).ok: return refused("unavailable_politics")
 				if cmd.id in ["@quest:standing","@quest:reaction"] and not result.needs.has(cmd.id):
 					result.needs[cmd.id] = true
 					if not request.is_empty() and not ports.faction_input(request,cmd.id=="@quest:reaction").ok: return refused("unavailable_faction")
@@ -615,6 +654,7 @@ func _activate(order: int) -> void:
 	_serial += 1
 	journal.revision += 1
 	_instances[_serial] = q
+	index_politics(q,true)
 	sites.register(q)
 	if sites.participant()==core().quest_members: core().quest_members.register(q)
 	if not q.wake.is_empty(): _awake.append(_serial)
@@ -762,6 +802,7 @@ func release(owner: Object, session: String, id: int) -> bool:
 	core().placed_people.release_generated(q)
 	sites.remove(id)
 	journal.revision += 1
+	index_politics(q,false)
 	_instances.erase(id)
 	for actor in _talk.keys():
 		if _talk[actor].instance==id:
@@ -944,6 +985,7 @@ func _commit_end(q: RefCounted) -> void:
 	core().placed_people.release_generated(q)
 	sites.remove(id)
 	journal.revision += 1
+	index_politics(q,false)
 	_instances.erase(id)
 	for actor in _talk.keys():
 		if _talk[actor].instance==id:

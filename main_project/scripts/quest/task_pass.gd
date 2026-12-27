@@ -17,7 +17,7 @@ var replay := {} # Only between slices of one actual destination.
 func _init(source: Dictionary, request: Dictionary, serial: int, now: int) -> void:
 	definition = source
 	state = {"instance":serial,"definition":source.id,"activated":now,"giver":request.giver,
-		"faction":request.faction,"locals":{},"tasks":{},"fault":{},"terminal":false,"resume":-1,
+		"faction":request.faction,"political":{},"locals":{},"tasks":{},"fault":{},"terminal":false,"resume":-1,
 		"clocks":{},"periods":{},"deferred":{},"closing":{},"journal":[],"objectives":{},"earned":{},"shown":{},"clues":{},"links":{},"origin":{},"sites":{},"needed":{},"actors":{},"foes":{},"injuries":{},"defeats":{},"reached":{},"restrictions":{},"objects":{},"dispositions":{},"delivered":{}}
 	for id: String in source.model.resources:
 		if source.model.resources[id].kind=="variable": state.locals[id] = false
@@ -93,6 +93,13 @@ func _condition(runtime: RefCounted, call: Dictionary, clicked: bool) -> bool:
 		"@quest:latest":
 			return runtime.latest(arg.value).get("status")==call.args[1].value
 		"@quest:clicked","@quest:used","@quest:recovered","@quest:dropped": return clicked
+		"@quest:power","@quest:political":
+			var context: Dictionary = runtime.core().factions.political(runtime.scope,arg.value)
+			if not context.ok or not runtime.ports.supports(call.id) or runtime!=runtime.core().quests:
+				_read_error = "faction_unavailable"
+				return false
+			if call.id=="@quest:power": return context.power>=call.args[1].value
+			return state.political.has(call.args[1].value+"|"+arg.value)
 		"@quest:standing","@quest:reaction":
 			var fact: Dictionary = runtime.ports.faction_input(state,call.id=="@quest:reaction")
 			if not fact.ok:

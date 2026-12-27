@@ -173,6 +173,23 @@ them. A structural index never supplies runtime authorization.
 
 ## Political inputs
 
+The existing `packs/dfu#province-borders` record also accepts a
+`simulation_v1` object. Its fields override
+[stock values](../fact/political_policy.gd) as one top-level winner.
+Unknown keys fail. Omitted fields keep the following values.
+
+| Fields in order | Defaults | Validation |
+| --- | --- | --- |
+| week, period, minutes | 7, 38, 43140 | Integer 1–1000000. First two in days, last in game minutes |
+| power_divisor, power_step, bonus_divisor, ally_divisor, loss_divisor, margin | 10, 1, 3, 5, 10, 2 | Integer 1–100 |
+| bonus_low, bonus_high | 20, 70 | Ordered inclusive bounds within 20–70 |
+| replacement, common, alliance, rivalry, declare, battle | 30, 3, 0, 30, 100, 95 | Integer 0–100 |
+| peace | native | native or dfu |
+| after | standing, power, diplomacy | Exactly this ordered array, including every dependency |
+
+See [settlement](../fact/STANDING.md#political-settlement) and
+[author examples](../mod/README.md#political-updates).
+
 Only the final `data` field supplies parent, allies and enemies. Replace it
 in full, including any holes. The adapter pads omitted trailing positions.
 No lookup back into original edges occurs. Ordinary children remain sorted
@@ -185,6 +202,24 @@ validated aliases and reject cycles in generic invocations.
 Optional top-level `politics_v1` on faction records replaces as one object.
 Its supported fields follow.
 
+* `participant` requires boolean `active`. Omission follows shipped
+  classification only. DFU types 2, 3 and 7 qualify except aliases
+  17, 514, 844–848, 240, 810, 813, 811, 852 and 350. Resolve all through
+  the final alias table. Additions require opt-in. Optional signed 32-bit
+  `order` defaults to zero, ties sort by full key. Optional `immune`
+  replaces bit 16. `news` enables regional publication (default for type
+  7). Set `fact_v1.region` to a validated region key. Only provinces
+  with a region can fight. Bit 1 marks common news. An explicit
+  `individual` must name a direct type-4 child, or be empty for generation.
+  By default use the first child in source order only if an individual.
+  `bonus` sets the initial 20–70 value, otherwise draw it.
+  `bank` selects Nord, Khajiit, Redguard, Breton, Imperial, WoodElf,
+  HighElf or DarkElf (race 0–7 respectively). Absent race, −1, 11 and
+  17–19 use Breton. A missing title uses 0. Titles 0–12 choose Lord,
+  King, Queen, Duke, Duchess, Marquis, Marquise, Count, Countess,
+  Baron, Baroness, Lord, Lady. Even titles use female parts, odd male.
+  Absent active power starts at one. Explicit active power must be
+  1–100. Inactive records supply only fixed input power (absent zero).
 * `legacy` defaults true on shipped factions and false on additions.
   Compatibility preserves three ordered slots per side including repeats,
   overlaps and holes. Native forbids duplicates and same-direction conflicts.

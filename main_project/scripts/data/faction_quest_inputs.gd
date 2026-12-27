@@ -260,6 +260,9 @@ func validate_record(_id: String, record: Dictionary) -> String:
 		if field=="social_v1" and record.kind=="list":
 			var why := Edits.validate_social(record)
 			if why!="": return why
+		elif field=="simulation_v1" and record.kind=="borders":
+			var why := preload("res://scripts/fact/political_policy.gd").check(record[field])
+			if why!="": return why
 		elif field=="politics_v1" and record.kind=="faction":
 			var why := Routes.validate(record[field])
 			if why!="": return why
@@ -417,12 +420,21 @@ func validate_references(resources: Dictionary) -> Array:
 	_facts = Facts.new()
 	if checked.ok:
 		checked.issues.append_array(_facts.build(records,checked,_required))
+		# A mod can change the shared biography bank set independently of
+		# race contexts. Resolve every required political bank before lock.
+		if resources.has("char.biography:policy") and checked.issues.is_empty():
+			var names: Dictionary = resources["char.biography:policy"].records.get("stock",{})
+			for bank in _facts.politics.simulation.banks:
+				if names.get("value",{}).get("name_banks",{}).has(bank): continue
+				checked.issues.append({"source":"char.biography:policy#stock","field":"name_banks",
+					"provider":names.get("fields",{}).get("name_banks",names.get("winner",{})),
+					"target":bank,"reason":"Missing required ruler name bank."})
 		if not records.has(Borders.KEY) or records[Borders.KEY].value.kind!="borders":
 			checked.issues.append({"source":Borders.KEY,"reason":"Required province borders missing."})
 		for id in records:
 			if records[id].value.kind=="borders" and id!=Borders.KEY:
 				checked.issues.append(Facts.issue(records,id,"data",id,"Patch the shared WORLD border record."))
-	checked.issues.append_array(_quests.prepare(records,resources,_shipped_lists))
+	checked.issues.append_array(_quests.prepare(records,resources,_shipped_lists,_facts.politics.get("simulation",{}).get("actors",{})))
 	if checked.issues.is_empty(): checked.issues.append_array(Facts.Rules.links(_facts,records,_quests))
 	if checked.issues.is_empty() and resources.has("item.construction:profiles"):
 		var profiles: Dictionary = resources["item.construction:profiles"].records

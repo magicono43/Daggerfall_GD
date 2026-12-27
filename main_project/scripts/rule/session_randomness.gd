@@ -126,7 +126,27 @@ func retire(scope: String) -> void:
 		_active.clear()
 		_consumers.clear()
 
+## A synchronous FACT transaction. The branch is discarded on rejection.
+## Fresh assignment runs after activation but before CORE opens ordinary draws.
+func _political_authorized(owner: Object, scope: String, dispatch: Dictionary) -> bool:
+	if _disposed or _core==null or _core.get_ref()==null or scope=="" or scope!=_gates.session or _active.get("scope")!=scope: return false
+	var c: RefCounted = _core.get_ref()
+	if owner!=c.factions or not owner._busy or not owner.current(scope): return false
+	if dispatch.is_empty():
+		return _suspended and _active.mode=="new" and _active.ticket==c._operation.get("random_ticket") and owner.revision==0
+	return _check(scope,owner,"fact-politics",_epoch).ok and c.timed_effects._due_authorized(dispatch,false) and owner.matches(dispatch)
+
+func political_branch(owner: Object, scope: String, dispatch: Dictionary) -> RefCounted:
+	if not _political_authorized(owner,scope,dispatch): return null
+	return _active.sources["fact-politics"].branch()
+
+func commit_politics(owner: Object, scope: String, dispatch: Dictionary, branch: RefCounted) -> bool:
+	if branch==null or not _political_authorized(owner,scope,dispatch): return false
+	_active.sources["fact-politics"] = branch
+	return true
+
 func source(scope: String, consumer: Object, purpose: String) -> Dictionary:
+	if purpose=="fact-politics": return {"ok":false,"error":"requires_political_transaction"}
 	var checked := _check(scope, consumer, purpose, _epoch)
 	if not checked.ok:
 		return checked
@@ -147,6 +167,7 @@ func _check(scope: String, consumer: Object, purpose: String, epoch: int) -> Dic
 	return {"ok": true}
 
 func draw(scope: String, consumer: Object, purpose: String, epoch: int, bounded: bool, bound: Variant = 0) -> Dictionary:
+	if purpose=="fact-politics": return {"ok":false,"error":"requires_political_transaction"}
 	var checked := _check(scope, consumer, purpose, epoch)
 	if not checked.ok:
 		return checked

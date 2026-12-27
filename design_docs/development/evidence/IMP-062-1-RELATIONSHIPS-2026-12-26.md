@@ -2,8 +2,15 @@
 
 December 26, 2026. [Assignment](../handoffs/IMP-062-INCREMENT-1-PROMPT.md)
 implemented against 378836e2 with the local acceptance and planning edits
-preserved. [Task](../tasks/IMP-062.md) awaits user acceptance. Prerequisites
-are accepted within their recorded limits. No milestone claim.
+preserved. Prerequisites are accepted within their recorded limits.
+
+## User acceptance
+
+On 2026-12-26 the user confirmed [IMP-062 Increment 1](../tasks/IMP-062.md#approved-political-increments)
+complete through `83d8b304`. This covers relationships, war declarations
+and peace, propagated standing, live consumers and standing v4 within
+the [recorded limits](#diagnosis-and-reuse-limits). No further gameplay
+checks ran for acceptance. Timed progression remains with Increment 2.
 
 ## Player route and boundaries
 
@@ -339,7 +346,7 @@ No copied build or export. No historical cleanup or global inventory.
 
 ## Open gates
 
-User acceptance, parent IMP-062 and M3 remain open. Increments 2–3 own
+Parent IMP-062 and M3 remain open. Increments 2–3 own
 timed politics, simultaneous boundaries, power, odds, rulers, war
 progression and regional projection. Market consumption stays with IMP-037,
 quest reward dispatch with IMP-031, opening integration with IMP-036,

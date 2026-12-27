@@ -16,12 +16,17 @@ param(
     [switch]$TalkMod,
     [switch]$Standing,
     [switch]$Politics,
+    [ValidateSet('stock','mod','ongoing','mod-ongoing')][string]$PoliticalUpdates,
     [switch]$StandingMismatch,
     [ValidateSet('clean','recovery','group')][string]$QuestDeaths='',
     [switch]$QuestKnowledge,
     [switch]$QuestRecovery,
     [switch]$VerboseEngine
 )
+if($PoliticalUpdates){
+    if($Politics -or $Focus -notin 'town-placed-quest','town-placed-quest-read' -or ($PoliticalUpdates -like '*ongoing' -and $Focus -ne 'town-placed-quest-read')){throw 'Choose stock or mod in the occupied writer and the matching live or ongoing reader.'}
+    $Standing=$true
+}
 if($Politics){
     if($Focus -notin 'town-placed-quest','town-placed-quest-read'){throw 'Use -Politics with the occupied quest writer or reader.'}
     $Standing=$true
@@ -83,6 +88,7 @@ if($QuestDeaths){Set-Content -LiteralPath (Join-Path $run 'quest-deaths') -Value
 if($Politics){
     New-Item -ItemType File -Path (Join-Path $run 'politics') | Out-Null
 }
+if($PoliticalUpdates){Set-Content -LiteralPath "$run/updates" -Value $PoliticalUpdates}
 if($StandingMismatch){
     if(!$Standing -or $Focus -ne 'town-placed-quest-read'){throw 'Use -StandingMismatch only with -Standing in a fresh occupied reader.'}
     New-Item -ItemType File -Path (Join-Path $run 'standing-mismatch') | Out-Null

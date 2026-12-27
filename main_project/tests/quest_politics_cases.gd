@@ -235,3 +235,415 @@ func _measure(a,profile: Dictionary) -> void:
 	memory.clear()
 	memory.merge(retained)
 	test.events.clear()
+
+const Update = F.Politics.Update
+const Clock = F.Clock
+const Timers = preload("res://tests/quest_time_cases.gd")
+const TIE := 12617337600000
+
+class LostPolitical:
+	extends "res://scripts/magic/timed_calendar.gd"
+	var lost := false
+	var released := false
+	var blocked := false
+	func apply_due(p: Dictionary) -> Dictionary:
+		var outcome := super.apply_due(p)
+		if p.occurrence.begins_with("fact-diplomacy-") and not lost:
+			lost = true
+			var core: RefCounted = _owner.get_ref()._core.get_ref()
+			blocked = not core.gates.gameplay_input() and core.calendar.pending() and not capture_ready()
+			return {}
+		return outcome
+	func release_due(p: Dictionary) -> Dictionary:
+		var result := super.release_due(p)
+		if lost and not released:
+			released = true
+			return {}
+		return result
+
+class Fixed:
+	extends "res://scripts/rule/random_source.gd"
+	var values: Array
+	var bounds := []
+	func _init(input: Array) -> void: values = input
+	func bounded(limit: Variant) -> Dictionary:
+		bounds.append(limit)
+		if values.is_empty(): return {"ok":false}
+		var value: int = values.pop_front()
+		return {"ok":value>=0 and value<limit,"value":value}
+
+func vectors(a) -> void:
+	var odds := Update.chance(80,39,25,41,10)
+	var rng := Fixed.new([49,50,16,17,0,99])
+	var outcomes := []
+	for chance in [odds,odds,30-41/3,30-41/3,0,100]: outcomes.append(Update.Map.percentile(chance,rng).success)
+	a.check("inclusive threshold, both extremes",true,odds==50 and outcomes==[true,false,true,false,false,true] and rng.bounds.size()==6)
+	a.check("caps and equality",[0,100,0,0],[Update.chance(0,0,500,20,10),Update.chance(100,400,0,70,10),Update.winner(0,0,2),Update.winner(2,2,2)])
+	a.check("last legal interval",Clock.MAX,F.Politics.next(Clock.MAX/(7*Clock.DAY),7*Clock.DAY))
+	var policy = preload("res://scripts/fact/political_policy.gd")
+	for bad in [{"week":0},{"after":["standing","power"]},{"after":["power","diplomacy","power"]},{"battle":101},{"minutes":-1},{"margin":0}]:
+		a.check("reject unsafe "+str(bad),true,policy.check(bad)!="")
+	for input in [[95],[94,1,0],[0,1,1],[0,0,0]]:
+		var copy: RefCounted = f._links.stage()
+		copy.rows = {WEST:{"allies":[[A,1],[A,1],[]],"enemies":[[EAST,6],[],[]]},EAST:{"allies":[[B,1],[],[]],"enemies":[[WEST,6],[],[]]}}
+		var war := {"id":1,"first":WEST,"second":EAST,"phase":"ongoing"}
+		copy.wars = {F.Links.pair(WEST,EAST):war}
+		copy.serial = 1
+		var source := Fixed.new(input.duplicate())
+		var batch := Update.new(copy,source,{})
+		batch.power = {WEST:60,EAST:32,A:50,B:15}
+		if input==[0,0,0]:
+			batch.power = {WEST:1,EAST:1,A:0,B:0}
+		batch.advance_war(war)
+		var actual := [batch.power[WEST],batch.power[EAST],copy.wars.size(),source.bounds]
+		match input.size():
+			1: a.check("opportunity miss",[60,32,1,[100]],actual)
+			_:
+				if input[0]==94: a.check("strictly greater, duplicate ally",[58,31,1,[100,3,7]],actual)
+				elif input[1]==0: a.check("minimum stored power and loss",[1,1,1,[100,1,1]],actual)
+				else:
+					a.check("both losses then native peace",[58,30,0,[100,3,7]],actual)
+					a.check("outcome leaves rivalry",true,copy.inspect(WEST,EAST).enemy and batch.events[0].first==WEST and Update.winner(33,68,2)==2)
+		a.check("check once",true,batch.valid and source.values.is_empty())
+
+func calendar(a,owner,timer) -> void:
+	bind(owner)
+	vectors(a)
+	var s: RefCounted = f.politics
+	var opening: Dictionary = f.political(scope,WEST)
+	var east: Dictionary = f.political(scope,EAST)
+	a.observations.updates = {"west":opening,"east":east,"size":s.rulers.size(),"week":s.drift,"period":s.diplomacy}
+	a.check("stock clock zero",true,s.diplomacy==145806*Clock.DAY and s.drift==145810*Clock.DAY)
+	a.check("stock fixed and generated",true,opening.power==80 and opening.immune and opening.ruler.individual==D+"364" and opening.ruler.name=="King Gothryd" and east.power==50 and not east.immune)
+	if not a.result().ok: return
+	var info: Dictionary = a.observations.updates
+	var start: int = c.calendar.query().timestamp
+	var detached: Dictionary = f.political(scope,WEST)
+	detached.ruler.name = "wrong"
+	a.check("inspection is detached",opening,f.political(scope,WEST))
+	var stale: Dictionary = f.plan(f.next_ms).merged({"session":scope})
+	var early := count_draws()
+	a.check("no dispatch by simulation clients",false,f.apply_due(stale))
+	for bad_ms in [0,-1]:
+		timer.ticket = {"session":scope,"owner":"controlled-jail","operation":"invalid","duration_ms":bad_ms,"reason":"jail"}
+		a.check("no zero or reversed update "+str(bad_ms),false,c.calendar.activity(timer,timer.ticket).ok)
+	a.check("no time, no check",true,c.calendar.query().timestamp==start and count_draws()==early)
+	var original: RefCounted = c.timed_effects.calendar_facade
+	var lost := LostPolitical.new(c.timed_effects)
+	var qid: int = timer._start(a,"observer")
+	var additional := []
+	if f._values.size()>400:
+		for i in 8: additional.append(timer._start(a,"observer"))
+	a.observations.updates.listeners = additional.size()+1
+	if not a.result().ok: return
+	a.check("politics cannot draw on inspection",false,c.randomness.source(scope,f,"fact-politics").ok)
+	a.check("independent rivalry",true,transition("rival").changed)
+	var seen := []
+	var observe := func(row): seen.append(row)
+	f.political_changed.connect(observe)
+	var end: int = s.diplomacy
+	var before: int = c.randomness.snapshot().sources["fact-politics"].logical_count
+	if not timer._jump(a,end-start-1): return
+	a.check("one ms early",true,seen.is_empty() and c.randomness.snapshot().sources["fact-politics"].logical_count==before)
+	c.timed_effects.calendar_facade = lost
+	c.calendar.scheduler.budget = 1
+	var began := Time.get_ticks_usec()
+	var ok: bool = timer._jump(a,1,true)
+	info.diplomacy_us = Time.get_ticks_usec()-began
+	c.calendar.scheduler.budget = 64
+	c.timed_effects.calendar_facade = original
+	if not ok: return
+	info.draws = c.randomness.snapshot().sources["fact-politics"].logical_count-before
+	info.events = seen[0].events.size()
+	info.changes = seen[0].changes.size()
+	var war: Dictionary = f.relationship(scope,WEST,EAST).war
+	var press: RefCounted = c.conversation.press
+	info.news = press.entries.size()
+	info.bytes = JSON.stringify(press.entries).to_utf8_buffer().size()
+	a.check("lost application and successful release replies",true,lost.blocked and lost.released and lost._route.is_empty() and seen.size()==1 and war.get("phase")=="beginning" and c.gates.gameplay_input())
+	a.check("stale occurrence retired",false,f.matches(stale))
+	var influence := false
+	for result in seen[0].changes:
+		if result.action not in ["ally","rival"]: continue
+		var first: String = result.first
+		var second: String = result.second
+		if f._links.graph[first].knight: continue
+		var amount := 2 if result.action=="ally" else -2
+		var prior_value: int = f.standing(scope,second).value
+		var change := deliver(first,4)
+		if change.ok and change.results.get(second,{}).get("actual")==amount and f.standing(scope,second).value==prior_value+amount:
+			influence = true
+			break
+	a.check("scheduled link changes the next real consequence",true,influence)
+	a.check("only diplomacy",true,seen[0].deltas.is_empty() and s.power[WEST]==80 and s.rulers[WEST]==opening.ruler)
+	a.check("one shared posting",true,press.spoken("packs/classic#region-17",end).has("politics/declaration-"+str(war.id)) and press.spoken("packs/classic#region-18",end).has("politics/declaration-"+str(war.id)) and not press.spoken("packs/classic#region-23",end).has("politics/declaration-"+str(war.id)))
+	if not a.result().ok: return
+	var bad_wars: Dictionary = f._links.wars.duplicate(true)
+	bad_wars[F.Links.pair(WEST,EAST)].phase = "ongoing"
+	a.check("reject premature ongoing",false,F.Politics.new().restore(s.capture(),s.rules,bad_wars))
+	var started := Time.get_ticks_usec()
+	var standing := {"government":s.capture(),"politics":f._links.capture()}
+	info.capture_us = Time.get_ticks_usec()-started
+	info.live_bytes = JSON.stringify(standing).to_utf8_buffer().size()
+	started = Time.get_ticks_usec()
+	var hydrated := F.Politics.new()
+	a.check("live political preflight",true,hydrated.restore(standing.government,s.rules,standing.politics.wars))
+	info.hydrate_us = Time.get_ticks_usec()-started
+	var remote := {}
+	for suffix in ["17","18","23"]:
+		var area: String = "packs/classic#region-"+suffix
+		var read: Dictionary = c.actors.definitions.point_query("layout.inputs",{"op":"regional-banks","region":area})
+		if not read.ok or read.records.is_empty():
+			a.check("missing settlement in "+area,true,false)
+			return
+		var notice: Dictionary = c.conversation.notice(scope,read.records.front().site)
+		remote[suffix] = notice
+		a.check("board eligibility "+area,true,notice.get("ok") and notice.region==area and (notice.id=="declaration-"+str(war.id))==(suffix!="23"))
+	info.remote = remote
+	var detached_pool: Dictionary = press.spoken("packs/classic#region-17",end)
+	detached_pool.values().front().political.id = "wrong"
+	a.check("detached news",true,press.entries.front().id!="wrong")
+	var notices: Array = press.entries.duplicate(true)
+	a.check("posted facts coherent",true,press.valid(notices,s.rules,standing,end))
+	for field in ["id","until","regions","second","variant"]:
+		var invalid := notices.duplicate(true)
+		invalid[0][field] = "wrong"
+		a.check("reject altered news "+field,false,press.valid(invalid,s.rules,standing,end))
+	var saved: Dictionary = s.capture()
+	for field in ["serial","ruler","power","signature"]:
+		var bad := saved.duplicate(true)
+		match field:
+			"serial": bad.serial = 0
+			"ruler": bad.rulers[WEST].id = bad.rulers[EAST].id
+			"power": bad.powers[WEST] = 0
+			"signature": bad.signature = "wrong"
+		a.check("reject "+field,false,F.Politics.new().restore(bad,s.rules,f._links.wars))
+	began = Time.get_ticks_usec()
+	before = c.randomness.snapshot().sources["fact-politics"].logical_count
+	if not timer._jump(a,s.drift-end): return
+	info.power_us = Time.get_ticks_usec()-began
+	info.edges = seen.back().edges
+	info.power_draws = c.randomness.snapshot().sources["fact-politics"].logical_count-before
+	a.check("weekly once per winner",true,info.power_draws==s.rulers.size() and seen.back().deltas.size()==info.power_draws and seen.back().events.is_empty())
+	var expiry := end+43140*60000
+	if not timer._jump(a,expiry-1-c.calendar.query().timestamp): return
+	a.check("posted before expiry",info.news,press.entries.size())
+	began = Time.get_ticks_usec()
+	if not timer._jump(a,1): return
+	info.expire_us = Time.get_ticks_usec()-began
+	a.check("news expires but war and listener remain",true,press.entries.is_empty() and press.regional.is_empty() and f.relationship(scope,WEST,EAST).war==war and c.quests.view(qid).political.size()==1)
+	started = Time.get_ticks_usec()
+	c.quests._tick()
+	info.listener_tick_us = Time.get_ticks_usec()-started
+	a.check("explicit recorded response",true,c.quests.view(qid).locals.informed and c.quests._political.is_empty())
+	for id in additional:
+		a.check("shared occurrence "+str(id),true,c.quests.view(id).locals.informed and c.quests.view(id).political==c.quests.view(qid).political and c.quests.release(c.provider,scope,id))
+	var shot: Dictionary = c.quests.snapshot()
+	a.check("political controlled reconstruction",true,not shot.is_empty() and c.quests.restore(c.provider,scope,shot))
+	if not a.result().ok: return
+	a.check("release recorded consumer",true,c.quests.release(c.provider,scope,qid) and c.quests._political.is_empty())
+	if not timer._jump(a,s.diplomacy-c.calendar.query().timestamp): return
+	a.check("next pass only ongoing","ongoing",f.relationship(scope,WEST,EAST).war.get("phase"))
+	seen.clear()
+	c.calendar._timestamp = TIE-1
+	f._schedule((TIE-1)/F.INTERVAL)
+	s.schedule(TIE-1)
+	align_wars(f)
+	press.expire(TIE-1)
+	began = Time.get_ticks_usec()
+	if not timer._jump(a,1): return
+	info.tie_us = Time.get_ticks_usec()-began
+	a.check("power first at day 146034",true,seen.size()==2 and seen[0].occurrence.begins_with("fact-power-") and seen[1].occurrence.begins_with("fact-diplomacy-") and seen[1].deltas.is_empty())
+	f.political_changed.disconnect(observe)
+	_compare(a,timer,info)
+	if a.result().ok: _growth(a,info)
+
+
+static func align_wars(owner) -> void:
+	# Test-only rebase of an already settled fixture, keeping its phase.
+	for war in owner._links.wars.values():
+		if war.phase=="beginning": war.began = owner.politics.period
+
+func _compare(a,timer,info: Dictionary) -> void:
+	# Fork the exact pre-advance fixture. No live game operation resets RNG.
+	var sim: RefCounted = f.politics
+	var saved: Dictionary = sim.capture()
+	var graph: RefCounted = f._links.stage()
+	var stream: RefCounted = c.randomness._active.sources["fact-politics"].branch()
+	var prior: Array = c.conversation.press.entries.duplicate(true)
+	var start: int = c.calendar.query().timestamp
+	var boundary: int = f.boundary
+	var values: Dictionary = f._values.duplicate()
+	var results := []
+	for split in [false,true]:
+		if split:
+			c.calendar._timestamp = start
+			f._schedule(boundary)
+			f._values = values
+			f._links = graph
+			c.randomness._active.sources["fact-politics"] = stream
+			c.conversation.press.entries.clear()
+			c.conversation.press.regional.clear()
+			c.conversation.press.next_ms = Clock.MAX
+			c.conversation.press.publish(prior)
+			sim.rulers.clear()
+			a.check("controlled branch",true,sim.restore(saved,graph.rules.simulation,graph.wars))
+		var t := Time.get_ticks_usec()
+		for days in [7,7,7,7,7,3] if split else [38]:
+			if not timer._jump(a,days*Clock.DAY): return
+		info["split_us" if split else "long_us"] = Time.get_ticks_usec()-t
+		results.append([sim.capture(),f._links.capture(),c.conversation.press.entries.duplicate(true),c.randomness.snapshot().sources["fact-politics"]])
+	a.check("same chronological outcomes including draws",true,results[0]==results[1])
+
+func _growth(a,info: Dictionary) -> void:
+	var links: RefCounted = f._links.stage()
+	links.graph = links.graph.duplicate()
+	links.rules = links.rules.duplicate()
+	links.rules.simulation = links.rules.simulation.duplicate(true)
+	var rules: Dictionary = links.rules.simulation
+	var rng: RefCounted = c.randomness._active.sources["fact-politics"].branch()
+	var batch := Update.new(links,rng,f.politics.banks)
+	batch.power = f.politics.power.duplicate()
+	batch.rulers = f.politics.rulers.duplicate()
+	batch.serial = f.politics.serial
+	batch.instant = f.politics.diplomacy
+	var start := Time.get_ticks_usec()
+	for i in 128:
+		var key := "packs/test#participant-"+str(i)
+		links.graph[key] = links.graph[EAST].merged({"parent":"","province":"","capacity":3,"slots":{"allies":[[],[],[]],"enemies":[[],[],[]]}},true)
+		rules.ids.append(key)
+		rules.actors[key] = rules.actors[EAST].merged({"root":key,"region":""},true)
+		batch.rulers[key] = batch.assign(key,true)
+		batch.power[key] = 40
+	info.add_us = Time.get_ticks_usec()-start
+	# A separate branch with two wars sharing the same province.
+	links.rows.clear()
+	links.wars.clear()
+	for target in [EAST,D+"203"]:
+		batch.transition(WEST,target,"rival")
+		batch.transition(WEST,target,"declare")
+		batch.advance_war(links.wars[F.Links.pair(WEST,target)])
+	batch.policy.battle = 100
+	batch.changes.clear()
+	var prior: int = rng.logical_count
+	start = Time.get_ticks_usec()
+	batch.weekly()
+	info.growth_week_us = Time.get_ticks_usec()-start
+	start = Time.get_ticks_usec()
+	batch.diplomacy()
+	info.growth_period_us = Time.get_ticks_usec()-start
+	info.growth_draws = rng.logical_count-prior
+	info.growth_edges = batch.edges
+	var battles := batch.changes.filter(func(change):return change.action=="battle")
+	a.check("shared province in war ID order",true,batch.valid and battles.size()==2 and battles[0].war.id<battles[1].war.id and battles[1].first==WEST)
+
+
+const Cases = preload("res://tests/quest_execution_cases.gd")
+const Harbor = P+"harbor"
+var modded := false
+var target := EAST
+
+func route_setup(h) -> String:
+	var mode := FileAccess.get_file_as_string(h.sandbox.path_join("updates")).strip_edges()
+	modded = mode.begins_with("mod")
+	target = Harbor if modded else EAST
+	var owner: RefCounted = load("res://tests/quest_fact_cases.gd").new()
+	owner.prepare(h,0 if mode.ends_with("ongoing") else -1)
+	bind(owner)
+	return mode
+
+func state(room) -> Dictionary:
+	return {"war":f.relationship(scope,WEST,target).war,"ruler":f.political(scope,target).ruler,
+		"power":f.political(scope,target).power,"period":f.politics.period,"news":c.conversation.press.entries.duplicate(true),
+		"actor":c.placed_people.live.rows[room.CLERK].actor,"signs":c.world._state.location}
+
+func count_draws() -> int:
+	return c.randomness.snapshot().sources["fact-politics"].logical_count
+
+func board(h,label: String) -> Dictionary:
+	var place: String = c.world._state.location
+	var now: int = c.calendar.committed_ms(scope)
+	var prior := count_draws()
+	var start := Time.get_ticks_usec()
+	var notice: Dictionary = c.conversation.notice(scope,place)
+	var first := Time.get_ticks_usec()-start
+	start = Time.get_ticks_usec()
+	var repeat: Dictionary = c.conversation.notice(scope,place)
+	h.observations[label] = [notice,first,Time.get_ticks_usec()-start]
+	h.check("stable posting "+label,true,notice.get("ok") and notice==repeat and prior==count_draws() and c.calendar.committed_ms(scope)==now and not c.quests.capture_blocked())
+	return notice
+
+func writer(h,room) -> void:
+	route_setup(h)
+	if not h.result().ok: return
+	var prior: Dictionary = state(room)
+	if modded:
+		h.check("explicit eligible ZIP ruler",true,not f.political(scope,target).immune and prior.ruler.name=="Ulric Ulricsen" and f.politics.rules.ids[0]==target)
+	else:
+		h.check("independent starting rivalry",true,transition("rival").changed)
+	var due: int = f.politics.diplomacy
+	if not room._advance(h,due-1-c.calendar.committed_ms(scope),"short-loiter"): return
+	var before := count_draws()
+	for i in 40:
+		await h.frames(1)
+		if c.calendar.committed_ms(scope)>=due and not c.calendar.pending(): break
+	var settled: Dictionary = state(room)
+	h.observations.settled = [prior,settled,count_draws()-before]
+	h.check("ordinary wakes diplomacy alone",true,settled.period==prior.period+1 and settled.war.get("phase")=="beginning" and count_draws()>before and settled.actor==prior.actor)
+	if modded: h.check("replacement despite original immune flag",true,settled.ruler.id!=prior.ruler.id and settled.ruler.name=="Ulric Ulricsen")
+	if not room._advance(h,due+43200000-c.calendar.committed_ms(scope),"shop-noon"): return
+	var notice := board(h,"posted")
+	h.check("declaration notice",true,notice.get("id")=="declaration-"+str(settled.war.id) and notice.get("variant")==0 and int(notice.until)==due+(30000 if modded else 43140)*60000)
+	if modded: h.check("changed phrase",true,notice.get("text","").contains("The fleets of North Harbor"))
+	h.expected.live_politics = state(room)
+	if not h.result().ok or not await h._save("occupied"): return
+	if not room._advance(h,int(notice.until)-c.calendar.committed_ms(scope),"end-rumor"): return
+	h.check("news removed before phase",true,board(h,"expired").get("id")=="" and state(room).war==settled.war)
+	if not room._advance(h,f.politics.diplomacy+43200000-c.calendar.committed_ms(scope),"ongoing-noon"): return
+	h.expected.next_politics = state(room)
+	h.check("two views agree on ongoing",true,h.expected.next_politics.war.get("phase")=="ongoing" and f.relationship(scope,target,WEST).war==h.expected.next_politics.war)
+	if h.result().ok: await h._save("ongoing")
+
+func reader(h,room) -> void:
+	var ongoing := route_setup(h).ends_with("ongoing")
+	var prior: Dictionary = h.expected.next_politics if ongoing else h.expected.live_politics
+	var current := state(room)
+	h.observations.reloaded = current
+	h.check("exact hydration without simulation",true,F.N.equal_input(prior,current) and count_draws()==0 and not c.conversation.busy())
+	if not h.result().ok: return
+	if not ongoing:
+		var notice := board(h,"restored")
+		h.check("same live notice","declaration-"+str(int(prior.war.id)),notice.get("id"))
+		h.check("favorable clerk setup",true,test.write(A,100).ok and test.write(B,100).ok)
+		if not h.result().ok: return
+		await load("res://tests/talk_cases.gd").new().politics(h,room,notice,modded)
+		h.check("no political draw in Talk",0,count_draws())
+		if not h.result().ok: return
+		h.check("posting retained after conversation",notice,board(h,"retained"))
+	var due: int = f.politics.diplomacy
+	if not room._advance(h,due-3600000-c.calendar.committed_ms(scope),"before-next"): return
+	var runtime: RefCounted = c.quests
+	if modded:
+		for key in ["control","observer"]:
+			var seq: int = runtime._sequence+1
+			var req := Cases.request(c,seq,P+key,current.actor if key=="control" else "",0)
+			if key=="control": req.faction = A
+			var result: Dictionary = runtime.start(c.provider,req)
+			h.observations[key] = result
+			h.check("start "+key,true,result.get("kind")=="committed" and runtime.acknowledge(c.provider,scope,seq))
+			if not h.result().ok: return
+		h.check("no native save with accepted work","quest_state",c.saves.capture(c.saves.save_request({})).get("blocker"))
+	var control: Dictionary = runtime.view(h.observations.control.instance) if modded else {}
+	var before := count_draws()
+	if not room._advance(h,3600000,"one-hour"): return
+	var after := state(room)
+	h.observations.resolved = [after,count_draws()-before]
+	h.check("exactly one subsequent update",true,after.period==current.period+1 and count_draws()>before and f.relationship(scope,target,WEST).war==after.war)
+	if not ongoing: h.check("no premature battle","ongoing",after.war.get("phase"))
+	if modded:
+		if ongoing:
+			h.check("terminal and independent rivalry",true,after.war.is_empty() and f.relationship(scope,target,WEST).enemy and after.news.any(func(row):return row.id=="victory-"+str(current.war.id) and row.first==WEST))
+		runtime._tick()
+		var next: Dictionary = runtime.view(h.observations.control.instance)
+		h.check("control obligation unchanged",true,control.giver==current.actor and next.giver==control.giver and next.faction==control.faction and next.clocks==control.clocks and next.tasks==control.tasks)
+		h.check("authored response only",true,runtime.view(h.observations.observer.instance).locals.informed and after.ruler.id!=current.ruler.id and after.actor==current.actor)

@@ -26,6 +26,26 @@ func prepare(defs: RefCounted, ticket: int, endpoints: Variant = null) -> bool:
 	_ticket = ticket
 	return true
 
+## Transition always detaches the two affected rows. Preserve that property
+## for war progression too, so a discarded batch never touches live state.
+func stage() -> RefCounted:
+	var copy: RefCounted = get_script().new()
+	copy.rules = rules
+	copy.graph = graph
+	copy._defs = _defs
+	copy._ticket = _ticket
+	copy.rows = rows.duplicate()
+	copy.wars = wars.duplicate()
+	copy.serial = serial
+	copy.revision = revision
+	return copy
+
+func adopt(copy: RefCounted) -> void:
+	rows = copy.rows
+	wars = copy.wars
+	revision = copy.revision
+	serial = copy.serial
+
 func slots(id: String) -> Dictionary:
 	return rows.get(id,graph[id].slots)
 
@@ -90,7 +110,7 @@ static func remove(list: Array, target: String, bits: int) -> void:
 static func fail(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
 
-func transition(p: Dictionary) -> Dictionary:
+func transition(p: Dictionary, period := 0) -> Dictionary:
 	if not p.get("revision") is int or p.revision!=revision: return fail("Stale relationship revision.")
 	if p.size()!=6 or not p.get("first") is String or not p.get("second") is String or not p.get("action") is String or not p.get("cause") is String: return fail("Malformed relationship request.")
 	var a: String = p.first
@@ -115,7 +135,7 @@ func transition(p: Dictionary) -> Dictionary:
 			if old.is_empty():
 				if not border(a,b) or not source(slots(a).enemies,b,AUTHORED|SIMULATED): return fail("Bordering rival provinces required.")
 				if serial>=9007199254740991: return fail("War IDs exhausted.")
-				war = {"id":serial+1,"first":a,"second":b,"phase":"beginning"}
+				war = {"id":serial+1,"first":a,"second":b,"phase":"beginning","began":period}
 				add = WAR
 		"peace":
 			if p.cause not in ["native","dfu"]: return fail("Peace policy required.")
@@ -166,10 +186,10 @@ func restore(data: Variant) -> bool:
 	var used := {}
 	for key in data.wars:
 		var war: Variant = data.wars[key]
-		if not war is Dictionary or war.size()!=4 or not N.integer(war.get("id"),1,serial) or used.has(int(war.id)) or war.get("phase")!="beginning": return false
+		if not war is Dictionary or war.size()!=5 or not N.integer(war.get("began"),0,9007199254740991) or not N.integer(war.get("id"),1,serial) or used.has(int(war.id)) or war.get("phase") not in ["beginning","ongoing"]: return false
 		if not data.rows.has_all([war.get("first"),war.get("second")]) or not graph.has_all([war.first,war.second]) or key!=pair(war.first,war.second) or not border(war.first,war.second): return false
 		used[int(war.id)] = true
-		wars[key] = {"id":int(war.id),"first":war.first,"second":war.second,"phase":"beginning"}
+		wars[key] = {"id":int(war.id),"first":war.first,"second":war.second,"phase":war.phase,"began":int(war.began)}
 	for id in data.rows:
 		var row: Variant = data.rows[id]
 		if not graph.has(id) or not row is Dictionary or row.size()!=2: return false

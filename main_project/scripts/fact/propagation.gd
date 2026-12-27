@@ -12,6 +12,9 @@ static func validate(p: Variant) -> String:
 	if not p is Dictionary: return "Expected politics_v1 object."
 	for key in p:
 		match key:
+			"participant":
+				var problem := preload("res://scripts/fact/political_policy.gd").participant(p.participant)
+				if problem!="": return problem
 			"capacity":
 				if not Numbers.integer(p.capacity,0,2147483647): return "Invalid relationship capacity."
 			"legacy":
@@ -90,6 +93,7 @@ static func build(catalog, records: Dictionary, stock: bool) -> Array:
 			id = roles["844"] if graph[id].knight else (roles["450"] if graph[root].deity else "")
 	catalog.politics = {"graph":graph,"roles":roles,"questors":questors,
 		"baseline":preload("res://scripts/data/variant_resolution.gd").digest_plain(defaults)}
+	if issues.is_empty(): issues.append_array(preload("res://scripts/fact/political_policy.gd").build(catalog,records,stock))
 	return issues
 
 static func ascend(graph: Dictionary, id: String, stop: String) -> String:

@@ -119,3 +119,14 @@ Glenpoint (202, geography 18) qualify. Wayrest (207, geography 23) and
 Alik'ra (508, geography 0) do not. A rivalry and both province types
 are separately required. This is a corrected project baseline, with
 no claim of original executable parity.
+
+## Political simulation inputs
+
+2026-12-26, PROJECT-DATA-D01. Reuse the existing final winners, raw
+faction fields, corrected province mapping and shared biography names.
+No added domain, packaged resource, record or external executable.
+[Default policy](../../scripts/fact/political_policy.gd) is a project
+interpretation of the same MIT DFU source and approved FACT decisions.
+See the [source comparison](../../../design_docs/development/evidence/IMP-062-2-POLITICS-2026-12-26.md#source-comparison)
+for the game-time anchor, filters, deviations and local text inputs.
+Classic assets remain external and subject to their original terms.

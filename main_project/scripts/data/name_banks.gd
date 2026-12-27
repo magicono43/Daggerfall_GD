@@ -79,7 +79,7 @@ static func draw(source: RefCounted, size: int, classic: bool) -> int:
 ## Street rolls its optional tail before the first part. Placed and
 ## biography roll afterwards. Proprietors consume only the given name.
 static func compose(source: RefCounted, id: String, bank: Variant, gender: int, purpose: String) -> String:
-	if gender not in [0,1] or purpose not in ["street","placed","biography","proprietor"]: return ""
+	if gender not in [0,1] or purpose not in ["street","placed","biography","proprietor","ruler"]: return ""
 	var classic := purpose in ["placed","proprietor"]
 	var first: Array
 	var last := []

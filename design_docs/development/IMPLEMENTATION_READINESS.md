@@ -6,8 +6,11 @@ through `7eeaff85` and [IMP-030 Increment 1, context](evidence/IMP-030-1-CONTEXT
 through `08052584`. The user accepted [Increment 2, text and choices](evidence/IMP-030-2-TEXT-2026-12-26.md#user-acceptance)
 through `b4400318` and [Increment 3, offers and authored dialogue](evidence/IMP-030-3-OFFERS-2026-12-26.md#user-acceptance)
 through `87c46474` that day. The user accepted [Increment 4 and parent IMP-030](evidence/IMP-030-4-JOURNAL-2026-12-26.md#user-acceptance)
-through `378836e2` on December 26. [IMP-062 Increment 1, relationships and propagation](handoffs/IMP-062-INCREMENT-1-PROMPT.md)
-is [implemented and awaiting acceptance](evidence/IMP-062-1-RELATIONSHIPS-2026-12-26.md). Native quest restore remains with IMP-038. M3 remains open.
+through `378836e2` on December 26. The user accepted
+[IMP-062 Increment 1, relationships and propagation](evidence/IMP-062-1-RELATIONSHIPS-2026-12-26.md#user-acceptance)
+through `83d8b304` that day. [Increment 2, political updates](handoffs/IMP-062-INCREMENT-2-PROMPT.md)
+is [implemented for review](evidence/IMP-062-2-POLITICS-2026-12-26.md). Increment 3,
+native quest restore (IMP-038), parent IMP-062 and M3 remain open.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance).**
 Quest resource binding has its listed prerequisites.
@@ -860,7 +863,8 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 | IMP-030 Increment 2 | [Text and choices](evidence/IMP-030-2-TEXT-2026-12-26.md#user-acceptance) accepted through `b4400318`, including targeted live IMP-007 integration. |
 | IMP-030 Increment 3 | [Offers and authored dialogue](evidence/IMP-030-3-OFFERS-2026-12-26.md#user-acceptance) accepted through `87c46474`. Native saves cover closed work visits. |
 | IMP-030 Increment 4 and parent | [User acceptance](evidence/IMP-030-4-JOURNAL-2026-12-26.md#user-acceptance) covers journal, restoration and parent IMP-030 through `378836e2`. Joint native QUEST restore stays with IMP-038. |
-| IMP-062 Increment 1 | [Relationships and propagation](evidence/IMP-062-1-RELATIONSHIPS-2026-12-26.md) awaits acceptance. [Both prerequisite contributions](tasks/IMP-062.md#prerequisites-and-proposed-integration) are accepted. |
+| IMP-062 Increment 1 | [Relationships and propagation](evidence/IMP-062-1-RELATIONSHIPS-2026-12-26.md#user-acceptance) accepted through `83d8b304`. [Both prerequisite contributions](tasks/IMP-062.md#prerequisites-and-proposed-integration) are accepted. |
+| IMP-062 Increment 2 | [Political updates](handoffs/IMP-062-INCREMENT-2-PROMPT.md) has [targeted evidence](evidence/IMP-062-2-POLITICS-2026-12-26.md) pending review. Regional conditions and projection remain with Increment 3. |
 
 The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).
 Earlier dated readiness statements describe their original scopes.

@@ -38,6 +38,7 @@ func install(root: String, repair: bool) -> String:
 	broken.entries.append({"id":"work","value":work})
 	var branch: Dictionary = load("res://tests/quest_fact_cases.gd").entry("branch","",0)
 	branch.value.data.enemies = [Inputs.ref(PACK,"lost")]
+	branch.value.data.metadata.type = 3
 	broken.entries.append(branch)
 	write(path,JSON.stringify(broken))
 	var zip := manifest("night.pack")
@@ -51,7 +52,7 @@ func install(root: String, repair: bool) -> String:
 	var replace: Dictionary = Inputs.from_text("quest","Quest: LanternFollowup\nQRC:\nMessage: 77\nNight\n\nQBN:\nsay 77").value.data
 	var overlay := patch([{"id":"work","value":{"list_edit_v1":[{"id":"Local","op":"patch","fields":{"minimum":-40}}]}},edit({"minReq":4,"notes":"Night"}),{"id":"lantern","value":{"mappings":[]}},{"id":"after","value":{"data":replace}}])
 	var later: Dictionary = JSON.parse_string(overlay)
-	later.entries.append({"id":"branch","value":{"politics_v1":{"capacity":4}}})
+	later.entries.append({"id":"branch","value":{"politics_v1":{"capacity":4,"participant":{"active":true,"order":-9,"immune":true}}}})
 	overlay = JSON.stringify(later)
 	var csv := "schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,recovery,zz-Test,quest.missing,add,en,false,false,,false,Missing lantern reference"
 	archive(root.path_join("Mods/Night.zip"),{"mod.json":JSON.stringify(zip),"quests.json":JSON.stringify(body),"z-override.json":overlay,"labels.csv":csv})
@@ -62,6 +63,7 @@ var journal_mod := false
 var work := false
 var standing := false
 var politics := false
+var updates := ""
 var fixed_id := "fixed"
 var deaths := false
 var group := false
@@ -84,6 +86,18 @@ func runnable(root: String, overlays: bool, sites := false, travel := false, res
 		added[2].value.fact_v1.normalize = true
 		if politics:
 			added[2].value.data.allies = [Inputs.ref(PACK,"neighbor")]
+		if updates!="":
+			var subject := "packs/lantern.pack#harbor"
+			var program: String = load("res://tests/quest_fact_cases.gd").observer()
+			if updates.begins_with("mod"):
+				var harbor: Dictionary = load("res://tests/quest_fact_cases.gd").entry("harbor","",0,{"region":"packs/classic#region-23"})
+				harbor.value.data.metadata = {"type":7,"name":"Old Harbor","power":8,"race":0,"ruler":1,"flags":16}
+				harbor.value.data.enemies = [Inputs.ref("packs/dfu","faction-201")]
+				added.append(harbor)
+				program = program.replace("packs/dfu#faction-201",subject).replace("declaration","succession")
+			var control := "QuestFormat: 1\nQuest: Control\nStart: required deferred repeat\nQRC:\nQBN:\nPerson sender giver\nClock bell 23:59 activation\ntask bell deadline\noperation @quest:fail@1"
+			for key in ["observer","control"]:
+				added.append({"id":key,"value":Inputs.from_text("quest",program if key=="observer" else control).value})
 		added.reverse()
 		body.entries.append_array(added)
 	if work:
@@ -163,7 +177,26 @@ func runnable(root: String, overlays: bool, sites := false, travel := false, res
 			loose.append({"id":fixed_id,"value":{"politics_v1":{"capacity":4,"policies":{"patron":[route]}}}})
 			var borders := preload("res://scripts/world/province_borders.gd").baseline()
 			borders.pairs.append(["packs/classic#region-17","packs/classic#region-23"])
-			write(root.path_join("Overrides/borders.json"),JSON.stringify({"domain":Inputs.DOMAIN,"path":"packs/dfu","operation":"patch","entries":[{"id":"province-borders","value":{"data":borders}}]}))
+			write(root.path_join("Overrides/borders.json"),JSON.stringify({"domain":Inputs.DOMAIN,"path":"packs/dfu","operation":"patch","entries":[{"id":"province-borders","value":{"data":borders,"simulation_v1":{"period":1000000}}}]}))
+		if updates.begins_with("mod"):
+			var harbor: Dictionary = source.harbor.duplicate(true)
+			harbor.metadata.name = "North Harbor"
+			var actor := {"active":true,"immune":false,"bonus":20,"order":-10,"bank":"Nord","news":true}
+			installed.append({"id":"harbor","value":{"data":harbor,"politics_v1":{"participant":actor}}})
+			var borders := preload("res://scripts/world/province_borders.gd").baseline()
+			borders.pairs.append(["packs/classic#region-17","packs/classic#region-23"])
+			var update := {"battle":100,"replacement":100,"bonus_divisor":100,"minutes":30000,"ally_divisor":100}
+			write(root.path_join("Overrides/borders.json"),JSON.stringify({"domain":Inputs.DOMAIN,"path":"packs/dfu","operation":"patch","entries":[{"id":"province-borders","value":{"data":borders,"simulation_v1":update}}]}))
+			var bio: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/char/biography.json"))
+			var banks: Dictionary = bio.entries[0].value.name_banks
+			banks.Nord = [["Ul"],["ric"],["Hel"],["ga"]]
+			bio.operation = "patch"
+			bio.entries = [{"id":"stock","value":{"name_banks":banks}}]
+			write(root.path_join("Overrides/names.json"),JSON.stringify(bio))
+			var lines := "schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\n"
+			for channel in ["spoken","notice"]:
+				lines += "text-catalog-v1,text-token-v1,hud,en,talk.politics.declaration."+channel+",add,en,false,false,first:string:plain|second:string:plain,false,The fleets of {first:string:plain} sail against {second:string:plain}.\n"
+			write(root.path_join("Overrides/news.csv"),lines)
 	if source.has("tower"):
 		var castle: String = source.tower.text.replace("32.6,-42.2","32.6,-42.3")
 		castle = castle.replace('"credit":"any"','"credit":"player"')
@@ -466,6 +499,7 @@ func _recover(c: RefCounted, path: String) -> bool:
 	var repair: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ROOT+"quests.json"))
 	var branch: Dictionary = load("res://tests/quest_fact_cases.gd").entry("branch","",0)
 	branch.value.data.enemies = [Inputs.ref("packs/dfu","faction-41")]
+	branch.value.data.metadata.type = 3
 	repair.entries.append(branch)
 	var good := FileAccess.get_file_as_string(ROOT+"../gate.txt").strip_edges()
 	var invalid := repair.duplicate(true)
@@ -474,13 +508,15 @@ func _recover(c: RefCounted, path: String) -> bool:
 	var social: Dictionary = Inputs.from_text("list","schema: "+Inputs.Formats.LIST_SCHEMA+"\nLocal,Merchants,Z,0,0,").value
 	social.data.targets = {"Local":Inputs.ref("packs/dfu","street-watch")}
 	invalid.entries.append({"id":"work","value":social})
+	var response: String = load("res://tests/quest_fact_cases.gd").observer()
+	invalid.entries.append({"id":"observer","value":Inputs.from_text("quest",response.replace("faction-201","faction-999999")).value})
 	var wrong_link := watch.replace("objective 43 guard","objective 99 guard\nmap-link 43 host exact")
 	invalid.entries.append({"id":"mistake","value":Inputs.from_text("quest",wrong_link).value})
 	invalid.entries.append({"id":"watch","value":Inputs.from_text("quest",watch.replace("resource.host","resource.stranger")).value})
 	var bad := tower.replace("book-0","book-absent").replace("dungeon-skeleton","unknown-enemy")
 	invalid.entries.append({"id":"tower","value":Inputs.from_text("quest",bad).value})
 	# A later metadata-only edit must never become the author of DATA text.
-	write(c.mods.root.path_join("Overrides/late.json"),patch([{"id":"mistake","value":{"mappings":["quest:Mistake"]}},{"id":"tower","value":{"mappings":["quest:Watchtower"]}},{"id":"watch","value":{"mappings":["quest:Watch"]}}]))
+	write(c.mods.root.path_join("Overrides/late.json"),patch([{"id":"observer","value":{"mappings":["quest:Observer"]}},{"id":"mistake","value":{"mappings":["quest:Mistake"]}},{"id":"tower","value":{"mappings":["quest:Watchtower"]}},{"id":"watch","value":{"mappings":["quest:Watch"]}}]))
 	for row in [["absent","place-04311","place-99999"],["wrong","record-00037","record-00144"],["removed","record-00144","record-99999"],["oversold",'"capacity":2','"capacity":1']]:
 		invalid.entries.append({"id":row[0],"value":Inputs.from_text("quest",good.replace(row[1],row[2])).value})
 	var fixed_layout := good.replace('"tiers":[{"scope":"fixed","sites":["packs/classic#place-04311"]}]','"layout":"packs/classic#place-04311","tiers":[{"scope":"remote"}]').replace("record-00144","record-99999")
@@ -494,9 +530,11 @@ func _recover(c: RefCounted, path: String) -> bool:
 	check("invalid place role and missing objective attributed",true,rejected.any(func(e):return e.get("quest")==PACK+"#mistake" and e.get("target")=="host" and e.provider.provider=="lantern.pack") and rejected.any(func(e):return e.get("quest")==PACK+"#mistake" and e.get("target")=="99" and e.provider.provider=="lantern.pack"))
 	check("broken message attributed after loose mapping",true,rejected.any(func(e): return e.get("quest")==PACK+"#watch" and e.get("code")=="invalid_message" and e.get("reason","").contains("resource.stranger") and e.get("field")=="data" and e.provider.provider=="lantern.pack"))
 	check("social contributor survives loose notes",true,rejected.any(func(e): return e.get("field")=="entry/Local/membership" and e.provider.provider=="lantern.pack"))
+	check("invalid political target with later unrelated patch",true,rejected.any(func(e):return e.get("target")=="packs/dfu#faction-999999" and e.provider.provider=="lantern.pack" and e.field=="data"))
 	var fixed: Dictionary = Inputs.from_text("list","schema: "+Inputs.Formats.LIST_SCHEMA+"\nLocal,Merchants,F,0,0,").value
 	fixed.data.targets = social.data.targets
 	for entry in invalid.entries:
+		if entry.id=="observer": entry.value = Inputs.from_text("quest",response).value
 		if entry.id=="mistake": entry.value = Inputs.from_text("quest",watch.replace("Quest: Watch","Quest: Mistake")).value
 		if entry.id=="work": entry.value = fixed
 		if entry.id=="watch": entry.value = Inputs.from_text("quest",watch).value
@@ -511,6 +549,7 @@ func _recover(c: RefCounted, path: String) -> bool:
 	for role in ["parcel","defender","sentinel","proof","note","seal"]:
 		check("binding provenance "+role,true,rejected.any(func(e):return e.get("quest")==PACK+"#tower" and e.get("target")==role and e.get("line",0)>0 and e.get("field")=="data" and e.provider.provider=="lantern.pack"))
 	if not _audit.result().ok: return false
+	repair.entries.append({"id":"observer","value":Inputs.from_text("quest",response).value})
 	repair.entries.append({"id":"mistake","value":Inputs.from_text("quest",watch.replace("Quest: Watch","Quest: Mistake")).value})
 	repair.entries.append({"id":"work","value":fixed})
 	repair.entries.append({"id":"watch","value":Inputs.from_text("quest",watch).value})
@@ -518,6 +557,14 @@ func _recover(c: RefCounted, path: String) -> bool:
 	repair.entries.append({"id":"repaired","value":Inputs.from_text("quest",good).value})
 	write(path,JSON.stringify(repair))
 	var installed: String = path.get_base_dir().path_join("journal.json")
+	for bad_policy in [{"week":0},{"battle":101},{"after":["power","diplomacy"]},{"after":["standing","power","standing"]}]:
+		write(installed,JSON.stringify({"domain":Inputs.DOMAIN,"path":"packs/dfu","operation":"patch","entries":[{"id":"province-borders","value":{"simulation_v1":bad_policy}}]}))
+		if not press("Retry"): return false
+		await _audit.wait_route()
+		var failed: Dictionary = c.prepared_content
+		_audit.observations["invalid_"+str(bad_policy)] = failed.get("reason","")
+		check("unsafe simulation rejected "+str(bad_policy),true,c.route=="package_recovery" and not c.mods.locked and _registry.content_ticket()<0 and JSON.stringify(failed).contains("journal.json"))
+		if not _audit.result().ok: return false
 	for edit in [{"absent":"H"},{"search":"N"}]:
 		write(installed,_journal_patch({"journal_edit":edit}))
 		if not press("Retry"): return false
@@ -556,6 +603,8 @@ func _stock() -> void:
 func _overlays() -> void:
 	var branch: Dictionary = _registry.query(Inputs.DOMAIN,PACK,"branch")
 	check("corrected direction and preserved ZIP capacity",true,branch.ok and branch.record.value.politics_v1.capacity==4 and branch.record.value.data.enemies[0].id=="faction-41" and branch.record.fields.politics_v1.provider=="night.pack")
+	var sim: Dictionary = Inputs.Facts.read(_registry,_ticket,"simulation")
+	check("repair preserves later political winner",true,sim.ok and sim.rules.ids.front()==PACK+"#branch" and sim.rules.actors[PACK+"#branch"].immune and read("definition",PACK+"#observer").ok)
 	var work: Dictionary = read("list",PACK+"#work").value
 	_audit.observations.repaired_social = work
 	check("repaired signed social row",true,work.entries.Local.values.membership=="F" and work.entries.Local.social.get("minimum")==-40 and work.fields.get("entry/Local/maximum",{}).get("provider")=="@loose" and work.fields.get("entry/Local/minimum",{}).get("provider")=="night.pack")

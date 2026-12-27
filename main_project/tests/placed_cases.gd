@@ -297,6 +297,8 @@ static func setup(h, repair := false) -> bool:
 			policy.slots[EXTRA_PERSON].castle = true
 			policy.slots[CLERK_OVERRIDE].successors.deputy.merge({"castle":true,"affiliation":{"mode":"exact","id":"packs/lantern.pack#chapter"}})
 	if FileAccess.file_exists(h.sandbox.path_join("standing")):
+		if FileAccess.file_exists(h.sandbox.path_join("updates")) and FileAccess.get_file_as_string(h.sandbox.path_join("updates")).begins_with("mod"):
+			loose.entries[0].value.talk = {"local_news":false,"questions":[5,0,50,0,5,0,0,0],"allowance":2}
 		policy.slots[CLERK_OVERRIDE].affiliation = {"mode":"exact","id":"packs/lantern.pack#neighbor"}
 		policy.slots[EXTRA_PERSON].affiliation = {"mode":"exact","id":"packs/lantern.pack#neighbor"}
 		loose.entries[0].value.placed.slots[CLERK_OVERRIDE].affiliation = {"mode":"exact","id":"packs/lantern.pack#chapter"}
@@ -456,6 +458,9 @@ func outside(h) -> void:
 		return
 	if not await _occupied_cost(h): return
 	if h.stage=="town-placed-quest":
+		if FileAccess.file_exists(h.sandbox.path_join("updates")):
+			await load("res://tests/quest_politics_cases.gd").new().writer(h,self)
+			return
 		if FileAccess.file_exists(h.sandbox.path_join("standing")):
 			if not load("res://tests/quest_fact_cases.gd").new().writer(h,self): return
 			if FileAccess.file_exists(h.sandbox.path_join("work")):
@@ -623,7 +628,7 @@ func _advance(h, duration: int, cause: String) -> bool:
 	var result: Dictionary = clock.activity(self,activity)
 	for i in 1000:
 		if not clock.pending(): break
-		result = clock.activity(self,activity)
+		result = clock.continue_pending(self,clock.scheduler.ticket())
 	h.observations[cause] = result.duplicate(true)
 	h.check(cause,true,result.ok and result.kind=="completed" and clock.query().timestamp==start+duration and clock.release_activity(self,activity).ok)
 	clock._activities.erase("room-fixture")

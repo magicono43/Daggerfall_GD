@@ -728,3 +728,43 @@ func exercise(h,label: String) -> void:
 	h.observations[label+"_close_memory"] = OS.get_static_memory_usage()-mem
 	h.check("display released",true,presenter._views.size()<bindings and closed.get_ref()==null and talk.templates.is_empty() and talk._delivery.is_empty())
 	h.check("goodbye returns to play",[false,true,{}],[talk.busy(),c.gates.gameplay_input(),h.shell.windows.top()])
+
+func politics(h,course,notice: Dictionary,modded: bool) -> void:
+	var c: RefCounted = h.core
+	var talk: RefCounted = c.conversation
+	var clerk: Dictionary = c.placed_people.live.rows[course.CLERK]
+	var attempts := []
+	h.observations.interviews = attempts
+	for i in 10:
+		if i==1: clerk = c.placed_people.live.rows[course.EXTRA_PERSON]
+		if not await _merchant(h,course,clerk): return
+		if talk.window=="":
+			attempts.append(talk.memory.duplicate(true))
+			await use._press(h,KEY_ENTER)
+			break
+		var view: Control = h.shell.talk_view
+		for key in [KEY_A,KEY_DOWN]: await use._press(h,key)
+		if i>=2: await use._press(h,KEY_F1 if i%2==0 else KEY_F3)
+		var t := Time.get_ticks_usec()
+		await use._press(h,KEY_O)
+		var cost := Time.get_ticks_usec()-t
+		await h.frames(3)
+		var first: Dictionary = view.transcript.back().result
+		var retained: Dictionary = talk.news.duplicate(true)
+		var hit: bool = first.get("answer",{}).get("political",{}).get("id")==notice.id
+		if hit and h.rendered: await h.capture(h.host,"political-news")
+		t = Time.get_ticks_usec()
+		await use._press(h,KEY_O)
+		var repeat_us := Time.get_ticks_usec()-t
+		var second: Dictionary = view.transcript.back().result
+		attempts.append([cost,repeat_us,first,second,retained,talk.spent,talk.memory[clerk.actor].threshold,talk.speaker.group])
+		if hit:
+			h.check("same committed source",true,talk.news==retained and retained.id=="politics/"+notice.id)
+			h.check("repeat rechecks allowance",true,first.answer==second.get("answer") or not modded and talk.spent==talk.policy.allowance)
+			var rendered := preload("res://scripts/ui/talk_words.gd").display(h.shell,view.transcript[-2].answer,view.locale)
+			h.observations.delivered = [rendered.get("text",""),view.lines]
+			h.check("resolved speech","The fleets of North Harbor sail against Daggerfall." if modded else "It's just dreadful. Daggerfall and Glenpoint are at war!",rendered.get("text"))
+		await use._press(h,KEY_G)
+		h.check("goodbye after news",true,not talk.busy() and c.gates.gameplay_input() and h.shell.windows.top().is_empty())
+		if hit or not h.result().ok: return
+	h.check("declaration on Any news",true,false)

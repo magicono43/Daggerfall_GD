@@ -3,7 +3,7 @@ extends RefCounted
 ## follow in hydrate. A room must resolve the exact saved people before reveal.
 const Talk = preload("res://scripts/npc/talk_native.gd")
 const RECORD := "base/placed"
-const VERSION := "placed-people-v1"
+const VERSION := "placed-people-v2"
 const Policy = preload("res://scripts/data/placed_policy.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const Buildings = preload("res://scripts/world/building_routes.gd")
@@ -16,14 +16,14 @@ func retire() -> void: _pending = {}
 func failure(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_placed","reason":reason}
 
 func save_revision(_scope: String) -> String:
-	return str(_owner.get_ref().revision)+"/"+str(_owner.get_ref()._core.get_ref().conversation.revision)
+	return str(_owner.get_ref().revision)+"/"+str(_owner.get_ref()._core.get_ref().conversation.revision)+"/"+str(_owner.get_ref()._core.get_ref().conversation.press.revision)
 
 func save_capture(request: Dictionary) -> Dictionary:
 	var npc: RefCounted = _owner.get_ref()
 	var c: RefCounted = npc._core.get_ref()
 	if not c._save_capture or c.gates.simulation() or request.get("session")!=c.gates.session or not _pending.is_empty() or c.world.crossing.busy() or c.travel.active() or c.conversation.busy() or npc.guild.opened() or npc._dispatching or not npc._choice.is_empty():
 		return failure("Finish the interaction before saving.")
-	var p := {"schema":VERSION,"serial":npc.serial,"people":npc.people,"changes":npc.changes,"restrictions":npc.restrictions,"reservations":npc.reservations,"room":[],"slots":{}}
+	var p := {"schema":VERSION,"news":c.conversation.press.entries,"serial":npc.serial,"people":npc.people,"changes":npc.changes,"restrictions":npc.restrictions,"reservations":npc.reservations,"room":[],"slots":{}}
 	if not c.conversation.work.visit.is_empty(): p["work"] = c.conversation.work.visit
 	if not c.conversation.memory.is_empty(): p["conversation"] = c.conversation.memory
 	if npc.live!=null:
@@ -37,7 +37,7 @@ func save_capture(request: Dictionary) -> Dictionary:
 func save_validate(p: Dictionary) -> Dictionary:
 	if not Plain.plain(p): return failure("Invalid placed data types.")
 	if not Talk.valid(p.get("conversation",{})): return failure("Invalid conversation memory.")
-	if not Exact.exact(p,["schema","serial","people","changes","restrictions","reservations","room","slots"]+(["conversation"] if p.has("conversation") else [])+(["work"] if p.has("work") else [])) or p.schema!=VERSION or not Policy.N.integer(p.serial,0,9007199254740991): return failure("Invalid placed identity allocator.")
+	if not p.get("news") is Array or not Exact.exact(p,["schema","news","serial","people","changes","restrictions","reservations","room","slots"]+(["conversation"] if p.has("conversation") else [])+(["work"] if p.has("work") else [])) or p.schema!=VERSION or not Policy.N.integer(p.serial,0,9007199254740991): return failure("Invalid placed identity allocator.")
 	for k in ["people","changes","restrictions","reservations","slots"]:
 		if not p[k] is Dictionary: return failure("Invalid placed "+k)
 	if p.room!=[] and not Policy.room_key(p.room): return failure("Invalid room identity.")
@@ -89,6 +89,11 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		if not area.has_all(["placement","building","instance","host"]) or p.room!=[w.get("location"),w.get("layout"),area.placement,area.building,area.instance]: return failure("Room differs from WORLD.")
 	elif not p.room.is_empty(): return failure("Unloaded room cannot have active slots.")
 	var registry: RefCounted = _owner.get_ref()._core.get_ref().actors.definitions
+	var standing: Dictionary = payloads.get("base/standing",{})
+	var now := int(payloads.get("base/time",{}).get("timestamp","-1"))
+	if not p.news.is_empty():
+		var context := preload("res://scripts/fact/catalog.gd").read(registry,registry.content_ticket(),"simulation")
+		if not context.ok or not standing.has("government") or not preload("res://scripts/npc/regional_news.gd").valid(p.news,context.rules,standing,now): return failure("Invalid political news.")
 	if not Talk.links(registry,payloads,p.get("conversation",{})): return failure("Invalid conversation actor, topic or refusal.")
 	var rooms := {}
 	for id: String in p.people:
@@ -153,6 +158,7 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 	var p: Dictionary = packet.payload
 	if packet.phase=="early" and _pending.is_empty() and npc.people.is_empty():
 		_pending = p.duplicate(true)
+		npc._core.get_ref().conversation.press.publish(p.news.duplicate(true))
 		npc._core.get_ref().conversation.restore(p.get("conversation",{}))
 		npc._core.get_ref().conversation.work.visit = p.get("work",{}).duplicate(true)
 		npc.serial = int(p.serial)

@@ -37,8 +37,8 @@ func next_due(packet: Dictionary) -> Dictionary:
 	if mini(book.earliest,book.next_repeat)<=packet.endpoint:
 		var planned: Dictionary = book.plan(packet)
 		if planned.kind=="due" and planned.timestamp<first and planned.timestamp<=fact.next_ms: return planned
-	if fact.next_ms<first and fact.next_ms<=packet.endpoint:
-		return {"kind":"due","timestamp":fact.next_ms,"occurrence":"fact-"+str(fact.next_ms),"revision":fact.boundary+1}
+	var head: int = fact.next_ms
+	if head<first and head<=packet.endpoint: return fact.plan(head)
 	if career.next_ms < mini(due,drop) and career.next_ms <= packet.endpoint:
 		return {"kind":"due","timestamp":career.next_ms,"occurrence":"career-"+str(career.next_ms)+"-"+str(career.revision),"revision":career.revision}
 	if drop < due and drop <= packet.endpoint:
@@ -123,11 +123,14 @@ func due_outcome(packet: Dictionary) -> Dictionary:
 	return conditions().due_outcome(packet) if _route.kind == "condition" else a._calendar_timed_outcome(packet)
 func release_due(packet: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
-	if not a._due_authorized(packet,true) or _route.get("packet") != packet: return a.fail("Fulfilled exact source dispatch required.")
+	if not a._due_authorized(packet,true): return a.fail("Fulfilled exact source dispatch required.")
+	# TIME still owns the exact release after a lost success reply.
+	if _route.is_empty() and _kind(packet)=="fact": return {"ok":true,"yield_tail":true}
+	if _route.get("packet") != packet: return a.fail("Different source dispatch.")
 	if _route.kind in ["quest","fact"]:
 		if not _route.has("outcome"): return a.fail("Unsettled calendar occurrence.")
 		_route.clear()
-		return {"ok":true}
+		return {"ok":true,"yield_tail":packet.occurrence.begins_with("fact-power-") or packet.occurrence.begins_with("fact-diplomacy-")}
 	if _route.kind == "career":
 		if not _route.has("outcome"): return a.fail("Career pulse is unfinished.")
 		if a._core.get_ref().snapshot().status == "dead": a.career.next_ms = Calendar.MAX

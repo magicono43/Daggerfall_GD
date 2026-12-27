@@ -180,6 +180,28 @@ window or makes a roll. Use the normal Say command for feedback. A bound
 person's faction filter accepts an exact stable key or its legacy form.
 See [Standing](../../tests/fixtures/quest/standing.txt).
 
+Two read-only native conditions use explicit participating faction keys.
+In a rising, continuous or event task, for example, use
+
+```text
+variable informed
+task response rising
+condition @quest:power@1 packs/dfu#faction-201 50
+condition @quest:political@1 packs/dfu#faction-201 declaration
+operation @quest:set@1 informed
+```
+
+Power tests the current inclusive minimum (1–100). The other test records
+the first matching event since activation. The subject is the declarer,
+victor or faction replacing its ruler for `declaration`, `victory` or
+`succession` respectively. No backfill from news. Only the bound session
+runtime can subscribe. It indexes (kind, subject) once at activation,
+unsubscribes on match and retains just occurrence ID and game time for
+subsequent condition reads until quest release or termination. Teardown
+drops the index. Controlled reconstruction v7 rebuilds outstanding
+subscriptions and refuses forged occurrences. Native SAVE still refuses
+quest state. Succession has no automatic effect on a giver or contract.
+
 Native instructions use `condition @quest:when@1 ready and not prior` or
 `operation @quest:say@1 1010`. Only operations can carry the explicit
 `optional` prefix. This records optional intent for the runner and requires

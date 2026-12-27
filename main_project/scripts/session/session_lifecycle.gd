@@ -1076,6 +1076,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	random_services.append(enemies.service_binding())
 	random_services.append(civilians.service_binding())
 	random_services.append({"provider":conversation,"lifetime":"session","ready":true,"random_purposes":["npc-dialogue"]})
+	random_services.append({"provider":factions,"lifetime":"session","ready":true,"random_purposes":["fact-politics"]})
 	random_services.append(climate.service_binding())
 	if magic.definitions!=null: random_services.append(quests.service_binding())
 	if sensory_binding.available: random_services.append(sensing.service_binding())

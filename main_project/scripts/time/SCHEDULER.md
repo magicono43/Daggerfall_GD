@@ -126,10 +126,20 @@ remain. Diagnostics never invoke a mutator to inspect its result.
 
 IMP-032 keeps one continuous registration. Its earliest-deadline calculation
 compares the existing minimum and QUEST plan against FACT's scalar next
-multiple of 112 days. The ordinary direct-commit shortcut uses this same
+deadline. Take the minimum of membership expiry, recruitment, 112-day
+normalization, NPC political news expiry, weekly power and 38-day diplomacy.
+No deadline requires scanning factions on idle frames.
+The ordinary direct-commit shortcut uses this same
 decision. At equal instants preserve the prior source order, then QUEST,
-then FACT. The delivered occurrence includes session, boundary ordinal and
-exact timestamp. TIME commits the instant first. The facade holds just the
+then FACT. Within FACT use membership, recruitment and normalization,
+then news expiry, then power, then diplomacy. The last two use the
+[validated sequence](../data/FACTION_QUEST_INPUTS.md#political-inputs).
+Each due head carries its own phase, exact timestamp, definition ticket,
+graph revision, standing boundary and government revision. Replan after
+each release. A power or diplomacy release can yield a remaining tail
+as pending-budget. The same TIME hold covers continuation and a lost
+release reply. Only the exact pending release can acknowledge an already
+cleared FACT dispatch. TIME commits the instant first. The facade holds just the
 assigned result through reconciliation and release. A later failure cannot
 reapply standing. Interruption discards future deadlines in the abandoned
 tail. Starting exactly on a processed multiple does no further work.

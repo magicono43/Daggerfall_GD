@@ -179,6 +179,13 @@ func query(q: Dictionary) -> Dictionary:
 	var key: Variant = q.get("key")
 	match q.fact:
 		"border": return borders.query(key)
+		"subject":
+			if politics.simulation.actors.has(key):
+				var subject: Dictionary = politics.simulation.actors[key]
+				return {"ok":true,"name":subject.name,"title":subject.title}
+		"political-policy": return {"ok":true,"policy":politics.simulation.policy}
+		"simulation": return {"ok":true,"rules":politics.simulation}
+		"participant": return {"ok":key is String and politics.simulation.actors.has(key)}
 		"politics": return {"ok":true,"rules":politics}
 		"relationship-defaults":
 			if not key is Array: return invalid()

@@ -92,12 +92,13 @@ static func _news(npc: RefCounted) -> Dictionary:
 		pool[row.id] = row
 	for row in npc.core().quests.social.rumors.values():
 		if eligible(npc,row): pool[row.id] = row
+	pool.merge(npc.press.spoken(s.region,npc.now()))
 	if npc.news.is_empty():
 		var total := 0
 		var weights := {}
 		for id in pool:
 			var row: Dictionary = pool[id]
-			if row.get("common",false) and row.has("faction") and Mapping.percentile(int(npc.policy.suppress),npc._rng).success: continue
+			if row.get("common",false) and (row.has("faction") or row.has("political")) and Mapping.percentile(int(npc.policy.suppress),npc._rng).success: continue
 			total += int(npc.policy.quest_weight if row.has("instance") else npc.policy.ambient_weight)
 			weights[id] = total
 		npc.news = {"id":""}
@@ -112,6 +113,7 @@ static func _news(npc: RefCounted) -> Dictionary:
 	if npc.news.id.begins_with("building/"):
 		return {"kind":"local","name":npc.news.text,"town":npc.places.town_name}
 	var reply := {"kind":"news","text":npc.news.text,"source":npc.news.id}
+	if pool[npc.news.id].has("political"): reply.political = pool[npc.news.id].political.duplicate(true)
 	if npc.news.has("retained"): reply.retained = npc.news.retained
 	return reply
 

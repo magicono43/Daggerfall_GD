@@ -127,6 +127,9 @@ static func answer(npc: RefCounted, row: Dictionary, result: Dictionary, scope: 
 		"regional": return phrase(npc,scope,"regional","Try {town:string:plain}.",{"town":a.name})
 		"local": return phrase(npc,scope,"local","You can find {name:string:plain} in {town:string:plain}.",{"name":a.name,"town":a.town})
 		"news","about":
+			if a.has("political"):
+				var copy: Dictionary = npc.press.wording(npc.core().actors.definitions,a.political,false,npc.shell().host.controller.providers.presentation.locale)
+				return phrase(npc,scope,copy.key,copy.text,copy.values)
 			if a.has("retained"): return a.retained
 			var id: String = a.source if a.kind=="news" else row.get("authored",row.id)
 			return phrase(npc,scope,key(id)+".answer",a.text,{},true)

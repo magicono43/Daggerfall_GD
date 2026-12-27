@@ -194,6 +194,10 @@ func _process_pass() -> Dictionary:
 			var released := _call(operation.release.owner,"calendar_release_due",operation.release)
 			if not released.ok or released.value.get("ok") != true: return _fail("Required due-work delivery release failed.")
 			operation.erase("release"); operation.failed = false
+			# A provider may request a cooperative break after a complete
+			# expensive batch. TIME still owns the remaining chronological tail.
+			if released.value.get("yield_tail")==true and clock._timestamp<operation.target:
+				return _result("pending-budget")
 			continue
 		# Obligations at an already committed instant may settle under independent
 		# pause. Moving to another instant requires all independent gates clear.

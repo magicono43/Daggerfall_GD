@@ -103,6 +103,26 @@ On an aborted activation release the uncommitted names and cursor.
 Read settled names on redisplay, retry, revisit and load. A compatible
 bank change only affects future draws. See [the SAVE boundary](SAVE_NATIVE_OWNER_CONTRACT.md#placed-people).
 
+## IMP-062 political updates
+
+Append `fact-politics` under the unchanged v1 derivation. Only the
+session FACT owner can branch this stream while busy, with the exact
+suspended new-entry operation at revision zero or the checked TIME
+dispatch. Generic handles and direct draws reject it. Publish a successful
+branch once. Discard it on rejection. Unwind failed entry with its
+candidate. Startup assigns one ruler per active key in final order.
+Draw a uniform bonus first unless explicitly supplied. Use fixed initial
+individuals where available. Otherwise compose through the shared name
+bank with purpose `ruler`, gender (title + 1) modulo two and bounded draws
+in biography part order. No reuse of placed-name classic modulo draws.
+
+The [settlement order](../../main_project/scripts/fact/STANDING.md#political-settlement)
+fixes candidate, percentile, replacement and bilateral loss draws.
+No political draw for inspection, notice rendering, suppressed input,
+ineligible opportunities or load. After load the fresh stream starts at
+zero for future decisions. Capture persists current assignments only.
+NPC dialogue uses its own existing purpose for response and selection.
+
 ## IMP-027 shared name inputs
 
 [DATA-017 consumers](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md) share

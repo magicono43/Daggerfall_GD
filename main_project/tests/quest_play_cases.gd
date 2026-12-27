@@ -18,7 +18,9 @@ static func install(h) -> bool:
 	author.work = FileAccess.file_exists(h.sandbox.path_join("work"))
 	author.standing = FileAccess.file_exists(h.sandbox.path_join("standing"))
 	author.politics = FileAccess.file_exists(h.sandbox.path_join("politics"))
-	if FileAccess.file_exists(h.sandbox.path_join("standing-mismatch")): author.fixed_id = "unrelated"
+	if FileAccess.file_exists(h.sandbox.path_join("updates")): author.updates = FileAccess.get_file_as_string(h.sandbox.path_join("updates")).strip_edges()
+	var incompatible := FileAccess.file_exists(h.sandbox.path_join("standing-mismatch"))
+	if incompatible and not author.updates.begins_with("mod"): author.fixed_id = "unrelated"
 	author.deaths = FileAccess.file_exists(h.sandbox.path_join("quest-deaths"))
 	if author.deaths:
 		author.group = FileAccess.get_file_as_string(h.sandbox.path_join("quest-deaths")).strip_edges()=="group"
@@ -27,6 +29,12 @@ static func install(h) -> bool:
 		var skeleton := {"id":"dungeon-skeleton","value":{"health":{"mode":"monster","minimum":1,"maximum":1},"base_armor":10}}
 		author.write(mods.root.path_join("Overrides/guard.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[skeleton]}))
 	author.runnable(mods.root,true,FileAccess.file_exists(h.sandbox.path_join("quest-sites")),h.stage.begins_with("town-fast") or FileAccess.file_exists(h.sandbox.path_join("quest-knowledge")),h.stage if FileAccess.file_exists(h.sandbox.path_join("quest-resources")) else "")
+	if incompatible and author.updates.begins_with("mod"):
+		# Keep every stable key and change only the active expiry policy.
+		var borders_path: String = mods.root.path_join("Overrides/borders.json")
+		var borders: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(borders_path))
+		borders.entries[0].value.simulation_v1.minutes += 1
+		author.write(borders_path,JSON.stringify(borders))
 	if FileAccess.file_exists(h.sandbox.path_join("talk")) and (not author.standing or author.work): _messages(author,mods.root)
 	if author.work:
 		if FileAccess.file_exists(h.sandbox.path_join("work-policy")):

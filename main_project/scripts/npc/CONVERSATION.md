@@ -139,3 +139,32 @@ Increment 4 owns journal
 interaction and supported pending restoration. Keep the
 [later fixture](../../../design_docs/development/tasks/IMP-030.md#conversation-fixture-and-handoff)
 for both successful and invalidated offers.
+
+## Regional political news
+
+FACT delivers one immutable public occurrence after settlement. NPC
+stores it once, with subject keys, timestamp, assigned ruler facts or
+war ID, variant zero and unique affected regions. Index each region in
+publication order. Skip subjects without a news region. Expire at
+`at + minutes × 60000` including equality. Beyond the last representable
+instant there is no reachable expiry. The earliest expiry participates
+in the existing TIME head. End the rows and regional references together
+and release all on retirement. They are independent of a visit, current
+conversation, accepted job or quest memory.
+
+On Any news merge just local rows into the eligible pool. A subject is
+not a required speaker affiliation. A flagged subject uses the common
+rumor suppression roll (75% by default). Keep the existing relative
+quest/ambient weights 50/1, knowledge, response threshold, allowance and
+one selection per conversation. Recheck exposure on a repeat and return
+the quiet answer when ineligible. Localize through the existing prepared
+message and [HUD keys](../mod/README.md#political-updates). The displayed
+transcript is conversation-local and keeps its assigned facts.
+
+`conversation.notice(session, site, locale)` queries the locked geographic
+settlement by key. Select the first unexpired regional posting and its
+first supported board wording. Later additions append and cannot displace
+it. A withdrawal or expiry exposes the next row. A different locale
+changes wording only. Return an empty ID when no posting is eligible.
+No time, RNG, job, discovery, work offer, sign change or conversation
+memory is involved. Physical bulletin activation remains separate.

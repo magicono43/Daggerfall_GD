@@ -31,6 +31,9 @@ static func additions() -> Array:
 	return [entry("neighbor","",0,{"guild":second}),entry("chapter",OTHER,-2,{"guild":guild}),
 		entry("fixed","",4,{"normalize":false}),{"id":"standing","value":Inputs.from_text("quest",FileAccess.get_file_as_string("res://tests/fixtures/quest/standing.txt").strip_edges()).value}]
 
+static func observer() -> String:
+	return "QuestFormat: 1\nQuest: Observer\nStart: giverless deferred repeat\nQRC:\nQBN:\nvariable informed\ntask response rising\ncondition @quest:power@1 packs/dfu#faction-201 1\ncondition @quest:political@1 packs/dfu#faction-201 declaration\noperation @quest:set@1 informed"
+
 static func install(author,root: String,path: String,growth: bool) -> void:
 	var body: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var rows := additions()
@@ -38,6 +41,7 @@ static func install(author,root: String,path: String,growth: bool) -> void:
 	body.entries.append_array(rows)
 	var script := "QuestFormat: 1\nQuest: Equal\nStart: giverless deferred repeat\nQRC:\nQBN:\nvariable late\nClock first 00:10 activation\ntask first deadline\noperation @quest:set@1 late"
 	body.entries.append({"id":"equal","value":Inputs.from_text("quest",script).value})
+	body.entries.append({"id":"observer","value":Inputs.from_text("quest",observer()).value})
 	if growth:
 		for i in 128: body.entries.append(entry("section-"+str(i),ISSUER,1))
 	author.write(path,JSON.stringify(body))
@@ -114,7 +118,7 @@ func exercise(a,play) -> void:
 	a.check("broken speaker",false,f.reaction(scope,{"ok":true,"kind":"unaffiliated","id":"broken"}).ok)
 	a.check("missing explicit reference",false,query("affiliation",{"mode":"exact","id":true}).ok)
 	var saved := {"schema":f.VERSION,"actor":c.player_actor,"values":f._values.duplicate(),"boundary":f.boundary,"social":f._social.duplicate(),"reaction":f._reaction,
-		"membership":F.Native.capture(f.membership),"politics":f._links.capture()}
+		"membership":F.Native.capture(f.membership),"politics":f._links.capture(),"government":f.politics.capture(),"press":F.news_digest(c.conversation.press.entries)}
 	t = Time.get_ticks_usec()
 	a.check("complete payload",true,f.save_validate(saved).ok)
 	profile.validate_us = Time.get_ticks_usec()-t
@@ -184,9 +188,14 @@ func exercise(a,play) -> void:
 	write(ISSUER,0)
 	a.check("standing invalidates qualification",false,f.qualification_current(before))
 	if not a.result().ok: return
-	_calendar(a)
+	var baseline: Dictionary = f._values.duplicate()
+	var original: RefCounted = f._links
+	f._links = original.stage()
+	preload("res://tests/quest_politics_cases.gd").new().exercise(a,self)
+	f._links = original
+	f._values = baseline
+	if a.result().ok: _calendar(a)
 	if a.result().ok: _growth(a)
-	if a.result().ok: preload("res://tests/quest_politics_cases.gd").new().exercise(a,self)
 
 func _boost(a) -> bool:
 	var actors: RefCounted = c.actors
@@ -218,10 +227,15 @@ func _calendar(a) -> void:
 	if not a.result().ok: return
 	clock._activities["controlled-jail"] = weakref(timer)
 	a.observations.jumps = []
+	preload("res://tests/quest_politics_cases.gd").new().calendar(a,self,timer)
+	if not a.result().ok: return
 	write(ISSUER,-2)
 	write(FIGHTERS,2)
 	events.clear()
-	clock._timestamp = f.next_ms-2
+	clock._timestamp = f.normalization-2
+	f.politics.schedule(clock._timestamp)
+	preload("res://tests/quest_politics_cases.gd").align_wars(f)
+	c.conversation.press.expire(clock._timestamp)
 	if not timer._jump(a,1): return
 	var original: RefCounted = c.timed_effects.calendar_facade
 	var lost := Timers.LostDelivery.new(c.timed_effects)
@@ -231,14 +245,17 @@ func _calendar(a) -> void:
 	c.timed_effects.calendar_facade = original
 	clock.scheduler.budget = 64
 	if not ok: return
-	a.check("failed acknowledgment reconciled",true,lost.calls==1 and lost.releases==2 and lost._route.is_empty() and f.standing(scope,ISSUER).value==-1 and f.standing(scope,FIGHTERS).value==1)
+	a.check("failed acknowledgment reconciled",true,lost.calls==2 and lost.releases==3 and lost._route.is_empty() and f.standing(scope,ISSUER).value==-1 and f.standing(scope,FIGHTERS).value==1)
 	a.check("silent neutral and opt-out",true,f.standing(scope,PACK+"fixed").value==4 and not events.any(func(row):return row[0] in [OTHER,PACK+"fixed"]))
 	if not timer._jump(a,1): return
 	a.check("no duplicate",-1,f.standing(scope,ISSUER).value)
 	var spoof := timer.ticket.merged({"operation":"spoof","reason":"sentence","owner":"controlled-jail","session":scope,"duration_ms":1},true)
 	a.check("spoof",false,clock.activity(timer,spoof).ok)
 	a.check("backward",false,clock.activity(timer,spoof.merged({"duration_ms":-1,"reason":"jail"},true)).ok)
-	clock._timestamp = f.next_ms-1
+	clock._timestamp = f.normalization-1
+	f.politics.schedule(clock._timestamp)
+	preload("res://tests/quest_politics_cases.gd").align_wars(f)
+	c.conversation.press.expire(clock._timestamp)
 	clock._activities["sentence"] = weakref(self)
 	activity = {"session":scope,"owner":"sentence","reason":"sentence","operation":"served","duration_ms":F.INTERVAL+1}
 	a.check("declaring the activity alone cannot excuse standing",false,clock.activity(self,activity).ok)
@@ -246,12 +263,15 @@ func _calendar(a) -> void:
 	var result: Dictionary = clock.activity(self,activity)
 	for i in 100:
 		if not clock.pending(): break
-		result = clock.activity(self,activity)
-	a.check("LAW discards two",true,result.ok and clock.release_activity(self,activity).ok and f.standing(scope,ISSUER).value==-1 and f.next_ms==clock.query().timestamp+F.INTERVAL)
+		result = clock.continue_pending(self,clock.scheduler.ticket())
+	a.check("LAW discards two",true,result.ok and clock.release_activity(self,activity).ok and f.standing(scope,ISSUER).value==-1 and f.normalization==clock.query().timestamp+F.INTERVAL)
 	f._law = null
 	clock._activities.erase("sentence")
 	if not a.result().ok: return
-	clock._timestamp = f.next_ms-14400000
+	clock._timestamp = f.normalization-14400000
+	f.politics.schedule(clock._timestamp)
+	preload("res://tests/quest_politics_cases.gd").align_wars(f)
+	c.conversation.press.expire(clock._timestamp)
 	if not timer._jump(a,14400000): return
 	a.check("ordinary four hour release crosses boundary",0,f.standing(scope,ISSUER).value)
 	write(ISSUER,-2)
@@ -261,7 +281,10 @@ func _calendar(a) -> void:
 	if not timer._jump(a,F.INTERVAL) or not timer._jump(a,F.INTERVAL): return
 	a.check("split and combined",true,combined==0 and f.standing(scope,ISSUER).value==0)
 	write(ISSUER,-1)
-	clock._timestamp = f.next_ms-600000
+	clock._timestamp = f.normalization-600000
+	f.politics.schedule(clock._timestamp)
+	preload("res://tests/quest_politics_cases.gd").align_wars(f)
+	c.conversation.press.expire(clock._timestamp)
 	var id := timer._start(a,"equal")
 	if not a.result().ok: return
 	var tie := []
@@ -275,7 +298,11 @@ func _calendar(a) -> void:
 	if not a.result().ok: return
 	write(ISSUER,-1)
 	clock._activities.erase("controlled-jail")
-	clock._timestamp = f.next_ms-60000
+	clock._timestamp = f.normalization-60000
+	f.politics.schedule(clock._timestamp)
+	preload("res://tests/quest_politics_cases.gd").align_wars(f)
+	c.conversation.press.expire(clock._timestamp)
+	var prior_week: int = f.politics.week
 	var opened: Dictionary = c.rest.open_menu()
 	var started: Dictionary = c.rest.start("loiter","1")
 	a.observations.rest = [opened,started]
@@ -286,11 +313,11 @@ func _calendar(a) -> void:
 		if not c.rest.active() or c.rest.projection().phase=="failed": break
 		c.rest.advance(0.05,true)
 	a.observations.rest.append(c.rest.projection())
-	a.check("real rest reaches zero",true,not c.rest.active() and c.rest.close_menu().ok and f.standing(scope,ISSUER).value==0)
+	a.check("real rest reaches zero",true,not c.rest.active() and c.rest.close_menu().ok and f.politics.week==prior_week+1 and f.standing(scope,ISSUER).value==0)
 
 func calendar_activity_current(request_: Dictionary) -> bool: return activity==request_
 
-func prepare(h) -> void:
+func prepare(h, chapter := -1) -> void:
 	c = h.core
 	scope = c.gates.session
 	f = c.factions
@@ -303,7 +330,7 @@ func prepare(h) -> void:
 	h.check("loose guild",true,policy.get("group")=="clerks" and policy.policy.rows[0]==[-1,10,10])
 	h.check("ZIP parent",FIGHTERS,query("identity",ISSUER).get("parent"))
 	h.check("ZIP rename","Guild clerks",query("identity",ISSUER).get("name"))
-	h.check("new or restored exact chapter",-1,f.standing(scope,ISSUER).get("value"))
+	h.check("new or restored exact chapter",chapter,f.standing(scope,ISSUER).get("value"))
 	h.check("other neutral",0,f.standing(scope,OTHER).get("value"))
 	h.check("DATA stale ticket blocked",false,Catalog.read(c.actors.definitions,f._ticket-1,"identity",ISSUER).ok)
 	h.check("live placement",true,c.placed_people.live!=null and c.placed_people.live.rows["record-00661"].affiliation.id==ISSUER and c.placed_people.live.rows["packs/inn.staff#assistant"].affiliation.id==OTHER)
@@ -342,7 +369,7 @@ func writer(h,room_case) -> bool:
 	if not h.result().ok: return false
 	h.check("unacknowledged capture denied","standing",c.saves.capture(c.saves.save_request({})).get("blocker"))
 	h.check("release",true,f.acknowledge(c.provider,scope,packet.sequence))
-	if not room_case._advance(h,f.next_ms+43200000-c.calendar.committed_ms(scope),"prepare-standing"): return false
+	if not room_case._advance(h,f.normalization+43200000-c.calendar.committed_ms(scope),"prepare-standing"): return false
 	h.check("effective and opted out",[0,-7],[f.standing(scope,ISSUER).value,f.standing(scope,PACK+"fixed").value])
 	h.check("new consequence",-1,write(ISSUER,-1,"delta").get("new"))
 	h.expected.standing = {"actor":c.placed_people.live.rows[room_case.CLERK].actor,"boundary":f.boundary}
@@ -398,7 +425,7 @@ func shop(h,room_case,play,row: Dictionary,other: Dictionary) -> void:
 	h.check("same actor after return",true,row.actor==req.giver and r.view(id).giver==row.actor and r.view(id).faction==ISSUER and not npc.confirm(r,offer).ok)
 	if not h.result().ok: return
 	f.changed.connect(listen)
-	var boundary: int = f.next_ms
+	var boundary: int = f.normalization
 	if political:
 		var old: Dictionary = f.qualify(scope,ISSUER)
 		var result := propagate(FIGHTERS,2)

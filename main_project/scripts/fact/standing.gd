@@ -5,7 +5,7 @@ const Clock = preload("res://scripts/time/calendar.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const INTERVAL := 112*Clock.DAY
 const GROUPS := ["commoners","merchants","scholars","nobility","underworld"]
-const VERSION := "standing-native-v4"
+const VERSION := "standing-native-v5"
 const Native = preload("res://scripts/fact/membership_native.gd")
 const RECORD := "base/standing"
 signal changed(result: Dictionary)
@@ -13,6 +13,10 @@ signal relationship_changed(result: Dictionary)
 signal reaction_targets(targets: Dictionary)
 const Routes = preload("res://scripts/fact/propagation.gd")
 const Links = preload("res://scripts/fact/relationships.gd")
+const Politics = preload("res://scripts/fact/politics.gd")
+signal political_changed(result: Dictionary)
+var politics := Politics.new()
+var _press: RefCounted
 var _links := Links.new()
 var _core: WeakRef
 var _scope := ""
@@ -32,7 +36,9 @@ var boundary := 0
 var membership := preload("res://scripts/fact/membership.gd").new(self)
 var normalization := Clock.MAX
 var next_ms: int:
-	get: return mini(normalization,mini(membership.expires,membership.recruitment.next_ms))
+	get:
+		var fact := mini(normalization,mini(membership.expires,membership.recruitment.next_ms))
+		return mini(mini(fact,politics.drift),mini(politics.diplomacy,_press.next_ms if _press!=null else Clock.MAX))
 
 func _init(core: RefCounted) -> void: _core = weakref(core)
 
@@ -54,7 +60,9 @@ func retire(_session: String) -> void:
 	_magic = null
 	_law = null
 	_links = Links.new()
-	for event in [changed,relationship_changed,reaction_targets]:
+	politics = Politics.new()
+	_press = null
+	for event in [changed,relationship_changed,reaction_targets,political_changed]:
 		for link in event.get_connections(): event.disconnect(link.callable)
 
 static func fail(reason := "Current faction context required.") -> Dictionary:
@@ -120,8 +128,9 @@ func bind(scope: String, restoring: bool, services: Array) -> Dictionary:
 			if _law!=null: return fail()
 			_law = weakref(service.provider)
 	if not membership.bind(services): return fail("Missing or ambiguous membership context.")
+	_press = c.conversation.press
 	if restoring:
-		return {"ok":true} if current(scope) and boundary==int(c.calendar.query().timestamp)/INTERVAL else fail("Incoherent restored standing.")
+		return {"ok":true} if current(scope) and politics.bind(self,c,scope,true) and boundary==int(c.calendar.query().timestamp)/INTERVAL else fail("Incoherent restored standing.")
 	if _scope!="": return fail()
 	_ticket = c.actors.definitions.content_ticket()
 	var data := _read("initial")
@@ -139,6 +148,10 @@ func bind(scope: String, restoring: bool, services: Array) -> Dictionary:
 		_values = data.values
 	_exempt = data.exempt
 	_schedule(int(c.calendar.query().timestamp)/INTERVAL)
+	_busy = true
+	var initialized := politics.bind(self,c,scope,false)
+	_busy = false
+	if not initialized: return fail("Political assignments unavailable.")
 	revision = 1
 	return {"ok":true}
 
@@ -160,6 +173,9 @@ func _writable(owner: Object, scope: Variant) -> bool:
 	var c: RefCounted = _core.get_ref()
 	return owner!=null and owner==c.provider and not _busy and not membership.busy and scope is String and current(scope) and c.gates.ready and not c.busy() and not c._save_capture and not c.calendar.committing() and not c.calendar.pending()
 
+func political(scope: String,id: String) -> Dictionary:
+	return politics.view(id) if current(scope) else fail()
+
 func relationship(scope: String, first: String, second: String) -> Dictionary:
 	return _links.inspect(first,second) if current(scope) else fail()
 
@@ -168,8 +184,9 @@ func common(scope: String, first: String, second: String) -> Dictionary:
 
 func transition(owner: Object, request: Dictionary) -> Dictionary:
 	if not _writable(owner,request.get("session")): return fail("Unauthorized or busy relationship transition.")
+	if request.get("action")=="declare" and not politics.rulers.has_all([request.get("first"),request.get("second")]): return fail("Active provinces required.")
 	_busy = true
-	var outcome := _links.transition(request)
+	var outcome := _links.transition(request,politics.period)
 	if outcome.get("changed",false): relationship_changed.emit(outcome.duplicate(true))
 	_busy = false
 	return outcome
@@ -219,20 +236,40 @@ func change(owner: Object, request: Dictionary) -> Dictionary:
 func acknowledge(owner: Object, scope: String, sequence: Variant) -> bool:
 	return owner!=null and owner==_core.get_ref().provider and not _busy and current(scope) and sequence is int and _pending.erase(sequence)
 
+func plan(instant: int) -> Dictionary:
+	var phase := "standing"
+	if instant!=normalization and instant!=membership.expires and instant!=membership.recruitment.next_ms:
+		if _press!=null and instant==_press.next_ms: phase = "expiry"
+		elif instant==politics.drift: phase = "power"
+		else: phase = "diplomacy"
+	return {"kind":"due","timestamp":instant,"revision":politics.revision,
+		"occurrence":"fact-%s-%d-%d-%d-%d"%[phase,instant,_ticket,_links.revision,boundary]}
+
 func matches(p: Dictionary) -> bool:
-	return current(p.get("session","")) and next_ms!=Clock.MAX and p.get("timestamp")==next_ms and p.get("revision")==boundary+1 and p.get("occurrence")=="fact-"+str(next_ms)
+	if not current(p.get("session","")) or next_ms==Clock.MAX or p.get("timestamp")!=next_ms: return false
+	var due := plan(next_ms)
+	return p.get("revision")==due.revision and p.get("occurrence")==due.occurrence
 
 func apply_due(p: Dictionary) -> bool:
 	var c: RefCounted = _core.get_ref()
 	if _busy or not matches(p) or not c.timed_effects._due_authorized(p,false) or c.calendar.query().timestamp!=next_ms: return false
+	if not p.occurrence.begins_with("fact-standing-"):
+		if p.occurrence.begins_with("fact-expiry-"):
+			_press.expire(p.timestamp)
+			return true
+		_busy = true
+		var settled := politics.apply(self,c,p)
+		_busy = false
+		return settled
 	var operation: Dictionary = c.calendar.scheduler.operation
 	var skip: bool = _law!=null and _law.get_ref()!=null and operation.owner.get_ref()==_law.get_ref() and operation.request.get("owner")=="sentence" and operation.reason=="sentence"
 	_busy = true
 	var instant: int = p.timestamp
 	membership.expire(instant)
 	membership.recruitment.due(instant)
-	if normalization==instant: _schedule(boundary+1)
-	if instant==boundary*INTERVAL and not skip:
+	var normalize := normalization==instant
+	if normalize: _schedule(boundary+1)
+	if normalize and not skip:
 		var changes := {}
 		for id in _values:
 			if _values[id]==0 or _exempt.has(id): continue
@@ -273,11 +310,15 @@ func capture_blocked() -> bool:
 	return _busy or not _pending.is_empty() or _magic!=null or membership.busy or membership.orders.unsettled() or r._dispatching or not r.queued.is_empty() or not r.active.is_empty()
 
 func save_revision(_session: String) -> String:
-	return str([revision,_links.revision,boundary,_serial,_pending.size(),_busy,membership.revision,membership.recruitment.version])
+	return str([revision,_links.revision,politics.revision,boundary,_serial,_pending.size(),_busy,membership.revision,membership.recruitment.version])
 
 func save_capture(request: Dictionary) -> Dictionary:
 	if not current(request.session) or not _core.get_ref()._save_capture or capture_blocked(): return fail("Unsettled standing or unsupported live reaction provider.")
-	return {"ok":true,"payload":{"schema":VERSION,"actor":_core.get_ref().player_actor,"values":_values.duplicate(),"social":_social.duplicate(),"reaction":_reaction,"boundary":boundary,"membership":Native.capture(membership),"politics":_links.capture()}}
+	return {"ok":true,"payload":{"schema":VERSION,"actor":_core.get_ref().player_actor,"values":_values.duplicate(),"social":_social.duplicate(),"reaction":_reaction,"boundary":boundary,"membership":Native.capture(membership),"politics":_links.capture(),"government":politics.capture(),"press":news_digest(_press.entries)}}
+
+# Cross-owner capture coherence, only for still published facts.
+static func news_digest(rows: Array) -> String:
+	return JSON.stringify(rows,"",true).sha256_text()
 
 func save_validate(p: Dictionary) -> Dictionary:
 	var result := _validate_payload(p)
@@ -285,11 +326,13 @@ func save_validate(p: Dictionary) -> Dictionary:
 	return result
 
 func _validate_payload(p: Dictionary) -> Dictionary:
-	if p.size()!=8 or not p.get("actor") is String or p.actor.is_empty() or p.get("schema")!=VERSION or not p.get("values") is Dictionary or not p.get("social") is Dictionary or not N.integer(p.get("reaction"),-1000000,1000000) or not N.integer(p.get("boundary"),0,Clock.MAX/INTERVAL): return fail("Invalid standing payload.")
+	if p.size()!=10 or not p.get("press") is String or p.press.length()!=64 or not p.get("actor") is String or p.actor.is_empty() or p.get("schema")!=VERSION or not p.get("values") is Dictionary or not p.get("social") is Dictionary or not N.integer(p.get("reaction"),-1000000,1000000) or not N.integer(p.get("boundary"),0,Clock.MAX/INTERVAL): return fail("Invalid standing payload.")
 	var defs: RefCounted = _core.get_ref().actors.definitions
 	var data := Catalog.read(defs,defs.content_ticket(),"initial")
 	if p.get("membership") is Dictionary and p.membership.get("houses") is Dictionary and p.membership.houses.values().any(func(row):return row is Dictionary and row.get("used")==false): return fail("Pending housing requires an ECON allocation provider.")
 	if not Links.new().validate_candidate(defs,p.get("politics")): return fail("Incompatible relationships or war participants.")
+	var context: Dictionary = {"ok":true,"rules":politics.rules} if _ticket==defs.content_ticket() and not politics.rules.is_empty() else Catalog.read(defs,defs.content_ticket(),"simulation")
+	if not context.ok or not Politics.new().restore(p.get("government"),context.rules,p.politics.wars): return fail("Incompatible political policy, ruler or power.")
 	if not Native.valid(defs,p.get("membership")): return fail("Check guild definitions, ranks, invitations and retained rewards in both sets.")
 	if not data.ok or not data.values.has_all(p.values.keys()): return fail("Incompatible faction set. Restore the required faction definitions.")
 	for id in data.values:
@@ -311,6 +354,9 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var defs: RefCounted = _core.get_ref().actors.definitions
 	var data := Catalog.read(defs,defs.content_ticket(),"initial")
 	if not data.ok: return fail()
+	if saved.press!=news_digest(payloads.get("base/placed",{}).get("news",[])): return fail("Inconsistent political news.")
+	var sim := Catalog.read(defs,defs.content_ticket(),"political-policy")
+	if not sim.ok or int(time)/(Clock.DAY*sim.policy.week)!=saved.government.week or int(time)/(Clock.DAY*sim.policy.period)!=saved.government.period: return fail("Inconsistent political boundary.")
 	if not Native.valid(defs,saved.membership,int(time)): return fail("Inconsistent membership dates.")
 	var inputs := creation(player.choices,data.aliases)
 	if not inputs.ok or inputs.reaction!=saved.reaction or not N.equal_input(inputs.social,saved.social): return fail("Incompatible character standing inputs.")
@@ -348,6 +394,7 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		_reaction = int(packet.payload.reaction)
 		_schedule(int(packet.payload.boundary))
 		if not _links.prepare(c.actors.definitions,_ticket) or not _links.restore(packet.payload.politics): return fail()
+		if not politics.restore(packet.payload.government,_links.rules.simulation,_links.wars): return fail()
 		Native.hydrate(membership,packet.payload.membership)
 		revision = 1
 		_restoring = packet.ticket.duplicate(true)

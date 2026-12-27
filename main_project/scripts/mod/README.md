@@ -815,6 +815,83 @@ for a longer initiation. Executable providers remain outside these data
 permissions, including for trusted scripts. Restricted Luau has no owner
 or file capability here. IMP-050/051 retain provider qualification.
 
+### Political updates
+
+For a repeatable example use the Lantern pack above and add this entry
+in its faction-quest file. Leave the actor without a numeric alias.
+The enemy direction matters.
+
+```json
+{
+  "id":"harbor",
+  "value":{
+    "schema":"faction-quest-inputs-v1","kind":"faction","mappings":[],
+    "data":{
+      "metadata":{"type":7,"name":"Old Harbor","power":8,"race":0,"ruler":1,"flags":16},
+      "defaults":{"rep":0},"parent":{},"allies":[],
+      "enemies":[{"path":"packs/dfu","id":"faction-201"}],
+      "flats":[],"line":0,"field_lines":{}
+    },
+    "fact_v1":{"region":"packs/classic#region-23"}
+  }
+}
+```
+
+In the dependent Night ZIP patch `packs/lantern.pack` entry `harbor`.
+Copy the complete data above into the patch and change the name to
+North Harbor. Add this sibling to that data field.
+
+```json
+{"politics_v1":{"participant":{"active":true,"order":-10,"bank":"Nord",
+  "immune":false,"bonus":20,"news":true}}}
+```
+
+Use a loose file in Overrides to change the odds. This small example
+intentionally replaces the entire border list with one pair. To retain
+the stock pairs append this pair to the list from
+[baseline()](../world/province_borders.gd), as the maintained route does.
+
+```json
+{
+  "domain":"faction-quest.inputs","path":"packs/dfu","operation":"patch",
+  "entries":[{"id":"province-borders","value":{
+    "data":{"pairs":[["packs/classic#region-17","packs/classic#region-23"]]},
+    "simulation_v1":{"battle":100,"replacement":100,"bonus_divisor":100,
+                     "minutes":30000,"ally_divisor":100}
+  }}]
+}
+```
+
+For reproducible names, copy the full `name_banks` field from
+[biography](../../content/char/biography.json) into a loose patch on
+`char.biography`, path `policy`, ID `stock`. Set Nord to
+`[["Ul"],["ric"],["Hel"],["ga"]]`. This is a shared input affecting
+other future Nord names too. Both initial generated king and successor
+will be Ulric Ulricsen with different ruler IDs.
+
+For custom English wording install this loose CSV. Other locales can
+supply the same keys and placeholders in their catalogs.
+
+```csv
+schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
+text-catalog-v1,text-token-v1,hud,en,talk.politics.declaration.spoken,add,en,false,false,first:string:plain|second:string:plain,false,The fleets of {first:string:plain} sail against {second:string:plain}.
+text-catalog-v1,text-token-v1,hud,en,talk.politics.declaration.notice,add,en,false,false,first:string:plain|second:string:plain,false,The fleets of {first:string:plain} sail against {second:string:plain}.
+```
+
+Use the same pair of placeholders for victory. Succession uses first,
+successor and title. Use `talk.title.1` etc. for the title labels.
+Start a new game after publication. At the first 38-day boundary Harbor
+can declare against Daggerfall. Ask Any news in either region. To isolate
+that answer in a test town, the [Talk policy](#configure-talk) accepts
+`{"local_news":false,"questions":[5,0,50,0,5,0,0,0],"allowance":2}`.
+This disables the competing shop lead and changes response and repeat
+rules. It does not force stock speech. In an active quest use
+`condition @quest:political@1 packs/lantern.pack#harbor succession`
+with an [explicit response](../quest/DEFINITIONS.md#command-contracts).
+Changing a display name preserves the key. Changing participation, borders
+or schedule can invalidate existing saves. Repair rejected contributors
+before Retry. No executable package hooks or live configuration edits.
+
 ### Configure Talk
 
 A data-only package can patch `world.arrivals` at `packs/ph#entrance`
