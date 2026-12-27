@@ -8,6 +8,7 @@ var requester: WeakRef
 var _quantity_overlay: Control
 var context := {}
 var layer := ""
+var trading := false
 var mode := "info"
 var category := "equipment"
 var notice := ""
@@ -107,6 +108,7 @@ func _retire(scope: String) -> void:
 	_mode_context.clear()
 	_release_quantity_surface()
 	_names.clear(); _name_epoch = ""
+	trading = false
 	context.clear()
 	world_transfer_notice = ""
 	_condition_notices.clear()
@@ -128,6 +130,7 @@ func open() -> Dictionary:
 	var opened: Dictionary = shell.windows.open("inventory",context.session,{"screen":"inventory.stock-v1"})
 	if opened.kind != "applied": return opened.merged({"ok":false})
 	layer = opened.id
+	trading = shell.core.world.trade.active()
 	mode = _presentation.get("carried_mode","info") if not context.has("remote") else "info"
 	category = inventory_options().default_category
 	hovered.clear()
@@ -150,6 +153,11 @@ func close() -> void:
 	_release_quantity_surface()
 	quantity_draft.clear()
 	var closed: Dictionary = shell.windows.close(layer)
+	if trading:
+		trading = false
+		shell.core.world.trade.close()
+		selection.clear()
+		hovered.clear()
 	if closed.kind == "applied" and is_instance_valid(shell.gameplay_hud):
 		shell.gameplay_hud.inventory_closed(requester.get_ref(),context)
 	world_transfer_notice = ""
@@ -181,11 +189,13 @@ func _request_id() -> String:
 	_serial += 1
 	return "inventory-ui-"+layer+"-"+str(_serial)
 func _capture(record: Dictionary, pane: Dictionary, slot := "") -> Dictionary:
+	if trading: pane = {"inventory":record.custody.container,"context":record.custody.context}
 	var remote: bool = pane.inventory != context.inventory
 	var destination: Dictionary = context.inventory if remote else context.get("remote",{}).get("inventory",{})
 	var captured := {"session":context.session,"context":pane.context,"inventory":pane.inventory.duplicate(true),"destination":destination.duplicate(true),"id":record.id.duplicate(true),"item_revision":record.revision,"quantity":record.quantity,"equipment_revision":_equipment.revision,"actor":context.actor,"layout":context.layout,"slot":slot,"request":_request_id(),"generation":_generation,"layer":layer,"remote":remote,
 		"binding":shell.core.interactions.player_inventory_binding(),"content":shell.core.items.definitions.content_ticket(),
 		"world_access":context.get("world_access",""),"render_generation":shell.host.render_generation,"window_generation":shell.windows.context_generation}
+	if trading: captured["merchant"] = shell.core.world.trade.sequence()
 	if record.kind == "oil" or record.state.resources.has("fuel"):
 		captured.portable = "oil" if record.kind == "oil" else "light"
 		captured.label = _name(record)
@@ -198,6 +208,7 @@ func _current(target: Dictionary) -> bool:
 func select(target: Dictionary) -> void:
 	if _current(target): selection = target.duplicate(true)
 func gold() -> void:
+	if trading: return
 	if not active() or not feedback.is_empty(): return
 	if currency_policy().get("mode") == "balance":
 		var coins: Dictionary = Currency.snapshot(self)
@@ -247,6 +258,11 @@ func _mode_basis(capacity: Dictionary = {}) -> Array:
 		text.generation if text != null else 0,text.locale if text != null else ""]
 
 func set_mode(value: String) -> void:
+	if trading:
+		if value in ["info","select"]:
+			mode = value
+			refresh()
+		return
 	if value not in ["info","equip","remove","transfer","use"]: return
 	mode = value
 	var clear_notice := not world_transfer_notice.is_empty()
@@ -267,6 +283,7 @@ func alternate_loot_action(target: Dictionary, kind: String) -> bool:
 func activate(target: Dictionary, quantity := -1, fitting := false, alternate := false) -> Dictionary:
 	if not _current(target): return {"ok":false,"kind":"stale_ui"}
 	if shell.lantern_picker.active() or not feedback.is_empty(): return {"ok":false,"kind":"busy"}
+	if trading: return trade_action(target,quantity)
 	if target.has("burn_revision"):
 		var live: Dictionary = shell.core.items.quick_target(target,target.burn_revision,target.burn_serial)
 		if live.is_empty():
@@ -378,6 +395,7 @@ func _world_notice(outcome: Dictionary, target: Dictionary) -> String:
 	return shell.core.interactions.transfer_feedback(requester.get_ref(),context.world_access,outcome,target.quantity)
 
 func _transfer(target: Dictionary, quantity: int, fitting: bool) -> Dictionary:
+	if trading: return {"ok":false,"kind":"merchant_selection_only"}
 	if not _current(target): return {"ok":false,"kind":"stale_ui"}
 	var destination: Dictionary = context.inventory if target.remote else context.get("remote",{}).get("inventory",{})
 	if target.destination != destination: return {"ok":false,"kind":"stale_world_access"}
@@ -416,6 +434,7 @@ func _gold_transfer(target: Dictionary, amount: int) -> Dictionary:
 	return shell.core.interactions.transfer(requester.get_ref(),request,target.item_revision)
 
 func equip_to_slot(slot: String) -> Dictionary:
+	if trading: return {"ok":false,"kind":"merchant_selection_only"}
 	if mode != "equip" or not _current(selection):
 		notice = "Select a carried item, then choose Equip and an equipment target."
 		if _classic: feedback_message(notice)
@@ -425,7 +444,48 @@ func equip_to_slot(slot: String) -> Dictionary:
 	target.slot = slot
 	target.request = _request_id()
 	return activate(target)
+func trade_action(target: Dictionary, amount := -1) -> Dictionary:
+	if not trading or not _current(target): return {"ok":false}
+	var trade: RefCounted = shell.core.world.trade
+	if not target.get("slot","").is_empty() and trade.available():
+		var equipped: Dictionary = shell.core.items.inspect(context.session,target.id)
+		if equipped.ok and equipped.record.state.equipped and equipped.record.revision==target.item_revision:
+			if mode=="info":
+				feedback_message(preload("res://scripts/ui/inventory_info.gd").describe(self,equipped.record))
+				return {"ok":true,"kind":"inspected"}
+			feedback_message(trade.phrase("equipped","Remove that item before selling it."))
+			return {"ok":false,"kind":"equipped"}
+	var checked: Dictionary = trade.check(target,maxi(amount,1))
+	if not checked.ok and not trade.available():
+		var message: String = trade.phrase("stale","That item is no longer available.")
+		close()
+		shell.gameplay_hud.notify(context.session,{"key":"talk.trade.stale","context":"merchant","text":message})
+		return {"ok":false,"kind":"obsolete"}
+	if not checked.ok or amount==0:
+		feedback_message(trade.phrase("stale","That item is no longer available."))
+		return {"ok":false,"kind":"obsolete"}
+	var record: Dictionary = shell.core.items.inspect(context.session,target.id).record
+	if mode=="info" and amount<0:
+		feedback_message(preload("res://scripts/ui/inventory_info.gd").describe(self,record))
+		return checked
+	if amount<0 and record.quantity>1: return open_quantity(target)
+	var selected: Dictionary = trade.select(target,maxi(amount,1))
+	if selected.ok:
+		hovered = target.duplicate(true)
+		_focus = "item-"+("remote" if target.remote else "carried")+"-"+str(target.id.category)+"-"+str(target.id.number)
+		notice = _name(record)+" x"+str(selected.intent.quantity)
+		refresh()
+	return selected
+
+func trade_clear() -> void:
+	if not trading: return
+	shell.core.world.trade.clear()
+	selection.clear()
+	notice = shell.core.world.trade.empty_reason()
+	refresh()
+
 func open_quantity(target: Dictionary) -> Dictionary:
+	if trading and (not _current(target) or not shell.core.world.trade.check(target,1).ok): return {"ok":false,"kind":"obsolete"}
 	if not _current(target):
 		notice = "Select a current item before opening quantity."
 		if _classic: feedback_message(notice)
@@ -435,6 +495,7 @@ func open_quantity(target: Dictionary) -> Dictionary:
 	quantity_draft = target.duplicate(true)
 	quantity_draft["quantity_action"] = "transfer" if mode in ["remove","transfer"] and not target.destination.is_empty() else "split"
 	if mode == "drop" and not target.remote: quantity_draft.quantity_action = "drop"
+	if trading: quantity_draft.quantity_action = "merchant"
 	var opened: Dictionary = shell.windows.open("inventory-quantity",context.session,{"screen":"inventory.quantity-v1"})
 	quantity_draft["prompt"] = opened.get("id","")
 	quantity_draft["quantity_request"] = _request_id()
@@ -474,6 +535,11 @@ func submit_quantity(amount: int, fitting := false, expected := "") -> Dictionar
 	shell.windows.close(target.prompt)
 	_release_quantity_surface()
 	quantity_draft.clear()
+	if trading or target.quantity_action=="merchant":
+		if amount<1 or amount>target.quantity:
+			refresh()
+			return {"ok":false,"kind":"invalid_quantity"}
+		return trade_action(target,amount)
 	target.request = target.quantity_request
 	var result: Dictionary
 	if target.quantity_action == "gold":
@@ -591,6 +657,7 @@ func inventory_options() -> Dictionary:
 func grid_entries(entries: Array, carried: bool) -> Array:
 	# DFU's backpack tabs filter local items only. A world lease already
 	# selects the complete, accessible remote inventory.
+	if trading and not carried: return entries
 	if not carried and context.has("world_access"): return entries
 	var currency := currency_policy()
 	var balance: bool = currency.get("mode") == "balance"
@@ -756,11 +823,15 @@ func render_legacy() -> void:
 	panes.add_child(actions)
 	_pane_nodes["actions"] = actions
 	_label(actions,"Action mode")
-	for value in ["info","equip","remove","transfer","use"]:
+	if trading:
+		_button(actions,"mode-select",shell.core.world.trade.phrase("select","Select"),set_mode.bind("select"))
+		_button(actions,"clear",shell.core.world.trade.phrase("clear","Clear"),trade_clear)
+	for value in (["info"] if trading else ["info","equip","remove","transfer","use"]):
 		var action: String = value
 		_button(actions,"mode-"+action,("• " if mode == action else "")+action.capitalize(),set_mode.bind(action))
-	_button(actions,"quantity","Split / Move\nQuantity",func(): open_quantity(selection))
+	_button(actions,"quantity",shell.core.world.trade.phrase("quantity","Quantity") if trading else "Split / Move\nQuantity",func(): open_quantity(selection))
 	var gold_button := _button(actions,"gold","Gold" if currency_policy().mode == "balance" else "Gold · "+coin_balance_text(),gold)
+	gold_button.visible = not trading
 	gold_button.tooltip_text = ""
 	var gold_details := _label(actions,"")
 	_pane_nodes["hover-details"] = gold_details
@@ -768,7 +839,8 @@ func render_legacy() -> void:
 	gold_button.focus_entered.connect(func(): gold_details.text = gold_hover_text())
 	if hovered.get("gold",false): gold_details.text = gold_hover_text()
 	_button(actions,"exit","Exit",close)
-	if not context.get("remote",{}).is_empty(): _pane(panes,context.remote,"Accessible remote","remote")
+	if trading: _pane(panes,context,shell.core.world.trade.phrase("goods","Merchandise"),"remote")
+	elif not context.get("remote",{}).is_empty(): _pane(panes,context.remote,"Accessible remote","remote")
 	else:
 		var remote := _panel(panes,"Remote","remote")
 		_label(remote,"No accessible remote inventory.")
@@ -794,11 +866,11 @@ func _focus_if_current(generation: int, reference: WeakRef, window: String) -> v
 	if is_instance_valid(control) and control.is_inside_tree(): control.grab_focus()
 func _pane(parent: Node, pane: Dictionary, title: String, key: String) -> void:
 	var rows := _panel(parent,title,key)
-	var projection: Dictionary = shell.core.items.collections.projection(requester.get_ref(),{"session":context.session,"context":pane.context},pane.inventory)
+	var projection: Dictionary = {"ok":true,"entries":shell.core.world.trade.list_items(key=="remote")} if trading else shell.core.items.collections.projection(requester.get_ref(),{"session":context.session,"context":pane.context},pane.inventory)
 	if not projection.ok: _label(rows,"Unavailable: "+str(projection.get("kind"))); return
 	for record: Dictionary in grid_entries(projection.entries,key == "carried"):
 		var target := _capture(record,pane)
-		if selection.get("id") == record.id and selection.get("inventory") == pane.inventory: selection = target.duplicate(true)
+		if selection.get("id") == record.id and selection.get("inventory") == target.inventory: selection = target.duplicate(true)
 		var button := _button(rows,"item-"+key+"-"+str(record.id.category)+"-"+record.id.number,_name(record)+" ×"+str(record.quantity)+(" [E]" if record.state.equipped else ""),func():
 			select(target)
 			if mode in ["remove","transfer"] and Input.is_key_pressed(KEY_CTRL): open_quantity(target)

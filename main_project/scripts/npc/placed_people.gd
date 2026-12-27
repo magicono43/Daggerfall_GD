@@ -637,6 +637,8 @@ func _speaker_current(claim: Dictionary) -> bool:
 	if row.is_empty() or not row.active or row.revision!=claim.revision or not bound(row): return false
 	if claim.access!=c.world.interaction_revision() or claim.activation!=c.world._assembly()._committed.activation_version: return false
 	var move: RefCounted = c.interactions
+	var contact: Dictionary = c.world.trade.contact(claim)
+	if not contact.is_empty(): return current(contact) and move.merchant_current(contact)
 	var t: Dictionary = move.target().get("target",{})
 	return t.get("actor")==claim.actor and current(t) and t.distance<=move.policy("npc-visible").record.value.placed.reach and move._access(t,true).ok
 
@@ -663,7 +665,7 @@ func confirm(owner: Object, offer: Dictionary) -> Dictionary:
 
 func _visit(row: Dictionary, offer: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
-	var access := Access.guild_staff(live,row)
+	var access := Access.guild_staff(live,row,c)
 	if access.get("reason","unstaffed")!="": return _refusal(access.get("reason","unstaffed"),offer)
 	var mapping := Policy.guild_provider(c.actors.definitions,live.rule,row)
 	if not mapping.ok or not guild.begin(offer.merged({"organization":mapping.id})): return _refusal("unavailable")
@@ -675,6 +677,6 @@ func guild_current(owner: RefCounted, claim: Dictionary) -> bool:
 	if not _speaker_current(claim): return false
 	var row: Dictionary = _by_actor[claim.actor]
 	var policy: Dictionary = c.interactions.policy("npc-visible").record.value.placed
-	if Access.guild_staff(live,row).get("reason","unstaffed")!="": return false
+	if Access.guild_staff(live,row,c).get("reason","unstaffed")!="": return false
 	var mapping := Policy.guild_provider(c.actors.definitions,live.rule,row)
 	return mapping.ok and claim==_offer(row,claim.action,policy[claim.action]).merged({"organization":mapping.id})

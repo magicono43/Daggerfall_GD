@@ -80,7 +80,11 @@ func hall(h) -> void:
 	h.observations.hall_staff = [live.room,live.rule,live.clock,_position(h),live.rows.values().map(func(r):return [r.key,r.point,r.actor,r.provider,r.faction])]
 	var row: Dictionary = live.rows["record-00230"]
 	if sorcerer:
-		h.check("closed service",true,not live.clock.hours and preload("res://scripts/econ/provider_access.gd").guild_staff(live,row).reason=="closed")
+		h.check("valid after-hours audience",true,not live.clock.hours and preload("res://scripts/econ/provider_access.gd").guild_staff(live,row,h.core).reason=="")
+		if FileAccess.file_exists(h.sandbox.path_join("commerce")):
+			ready(h)
+			await load("res://tests/quest_politics_cases.gd").new().merchandise(h,self)
+			return
 		if not _advance(h,13*3600000,"reopen"): return
 		await h.frames(4)
 	h.check("staffed",true,row.provider and row.faction==63 and live.clock.hours)

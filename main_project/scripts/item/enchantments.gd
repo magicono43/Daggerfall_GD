@@ -99,7 +99,7 @@ func validate(record: Dictionary) -> bool:
 	var id: Variant = s.get("provenance",{}).get("enchantment")
 	if not Data.IDs.valid_id(id): return false
 	var p := profile(id)
-	if not p.ok or s.provenance != {"enchantment":id,"power":p.signature,"condition-profile":"enchanted-condition"}: return false
+	if not p.ok or s.provenance != items().stock.origin(record).merged({"enchantment":id,"power":p.signature,"condition-profile":"enchanted-condition"}): return false
 	if p.group == 2 and record.kind != "weapon": return false
 	if p.group == 1 and record.kind == "religious": return false
 	if record.get("maximum_condition") != p.maximum or not Data.N.integer(record.get("condition"),0,p.maximum) or record.get("value") != p.price: return false

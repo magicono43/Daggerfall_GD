@@ -1,0 +1,2 @@
+schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
+text-catalog-v1,text-token-v1,hud,en,talk.trade.select,add,en,false,false,,false,Reserve

@@ -1,0 +1,257 @@
+{
+  "domain": "item.construction",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "dfu-item-093",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-093",
+        "type": "goods",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 213,
+            "male-elf": 213,
+            "male-argonian": 213,
+            "male-khajiit": 213,
+            "female-human": 213,
+            "female-elf": 213,
+            "female-argonian": 213,
+            "female-khajiit": 213
+          },
+          "record": 1
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallLootDataTables, DaggerfallTradeWindow, ItemBuilder, EnemyBasics",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "authority": "ITEM-021 / ECON-002"
+        }
+      }
+    },
+    {
+      "id": "dfu-item-094",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-094",
+        "type": "goods",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 201,
+            "male-elf": 201,
+            "male-argonian": 201,
+            "male-khajiit": 201,
+            "female-human": 201,
+            "female-elf": 201,
+            "female-argonian": 201,
+            "female-khajiit": 201
+          },
+          "record": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallLootDataTables, DaggerfallTradeWindow, ItemBuilder, EnemyBasics",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "authority": "ITEM-021 / ECON-002"
+        }
+      }
+    },
+    {
+      "id": "dfu-item-249",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-249",
+        "type": "goods",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 211,
+            "male-elf": 211,
+            "male-argonian": 211,
+            "male-khajiit": 211,
+            "female-human": 211,
+            "female-elf": 211,
+            "female-argonian": 211,
+            "female-khajiit": 211
+          },
+          "record": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallLootDataTables, DaggerfallTradeWindow, ItemBuilder, EnemyBasics",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "authority": "ITEM-021 / ECON-002"
+        }
+      }
+    },
+    {
+      "id": "dfu-item-279",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-279",
+        "type": "goods",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 209,
+            "male-elf": 209,
+            "male-argonian": 209,
+            "male-khajiit": 209,
+            "female-human": 209,
+            "female-elf": 209,
+            "female-argonian": 209,
+            "female-khajiit": 209
+          },
+          "record": 8
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallLootDataTables, DaggerfallTradeWindow, ItemBuilder, EnemyBasics",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "authority": "ITEM-021 / ECON-002"
+        }
+      }
+    },
+    {
+      "id": "dfu-item-284",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-284",
+        "type": "goods",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 211,
+            "male-elf": 211,
+            "male-argonian": 211,
+            "male-khajiit": 211,
+            "female-human": 211,
+            "female-elf": 211,
+            "female-argonian": 211,
+            "female-khajiit": 211
+          },
+          "record": 57
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallLootDataTables, DaggerfallTradeWindow, ItemBuilder, EnemyBasics",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "authority": "ITEM-021 / ECON-002"
+        }
+      }
+    }
+  ]
+}

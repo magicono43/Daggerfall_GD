@@ -1075,6 +1075,21 @@ func retire_scope(scope: String) -> void:
 
 ## UI capture disables ray_context. Recast to the original surface with
 ## the current eye, including the actual shape and nearer blocking areas.
+## Modal input has no gameplay cursor. Recast the original provider
+## contact against the current solids, target areas, reach and incarnation.
+func merchant_current(t: Dictionary) -> bool:
+	var physics := _physics()
+	if not physics.ok or physics.ticket!=t.ticket or physics.serial!=t.geometry_serial: return false
+	var aim: Dictionary = _shell.get_ref().view.combat_aim(_scope)
+	if not aim.ok: return false
+	var point := Vector3(t.hit[0],t.hit[1],t.hit[2])
+	var distance: float = aim.origin.distance_to(point)
+	if distance<0.00001 or distance>policy("npc-visible").record.value.placed.reach: return false
+	var query := PhysicsRayQueryParameters3D.create(aim.origin,point+(point-aim.origin).normalized()*0.01,0xFFFFFFFF,physics.exclude)
+	query.collide_with_areas = true
+	var hit: Dictionary = physics.space.intersect_ray(query)
+	return not hit.is_empty() and hit.collider.get_instance_id()==t.collider and hit.position.distance_to(point)<0.005
+
 func _fixture_current(t: Dictionary, physics: Dictionary) -> bool:
 	var people: RefCounted = _core.get_ref().placed_people
 	if people.live==null or t.activation!=people._incarnation or t.policy!="ordinary" or t.fixture.get("id")!=t.id: return false

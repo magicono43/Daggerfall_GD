@@ -25,6 +25,10 @@ func declare(providers: RefCounted) -> Dictionary:
 		var target: String = "inventory."+entry[0]
 		var checked: Dictionary = media.register_target(target,"image",[],_decode_once.bind(target,classic.creation_image.bind(entry[1])),false,entry[2])
 		if not checked.ok: return checked
+	for entry in [["buy","INVE08I0.IMG"],["sell","INVE10I0.IMG"],["sell-gold","INVE11I0.IMG"],["cost","SHOP00I0.IMG"]]:
+		var target: String = "inventory.trade-"+entry[0]
+		var checked: Dictionary = media.register_target(target,"image",[],_decode_once.bind(target,classic.creation_image.bind(entry[1])))
+		if not checked.ok: return checked
 	for entry in [["backpack",9],["remote",2]]:
 		var target: String = "inventory."+entry[0]
 		var checked: Dictionary = media.register_target(target,"image",[],_decode_once.bind(target,classic.creation_image.bind("INVE16I0.CIF",entry[1])))

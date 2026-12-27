@@ -15,6 +15,70 @@ var c
 var scope: String
 var events := []
 
+func merchandise(h, course) -> void:
+	var core: RefCounted = h.core
+	var live: RefCounted = core.placed_people.live
+	var suppliers: Array = live.rows.values().filter(func(row):return row.faction in [65,480] and row.provider)
+	h.check("magic supplier",true,not suppliers.is_empty())
+	if not h.result().ok: return
+	var supplier: Dictionary = suppliers[0]
+	var reached := false
+	for offset in [Vector3(1.6,0.91,0),Vector3(0,0.91,1.6),Vector3(0,0.91,-1.6),Vector3(-1.6,0.91,0)]:
+		if await h._approach(false,supplier.point+offset) and (await course._aim(h,supplier)).get("actor")==supplier.actor:
+			reached = true
+			break
+	h.check("reachable supplier",true,reached)
+	if not h.result().ok: return
+	var scope: String = core.gates.session
+	var m: RefCounted = core.factions.membership
+	var full := []
+	var commerce := preload("res://scripts/econ/merchant.gd")
+	var stock := preload("res://scripts/item/merchant_stock.gd")
+	h.check("quality ten partitions",7,stock.guild_count(10))
+	for rank in [6,3,4,5]:
+		if rank==3:
+			if not course._advance(h,13*3600000,"reopen"): return
+			await h.frames(5)
+		if rank!=6: m._commit(m.qualify(scope,course.MAGES),rank,"promoted" if rank>=4 else "demoted")
+		var q: Dictionary = m.qualify(scope,course.MAGES)
+		h.check("independent enchant threshold "+str(rank),rank>=5,m.benefits.inspect(q,"guild-802").kind=="authorized")
+		h.check("entry distinct from services "+str(rank),rank>=6,m.benefits.hall(scope,live.rule,"entry"))
+		if not await course.open_menu(h,"menu","",supplier.key): return
+		await course.use._press(h,KEY_B)
+		await h.frames(5)
+		var trade: RefCounted = core.world.trade
+		var view: RefCounted = h.shell.inventory_view
+		h.observations["supplier-"+str(rank)] = [core.placed_people.guild.stage,h.shell.windows.top(),core.items.stock.pending.keys()]
+		h.check("guild merchandise "+str(rank),true,trade.active() and view.trading)
+		if not h.result().ok: return
+		var rows: Array = trade.list_items(true)
+		var count := int(live.rule.quality)/2+2
+		h.check("identified enchantments "+str(rank),count,rows.filter(func(r):return r.state.enchanted and r.state.knowledge.identity).size())
+		h.check("spellbook "+str(rank),1,rows.filter(func(r):return r.kind=="spellbook").size())
+		var traps := rows.filter(func(r):return r.kind=="soul-container")
+		h.check("souls "+str(rank),0 if rank==3 else (count-1 if rank==5 else count),traps.size())
+		h.check("soul-only partition "+str(rank),true,traps==rows.filter(func(r):return commerce.visible_at_guild(r,{"kind":"authorized","id":"souls"})))
+		h.check("empty trap value",true,traps.all(func(r):return not r.state.provenance["stock-soul"].is_empty() or r.value==5000))
+		if not h.result().ok: return
+		if rank==3: full = rows
+		if rank==4: h.check("shared day",true,full==rows.filter(func(r):return r.kind!="soul-container"))
+		var result: Dictionary = view.activate(view._capture(rows[0],view.context))
+		h.check("guild checked selection",true,result.ok and trade.revalidate(trade.selection()))
+		if h.rendered: await h.capture(h.host,"guild-"+str(rank))
+		if rank==4:
+			var source: String = traps[0].custody.context
+			h.check("controlled depletion of shared traps",true,load("res://tests/merchant_cases.gd").new().change(h,source,"trap"))
+			h.check("guild item set changed",false,trade.revalidate(trade.selection()))
+		if rank==5:
+			m._commit(m.qualify(scope,course.MAGES),2,"demoted")
+			h.check("rank lost",false,trade.revalidate(trade.selection()))
+		if view.active(): await course.use._press(h,KEY_ESCAPE)
+		else: await h.frames(4)
+		h.check("visit released",true,not core.placed_people.guild.opened() and not trade.active())
+		if not h.result().ok: return
+	h.expected.merchandise = load("res://tests/merchant_cases.gd").new().snapshot(h)
+	await h._save("occupied")
+
 static func route(path: Array, weight: int, divisor := 2, rounding := "zero", repeat := true) -> Dictionary:
 	return {"path":path,"weight":weight,"divisor":divisor,"round":rounding,"repeat":repeat}
 

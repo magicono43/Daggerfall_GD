@@ -3,9 +3,13 @@ extends RefCounted
 ## Stock and custody are owned externally and are never copied into this read.
 # The hall can offer an application without membership. This grants only
 # an audience. FACT checks the precise action separately after MOVE recasts.
-static func guild_staff(room: RefCounted, row: Dictionary) -> Dictionary:
+static func guild_staff(room: RefCounted, row: Dictionary, core: RefCounted = null) -> Dictionary:
 	if row.service.get("capability")!="guild": return {}
-	return _staff(room,row,true)
+	var access := _staff(room,row,true)
+	if core!=null and access.reason=="closed" and row.service.hours=="guild" and not room.clock.holiday and not room.clock.locked and room.clock.permission and core.factions.membership.benefits.hall(core.gates.session,room.rule,"entry"):
+		access.reason = ""
+	if core!=null: regional(core,core.gates.session,room,access)
+	return access
 
 static func resolve(room: RefCounted, row: Dictionary) -> Dictionary:
 	return _staff(room,row,false)

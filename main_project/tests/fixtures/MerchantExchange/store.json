@@ -1,0 +1,43 @@
+{
+  "domain": "item.loot",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "exchange-store",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "merchant",
+        "provenance": {
+          "source": "Merchant Exchange example"
+        },
+        "accept": [],
+        "pairs": [
+          [
+            9,
+            100
+          ]
+        ],
+        "guaranteed": [
+          "dfu-item-094",
+          "dfu-item-093"
+        ],
+        "days": 3,
+        "recipe": 0,
+        "combined": true,
+        "require_staff": true,
+        "sold": {
+          "mode": "buyback",
+          "owner": "establishment",
+          "buyer": "seller",
+          "goods": [
+            "dfu-item-094"
+          ],
+          "days": 2,
+          "expiry": "retire",
+          "terms": "rule-021"
+        }
+      }
+    }
+  ]
+}

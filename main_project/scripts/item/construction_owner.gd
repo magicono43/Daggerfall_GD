@@ -260,9 +260,12 @@ func special_record(r: Dictionary) -> bool:
 		if not N.integer(s.contents.get("volume"),0 if bottle.empty == "retain" else 1,int(bottle.volume)): return false
 	if r.kind in ["light","oil"] and s.enchanted: return false
 	if s.enchanted: return enchantments.validate(r)
-	if s.equipped or not s.provenance.is_empty(): return false
+	if s.equipped: return false
+	var origin: Dictionary = stock.origin(r)
+	if s.provenance!=origin: return false
 	var expected := r.duplicate(true)
 	expected.state = preload("res://scripts/data/item_collections.gd").ordinary_state()
+	expected.state.provenance = origin
 	initialize_contents(expected,read.profile)
 	if r.kind == "oil": expected.state.contents.volume = s.contents.volume
 	if r.kind == "potion" and s.knowledge.get("identity") == true: expected.state.knowledge.identity = true
@@ -298,6 +301,7 @@ var utility: RefCounted
 var light := Data.LIGHT.new(self)
 var coatings := preload("res://scripts/item/weapon_coatings.gd").new(self)
 var enchantments := preload("res://scripts/item/enchantments.gd").new(self)
+var stock := preload("res://scripts/item/merchant_stock.gd").new(self)
 var visit_custody := preload("res://scripts/item/visit_custody.gd").new(self)
 var outdoor := preload("res://scripts/item/outdoor_drops.gd").new(self)
 var ammunition: RefCounted
@@ -672,7 +676,7 @@ func _authorize_context(owner: Object, request: Dictionary, project: bool) -> Di
 		var access: Dictionary = core.interactions.authorization(owner,request)
 		return access if access.ok else fail("Explicit owner context required.","unauthorized")
 	if owner == core.enemies and not core.enemies.item_request_current(_scope,request) and not condition.combat_request_current(owner,request): return fail("NPC construction context has ended or only retained acknowledgment is permitted.","stale_session")
-	if owner==core.world and request.get("context","").begins_with("fixture-") and request.has("action") and (request.action!="create" or request.context!=core.world.fixtures.creating): return fail("Furniture transfers require the active MOVE lease.","unauthorized")
+	if owner==core.world and request.get("context","").begins_with("fixture-") and request.has("action") and request!=stock.publishing and (request.action!="create" or request.context!=core.world.fixtures.creating): return fail("Furniture transfers require the active MOVE lease.","unauthorized")
 	if owner == core.world and request.get("context","").begins_with("treasure-") and not core.world.treasure.request_current(request): return fail("Dungeon generation boundary has ended.","stale_session")
 	if owner == core.world and request.has("action") and outdoor.has_clock(request.get("context","")):
 		return fail("Existing outdoor custody requires the current MOVE permit.","unauthorized")
@@ -994,6 +998,7 @@ func retire_scope(scope: String) -> void:
 	_contexts.clear()
 	_operation.clear()
 	_generation.clear()
+	stock.retire()
 	loot.retire()
 	outdoor.retire()
 	light.retire()

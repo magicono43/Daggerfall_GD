@@ -68,7 +68,7 @@ func _identities(h, registry: RefCounted) -> void:
 		h.check("display override keeps settled assignment",true,rename.actor==planned.actor and rename.fact.name=="Ar’lé Snow")
 	h.check("door aliases share fixture, repeated layout isolated",true,containers[0]==containers[1] and containers[0]!=containers[2])
 	h.check("both entrances share one, copied block has another",["placed-1","placed-1","placed-2"],addresses)
-	var p := {"schema":owner.persistence.VERSION,"serial":2,"people":roster,"changes":{},"restrictions":{},"reservations":{},"room":[],"slots":{}}
+	var p := {"schema":owner.persistence.VERSION,"news":[],"serial":2,"people":roster,"changes":{},"restrictions":{},"reservations":{},"room":[],"slots":{}}
 	h.check("valid unloaded actors",true,owner.persistence.save_validate(p).ok)
 	var broken := p.duplicate(true)
 	broken.people["placed-2"] = broken.people["placed-1"]
@@ -180,10 +180,12 @@ func visit(h, key := CLERK, label := "stock", modified := false) -> bool:
 		h.check("provider "+label+" "+mode,true,result.ok and c.conversation.menu==offer and offer.get("actor")==row.actor and offer.action==mode and offer.service.provider==row.actor and offer.service.owner==fact.service.owner and offer.service.service==fact.service.id and offer.dialogue)
 		if not h.result().ok: return false
 		await use._press(h,KEY_S)
-		h.check("unavailable service "+mode,true,h.shell.windows.top().get("data",{}).get("kind")=="information" and c.conversation.speaker.is_empty())
-		if h.rendered and mode=="grab": await h.capture(h.host,label+"-unavailable")
-		await use._press(h,KEY_ENTER)
-		await use._press(h,KEY_ESCAPE)
+		if offer.service.capability in ["sell","sell-repair"] and offer.service.reason=="":
+			if not await _goods(h,label+"-"+mode,false): return false
+		else:
+			h.check("unavailable service "+mode,true,h.shell.windows.top().get("data",{}).get("kind")=="information" and c.conversation.speaker.is_empty())
+			await use._press(h,KEY_ENTER)
+			await use._press(h,KEY_ESCAPE)
 		h.check("leave menu "+mode,true,c.gates.gameplay_input() and not c.conversation.busy())
 	var denied := await _click(h,KEY_1)
 	h.check("no Steal fallthrough "+label,true,denied.kind=="blocked" and denied.reason.is_empty() and not denied.has("interaction"))
@@ -210,8 +212,8 @@ func visit(h, key := CLERK, label := "stock", modified := false) -> bool:
 			sources[fixture.facts.stock] = [fixture.bounds,hit.get("fixture",{}).get("record"),hit.get("distance"),cost]
 			h.check("reachable market shelf "+record,true,cost.size()==64 and hit.fixture.stock==fixture.facts.stock and hit.distance<=3.2 and c.interactions._access(hit).ok)
 			if not h.result().ok: return false
-			h.check("market browse "+record,"This service is unavailable.",(await _click(h,KEY_2)).get("reason"))
-			if h.rendered: await h.capture(h.host,record)
+			h.check("market browse "+record,true,(await _click(h,KEY_2)).ok)
+			if not await _goods(h,record,true): return false
 		if not h.result().ok or not await _leg(h,"market aisle return",route.back(),false): return false
 		h.check("three independent stock sources",3,sources.size())
 		h.check("market seed and assignment",[29583,"Edwyctor Woodhouse"],[fact.seed,fact.name])
@@ -348,7 +350,8 @@ static func setup(h, repair := false) -> bool:
 	if h.stage=="town-placed-inn" and FileAccess.file_exists(h.sandbox.path_join("regional")):
 		var west := "packs/classic#region-17"
 		var spec := {"areas":{west:{"plague":{"start":100,"guard":false,"recovery":100}}},
-			"closures":[{"region":west,"service":"train","kind":"plague","phase":"ongoing"}]}
+			"closures":[{"region":west,"service":"train","kind":"plague","phase":"ongoing"},
+				{"region":west,"service":"sell-repair","kind":"plague","phase":"ongoing"}]}
 		var patch := Mods.envelope("faction-quest.inputs","packs/dfu","patch",[{"id":"province-borders","value":{"regional_v1":spec}}])
 		if not Mods._put(mods.root.path_join("Overrides/quarantine.json"),patch): return false
 	if not Mods._put(root.path_join("mod.json"),manifest) or not Mods._put(root.path_join("staff.json"),content): return false
@@ -422,7 +425,7 @@ func _return(h) -> bool:
 		var local: String = f.id.get_slice("|",5)
 		var other: String = w.fixtures.custody(Policy.fixture_id(copy,local))
 		h.check("copied instance has no claim on deposit",false,w.fixtures.records.has(other))
-		h.check("unloaded owner still holds deposit",true,w.fixtures.validate(w.fixtures.records).ok and h.core.items.collections.contents_summary(w._scope,h.expected.deposit.custody.container).count==1)
+		h.check("unloaded owner still holds deposit",true,w.fixtures.validate(w.fixtures.records).ok and h.core.items.collections._records(h.expected.deposit.custody.container).has(h.expected.deposit))
 		if not h.result().ok: return false
 	h.aim(h.shell.view_camera.global_position+Vector3.LEFT)
 	await h.frames(5)
@@ -830,6 +833,12 @@ func _quarantine(h,row: Dictionary) -> bool:
 	var outside: Dictionary = pending.service.duplicate()
 	preload("res://scripts/econ/provider_access.gd").regional(c,scope,other,outside)
 	h.check("training outside the closure","",outside.reason)
+	# Feed the same current region into the merchant owner. Only the
+	# declared capability closes. An independent sale stays available.
+	for capability in ["sell-repair","sell"]:
+		var service := {"capability":capability,"reason":""}
+		preload("res://scripts/econ/provider_access.gd").regional(c,scope,npc.live,service)
+		h.check("exact commerce closure "+capability,"quarantine" if capability=="sell-repair" else "",service.reason)
 	if not h.result().ok: return false
 	if h.rendered:
 		await use._press(h,KEY_S)
@@ -982,13 +991,72 @@ func furniture(h) -> bool:
 		if not h.result().ok: return false
 		sources.append(target.fixture.stock)
 		var answer := await _click(h,KEY_2)
-		h.check("pending merchant owner "+record,true,answer.reason=="This service is unavailable." and c.world.fixtures.records.is_empty())
-		if h.rendered: await h.capture(h.host,record)
+		h.observations["browse-"+record] = [answer,c.world.fixtures.records,c.items.stock.pending.keys()]
+		h.check("merchant owner "+record,true,answer.ok)
+		if not await _goods(h,record,true): return false
 	h.check("independent stock",true,sources[0]!=sources[1])
 	var overlap := await _aim_fixture(h,"record-00654")
 	h.check("shelf priority at overlap",true,overlap.get("fixture",{}).get("record")=="record-00654" and overlap.fixture.role=="shop" and move._access(overlap).ok)
 	if not h.result().ok or not await _leg(h,"back aisle",Vector2(-1.6,-0.65),false): return false
 	if not await _leg(h,"back door",Vector2(start.x,start.z),false): return false
+	return h.result().ok
+
+func items_in_stock(h,r: Dictionary) -> bool:
+	var f: Dictionary = h.core.world.fixtures.records.get(r.custody.context,{})
+	return not f.is_empty() and h.core.items.collections._records(f.container).has(r)
+
+func trade_facts(h) -> Dictionary:
+	var c: RefCounted = h.core
+	var view: RefCounted = h.shell.inventory_view
+	return {"practice":c.actors._actors[c.player_actor].record.progression.practice.duplicate(true),
+		"accounts":c.economy._facts.duplicate(true),"carried":c.items.collections._records(view.context.inventory),
+		"permission":c.world._state.access.duplicate(true),"pending":c.interactions.pending.duplicate(true)}
+
+func _goods(h, label: String, buy: bool) -> bool:
+	var untouched := trade_facts(h)
+	await h.frames(4)
+	var trade: RefCounted = h.core.world.trade
+	var view: RefCounted = h.shell.inventory_view
+	h.check("merchandise view "+label,true,view.active() and view.trading and trade.active())
+	if not h.result().ok: return false
+	var rows: Array = trade.list_items(buy)
+	if not buy:
+		h.observations["local-"+label] = h.core.items.collections._records(view.context.inventory).map(func(r):return [r.profile,r.kind,r.state.equipped])
+		if h.stage in ["town-door","town-street"] and FileAccess.file_exists(h.sandbox.path_join("commerce")) and not trade._shop.accept.is_empty():
+			h.check("merchant accepts weapons and refuses armor "+label,true,rows.any(func(r):return r.kind=="weapon") and not rows.any(func(r):return r.kind=="armor" or r.state.equipped))
+	h.observations["goods-"+label] = rows.map(func(r):return [r.profile,r.id,r.quantity,r.custody])
+	if trade._shop.get("combined",false):
+		h.check("localized action",true,trade.phrase("select","Select")=="Reserve")
+		if not buy:
+			var combined: Array = trade.list_items(true)
+			h.check("one shared quantity per item and no accepted goods",true,rows.is_empty() and not combined.is_empty() and combined.all(func(r):return items_in_stock(h,r)))
+			buy = true
+			rows = combined
+	if h.rendered: await h.capture(h.host,label+"-goods")
+	if buy: h.check("transport on shelf "+label,true,rows.any(func(r):return r.profile=="dfu-item-094") and rows.any(func(r):return r.profile=="dfu-item-093"))
+	if not h.result().ok: return false
+	var intent := {}
+	if not rows.is_empty():
+		var r: Dictionary = rows[0]
+		var key := "item-"+("remote" if buy else "carried")+"-"+str(r.id.category)+"-"+str(r.id.number)
+		h.check("listed "+label,true,view.buttons.has(key))
+		if not h.result().ok: return false
+		view.buttons[key].pressed.emit()
+		await h.frames(3)
+		if not view.quantity_draft.is_empty(): view.submit_quantity(1)
+		await h.frames(3)
+		intent = trade.selection()
+		h.check("exact checked selection "+label,true,trade.revalidate(intent) and intent.get("id")==r.id and not intent.route.price_inputs.market.ready)
+		if not h.result().ok: return false
+		intent.quantity += 1
+		h.check("detached and immutable eligibility "+label,true,not trade.revalidate(intent) and trade.revalidate(trade.selection()))
+		intent = trade.selection()
+		if not h.result().ok: return false
+	h.check("no payment, transfer, practice or permission change "+label,true,untouched==trade_facts(h))
+	var release := Time.get_ticks_usec()
+	await use._press(h,KEY_ESCAPE)
+	h.observations["release-"+label] = Time.get_ticks_usec()-release
+	h.check("discard "+label,true,not trade.active() and not trade.revalidate(intent) and not view.active())
 	return h.result().ok
 
 func _aim_fixture(h, record: String) -> Dictionary:
@@ -1007,7 +1075,7 @@ class PropertyParticipant:
 	func property_plan(request: Dictionary) -> Dictionary:
 		planned = {}
 		for id: String in request.fixtures:
-			planned[id] = request.fixtures[id].units.map(func(r):return "retain" if r.kind=="deposit" else "unknown")
+			planned[id] = request.fixtures[id].units.map(func(r):return {"household":"convey","deposit":"retain","protected":"preserve"}.get(r.kind,"unknown"))
 		return {"extra":[]} if refuse else planned
 	func commit_property(request: Dictionary) -> bool:
 		if request.revision!=version or request.acquire==(estate==request.property): return false
@@ -1066,13 +1134,17 @@ func property_case(h, reader: bool) -> bool:
 	h.observations.private_open = move.last_result
 	h.check("confirmed inspection",true,shell.inventory_view.active() and move._lease.facts.property=="private")
 	if not h.result().ok: return false
+	var opened_goods: Array = c.items.collections._records(shell.inventory_view.context.remote.inventory)
+	var household := opened_goods.filter(func(r):return c.items.visit_custody.property_kind(r)=="household")
+	h.check("household generated under private authority",true,not household.is_empty())
+	if not h.result().ok: return false
 	if reader:
 		var inspect: RefCounted = shell.inventory_view
 		var remote: Dictionary = inspect.context.remote
 		var contents: Dictionary = c.items.collections.projection(c.provider,{"session":world._scope,"context":remote.context},remote.inventory)
-		h.check("same protected deposit under inspection",true,contents.ok and contents.entries.size()==1 and contents.entries[0].quantity==2)
+		h.check("same protected deposit under inspection",true,contents.ok and contents.entries.size()==1+household.size() and contents.entries.has(h.expected.deposit))
 		if not h.result().ok: return false
-		var blocked: Dictionary = inspect._transfer(inspect._capture(contents.entries[0],remote),1,false)
+		var blocked: Dictionary = inspect._transfer(inspect._capture(h.expected.deposit,remote),1,false)
 		h.check("inspection grants no take",true,blocked.get("kind")=="required_LAW_obligation" and c.items.inventory_revision()==before)
 	shell.inventory_view.close()
 	await h.frames(5)
@@ -1086,7 +1158,7 @@ func property_case(h, reader: bool) -> bool:
 	h.check("stale deed rejected",false,world.fixtures.change_property(property,world._scope,title,true,old_version))
 	h.check("reading remains independent",true,move._access(reading).facts.property=="ordinary" and property.estate==title)
 	if reader:
-		h.check("owner keeps restored deposit",["retain"],property.planned.get(drawer.id))
+		h.check("owner keeps restored deposit",true,property.planned[drawer.id].count("retain")==1 and property.planned[drawer.id].count("convey")==household.size())
 		var source: Dictionary = world._assembly()._map_runtime.sources.get("placement-00003/record-00651",{})
 		var visual: Node = source.node.get_ref() if source.has("node") else null
 		h.check("live drawer mesh",true,is_instance_valid(visual) and visual.get_child(0) is MeshInstance3D)
@@ -1106,7 +1178,7 @@ func property_case(h, reader: bool) -> bool:
 		h.check("storage projection",true,items.ok)
 		return false
 	h.observations.contents = items.entries.map(func(r):return [r.kind,r.quantity,r.revision,r.id,r.custody])
-	var stacks: Array = items.entries.filter(func(r):return r.quantity>=2 and not r.state.quest)
+	var stacks: Array = items.entries.filter(func(r):return r.quantity>=2 and not r.state.quest and not household.has(r))
 	h.check("real stack",true,not stacks.is_empty())
 	if not h.result().ok: return false
 	if reader and h.expected.has("deposit"):
@@ -1123,11 +1195,17 @@ func property_case(h, reader: bool) -> bool:
 	if h.rendered: await h.capture(h.host,"storage")
 	var remote: Dictionary = view.context.remote
 	var stored: Dictionary = c.items.collections.projection(c.provider,{"session":world._scope,"context":remote.context},remote.inventory)
+	h.check("conveyed goods and separate deposit",true,household.all(func(r):return stored.entries.has(r)))
+	stored.entries = stored.entries.filter(func(r):return not household.has(r))
 	h.check("current custody",true,stored.ok and stored.entries.size()==1 and stored.entries[0].quantity==(1 if reader else 2))
 	if not h.result().ok: return false
 	if reader:
 		h.check("exact restored container",true,h.expected.furniture==world.fixtures.records)
 		h.check("final withdrawal",true,view._transfer(view._capture(stored.entries[0],remote),1,false).ok)
+		for unit in household:
+			h.check("withdraw conveyed household goods",true,view._transfer(view._capture(unit,remote),unit.quantity,false).ok)
+			var conveyed: Dictionary = c.items.inspect(world._scope,unit.id)
+			h.check("return would be a deposit",true,conveyed.ok and c.items.visit_custody.property_kind(conveyed.record)=="deposit" and not conveyed.record.state.provenance.has("stock-day"))
 		h.check("empty retained",0,c.items.collections.contents_summary(world._scope,remote.inventory).count)
 	else:
 		h.expected.furniture = world.fixtures.records.duplicate(true)

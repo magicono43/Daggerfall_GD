@@ -1,0 +1,1385 @@
+{
+  "domain": "item.loot",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "shop-0",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "merchant",
+        "accept": [
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22
+        ],
+        "pairs": [
+          [
+            14,
+            30
+          ],
+          [
+            15,
+            50
+          ],
+          [
+            16,
+            50
+          ],
+          [
+            17,
+            30
+          ],
+          [
+            18,
+            20
+          ],
+          [
+            19,
+            20
+          ],
+          [
+            20,
+            60
+          ],
+          [
+            21,
+            40
+          ],
+          [
+            22,
+            30
+          ]
+        ],
+        "guaranteed": [],
+        "recipe": 25,
+        "days": 1,
+        "combined": false,
+        "sold": {
+          "mode": "retire"
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallLootDataTables, DaggerfallTradeWindow, ItemBuilder, EnemyBasics",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "authority": "ITEM-021 / ECON-002"
+        },
+        "require_staff": false
+      }
+    },
+    {
+      "id": "shop-2",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "merchant",
+        "accept": [
+          2,
+          3
+        ],
+        "pairs": [
+          [
+            2,
+            80
+          ],
+          [
+            3,
+            20
+          ]
+        ],
+        "guaranteed": [],
+        "recipe": 0,
+        "days": 1,
+        "combined": false,
+        "sold": {
+          "mode": "retire"
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallLootDataTables, DaggerfallTradeWindow, ItemBuilder, EnemyBasics",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "authority": "ITEM-021 / ECON-002"
+        },
+        "require_staff": false
+      }
+    },
+    {
+      "id": "shop-5",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "merchant",
+        "accept": [
+          7
+        ],
+        "pairs": [
+          [
+            7,
+            40
+          ],
+          [
+            11,
+            5
+          ]
+        ],
+        "guaranteed": [],
+        "recipe": 0,
+        "days": 1,
+        "combined": false,
+        "sold": {
+          "mode": "retire"
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallLootDataTables, DaggerfallTradeWindow, ItemBuilder, EnemyBasics",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "authority": "ITEM-021 / ECON-002"
+        },
+        "require_staff": false
+      }
+    },
+    {
+      "id": "shop-6",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "merchant",
+        "accept": [
+          6,
+          12
+        ],
+        "pairs": [
+          [
+            6,
+            50
+          ],
+          [
+            12,
+            50
+          ]
+        ],
+        "guaranteed": [],
+        "recipe": 0,
+        "days": 1,
+        "combined": false,
+        "sold": {
+          "mode": "retire"
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallLootDataTables, DaggerfallTradeWindow, ItemBuilder, EnemyBasics",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "authority": "ITEM-021 / ECON-002"
+        },
+        "require_staff": false
+      }
+    },
+    {
+      "id": "shop-7",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "merchant",
+        "accept": [
+          8
+        ],
+        "pairs": [],
+        "guaranteed": [],
+        "recipe": 0,
+        "days": 1,
+        "combined": false,
+        "sold": {
+          "mode": "retire"
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallLootDataTables, DaggerfallTradeWindow, ItemBuilder, EnemyBasics",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "authority": "ITEM-021 / ECON-002"
+        },
+        "require_staff": false
+      }
+    },
+    {
+      "id": "shop-8",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "merchant",
+        "accept": [
+          14,
+          25
+        ],
+        "pairs": [
+          [
+            14,
+            40
+          ],
+          [
+            25,
+            50
+          ]
+        ],
+        "guaranteed": [],
+        "recipe": 0,
+        "days": 1,
+        "combined": false,
+        "sold": {
+          "mode": "retire"
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallLootDataTables, DaggerfallTradeWindow, ItemBuilder, EnemyBasics",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "authority": "ITEM-021 / ECON-002"
+        },
+        "require_staff": false
+      }
+    },
+    {
+      "id": "shop-9",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "merchant",
+        "accept": [
+          7,
+          6,
+          12,
+          23,
+          25,
+          3,
+          9
+        ],
+        "pairs": [
+          [
+            3,
+            20
+          ],
+          [
+            6,
+            10
+          ],
+          [
+            7,
+            10
+          ],
+          [
+            9,
+            50
+          ],
+          [
+            23,
+            0
+          ],
+          [
+            12,
+            10
+          ],
+          [
+            4,
+            0
+          ]
+        ],
+        "guaranteed": [
+          "dfu-item-094",
+          "dfu-item-093"
+        ],
+        "recipe": 0,
+        "days": 1,
+        "combined": false,
+        "sold": {
+          "mode": "retire"
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallLootDataTables, DaggerfallTradeWindow, ItemBuilder, EnemyBasics",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "authority": "ITEM-021 / ECON-002"
+        },
+        "require_staff": false
+      }
+    },
+    {
+      "id": "shop-12",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "merchant",
+        "accept": [
+          2,
+          7,
+          6,
+          12,
+          14,
+          25,
+          10,
+          3,
+          9,
+          13
+        ],
+        "pairs": [
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            7,
+            10
+          ],
+          [
+            9,
+            20
+          ],
+          [
+            13,
+            5
+          ],
+          [
+            14,
+            10
+          ],
+          [
+            25,
+            10
+          ],
+          [
+            10,
+            10
+          ]
+        ],
+        "guaranteed": [],
+        "recipe": 0,
+        "days": 1,
+        "combined": false,
+        "sold": {
+          "mode": "retire"
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallLootDataTables, DaggerfallTradeWindow, ItemBuilder, EnemyBasics",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "authority": "ITEM-021 / ECON-002"
+        },
+        "require_staff": false
+      }
+    },
+    {
+      "id": "shop-13",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "merchant",
+        "accept": [
+          2,
+          3
+        ],
+        "pairs": [
+          [
+            2,
+            30
+          ],
+          [
+            3,
+            70
+          ]
+        ],
+        "guaranteed": [],
+        "recipe": 0,
+        "days": 1,
+        "combined": false,
+        "sold": {
+          "mode": "retire"
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallLootDataTables, DaggerfallTradeWindow, ItemBuilder, EnemyBasics",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "authority": "ITEM-021 / ECON-002"
+        },
+        "require_staff": false
+      }
+    },
+    {
+      "id": "stock-sources",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "merchant",
+        "types": {
+          "0": "shop-0",
+          "2": "shop-2",
+          "5": "shop-5",
+          "6": "shop-6",
+          "7": "shop-7",
+          "8": "shop-8",
+          "9": "shop-9",
+          "12": "shop-12",
+          "13": "shop-13"
+        },
+        "unstocked_transport": ["dfu-item-095", "dfu-item-096", "dfu-item-097", "dfu-item-098"],
+        "groups": {
+          "2": [
+            "dfu-item-102",
+            "dfu-item-103",
+            "dfu-item-104",
+            "dfu-item-105",
+            "dfu-item-106",
+            "dfu-item-107",
+            "dfu-item-108",
+            "dfu-item-109",
+            "dfu-item-110",
+            "dfu-item-111",
+            "dfu-item-112"
+          ],
+          "3": [
+            "dfu-item-113",
+            "dfu-item-114",
+            "dfu-item-115",
+            "dfu-item-116",
+            "dfu-item-117",
+            "dfu-item-118",
+            "dfu-item-119",
+            "dfu-item-120",
+            "dfu-item-121",
+            "dfu-item-122",
+            "dfu-item-123",
+            "dfu-item-124",
+            "dfu-item-125",
+            "dfu-item-126",
+            "dfu-item-127",
+            "dfu-item-128",
+            "dfu-item-129",
+            "dfu-item-130",
+            "dfu-item-131"
+          ],
+          "4": [],
+          "6": [
+            "dfu-item-141",
+            "dfu-item-142",
+            "dfu-item-143",
+            "dfu-item-144",
+            "dfu-item-145",
+            "dfu-item-146",
+            "dfu-item-147",
+            "dfu-item-148",
+            "dfu-item-149",
+            "dfu-item-150",
+            "dfu-item-151",
+            "dfu-item-152",
+            "dfu-item-153",
+            "dfu-item-154",
+            "dfu-item-155",
+            "dfu-item-156",
+            "dfu-item-157",
+            "dfu-item-158",
+            "dfu-item-159",
+            "dfu-item-160",
+            "dfu-item-161",
+            "dfu-item-162",
+            "dfu-item-163",
+            "dfu-item-164",
+            "dfu-item-165",
+            "dfu-item-166",
+            "dfu-item-167",
+            "dfu-item-168",
+            "dfu-item-169",
+            "dfu-item-170",
+            "dfu-item-171",
+            "dfu-item-172",
+            "dfu-item-173",
+            "dfu-item-174",
+            "dfu-item-175",
+            "dfu-item-176",
+            "dfu-item-177",
+            "dfu-item-178",
+            "dfu-item-179",
+            "dfu-item-180",
+            "dfu-item-181"
+          ],
+          "7": [
+            "book-0",
+            "book-1",
+            "book-2",
+            "book-3",
+            "book-4",
+            "book-5",
+            "book-6",
+            "book-7",
+            "book-8",
+            "book-9",
+            "book-20",
+            "book-21",
+            "book-22",
+            "book-25",
+            "book-26",
+            "book-27",
+            "book-28",
+            "book-29",
+            "book-30",
+            "book-31",
+            "book-32",
+            "book-33",
+            "book-34",
+            "book-35",
+            "book-36",
+            "book-37",
+            "book-38",
+            "book-39",
+            "book-40",
+            "book-41",
+            "book-42",
+            "book-43",
+            "book-44",
+            "book-45",
+            "book-46",
+            "book-47",
+            "book-48",
+            "book-49",
+            "book-50",
+            "book-51",
+            "book-52",
+            "book-53",
+            "book-54",
+            "book-55",
+            "book-56",
+            "book-57",
+            "book-58",
+            "book-59",
+            "book-60",
+            "book-61",
+            "book-62",
+            "book-63",
+            "book-64",
+            "book-65",
+            "book-66",
+            "book-67",
+            "book-68",
+            "book-69",
+            "book-70",
+            "book-71",
+            "book-72",
+            "book-73",
+            "book-74",
+            "book-75",
+            "book-76",
+            "book-77",
+            "book-78",
+            "book-79",
+            "book-80",
+            "book-81",
+            "book-82",
+            "book-83",
+            "book-84",
+            "book-85",
+            "book-86",
+            "book-87",
+            "book-88",
+            "book-89",
+            "book-100",
+            "book-101",
+            "book-102",
+            "book-103",
+            "book-104",
+            "book-105",
+            "book-106",
+            "book-107",
+            "book-108",
+            "book-109",
+            "book-110",
+            "book-111"
+          ],
+          "8": [],
+          "9": [
+            "dfu-item-247",
+            "dfu-item-248",
+            "dfu-item-249",
+            "dfu-item-252",
+            "dfu-item-253",
+            "dfu-item-279"
+          ],
+          "10": [
+            "dfu-item-258",
+            "dfu-item-259",
+            "dfu-item-260",
+            "dfu-item-261",
+            "dfu-item-262",
+            "dfu-item-263",
+            "dfu-item-264",
+            "dfu-item-265",
+            "dfu-item-267",
+            "dfu-item-268",
+            "dfu-item-269",
+            "dfu-item-270",
+            "dfu-item-271"
+          ],
+          "11": [
+            "dfu-item-287"
+          ],
+          "12": [
+            "dfu-item-182",
+            "dfu-item-183",
+            "dfu-item-184",
+            "dfu-item-185",
+            "dfu-item-186",
+            "dfu-item-187",
+            "dfu-item-188",
+            "dfu-item-189",
+            "dfu-item-190",
+            "dfu-item-191",
+            "dfu-item-192",
+            "dfu-item-193",
+            "dfu-item-194",
+            "dfu-item-195",
+            "dfu-item-196",
+            "dfu-item-197",
+            "dfu-item-198",
+            "dfu-item-199",
+            "dfu-item-200",
+            "dfu-item-201",
+            "dfu-item-202",
+            "dfu-item-203",
+            "dfu-item-204",
+            "dfu-item-205",
+            "dfu-item-206",
+            "dfu-item-207",
+            "dfu-item-208",
+            "dfu-item-209",
+            "dfu-item-210",
+            "dfu-item-211",
+            "dfu-item-212",
+            "dfu-item-213",
+            "dfu-item-214",
+            "dfu-item-215",
+            "dfu-item-216"
+          ],
+          "13": [
+            "dfu-item-284"
+          ],
+          "14": [
+            "dfu-item-000",
+            "dfu-item-001",
+            "dfu-item-002",
+            "dfu-item-003",
+            "dfu-item-004",
+            "dfu-item-005",
+            "dfu-item-006",
+            "dfu-item-007"
+          ],
+          "15": [
+            "dfu-item-008",
+            "dfu-item-009",
+            "dfu-item-010",
+            "dfu-item-011",
+            "dfu-item-012",
+            "dfu-item-013",
+            "dfu-item-014",
+            "dfu-item-015",
+            "dfu-item-016",
+            "dfu-item-017",
+            "dfu-item-018",
+            "dfu-item-019",
+            "dfu-item-020",
+            "dfu-item-023",
+            "dfu-item-025"
+          ],
+          "16": [
+            "dfu-item-008",
+            "dfu-item-009",
+            "dfu-item-010",
+            "dfu-item-011",
+            "dfu-item-012",
+            "dfu-item-013",
+            "dfu-item-015",
+            "dfu-item-016",
+            "dfu-item-017",
+            "dfu-item-021",
+            "dfu-item-022",
+            "dfu-item-024",
+            "dfu-item-026",
+            "dfu-item-027",
+            "dfu-item-028",
+            "dfu-item-029",
+            "dfu-item-030",
+            "dfu-item-031",
+            "dfu-item-032"
+          ],
+          "17": [
+            "dfu-item-033",
+            "dfu-item-035",
+            "dfu-item-038",
+            "dfu-item-039",
+            "dfu-item-040",
+            "dfu-item-041",
+            "dfu-item-042",
+            "dfu-item-043",
+            "dfu-item-044",
+            "dfu-item-045",
+            "dfu-item-050",
+            "dfu-item-051",
+            "dfu-item-053",
+            "dfu-item-054",
+            "dfu-item-061"
+          ],
+          "18": [
+            "dfu-item-046",
+            "dfu-item-047",
+            "dfu-item-048",
+            "dfu-item-049",
+            "dfu-item-052"
+          ],
+          "19": [
+            "dfu-item-034",
+            "dfu-item-036",
+            "dfu-item-037"
+          ],
+          "20": [
+            "dfu-item-055",
+            "dfu-item-056",
+            "dfu-item-057",
+            "dfu-item-058",
+            "dfu-item-059",
+            "dfu-item-060",
+            "dfu-item-062",
+            "dfu-item-063",
+            "dfu-item-064"
+          ],
+          "21": [
+            "dfu-item-065",
+            "dfu-item-066",
+            "dfu-item-067",
+            "dfu-item-068",
+            "dfu-item-069",
+            "dfu-item-070",
+            "dfu-item-071",
+            "dfu-item-072",
+            "dfu-item-073",
+            "dfu-item-074",
+            "dfu-item-075"
+          ],
+          "22": [
+            "dfu-item-076",
+            "dfu-item-077"
+          ],
+          "23": [
+            "dfu-item-093",
+            "dfu-item-094"
+          ],
+          "25": [
+            "dfu-item-133",
+            "dfu-item-134",
+            "dfu-item-135",
+            "dfu-item-136",
+            "dfu-item-137",
+            "dfu-item-138",
+            "dfu-item-139",
+            "dfu-item-140"
+          ]
+        },
+        "bands": [
+          [
+            [
+              6,
+              12
+            ],
+            [
+              6,
+              12
+            ],
+            [
+              2,
+              6,
+              12
+            ],
+            [
+              6,
+              12
+            ],
+            [
+              2,
+              6,
+              12
+            ],
+            [
+              6,
+              12
+            ],
+            [
+              6,
+              12
+            ],
+            [
+              6,
+              12
+            ],
+            [
+              6,
+              12
+            ],
+            [
+              6,
+              12
+            ],
+            [
+              6,
+              12
+            ],
+            [
+              2,
+              6,
+              12
+            ],
+            [
+              2,
+              6,
+              12
+            ],
+            [
+              2,
+              6,
+              12
+            ],
+            [
+              6,
+              12
+            ],
+            [
+              6,
+              12
+            ],
+            [
+              2,
+              6,
+              12
+            ],
+            [
+              2,
+              6,
+              12
+            ],
+            [
+              6,
+              12
+            ],
+            [
+              6,
+              12
+            ],
+            [
+              6,
+              12
+            ]
+          ],
+          [
+            [
+              6,
+              9,
+              12
+            ],
+            [
+              6,
+              9,
+              12
+            ],
+            [
+              3,
+              6,
+              9,
+              12
+            ],
+            [
+              7,
+              9,
+              11
+            ],
+            [
+              9,
+              10,
+              11,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              25
+            ],
+            [
+              7,
+              9,
+              11
+            ],
+            [
+              6,
+              9,
+              12
+            ],
+            [
+              6,
+              9,
+              12
+            ],
+            [
+              9,
+              11,
+              14,
+              25
+            ],
+            [
+              9,
+              10
+            ],
+            [
+              9,
+              11
+            ],
+            [
+              3,
+              9,
+              10,
+              11
+            ],
+            [
+              3,
+              9,
+              11
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              7,
+              9,
+              10,
+              11,
+              14
+            ],
+            [
+              3,
+              9,
+              10
+            ],
+            [
+              3,
+              9,
+              10,
+              11,
+              25
+            ],
+            [
+              3,
+              9,
+              10,
+              11
+            ],
+            [
+              6,
+              9,
+              12
+            ],
+            [
+              6,
+              9,
+              12
+            ],
+            [
+              6,
+              9,
+              12
+            ]
+          ],
+          [
+            [
+              7,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              21
+            ],
+            [
+              9,
+              21
+            ],
+            [
+              9,
+              21
+            ],
+            [
+              7,
+              25
+            ],
+            [
+              9,
+              10,
+              11,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20
+            ],
+            [
+              7,
+              9,
+              10,
+              11
+            ],
+            [
+              6,
+              9,
+              10,
+              12,
+              15,
+              16
+            ],
+            [
+              9
+            ],
+            [
+              7,
+              9,
+              10,
+              21
+            ],
+            [
+              9
+            ],
+            [
+              9,
+              13
+            ],
+            [
+              9,
+              10,
+              13
+            ],
+            [
+              9,
+              10
+            ],
+            [
+              9,
+              10,
+              21
+            ],
+            [
+              4,
+              9,
+              10,
+              20
+            ],
+            [
+              9,
+              15,
+              16
+            ],
+            [
+              7,
+              9,
+              13,
+              20
+            ],
+            [
+              7,
+              9,
+              13,
+              20
+            ],
+            [
+              9,
+              10
+            ],
+            [
+              9,
+              10
+            ],
+            [
+              9,
+              10
+            ]
+          ],
+          [
+            [
+              7,
+              9,
+              20
+            ],
+            [
+              7,
+              9,
+              20
+            ],
+            [
+              3,
+              6,
+              9,
+              12
+            ],
+            [
+              9,
+              13,
+              14
+            ],
+            [
+              2,
+              3,
+              9
+            ],
+            [
+              7,
+              9
+            ],
+            [
+              6,
+              9,
+              12
+            ],
+            [
+              9
+            ],
+            [
+              3,
+              9,
+              21,
+              14
+            ],
+            [
+              9,
+              10
+            ],
+            [
+              9
+            ],
+            [
+              9,
+              3,
+              14
+            ],
+            [
+              9,
+              13,
+              25
+            ],
+            [
+              3,
+              9,
+              10,
+              21
+            ],
+            [
+              7,
+              9,
+              10
+            ],
+            [
+              6,
+              9,
+              12
+            ],
+            [
+              4,
+              7,
+              9,
+              13,
+              25
+            ],
+            [
+              7,
+              9,
+              13,
+              25
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              3,
+              9
+            ],
+            [
+              3,
+              9
+            ]
+          ],
+          [
+            [
+              15,
+              16,
+              17,
+              18,
+              19,
+              21
+            ],
+            [
+              2,
+              21
+            ],
+            [
+              2,
+              21
+            ],
+            [
+              13,
+              25
+            ],
+            [
+              2,
+              3,
+              4,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              21
+            ],
+            [
+              7,
+              13
+            ],
+            [
+              6,
+              9,
+              12,
+              15,
+              16
+            ],
+            [
+              9,
+              13
+            ],
+            [
+              9,
+              21
+            ],
+            [
+              9
+            ],
+            [
+              9,
+              13
+            ],
+            [
+              2,
+              9,
+              13
+            ],
+            [
+              2,
+              3,
+              9
+            ],
+            [
+              3,
+              9,
+              21
+            ],
+            [
+              9,
+              10,
+              13
+            ],
+            [
+              9,
+              15,
+              16
+            ],
+            [
+              9,
+              13,
+              25
+            ],
+            [
+              9,
+              13,
+              25
+            ],
+            [
+              6,
+              9,
+              12
+            ],
+            [
+              6,
+              9,
+              12
+            ],
+            [
+              6,
+              9,
+              12
+            ]
+          ]
+        ],
+        "souls": {
+          "0": 0,
+          "1": 1000,
+          "2": 1000,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0,
+          "7": 1000,
+          "8": 3000,
+          "9": 1000,
+          "10": 10000,
+          "11": 0,
+          "12": 1000,
+          "13": 3000,
+          "14": 1000,
+          "15": 0,
+          "16": 3000,
+          "17": 0,
+          "18": 30000,
+          "19": 10000,
+          "20": 0,
+          "21": 3000,
+          "22": 3000,
+          "23": 30000,
+          "24": 1000,
+          "25": 50000,
+          "26": 50000,
+          "27": 10000,
+          "28": 70000,
+          "29": 150000,
+          "30": 100000,
+          "31": 800000,
+          "32": 100000,
+          "33": 250000,
+          "35": 30000,
+          "36": 30000,
+          "37": 30000,
+          "38": 30000,
+          "40": 500000,
+          "41": 10000,
+          "42": 10000
+        },
+        "magic": "special-mi",
+        "recipes": "special-recipe",
+        "spellbook": "starter-spellbook",
+        "trap": "ordinary-soul-container",
+        "guild_days": 1,
+        "house_days": 1,
+        "oil": [
+          5,
+          20
+        ],
+        "filled": 25,
+        "trap_value": 5000,
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallLootDataTables, DaggerfallTradeWindow, ItemBuilder, EnemyBasics",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "authority": "ITEM-021 / ECON-002"
+        }
+      }
+    }
+  ]
+}

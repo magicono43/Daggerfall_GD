@@ -77,6 +77,9 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 	var character_id: String = request.selection.reference.identity.character
 	if knowledge.get("discovery",{}).get("character") != character_id or p.get(lifecycle().economy.RECORD,{}).get("character") != character_id:
 		return unavailable("Discovery and regional accounts must belong to the saved character.")
+	for source: Dictionary in p["base/world"].get("fixtures",{}).values():
+		if source.get("character")!=character_id or int(source.get("generation",{}).get("day",0))>int(p.get("base/time",{}).get("timestamp",-1))/86400000:
+			return unavailable("Merchant stock belongs to another character or a later day.")
 	var disabled: bool = p["base/rules"].owners.physical.get("disabled",false)
 	_encounter_scenario.clear()
 	_door_scenario.clear()

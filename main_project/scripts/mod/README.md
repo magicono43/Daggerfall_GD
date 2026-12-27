@@ -1253,3 +1253,48 @@ Lantern invalidates its dependent ZIP. Repair a bad profile at the source
 of that data field, then retry publication. No folder, ZIP, loose script
 or command declaration can impersonate the session death provider. These
 rules add no Luau or trusted GDScript permissions.
+
+### Configure a merchant
+
+Copy [MerchantExchange](../../tests/fixtures/MerchantExchange) into
+`Mods/MerchantExchange`, enable it and restart with a new character.
+The same files can be zipped with `mod.json` at archive root. Install
+only one copy of a package ID. Enter First Class Supply Store in
+Gothway Garden during opening hours. Its shelves require an available
+clerk. Sell opens a combined view, shares each shelf's ITEM quantities
+and accepts no player category. Selecting a quantity stops before any
+price, payment, transfer or legal effect.
+
+Declare `data.loot-v1` and add a merchant to `item.loot:catalog`.
+Use a stable profile ID. Patch `stock-sources.types` with the complete
+type map because a patched top-level field replaces the previous field.
+Keep independent occurrence IDs. The character, establishment, provider
+and shelf are different identifiers. A combined service needs an
+establishment owner. Actor services cannot inherit another actor's
+stock. Use placed service hours and `world.arrivals` building policy
+for opening times. Chapter entry and service entitlements remain with
+[FACT](../data/FACTION_QUEST_INPUTS.md#guild-benefits).
+
+| Field | Author contract |
+| --- | --- |
+| `pairs` | Ordered [group, percent modifier] rows. Group IDs reference explicit `stock-sources.groups` construction pools. Empty pairs and guarantees with zero recipe chance give a valid empty shelf. |
+| `accept` | Distinct buyer group numbers matched to resolved structural item mappings. An empty list is an explicit refusal. Changing pools alone never grants resale. |
+| `guaranteed`, `recipe` | Ordered construction IDs and one percent roll for a recipe. Supply full typed inputs for new items. |
+| `days` | Positive absolute-day interval, 1–36500. Missed days produce one replacement on authorized access. |
+| `require_staff`, `combined` | Require an eligible provider for the shelf, or also offer shelf goods from the establishment's Sell option. |
+| `sold` | Default `{"mode":"retire"}`. The example reserves resale for the same seller at this establishment for two days, restricts goods to the listed profiles, shares actual quantities, requires RULE-021 terms and retires expired goods. Only controlled custody can currently create such a row. |
+
+Use `stock-sources` for explicit clothing, book and merchandise groups,
+the weighted household bands, excluded zero-roll transport slots,
+inclusive oil range, typed recipe/magic pools, trap/spellbook profiles,
+soul values and refresh intervals. See [source and rounding notes](../../content/items/LOOT_PROVENANCE.md#merchants-and-occupied-furniture).
+Retain the structural mapping of a sellable template. Stock never
+automatically includes every installed item.
+
+The sample HUD catalog changes the semantic Select label. Classic
+buttons have baked lettering. For a text layout patch
+`item.equipment:profiles` record `stock-view` with an accent such as
+`eed284`. Keep action IDs `mode-info`, `mode-select`, `clear` and `exit`.
+Use the bound inventory controls so stale layer, item, custody, rank and
+reach checks remain active. Loose top-level patches win last. Repair
+the file named by a rejected reference, rescan and Retry before entry.

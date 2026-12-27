@@ -189,6 +189,15 @@ Authored additions use those same contracts rather than unrestricted callbacks.
 
 ## Preparation, commitment and recovery
 
+The [merchant and household path](evidence/IMP-037-2-MERCHANTS-2026-12-26.md) shares
+ITEM’s construction, isolated loot stream and collection commitment.
+It uses an occurrence or guild source and a calendar day as its
+assignment boundary. Retain decisions and prepared units only while
+delivery is incomplete. Replace only the prior authorized generated
+partition and expired resale units. A failed fence leaves membership
+and last success intact. The [native contract](SAVE_NATIVE_OWNER_CONTRACT.md#occupied-furniture)
+describes persistence and the save gate.
+
 In-flight assignment state stores only the exact request, captured profile/table,
 assigned draws/selections and prepared/publication decisions still needed to
 finish required delivery. After acknowledgment, release that processing tree and

@@ -15,6 +15,7 @@ var _state := {}
 var _ticket := {}
 var _published := {}
 var _geometry_work := {}
+var trade: RefCounted
 var fixtures: RefCounted
 var piles: RefCounted
 var population: RefCounted
@@ -44,6 +45,7 @@ func _init(core: RefCounted) -> void:
 	spatial = preload("res://scripts/world/spatial_frame.gd").new(self)
 	nearby = preload("res://scripts/world/nearby_objects.gd").new(self)
 	population = preload("res://scripts/world/dungeon_population.gd").new(self)
+	trade = preload("res://scripts/econ/merchant.gd").new(self)
 	fixtures = preload("res://scripts/world/fixture_access.gd").new(self)
 	piles = preload("res://scripts/world/ground_piles.gd").new(self)
 	treasure = preload("res://scripts/world/dungeon_treasure.gd").new(self)
@@ -171,6 +173,7 @@ func placed(state: Dictionary) -> void:
 
 func stage_boundary(owner: Object, ticket: Dictionary, layout: Dictionary, route: Dictionary, definition: String) -> bool:
 	if owner != crossing or not crossing.activating(ticket) or not crossing.owns_layout(layout) or not _source.is_empty(): return false
+	trade.close()
 	fixtures.close_shelf()
 	var outside := not outdoors()
 	_source = {"state":_state,"layout":_ticket}
@@ -364,6 +367,7 @@ func collection_admit(request: Dictionary) -> Dictionary:
 	var id: String = request.get("collection",{}).get("context","")
 	for records: Dictionary in [treasure.records,piles.records]:
 		if records.has(id) and records[id].layout != _state.get("layout"): return fail("Dormant custody has no live collection access.")
+	if request.get("action")=="restock" and fixtures.records.has(id) and _core.get_ref().items.stock.publishing.get("context")==id and request.get("session")==_scope: return unclaimed_physical_context(_scope)
 	if id==fixtures.creating and not id.is_empty() and request.get("session")==_scope: return unclaimed_physical_context(_scope)
 	var source: bool = treasure.records.has(id) or treasure._work.get("record",{}).get("id") == id
 	return {"ok":true} if request.get("session") == _scope and (source or piles.context_current(piles.context(id))) and unclaimed_physical_context(_scope).ok else fail("Current ordinary pile custody required.")
@@ -398,6 +402,7 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	if payload.has("scenario"):
 		var required := _route_versions(payload.get("traversal",{}).get("dungeon",payload.layout))
 		if not required.is_empty(): payload["routes"] = required
+	if trade.active() or not _core.get_ref().items.stock.pending.is_empty(): return fail("Finish browsing or retry the interrupted stock assignment before saving.")
 	if fixtures.browsing() or fixtures.changing or not fixtures.creating.is_empty() or (is_instance_valid(readables._view) and readables._view.active()): return fail("Finish the open furniture or reader before saving.")
 	if not fixtures.records.is_empty(): payload["fixtures"] = fixtures.records.duplicate(true)
 	if not piles._work.is_empty(): return fail("Finish the ground drop before saving.")
@@ -616,7 +621,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if world.weather.get("schema")=="daily-weather-v1" and not _core.get_ref().climate.links(world,payloads.get("base/time",{})): return fail("Weather, geography and saved date disagree.")
 	var linked: Dictionary = discovery.validate_time(_assembly().registry,world.get("knowledge",{}),payloads.get("base/time",{}))
 	if not linked.ok: return linked
-	linked = fixtures.links(world.get("fixtures",{}),payloads.get("base/item",{}))
+	linked = fixtures.links(world.get("fixtures",{}),payloads.get("base/item",{}),int(payloads.get("base/time",{}).get("timestamp",0))/86400000)
 	if not linked.ok: return linked
 	linked = piles.validate_links(world,payloads.get("base/item",{}))
 	if not linked.ok: return linked
@@ -790,6 +795,7 @@ func retire_scope(scope: String) -> void:
 	_source.clear()
 	_scope = ""; _state.clear(); _ticket.clear(); _published.clear(); _geometry_work.clear()
 	piles.retire()
+	trade.close()
 	fixtures.retire()
 	population.retire()
 	treasure.retire()

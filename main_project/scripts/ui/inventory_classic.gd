@@ -142,14 +142,19 @@ func render(stock: RefCounted) -> void:
 	if view.show_all():
 		button(root,"filter-all","Show all carried items",Rect2(165,12,55,34),func(): view.category = "all"; view._scroll.clear(); view.refresh(),false)
 	if not view.context.get("remote",{}).is_empty(): image(root,"remote",Rect2(263,12,55,34))
-	button(root,"wagon","Wagon access unavailable",Rect2(226,14,31,14),func(): view.feedback_message("Wagon access requires its gameplay owner."))
-	for action: String in MODE_Y:
+	if not view.trading: button(root,"wagon","Wagon access unavailable",Rect2(226,14,31,14),func(): view.feedback_message("Wagon access requires its gameplay owner."))
+	for action: String in ([] if view.trading else MODE_Y.keys()):
 		button(root,"mode-"+action,action.capitalize(),Rect2(226,MODE_Y[action],31,14),view.set_mode.bind(action),true,view.mode == action)
-	var gold := button(root,"gold","Gold",Rect2(226,126,31,14),view.gold,true,view.currency_policy().get("mode") == "stacks" and view.category == "gold")
-	gold.mouse_entered.connect(show_gold); gold.focus_entered.connect(show_gold)
+	if view.trading: _trade_buttons()
+	else:
+		var gold := button(root,"gold","Gold",Rect2(226,126,31,14),view.gold,true,view.currency_policy().get("mode") == "stacks" and view.category == "gold")
+		gold.mouse_entered.connect(show_gold); gold.focus_entered.connect(show_gold)
 	button(root,"exit","Exit",Rect2(222,178,39,22),view.close)
 	# DFU uses the default FONT0003 at 0.43 scale, not the narrow FONT0002.
 	details = text(root,"",Rect2(225,145,35/0.43,32/0.43))
+	if view.trading:
+		details.position = Vector2(223,76 if view.shell.core.world.trade.buying() else 87)
+		details.size.x = 37/0.43
 	details.scale = Vector2(0.43,0.43)
 	details.add_theme_font_override("font",art.popup_font(ThemeDB.fallback_font))
 	details.add_theme_font_size_override("font_size",7)
@@ -161,12 +166,14 @@ func render(stock: RefCounted) -> void:
 	if view.hovered.get("gold",false): show_gold()
 	elif not view.hovered.is_empty():
 		var inspected: Dictionary = view.shell.core.items.inspect(view.context.session,view.hovered.id)
-		if inspected.ok and view.shell.core.items.collections.access(view.requester.get_ref(),{"session":view.context.session,"context":view.hovered.context},inspected.record).ok: show_item(inspected.record)
+		if inspected.ok and (view.shell.core.world.trade.check(view.hovered,1).ok if view.trading else view.shell.core.items.collections.access(view.requester.get_ref(),{"session":view.context.session,"context":view.hovered.context},inspected.record).ok): show_item(inspected.record)
 		else: view.hovered.clear()
 	accessories()
 	if not paperdoll(): placeholder_body()
+	if view.trading: _trade_caption()
 	grid(view.context,"carried",163)
-	if not view.context.get("remote",{}).is_empty(): grid(view.context.remote,"remote",261)
+	if view.trading: grid(view.context,"remote",261)
+	elif not view.context.get("remote",{}).is_empty(): grid(view.context.remote,"remote",261)
 	else: grid({},"remote",261)
 	var focused: Button = view.buttons.get(view._focus,view.buttons.get("filter-equipment"))
 	if not view.world_transfer_notice.is_empty(): show_notice()
@@ -175,6 +182,36 @@ func render(stock: RefCounted) -> void:
 		preload("res://scripts/ui/inventory_feedback.gd").new(view,root).show()
 		focused = view.buttons["notice/dismiss"]
 	if focused != null: view.call_deferred("_focus_if_current",view._generation,weakref(focused),view.layer)
+
+func _trade_buttons() -> void:
+	var trade: RefCounted = view.shell.core.world.trade
+	var sheet := "trade-buy" if trade.buying() else "trade-sell"
+	image(root,sheet,Rect2(222,10,39,190))
+	if trade.buying(): image(root,"remote",Rect2(263,12,55,34))
+	for spec in [["info",36,"Info"],["select",58,"Select"],["clear",156,"Clear"]]:
+		var key: String = spec[0]
+		var rect := Rect2(226,spec[1],31,14)
+		if view.mode==key: image(root,"trade-sell-gold",rect,Rect2(4,spec[1]-10,31,14))
+		var callback: Callable = view.trade_clear if key=="clear" else view.set_mode.bind(key)
+		button(root,"clear" if key=="clear" else "mode-"+key,trade.phrase(key,spec[2]),rect,callback,false)
+	# No checkout, theft or wagon commands in this increment.
+	for y in [14,112,134]:
+		var cover := ColorRect.new()
+		cover.color = Color(0,0,0,0.62)
+		cover.position = Vector2(226,y)
+		cover.size = Vector2(31,14)
+		root.add_child(cover)
+
+func _trade_caption() -> void:
+	image(root,"trade-cost",Rect2(49,13,111,9))
+	var label := text(root,view.notice,Rect2(80,14,79,8),true)
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var width := label.get_theme_font("font").get_string_size(view.notice,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x
+	var fit := minf(1.0,79.0/maxf(width,1.0))
+	label.scale = Vector2.ONE*fit
+	label.size = Vector2(79/fit,8/fit)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.clip_text = true
 
 func show_notice() -> void:
 	if is_instance_valid(details): detail_text(view.world_transfer_notice)
@@ -205,6 +242,8 @@ func show_item(record: Dictionary, fresh_pointer := false) -> void:
 	if not is_instance_valid(details): return
 	if fresh_pointer: view.world_transfer_notice = ""
 	view.hovered = {"id":record.id.duplicate(true),"context":record.custody.context}
+	if view.trading:
+		view.hovered.merge({"inventory":record.custody.container.duplicate(),"item_revision":record.revision,"merchant":view.shell.core.world.trade.sequence()})
 	detail_text(view.world_transfer_notice if not view.world_transfer_notice.is_empty() else preload("res://scripts/ui/inventory_info.gd").describe(view,record,true))
 func show_gold() -> void:
 	view.hovered = {"gold":true}; view.world_transfer_notice = ""
@@ -337,7 +376,7 @@ func grid_cell(rows: Control, pane: Dictionary, key: String, entries: Array, ind
 	if index >= entries.size(): return cell
 	var record: Dictionary = entries[index]
 	var target: Dictionary = view._capture(record,pane)
-	if view.selection.get("id") == record.id and view.selection.get("inventory") == pane.inventory: view.selection = target.duplicate(true)
+	if view.selection.get("id") == record.id and view.selection.get("inventory") == target.inventory: view.selection = target.duplicate(true)
 	var label: String = view._name(record)
 	if cell.control == null:
 		cell.control = _hit_target(cell,Rect2(0,0,25,19),label,true)
@@ -411,7 +450,7 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 	root.add_child(scroll); view._scrollers[key] = scroll
 	var entries: Array = []
 	if not pane.is_empty():
-		var projection: Dictionary = view.shell.core.items.collections.projection(view.requester.get_ref(),{"session":view.context.session,"context":pane.context},pane.inventory)
+		var projection: Dictionary = {"ok":true,"entries":view.shell.core.world.trade.list_items(key=="remote")} if view.trading else view.shell.core.items.collections.projection(view.requester.get_ref(),{"session":view.context.session,"context":pane.context},pane.inventory)
 		if projection.ok:
 			entries = view.grid_entries(projection.entries,key == "carried")
 			if key == "carried":

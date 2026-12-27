@@ -198,6 +198,7 @@ func _choose(claim: Dictionary, choice: String, _old: String) -> void:
 		return
 	var fresh: Dictionary = people._offer(people._by_actor[claim.actor],claim.action,claim.mapping)
 	var reason: String = fresh.service.reason
+	if choice=="service" and reason=="" and core().world.trade.merchant(self,claim): return
 	prompt = shell().show_prompt({"kind":"information","dungeon":true,"hide_hud":true,
 		"text":people._line(reason if reason!="" else "unavailable"),"responses":["ok","cancel"]},_reply)
 	if prompt=="": close()
@@ -245,7 +246,7 @@ func valid(consequential := false) -> bool:
 			if not c.placed_people.bound(row): return false
 			var fresh: Dictionary = c.placed_people._offer(row,speaker.action,speaker.claim.mapping)
 			if fresh.route!=speaker.claim.route or fresh.service!=speaker.service: return false
-			if speaker.guild and not c.placed_people.Access.guild_staff(c.placed_people.live,row).get("reason","invalid").is_empty(): return false
+			if speaker.guild and not c.placed_people.Access.guild_staff(c.placed_people.live,row,c).get("reason","invalid").is_empty(): return false
 	if not c.actors.can_converse(speaker.session,speaker.character): return false
 	if consequential and speaker.has("quest") and c.quests.talk_context(speaker.session,speaker.actor)!=speaker.quest: return false
 	return true

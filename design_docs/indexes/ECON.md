@@ -5,7 +5,7 @@
 Open the feature ID for its full record. Check the [decision log](../design/GAMEPLAY_DECISIONS.md)
 for amendments and cross-references. The IMP identifies the backlog owner.
 
-[Trade increments](../development/tasks/IMP-037.md#approved-trade-increments) · [Initial accounts and property evidence](../development/evidence/IMP-037-1-ACCOUNTS-2026-12-26.md) · [Native owner](../development/SAVE_NATIVE_OWNER_CONTRACT.md#regional-accounts) · [Initial state assignment](../development/handoffs/IMP-037-INCREMENT-1-PROMPT.md) · [Approved M3 baseline](../development/tasks/IMP-037.md#m3-initial-economy-increment) · [Regional prerequisite](../development/evidence/IMP-062-3-REGIONS-2026-12-26.md#user-acceptance)
+[Trade increments](../development/tasks/IMP-037.md#approved-trade-increments) · [Initial accounts and property acceptance](../development/evidence/IMP-037-1-ACCOUNTS-2026-12-26.md#user-acceptance) · [Merchant access and stock evidence](../development/evidence/IMP-037-2-MERCHANTS-2026-12-26.md) · [Merchant access and stock assignment](../development/handoffs/IMP-037-INCREMENT-2-PROMPT.md) · [Native owner](../development/SAVE_NATIVE_OWNER_CONTRACT.md#regional-accounts) · [Initial state assignment](../development/handoffs/IMP-037-INCREMENT-1-PROMPT.md) · [Approved M3 baseline](../development/tasks/IMP-037.md#m3-initial-economy-increment) · [Regional prerequisite](../development/evidence/IMP-062-3-REGIONS-2026-12-26.md#user-acceptance)
 
 | Feature | Subject | Decision log | Task or exclusion |
 | --- | --- | --- | --- |

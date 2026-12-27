@@ -364,6 +364,26 @@ delivery. Reject incomplete displays and unresolved commitments.
 
 ## Occupied furniture
 
+[Merchant access and stock](evidence/IMP-037-2-MERCHANTS-2026-12-26.md) extends the optional
+`base/world.fixtures` map. Absence still works when ITEM has no fixture
+contexts. Assigned rows require v2 with character, building type, quality
+and model. There is no migration for old assigned drawer rows. A v1
+generation marker carries the last successful absolute calendar day
+and whether construction returned zero units. Empty membership after
+depletion does not rewrite this marker. The guild source uses the
+establishment plus `|guild`, model −1 and a single container for all
+visibility projections. Shops also require the occurrence's stock key.
+
+The original character, source, container, WORLD requester, current
+ITEM memberships, quantities, identification, soul and disposition
+must agree before replacement. Retain current provenance and successful
+markers even outside a loaded room. An unsupported binding requires
+recovery. No inferred occupants, rerolls, catch-up or authorization on
+hydrate. At the next admitted access resolve due work once. Close the
+menu and finish any interrupted generation before saving. The session's
+assigned retry units and open intents are transient. Regional accounts
+remain independent. The IMP-029 quest refusal still applies.
+
 [IMP-027 Increment 3](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md)
 adds optional `base/world.fixtures` on first admitted inspection or
 storage use. Absence means no assigned collections. Each entry joins

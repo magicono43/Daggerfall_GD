@@ -103,7 +103,7 @@ func access(owner: Object, request: Dictionary, record: Dictionary) -> Dictionar
 		if not c.ok: return c
 		if not _members[_key(record.custody.container)].has(_key(record.id)): return failure("invalid_membership")
 	return {"ok":true}
-func _policy(record: Dictionary) -> Dictionary:
+func _policy(record: Dictionary, offer_only := false) -> Dictionary:
 	var owner: RefCounted = _authority.get_ref()
 	if record.has("money"): return owner.money.policy(record)
 	var cache_key: String = str(record.get("stack_type",""))+":"+str(record.get("profile",""))
@@ -126,6 +126,11 @@ func _policy(record: Dictionary) -> Dictionary:
 	var type: Dictionary = resolved.contract
 	var reason := Policy.state_reason(record.get("state"),type,record)
 	if not reason.is_empty(): return failure("unsupported_state",reason)
+	# A merchant offer moves nothing. It needs the transfer guards but
+	# cannot invoke stacking formulas outside an ITEM operation.
+	if offer_only:
+		if type.provider!="builtin.ordinary-v1": return failure("required_provider")
+		return {"ok":true,"contract":type.duplicate(true)}
 	var s: Dictionary = record.state
 	if record.kind == "light" and (record.identity_category != "stack" or s.resources.get("lit",0) == 1):
 		return {"ok":true,"eligible":false,"reason":"individual-light","cap":1,"contract":type.duplicate(true),"provenance":resolved.provenance.duplicate(true),"provider":type.provider}
@@ -160,7 +165,7 @@ func _now(owner: Object) -> Dictionary:
 func _state_check(owner: Object, request: Dictionary, record: Dictionary, action: String) -> Dictionary:
 	if record.has("id") and _authority.get_ref().outdoor.held(_key(record.id)): return failure("required_provider")
 	if record.has("money"): return _authority.get_ref().money.state_check(owner,request,record,action)
-	var p := _policy(record)
+	var p := _policy(record,action=="merchant-offer")
 	if not p.ok: return p
 	var clock := _now(owner)
 	if not clock.ok: return clock
@@ -569,6 +574,12 @@ func _move_plan(owner: Object, request: Dictionary, record: Dictionary, destinat
 		else: entry.revision += 1
 		if entry.kind in ["religious","light"] and entry.state.resources.get("lit",0) == 1:
 			entry.state.resources.lit = 0
+		# A legitimately withdrawn household unit has left its generation.
+		# Its split remainder stays assigned. A later deposit (even back
+		# into this exact drawer) must survive a household refresh.
+		if entry.custody.context!=destination.context and entry.state.provenance.get("household")==entry.custody.context:
+			entry.state.provenance.erase("household")
+			entry.state.provenance.erase("stock-day")
 		entry.custody = {"owner":destination.owner,"context":destination.context,"container":destination.id.duplicate(true)}
 		plan[_key(entry.id)] = entry
 		remaining -= entry.quantity

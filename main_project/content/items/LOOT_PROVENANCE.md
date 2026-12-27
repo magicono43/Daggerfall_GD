@@ -781,3 +781,57 @@ are listed below.
 | `TEXTURE.241` | `5f238ddd8a24aa6e8946bca1336f7733f5a90cbb9603da21a0051436c3abb9e5` |
 | `TEXTURE.247` | `3b5849ffa3e4726f3cfb7eadeef8f88f353961e2e61b54f4098a2ff522e5b4b6` |
 | `TEXTURE.251` | `1efde9ff5b0ce949d0c571b756a4234f0454e9772248bb355d0060d893ef6b2f` |
+
+## Merchants and occupied furniture
+
+[IMP-037 Increment 2](../../../design_docs/development/tasks/IMP-037.md)
+uses [merchants.json](merchants.json) and [goods.json](goods.json).
+These are PROJECT-DATA-D01 defaults derived from the pinned DFU 1.1.1
+MIT source under `reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/`.
+See the project’s [DFU license](DFU_LICENSE.txt). Classic art is decoded
+from the user's installation. No original-executable parity is claimed.
+
+- `PlayerActivate.ActivateLootContainer`, `StaticNPCClick`,
+  `RMBLayout.IsShop` and `DaggerfallInterior.AddFurnitureAction` /
+  `MakeHouseContainer` distinguish shelf, private property and the service
+  actor. The resolved room supplies the actual type, schedule, quality
+  and model. `DaggerfallLootDataTables` supplies the shop pairs and
+  five weighted furniture tables. `DaggerfallTradeWindow.storeBuysItemType`
+  and `FilterLocalItems` independently supply the buyer groups.
+- Types 0, 2, 5, 6, 7, 8, 9, 12 and 13 correspond to alchemist, armorer,
+  bookseller, clothier, furniture, gem, general, pawn and weapons shops.
+  DFU's `StockShopShelf` misses type 7 in its switch and can leave an
+  invalid single byte. Given the explicit furniture exclusion, resolve
+  an empty shelf, retain its successful generation and still accept
+  classified furniture. Mods can supply valid pairs. Do not treat a
+  missing definition as an empty result.
+- Resolve explicit supported ITEM candidates against their structural
+  records. Rarity above quality skips a candidate. Otherwise roll once
+  against the clamped integer part of modifier × 5 × (21 − rarity) / 100,
+  including 0 and 100. General stores guarantee Horse and Small Cart.
+  Four remaining vehicle slots consume only eligible zero-chance tests.
+  Stocking goods confers no movement or vehicle access. Book rows yield
+  floor((quality + 3) / 5) + 2, reduced by one when the floor is at
+  least four. Alchemists test recipes at 25 percent. Oil uses 5–20
+  units. Shop and household clothing resolve the player's gender and
+  form. Level and appearance enter the existing material, dye, style,
+  readable, recipe and magic constructors. The published supported
+  pools replace implicit enumeration of every registered template.
+- `StockHouseContainer` indexes building types below 21, then texture
+  record (model modulo 100) in 0–1, 2–3, 4–10, 11–14 or 15+.
+  Preserve repeated group weights. Roll a group once and add a first
+  unit. Use 50, 25, 12, 6, 3, 1 and 0 percent continuation. RULE-001
+  excludes the extra endpoint allowed by DFU's raw greater-than stop.
+  Only confirmed authorized private inspection can trigger this.
+- `DaggerfallGuildServicePopupWindow.GetMerchantMagicItems` supplies the
+  inclusive loops. Each partition has floor(quality / 2) + 2 units.
+  Add one spellbook. At quality 10 this gives seven identified enchanted
+  items, the book and seven traps. The 25 percent filled branch uses
+  `ItemBuilder.CreateRandomlyFilledSoulTrap` candidate indices 0–42
+  excluding 34 and 39 and `EnemyBasics` soul points. Store the stock
+  soul key and a 5000 base value in ITEM. Capturing a living soul and
+  delivering a purchased trap remain separate operations. FACT projects
+  only authorized rows from one chapter source.
+
+See [authoring](../../scripts/mod/README.md#configure-a-merchant)
+for replacement and disposal rules.

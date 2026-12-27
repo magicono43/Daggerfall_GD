@@ -6,6 +6,7 @@ param(
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=400,
+    [ValidateSet('stock','mod','guild','invalid','empty','many')][string]$Commerce,
     [switch]$QuestReview,
     [switch]$QuestSites,
     [switch]$QuestResources,
@@ -24,6 +25,12 @@ param(
     [switch]$QuestRecovery,
     [switch]$VerboseEngine
 )
+if($Commerce -eq 'guild'){
+    if(!(($Focus -eq 'town-placed-quest' -and $Membership -eq 'sorcerer') -or
+         ($Focus -eq 'town-placed-quest-read' -and $Membership -eq 'visit'))){throw 'Use the sorcerer writer or visit reader.'}
+}elseif($Commerce -eq 'invalid'){
+    if($Focus -ne 'town-placed-inputs'){throw 'Select the placed input course.'}
+}elseif($Commerce -and $Focus -notin 'town-door','town-street'){throw 'Select the store writer or reader.'}
 if($PoliticalUpdates){
     if($Politics -or $Focus -notin 'town-placed-quest','town-placed-quest-read' -or ($PoliticalUpdates -like '*ongoing' -and $Focus -ne 'town-placed-quest-read')){throw 'Choose stock or mod in the occupied writer and the matching live or ongoing reader.'}
     $Standing=$true
@@ -85,6 +92,7 @@ if($QuestDeaths -and $ReadRun){
     Copy-Item -LiteralPath (Join-Path $sourceRun 'user/saves') -Destination (Join-Path $run 'user/saves') -Recurse
     Copy-Item -LiteralPath (Join-Path $sourceRun 'quest-generation.json') -Destination $run
 }
+if($Commerce){Set-Content -LiteralPath (Join-Path $run 'commerce') -Value $Commerce -Encoding ascii}
 if($QuestDeaths){Set-Content -LiteralPath (Join-Path $run 'quest-deaths') -Value $QuestDeaths -Encoding ascii}
 if($Politics){
     New-Item -ItemType File -Path (Join-Path $run 'politics') | Out-Null
@@ -149,6 +157,13 @@ if($Work -or $QuestSites -or $Focus -like 'town-placed-quest*' -or $Focus -like 
     $extra+=@('tests/quest_time_cases.gd','tests/quest_link_cases.gd')
     $extra+=@('tests/quest_execution_cases.gd','tests/quest_play_cases.gd','tests/quest_pack_cases.gd','tests/mod_cases.gd')
     $extra+=@(Get-ChildItem "$project/tests/fixtures/quest" -File -Recurse | ForEach-Object {$_.FullName.Substring($project.Length+1)})
+}
+if($Commerce){
+    $extra+='tests/merchant_cases.gd'
+    if($Commerce -in 'mod','invalid'){
+        $extra+='tests/mod_cases.gd'
+        $extra+=@('mod.json','sources.json','store.json','words.csv' | ForEach-Object {"tests/fixtures/MerchantExchange/$_"})
+    }
 }
 if($Focus -like 'town-placed*'){$extra+=@('tests/fixtures/InnStaff/mod.json','tests/fixtures/InnStaff/staff.json','tests/fixtures/inn_staff_loose.json')}
 if($Focus -like 'town-*'){$extra+=@('tests/talk_mod_cases.gd','tests/talk_cases.gd','tests/placed_cases.gd','tests/civilian_cases.gd','tests/settlement_cases.gd','tests/map_name_cases.gd','tests/map_cases.gd','tests/fast_travel_cases.gd','tests/map_mod_cases.gd','tests/terrain_play_cases.gd','tests/exterior_area_cases.gd')}

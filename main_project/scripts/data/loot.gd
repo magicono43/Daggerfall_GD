@@ -24,7 +24,7 @@ func declaration() -> Dictionary:
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Loot uses catalog."
 func bundled_contributions() -> Array:
 	var contributions := []
-	for file in ["loot.json","alchemy_loot.json","readable_loot.json","magic_loot.json"]:
+	for file in ["loot.json","alchemy_loot.json","readable_loot.json","magic_loot.json","merchants.json"]:
 		contributions.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
 	return contributions
 func patch_record(previous: Dictionary, patch: Dictionary) -> Dictionary:
@@ -32,6 +32,7 @@ func patch_record(previous: Dictionary, patch: Dictionary) -> Dictionary:
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Loot version/provenance required."
 	if v.get("kind") == "magic-power" or (v.get("kind") == "pool" and v.get("provider") == "item.magic-v1"): return Magic.reason(v)
+	if v.get("kind")=="merchant": return preload("res://scripts/data/merchant_policy.gd").reason(_id,v)
 	match v.get("kind"):
 		"table":
 			if not fields(v,["schema","kind","classic_key","gold","chances","provenance"]) or not v.classic_key is String or not v.gold is Array or v.gold.size() != 2 or not N.integer(v.gold[0],0,1000000) or not N.integer(v.gold[1],v.gold[0],1000000) or not v.chances is Dictionary or not fields(v.chances,ORDER): return "Complete bounded matrix required."
@@ -202,6 +203,7 @@ func validate_references(resources: Dictionary) -> Array:
 	var money: Dictionary = denominations.get("baseline-money",{})
 	var checked := {}
 	var issues: Array = Magic.issues(resources)
+	issues.append_array(preload("res://scripts/data/merchant_policy.gd").issues(records,construction,resources.get("item-spell.inputs:catalog",{}).get("records",{}),issue,generation_issue))
 	for id in records:
 		var v: Dictionary = records[id].value
 		if v.kind in ["mapping","supplement","profile"] and records.get(v.table,{}).get("value",{}).get("kind") != "table":

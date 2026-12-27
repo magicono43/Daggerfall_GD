@@ -103,11 +103,17 @@ func context(request: Dictionary) -> Dictionary:
 
 func browse(t: Dictionary, facts: Dictionary) -> bool:
 	var p := participant()
-	if p==null or not current(t,facts) or facts.property!="shop": return false
+	if not current(t,facts) or facts.property!="shop" or browsing(): return false
+	var production := p==null
+	if production: p = _world.get_ref().trade
 	_sequence += 1
 	var offer := {"sequence":_sequence,"target":t.duplicate(true),"access":facts.duplicate(true)}
 	if p.browse_shelf(offer.duplicate(true))!=true or not current(t,facts): return false
 	_offer = offer
+	if production:
+		var opened: bool = p.redeem(offer.duplicate(true))
+		close_shelf()
+		return opened
 	return true
 
 func browsing() -> bool:
@@ -119,7 +125,7 @@ func close_shelf() -> void:
 ## ECON may redeem only the original offer, once, immediately before its
 ## own admission. No price, item or legal effect is committed here.
 func confirm_shelf(owner: RefCounted, offer: Dictionary) -> bool:
-	if owner==null or owner!=participant() or _offer.is_empty() or _offer!=offer: return false
+	if owner==null or owner!=(participant() if participant()!=null else _world.get_ref().trade) or _offer.is_empty() or _offer!=offer: return false
 	close_shelf()
 	return current(offer.target,offer.access)
 
@@ -142,7 +148,23 @@ func open(t: Dictionary, facts: Dictionary) -> Dictionary:
 		var p := participant()
 		if p==null or p.inspect_private(t.fixture.duplicate(true),facts.actor)!=true or not current(t,facts): return {}
 	elif facts.property!="owned": return {}
+	var row := ensure(t.fixture)
+	if row.is_empty() or not current(t,facts): return {}
 	var id := custody(t.id)
+	if facts.property=="private":
+		if not c.items.stock.refresh(self,id,row,w.collection_now()/86400000,{},func(): return current(t,facts)): return {}
+	return {"context":id,"inventory":row.container.duplicate(true)}
+
+func ensure(f: Dictionary) -> Dictionary:
+	var w: RefCounted = _world.get_ref()
+	var c: RefCounted = w._core.get_ref()
+	var room: RefCounted = c.placed_people.live
+	if room==null or not creating.is_empty() or f.get("room")!=room.room or f.get("establishment")!=room.establishment: return {}
+	if f.get("role")=="guild":
+		var source: String = room.establishment+"|guild"
+		if not w.trade.active() or f!={"room":room.room,"establishment":room.establishment,"id":source,"role":"guild","record":"guild","stock":source}: return {}
+	elif not f.get("record") is String or room.fixtures.get(room.room[2]+"/"+f.record,{}).get("facts")!=f: return {}
+	var id := custody(f.id)
 	if not records.has(id):
 		creating = id
 		var bound: Dictionary = c.items.bind_world_collection(w,w._scope,w.custody_context(id))
@@ -156,11 +178,11 @@ func open(t: Dictionary, facts: Dictionary) -> Dictionary:
 			c.items.release_world_collection(w,w._scope,id,{})
 			return {}
 		c.items.collections.release_delivery(w,create)
-		var room: RefCounted = c.placed_people.live
-		records[id] = {"fixture":t.fixture.duplicate(true),"host":room.host,"source":room.source,"container":made.collection.id}
-	var row: Dictionary = records[id]
-	if row.fixture!=t.fixture or not current(t,facts): return {}
-	return {"context":id,"inventory":row.container.duplicate(true)}
+		var model := int(room.fixtures.get(room.room[2]+"/"+f.record,{}).get("model",-1))
+		records[id] = {"fixture":f.duplicate(true),"host":room.host,"source":room.source,"container":made.collection.id,
+			"type":int(room.rule.type),"quality":int(room.rule.quality),"model":model,
+			"character":w.discovery._facts().character,"version":2}
+	return records[id] if records[id].fixture==f else {}
 
 ## Validate dormant storage against the same resolved occurrence and actual
 ## RMB record. Share each decoded block only for this validation call.
@@ -172,9 +194,18 @@ func validate(rows: Variant) -> Dictionary:
 	var blocks := {}
 	for id: String in rows:
 		var entry: Variant = rows[id]
-		if not Policy.Streets.exact(entry,["fixture","host","source","container"]) or not Policy.Geo.valid_ref(entry.host) or not entry.container is Dictionary: return w.fail("Invalid furniture record "+id)
+		if not entry is Dictionary: return w.fail("Missing fixture.")
+		var fields := ["fixture","host","source","container","type","quality","model","character","version"]
+		if entry.has("generation"):
+			fields.append("generation")
+			var g: Variant = entry.generation
+			if not Policy.Streets.exact(g,["version","day","empty"]) or g.version!=1 or not Policy.N.integer(g.day,0,9007199254740991) or not g.empty is bool: return w.fail("Invalid retained generation.")
+		if not Policy.Streets.exact(entry,fields) or entry.version!=2 or not Policy.Geo.valid_ref(entry.host) or not entry.container is Dictionary: return w.fail("Invalid furniture record "+id)
 		var f: Variant = entry.fixture
-		if not Policy.Streets.exact(f,["id","room","record","establishment","role","container"]) or not Policy.room_key(f.room) or not Policy.ID.stable_id(f.record) or f.role not in ["storage","private"]: return w.fail("Invalid storage binding "+id)
+		if not f is Dictionary or not f.has("role"): return w.fail("Missing furniture role.")
+		var stock: bool = f.role in ["shop","guild"]
+		if stock and not entry.has("generation"): return w.fail("Missing stock marker.")
+		if not Policy.Streets.exact(f,["id","room","record","establishment","role","stock" if stock else "container"]) or not Policy.room_key(f.room) or not Policy.ID.stable_id(f.record) or f.role not in ["storage","private","shop","guild"]: return w.fail("Invalid storage binding "+id)
 		var room: Array = f.room
 		var key := Policy.address(room)
 		if not rooms.has(key):
@@ -201,24 +232,53 @@ func validate(rows: Variant) -> Dictionary:
 			var profile: Dictionary = loc.registry.point_query("world.arrivals",{"op":"placed","host":entry.host,"room":room,"region":town.region})
 			var rule: Dictionary = Buildings.Areas.building_policy(town,room[2],room[3]).get("access",{})
 			if not profile.ok or rule.is_empty(): return w.fail("Missing property definition "+key)
-			rooms[key] = {"index":blocks[block],"host":entry.host,"source":Policy.source(occurrence[0]),"profile":profile,"type":rule.type}
+			rooms[key] = {"index":blocks[block],"host":entry.host,"source":Policy.source(occurrence[0]),"profile":profile,"type":rule.type,"quality":rule.quality,"faction":rule.faction}
 		var binding: Dictionary = rooms[key]
+		if entry.host!=binding.host or entry.source!=binding.source or entry.type!=binding.type or entry.quality!=binding.quality or f.establishment!=Policy.address(room.slice(0,4)) or not f.id is String or custody(f.id)!=id: return w.fail("Foreign stock binding "+key)
+		if f.role=="guild":
+			if f.record!="guild" or entry.model!=-1 or f.id!=f.establishment+"|guild" or f.stock!=f.id or binding.type not in [11,14] or binding.faction in [0,510]: return w.fail("Unresolved guild chapter "+key)
+			continue
 		var model: Dictionary = binding.index.get(f.record,{})
 		var spec: Dictionary = binding.profile.fixtures.get(f.record,{})
 		if entry.host!=binding.host or entry.source!=binding.source or model.get("building_id")!=room[3]: return w.fail("Storage source changed "+key)
 		var role: String = spec.get("role",Policy.classify(binding.profile.furniture,model.get("model_id",-1),binding.type) if model.get("object_type")==3 else "decoration")
 		var expected: String = Policy.fixture_id(room,spec.get("id",f.record))
-		if spec.get("model",model.get("resource",model.get("model_id")))!=model.get("resource",model.get("model_id")) or expected!=f.id or custody(expected)!=id or role!=f.role or f.container!=spec.get("container","household") or f.establishment!=Policy.address(room.slice(0,4)):
+		if spec.get("model",model.get("resource",model.get("model_id")))!=model.get("resource",model.get("model_id")) or expected!=f.id or custody(expected)!=id or role!=f.role or entry.model!=model.get("model_id",-1):
+			return w.fail("Furniture source changed "+key)
+		if (stock and f.stock!=expected+"|"+spec.get("stock","stock")) or (not stock and f.container!=spec.get("container","household")):
 			return w.fail("Furniture disposition required for "+key+"/"+f.record)
 	return {"ok":true}
 
-func links(rows: Dictionary, items: Dictionary) -> Dictionary:
+func links(rows: Dictionary, items: Dictionary, day: int) -> Dictionary:
 	var w: RefCounted = _world.get_ref()
 	var found := {}
 	for container: Dictionary in items.get("containers",[]):
-		if not rows.has(container.context): continue
+		if not rows.has(container.context):
+			if container.context.begins_with("fixture-") or container.name=="furniture": return w.fail("Orphan furniture container.")
+			continue
 		if container.owner!=container.context or container.name!="furniture" or found.has(container.context): return w.fail("Ambiguous furniture custody.")
 		found[container.context] = container.id
+	for context in items.get("contexts",{}).values():
+		if context.id.begins_with("fixture-") and not rows.has(context.id): return w.fail("Orphan furniture context.")
+	for r in items.get("possessions",[]):
+		var p: Dictionary = r.state.provenance
+		var id: String = r.custody.context
+		var entry: Dictionary = rows.get(id,{})
+		var stock: bool = entry.get("fixture",{}).get("role") in ["shop","guild"]
+		if p.has("merchant-sold") or p.has("sold-day") or p.has("sold-by"):
+			if w._core.get_ref().items.stock.resale(r,entry,day) not in ["expired","buyback"]: return w.fail("Invalid resale binding.")
+			continue
+		if not stock and not p.has("merchandise") and not p.has("household") and not p.has("stock-day") and not p.has("stock-soul"): continue
+		var generation: Dictionary = entry.get("generation",{})
+		if generation.is_empty() or generation.empty or p.get("merchandise" if stock else "household")!=id or p.get("stock-day")!=str(int(generation.day)) or r.custody.get("container")!=entry.container or r.custody.owner!=id or p.has("merchandise")==p.has("household"): return w.fail("Incompatible merchandise origin.")
+		if stock and (r.state.equipped or r.state.quest or r.state.summoned): return w.fail("Unavailable merchandise.")
+		if entry.fixture.role=="guild":
+			if r.kind=="soul-container":
+				var source: Dictionary = w._core.get_ref().items.stock.policy()
+				var soul: String = p.get("stock-soul","missing")
+				if source.is_empty() or r.profile!=source.trap or (soul!="" and not source.souls.has(soul)) or r.value!=int(source.trap_value)+int(source.souls.get(soul,0)): return w.fail("Unknown retained soul.")
+			elif r.kind!="spellbook" and (not r.state.enchanted or not r.state.knowledge.get("identity",false)): return w.fail("Invalid magic merchandise.")
+		elif p.has("stock-soul"): return w.fail("Foreign soul binding.")
 	for id: String in rows:
 		var key := id+":"+id
 		if items.get("contexts",{}).get(key)!=w.custody_context(id) or items.get("native",{}).get("requesters",{}).get(key)!="world" or found.get(id)!=rows[id].container: return w.fail("Unresolved furniture contents "+id)

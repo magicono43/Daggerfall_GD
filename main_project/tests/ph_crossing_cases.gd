@@ -78,6 +78,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			check("travel content setup",true,load("res://tests/fast_travel_cases.gd").install(self))
 		else:
 			check("ordinary town content setup",true,load("res://tests/settlement_cases.gd").install(self))
+		if FileAccess.file_exists(sandbox.path_join("commerce")) and FileAccess.get_file_as_string(sandbox.path_join("commerce")).strip_edges() in ["mod","invalid","empty","many"]:
+			check("merchant overlays",true,load("res://tests/merchant_cases.gd").install_shop(self))
 		if FileAccess.file_exists(sandbox.path_join("talk-mod")):
 			check("disposable Talk overlays",true,load("res://tests/talk_mod_cases.gd").install(self))
 		if not result().ok: return result()
@@ -144,6 +146,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage in ["town-invalid","town-auto-mod","town-map-invalid","town-fast-invalid","town-placed-invalid","town-crowd-invalid"] and not load("res://tests/settlement_cases.gd").recover(self): return result()
 	if stage == "expiry-review" and not disposition.recover(): return result()
 	if stage == "lights-review" and not disposition.mods.recover(self): return result()
+	var invalid_store := FileAccess.file_exists(sandbox.path_join("commerce")) and FileAccess.get_file_as_string(sandbox.path_join("commerce")).strip_edges()=="invalid"
+	if invalid_store and not load("res://tests/merchant_cases.gd").retry(self): return result()
 	check("complete publication",true,host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok:
 		observations.failure = host.controller.prepared_content.get("issues",[host.controller.prepared_content.get("kind","unavailable")])
@@ -184,6 +188,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		load("res://tests/placed_cases.gd").published(self)
 		return result()
 	if stage=="town-placed-inputs":
+		if invalid_store: load("res://tests/merchant_cases.gd").vectors(self)
 		load("res://tests/placed_cases.gd").new().inputs(self)
 		return result()
 	if stage=="town-crowd-inputs":
@@ -233,7 +238,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	else:
 		var lights := case_mode.begins_with("lights-") or case_mode.begins_with("expiry-")
 		var opened: bool
-		if stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer"]):
+		if FileAccess.file_exists(sandbox.path_join("commerce")) or stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer"]):
 			var course = load("res://tests/created_entry_cases.gd").new()
 			course.host = host
 			course.core = core
@@ -647,6 +652,9 @@ func _play() -> void:
 			return
 		if FileAccess.file_exists(sandbox.path_join("membership")):
 			await load("res://tests/membership_cases.gd").new().hall(self)
+			return
+		if FileAccess.file_exists(sandbox.path_join("commerce")):
+			await load("res://tests/merchant_cases.gd").new().shop(self,false)
 			return
 		if stage.begins_with("town-placed"):
 			await load("res://tests/placed_cases.gd").new().outside(self)
@@ -1149,7 +1157,7 @@ func _reader() -> void:
 		observations.refusal = core._receipts.get(core.last_intent.id,{}).get("result",{})
 		check("incompatible bed cannot reveal or replay",true,observed.is_empty() and not core.snapshot().ready and not core.gates.simulation() and boundaries.is_empty() and outcomes.is_empty() and observations.refusal.get("reconstruction_failure",{}).get("reason") == "Saved terrain support changed.")
 		return
-	if (stage.begins_with("rdb-") or stage.begins_with("town-fast") or stage.begins_with("town-placed") or stage.begins_with("town-crowd")) and observed.is_empty(): observations.refusal = core._receipts.get(core.last_intent.id,{}).get("result",{})
+	if (FileAccess.file_exists(sandbox.path_join("commerce")) or stage.begins_with("rdb-") or stage.begins_with("town-fast") or stage.begins_with("town-placed") or stage.begins_with("town-crowd")) and observed.is_empty(): observations.refusal = core._receipts.get(core.last_intent.id,{}).get("result",{})
 	check("separate process reconstructed",true,core.snapshot().ready and observed.size() == 1)
 	if observed.is_empty(): return
 	var after: Dictionary = observed[0]
@@ -1199,6 +1207,9 @@ func _reader() -> void:
 		if result().ok: await load("res://tests/classic_dungeon_cases.gd").new().restored(self)
 		return
 	if stage.begins_with("town-"):
+		if FileAccess.file_exists(sandbox.path_join("commerce")):
+			if result().ok: await load("res://tests/merchant_cases.gd").new().shop(self,true)
+			return
 		if stage.begins_with("town-fast"):
 			if result().ok: await load("res://tests/fast_travel_cases.gd").new().outside(self,true)
 			return

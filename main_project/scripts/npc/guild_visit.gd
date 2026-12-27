@@ -250,6 +250,9 @@ func _choose(choice: String, session: String, sequence: int) -> void:
 	if next.is_empty() and choice=="yes" and stage=="service-confirm":
 		var settings: Dictionary = core().actors.definitions.point_query("world.arrivals",{"op":"talk","host":people().live.host})
 		if settings.ok and settings.policy.return_menu and resume_menu(claim): return
+	if next=="browse":
+		stage = next
+		return
 	if next.is_empty(): close()
 	else: _show(next,session,sequence)
 
@@ -270,6 +273,9 @@ func _service() -> String:
 	if not benefits().current(self,route.id): return "stale"
 	var orders: RefCounted = core().factions.membership.orders
 	match route.id:
+		"items","souls","sell":
+			var browse: Dictionary = core().world.trade.guild(self)
+			return browse.kind if browse.ok else "technical"
 		"armor":
 			picker = orders.offer(self)
 			return "armor" if picker.ok else ("used" if picker.get("kind")=="used" else "technical")

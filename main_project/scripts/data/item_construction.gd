@@ -5,7 +5,7 @@ const VERSION := "item-construction-v1"
 const ALCHEMY = preload("res://scripts/data/alchemy.gd")
 const READABLES = preload("res://scripts/data/readables.gd")
 const LIGHT = preload("res://scripts/item/portable_light.gd")
-const SPECIAL_TYPES := ["ingredient","potion","recipe","book","map","religious","accessory","light","oil"]
+const SPECIAL_TYPES := ["ingredient","potion","recipe","book","map","religious","accessory","light","oil","goods"]
 const OPEN_SPELLBOOK := "open-spellbook"
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Paths = preload("res://scripts/mod/package_library.gd")
@@ -15,7 +15,7 @@ static func sources() -> Array:
 	# Explicit supported appearance inventory. Added providers/archives must declare
 	# their own early reader support; runtime coordinate guessing is unavailable.
 	var result: Array = []
-	for archive in [200,202,204,205,206,207,208,209,210,211,216,254,233,234,235,236,237,238,239,240,241,242,245,246,247,248,249,250,251,252]:
+	for archive in [200,201,202,204,205,206,207,208,209,210,211,213,216,254,233,234,235,236,237,238,239,240,241,242,245,246,247,248,249,250,251,252]:
 		result.append({"file":"TEXTURE.%03d" % archive,"format":"classic-texture-v1"})
 	return result
 func declaration() -> Dictionary:
@@ -24,7 +24,7 @@ func validate_resource_path(path: String) -> String:
 	return "" if path == "profiles" else "Construction uses profiles."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["construction.json","object_supplies.json","religious.json","portable_lights.json","accessories.json","alchemy.json","readables.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
+	for file in ["construction.json","object_supplies.json","religious.json","portable_lights.json","accessories.json","alchemy.json","readables.json","goods.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	var value := previous.merged(fields,true).duplicate(true)
