@@ -1,5 +1,23 @@
 # Privateer's Hold entry after PH-22
 
+**IMP-037 Increment 1.** Both the creator and the authored scenario use
+[ECON accounts](../econ/accounts.gd). During gated initialization CHAR
+reserves a durable ID. The actual operation holds the sole retry result
+until CORE finishes, including a failed attempt. The sequence file and
+complete staged reservations survive failure. WORLD discovery consumes
+that same ID. After MAGIC and starting ITEM succeed the provider attests
+`accounts_current` and calls `economy.initialize(self,ticket,character)`.
+The complete candidate installs once before population and reveal.
+A stale provider, wrong ID, missing DATA or absent grant proof fails closed.
+Every result joins the automap worker. Entry failure uses covered cleanup,
+then the creator retries the retained submission under a new operation.
+CORE retirement releases the regional facts even if provider cleanup stalls.
+
+The player [native profile](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#regional-accounts)
+restores this required owner. [Full IMP-036](../../../design_docs/development/tasks/IMP-036.md)
+must use the same initializer and grant boundary. Account readiness conveys
+no market, travel or property service authority.
+
 **IMP-025 Increment 1.** Both fresh paths bind [WORLD's current frame](../world/ARRIVALS.md#current-frame)
 after the actual capsule commits. Native completion joins the accepted
 restore pose to the already translated geometry before reveal. A missing

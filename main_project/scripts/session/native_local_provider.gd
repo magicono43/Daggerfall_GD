@@ -37,6 +37,7 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	# even after deleting the final note, to preserve the allocation cursor.
 	profile[core.notebook.RECORD] = {"owner":core.notebook,"schema":core.notebook.VERSION,"required":false,"recovery":"","consequence":""}
 	var placed: RefCounted = core.placed_people.persistence
+	owners[core.economy.RECORD] = [core.economy,core.economy.VERSION]
 	owners[placed.RECORD] = [placed,placed.VERSION]
 	if core.magic.definitions!=null: owners[core.factions.RECORD] = [core.factions,core.factions.VERSION]
 	owners[core.civilians.persistence.RECORD] = [core.civilians.persistence,core.civilians.persistence.VERSION]
@@ -73,8 +74,9 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 	var flags: Dictionary = p.get(lifecycle().dungeon_flags.RECORD,{})
 	if not flags.is_empty() and flags.character != request.selection.reference.identity.character:
 		return unavailable("Story flags belong to a different character.")
-	if knowledge.has("discovery") and knowledge.discovery.character != request.selection.reference.identity.character:
-		return unavailable("Discovery belongs to a different save character.")
+	var character_id: String = request.selection.reference.identity.character
+	if knowledge.get("discovery",{}).get("character") != character_id or p.get(lifecycle().economy.RECORD,{}).get("character") != character_id:
+		return unavailable("Discovery and regional accounts must belong to the saved character.")
 	var disabled: bool = p["base/rules"].owners.physical.get("disabled",false)
 	_encounter_scenario.clear()
 	_door_scenario.clear()
@@ -204,6 +206,7 @@ func save_complete(packet: Dictionary) -> Dictionary:
 		"runtime":
 			var knowledge: Dictionary = core.world.discovery.restore(self,packet)
 			if not knowledge.ok: return knowledge
+			if not core.economy.ready(packet.ticket.scope,packet.selection.reference.identity.character): return unavailable("Regional accounts did not restore.")
 			var spatial: Dictionary = core.world.spatial.initialize(packet.ticket.scope)
 			if not spatial.ok: return unavailable(spatial.get("reason","Native geographic context unavailable."))
 			var stage := "motion proof binding"

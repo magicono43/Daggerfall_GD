@@ -178,8 +178,17 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	view.activate("spellbook"); await frames(2)
 	check("Spellbook opens the real selector",true,shell.spellbook_view.active())
 	shell.spellbook_view.close(); await frames(3)
-	for id in ["level","gold","affiliations","log","history"]:
+	view.activate("log")
+	var journal: Control = core.quests.journal.view
+	check("Log opens journal",true,is_instance_valid(journal) and journal.active())
+	if is_instance_valid(journal): journal.back()
+	await frames(3)
+	check("journal returns to sheet",true,view.active())
+	for id in ["level","gold","affiliations","history"]:
 		view.activate(id); check("button opens truthful details: "+id,true,is_instance_valid(view._popup)); view.dismiss()
+	if is_instance_valid(core.world.readables._view) and core.world.readables._view.active():
+		core.world.readables._view.buttons.exit.pressed.emit()
+		await frames(3)
 	await dialog_cases(view)
 	view.activate("inventory"); await frames(2); shell.render()
 	check("Inventory navigation opens real admitted view","inventory",shell.windows.top().get("window"))
@@ -200,6 +209,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("simulated selected controller opens skill list","skills",view._popup_kind)
 		joy.button_index = JOY_BUTTON_B; joy.pressed = true; view.route(joy); joy.pressed = false; view.route(joy)
 		check("simulated Back closes child only",true,view.active() and not is_instance_valid(view._popup))
+		view.buttons.gold.grab_focus()
+		joy.button_index = JOY_BUTTON_A; joy.pressed = true; view.route(joy); joy.pressed = false; view.route(joy)
+		await frames(2)
+		check("controller confirms empty accounts",true,view._popup_kind == "banking" and all_text(view._popup).contains("None"))
+		await pointer(Vector2(4,4))
+		check("outside click dismisses accounts",true,view.active() and not is_instance_valid(view._popup))
 		shell.action_input._connected.erase(77); shell.action_input.selected_controller = selected
 	if stage in ["preview","logic"]: await rename_cases(view)
 	view.close()
@@ -329,7 +344,7 @@ func hover_checks(view: Control) -> void:
 				target.grab_focus(); await press(KEY_ENTER)
 			else: await hover_click(target)
 			var body := all_text(view._popup) if is_instance_valid(view._popup) else ""
-			var expected: String = view.message_text("bank") if id == "gold" else "Progress made to the next level: 86%"
+			var expected: String = "None" if id == "gold" else "Progress made to the next level: 86%"
 			check(id+(" Enter" if keyboard else " button")+" opens details",true,body.contains(expected))
 			if not is_instance_valid(view._popup): return
 			if not keyboard: await shot("detail-"+id)
@@ -419,6 +434,10 @@ func dialog_cases(view: Control) -> void:
 	check("stock/installed details validate","",Validator.validate(data))
 	var broken := data.duplicate(true); broken.skill_attributes.axe = "unpublished"
 	check("unknown skill display attribute rejects",false,Validator.validate(broken).is_empty())
+	broken = data.duplicate(true); broken.templates.erase("empty")
+	check("pre-ECON complete replacement remains valid","",Validator.validate(broken))
+	broken.templates.empty = "{unsupported}"
+	check("malformed account text rejects",false,Validator.validate(broken).is_empty())
 	broken = data.duplicate(true); broken.templates.rating = "{unknown}"
 	check("unsupported macro placeholder rejects",false,Validator.validate(broken).is_empty())
 	broken = data.duplicate(true); broken.attributes.strength.ratings.pop_back()
@@ -452,8 +471,16 @@ func dialog_cases(view: Control) -> void:
 	if stage == "preview": await shot("character-name-input")
 	view.dismiss(); view.activate("gold"); await frames(2)
 	check("banking table has four columns",4,view._scroll.get_child(0).get_child(1).columns)
-	check("unknown banking does not fabricate no accounts",true,all_text(view._popup).contains(view.message_text("bank")))
+	check("known empty bank",true,all_text(view._popup).contains("None"))
+	var table: GridContainer = view._scroll.get_child(0).get_child(1)
+	check("native heading tab stops",[0,60,120,180],table.get_children().map(func(cell): return int(cell.position.x)))
 	if stage == "preview": await shot("character-banking")
+	view.dismiss()
+	var current: RefCounted = core.economy
+	core.economy = preload("res://scripts/econ/accounts.gd").new(core)
+	view.activate("gold")
+	core.economy = current
+	check("unknown banking does not fabricate no accounts",true,all_text(view._popup).contains(view.message_text("bank")) and not all_text(view._popup).contains("None"))
 	view.dismiss(); view.popup("Short message."); await frames(2)
 	check("short popup fits content instead of fixed 100px box",true,view._popup.size.y < 60 and view._popup.size.x < 200)
 	await pointer(Vector2(4,4)); check("compact info still dismisses from anywhere",true,view.active() and not is_instance_valid(view._popup))

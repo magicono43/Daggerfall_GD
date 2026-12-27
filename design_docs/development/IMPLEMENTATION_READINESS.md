@@ -9,8 +9,9 @@ through `87c46474` that day. The user accepted [Increment 4 and parent IMP-030](
 through `378836e2` on December 26. The user accepted
 [IMP-062 Increment 1, relationships and propagation](evidence/IMP-062-1-RELATIONSHIPS-2026-12-26.md#user-acceptance)
 through `83d8b304` and [Increment 2, political updates](evidence/IMP-062-2-POLITICS-2026-12-26.md#user-acceptance)
-through `36366e4a` that day. [Increment 3, regional projection](evidence/IMP-062-3-REGIONS-2026-12-26.md)
-is implemented for user review. Native quest restore (IMP-038), parent IMP-062 and M3 remain open.
+through `36366e4a` that day. The user accepted [Increment 3 and parent IMP-062](evidence/IMP-062-3-REGIONS-2026-12-26.md#user-acceptance)
+through `5bc50efe` on December 26. [IMP-037 Increment 1, initial state](handoffs/IMP-037-INCREMENT-1-PROMPT.md)
+is [implemented for review](evidence/IMP-037-1-ACCOUNTS-2026-12-26.md). Parent IMP-037, native quest restore (IMP-038) and M3 remain open.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance).**
 Quest resource binding has its listed prerequisites.
@@ -26,7 +27,7 @@ builds on the accepted notes and teleporter markers.
 
 **2026-12-24 · [IMP-027 Increment 3 and parent accepted](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance).**
 The population prerequisite is satisfied. With [factions](evidence/IMP-032-3-BENEFITS-2026-12-26.md#user-acceptance) accepted,
-[trade](tasks/IMP-037.md) still needs [regional politics](tasks/IMP-062.md).
+[trade](tasks/IMP-037.md) also has the [regional politics contribution](evidence/IMP-062-3-REGIONS-2026-12-26.md#user-acceptance).
 
 **2026-12-23 · IMP-027 Increment 1 accepted.** The user confirmed
 [discovery](evidence/IMP-026-1-DISCOVERY-2026-12-22.md),
@@ -865,7 +866,8 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 | IMP-030 Increment 4 and parent | [User acceptance](evidence/IMP-030-4-JOURNAL-2026-12-26.md#user-acceptance) covers journal, restoration and parent IMP-030 through `378836e2`. Joint native QUEST restore stays with IMP-038. |
 | IMP-062 Increment 1 | [Relationships and propagation](evidence/IMP-062-1-RELATIONSHIPS-2026-12-26.md#user-acceptance) accepted through `83d8b304`. [Both prerequisite contributions](tasks/IMP-062.md#prerequisites-and-proposed-integration) are accepted. |
 | IMP-062 Increment 2 | [Political updates](evidence/IMP-062-2-POLITICS-2026-12-26.md#user-acceptance) accepted through `36366e4a`. |
-| IMP-062 Increment 3 | [Regional projection](evidence/IMP-062-3-REGIONS-2026-12-26.md) in review. [IMP-037](tasks/IMP-037.md) needs acceptance and real pricing. |
+| IMP-062 Increment 3 and parent | [Regional projection](evidence/IMP-062-3-REGIONS-2026-12-26.md#user-acceptance) accepted through `5bc50efe`. Live market consumption remains with IMP-037. |
+| IMP-037 Increment 1 | [Initial state](evidence/IMP-037-1-ACCOUNTS-2026-12-26.md) awaits user review. [All four prerequisites](tasks/IMP-037.md#prerequisites-and-proposed-integration) are accepted. |
 
 The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).
 Earlier dated readiness statements describe their original scopes.

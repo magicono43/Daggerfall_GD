@@ -317,16 +317,35 @@ func attribute_detail(id: String) -> void:
 	var body := ink(_scroll.get_child(0),"\n".join(lines),Rect2(0,0,_scroll.size.x,8),true)
 	fit_popup()
 func banking() -> void:
-	popup("")
-	var table := GridContainer.new(); table.columns = 4; table.add_theme_constant_override("h_separation",12)
-	_scroll.get_child(0).add_child(table)
-	var width: float = model.details.layout.maximum_width-2*model.details.layout.padding
-	for key in ["region","account","loan","due"]:
-		var cell_width := (width-36)*(0.34 if key == "due" else 0.22)
-		var heading := ink(table,detail_text(key),Rect2(0,0,cell_width,8),true)
-		heading.custom_minimum_size = Vector2(cell_width,maxi(1,heading.get_line_count())*heading.get_line_height())
-	var label := ink(_scroll.get_child(0),message_text("bank"),Rect2(0,0,_scroll.size.x,8),true)
-	fit_popup(maxf(112,table.get_combined_minimum_size().x))
+	var core: RefCounted = shell.core
+	var locale: String = shell.host.controller.providers.presentation.locale
+	var status: Dictionary = core.economy.status(scope,core.saves.current_character(),locale)
+	popup("","banking")
+	var list := _scroll.get_child(0)
+	var table := GridContainer.new()
+	table.columns = 4
+	table.add_theme_constant_override("h_separation",0)
+	table.add_theme_constant_override("v_separation",0)
+	list.add_child(table)
+	# DFU's native tab stops are 0, 60, 120 and 180. Leave room for
+	# the vertical scrollbar with tall translations and narrower layouts.
+	var width := minf(248,model.details.layout.maximum_width-2*model.details.layout.padding-16)
+	var step := floorf(width/4.1)
+	_bank_line(table,[detail_text("region"),detail_text("account"),detail_text("loan"),detail_text("due")],width,step,8)
+	if not status.ok or status.rows.is_empty():
+		var value := phrase("detail.empty",model.details.templates.get("empty","None")) if status.ok else message_text("bank")
+		ink(list,value,Rect2(0,0,width,8),true)
+	else:
+		for row: Dictionary in status.rows:
+			var region: String = row.label if row.label.length() <= 12 else row.label.left(11)+"..."
+			_bank_line(table,[region,str(row.deposit),str(row.debt),""],width,step,0)
+	fit_popup(width)
+
+func _bank_line(table: GridContainer, cells: Array, width: float, step: float, gap: float) -> void:
+	for i in cells.size():
+		var w := step if i < 3 else width-3*step
+		var cell := ink(table,cells[i],Rect2(0,0,w,8),true)
+		cell.custom_minimum_size = Vector2(w,gap+maxi(1,cell.get_line_count())*maxf(8,cell.get_line_height()))
 func skills(tier: String) -> void:
 	var facts: Dictionary = shell.core.actors.sheet_projection(scope,model.actor)
 	if not facts.ok: popup(message_text("unknown")); return

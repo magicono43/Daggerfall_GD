@@ -138,6 +138,7 @@ text-catalog-v1,text-token-v1,character,en,label.attribute.luck,add,en,false,fal
 "text-catalog-v1","text-token-v1","character","en","detail.growth","add","en","false","false","value:string:plain","false","{value:string:plain} modifier is factored into the number of hit points you gain each level."
 "text-catalog-v1","text-token-v1","character","en","detail.healing","add","en","false","false","value:string:plain","false","{value:string:plain} modifier is factored into your healing rate."
 "text-catalog-v1","text-token-v1","character","en","detail.hand","add","en","false","false","skill:string:plain|minimum:string:plain|maximum:string:plain","false","{skill:string:plain} dmg: {minimum:string:plain}-{maximum:string:plain}"
+"text-catalog-v1","text-token-v1","character","en","detail.empty","add","en","false","false","","false","None"
 "text-catalog-v1","text-token-v1","character","en","detail.region","add","en","false","false","","false","Region"
 "text-catalog-v1","text-token-v1","character","en","detail.account","add","en","false","false","","false","Account"
 "text-catalog-v1","text-token-v1","character","en","detail.loan","add","en","false","false","","false","Loan"

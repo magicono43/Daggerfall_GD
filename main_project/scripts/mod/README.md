@@ -47,6 +47,44 @@ therefore have independent libraries and profiles. Missing Mods is an empty
 library; discovery does not create it. No watcher, extraction or code execution
 exists. DATA's application-scoped classic registry remains independent.
 
+## Regional accounts
+
+For a new character, place these three UTF-8 files together under
+`Mods/Coast/` or at a supported ZIP root. Enable Coast before Continue.
+Use `mod.json` for the manifest.
+
+```json
+{"manifest_version":1,"id":"coast","name":"Coast","version":"1.0.0","capabilities":["data.geography-inputs-v1","text-catalog-v1"],"content":["regions.json","bank.csv"]}
+```
+
+In `regions.json` supply the adding package's path. Keep the stable
+local key `packs/coast#shore` across label changes.
+
+```json
+{"domain":"geography.inputs","path":"packs/coast","operation":"add","entries":[{"id":"shore","value":{"schema":"geography-inputs-v1","kind":"region","mappings":[],"data":{"name":"Shore","map_text":{"en":{"name":"High Coast"}}}}}]}
+```
+
+In `bank.csv` replace the five stock Character Sheet strings.
+
+```csv
+schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
+text-catalog-v1,text-token-v1,character,en,detail.region,replace,en,false,false,,false,Land
+text-catalog-v1,text-token-v1,character,en,detail.account,replace,en,false,false,,false,Savings
+text-catalog-v1,text-token-v1,character,en,detail.loan,replace,en,false,false,,false,Debt
+text-catalog-v1,text-token-v1,character,en,detail.due,replace,en,false,false,,false,Pay by
+text-catalog-v1,text-token-v1,character,en,detail.empty,replace,en,false,false,,false,No deposits
+```
+
+Open **N → Gold**. A new character sees the four headings and
+**No deposits**. Zero balances stay off the list. A later loose
+`Overrides/bank.csv` with the header and a replacement row can change
+the message again. `message.bank` is reserved for unavailable status.
+The approved sheet and Inventory replacements receive no mutable ledger.
+Regional membership grants no branch, access, deed, loan or starting funds.
+Class and biography gold stays in ITEM. Use the same region set, origins
+and unit when loading [these saves](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#regional-accounts).
+Adding or removing regions mid-character requires a future migration.
+
 ## Discovery and manifests
 
 `package_library.gd.scan(root)` returns `ok`, candidates and path/reason

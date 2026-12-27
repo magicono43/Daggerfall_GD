@@ -54,7 +54,8 @@
           "region": "Region",
           "account": "Account",
           "loan": "Loan",
-          "due": "Loan Due Date"
+          "due": "Loan Due Date",
+          "empty": "None"
         },
         "attributes": {
           "strength": {

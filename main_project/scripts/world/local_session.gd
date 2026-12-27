@@ -589,6 +589,8 @@ func save_restore_dependencies(payload: Dictionary) -> Dictionary:
 
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var world: Dictionary = payloads.get("base/world",{})
+	if payloads.has("base/economy") and world.get("knowledge",{}).get("discovery",{}).get("character") != payloads["base/economy"].get("character"):
+		return fail("Discovery and regional accounts disagree.")
 	var offset := Vector3.ZERO
 	if world.has("spatial"):
 		if not world.spatial is Dictionary or not Context.finite_vector(world.spatial.get("translation"),Routes.Frame.MAX_ORIGIN_METRES): return fail("Invalid saved origin.")

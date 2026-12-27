@@ -17,6 +17,7 @@ var _index_ticket := -1
 var _index := {}
 var _tiles := [] # Borrow only validated sample rows, never copy authored arrays into an index.
 var _regions := {}
+var _region_origins := {}
 var _settlements := {}
 
 func candidate_settlements(ticket: int) -> Array:
@@ -59,6 +60,7 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 	_settlements.clear()
 	_tiles.clear()
 	_regions.clear()
+	_region_origins.clear()
 	_categories.clear()
 	_places.clear()
 	if not valid:
@@ -77,6 +79,7 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 				if row.value.kind == "climate": _categories[row.identity.local] = row.value.data.category
 				if row.value.kind == "region":
 					var data: Dictionary = row.value.data
+					_region_origins[row.identity.local] = row.identity.package
 					_regions[row.identity.local] = {"name":data.name,"sheet":row.value.get("input",{}).get("region",-1),"text":data.get("map_text",{})}
 				if row.value.kind != "location": continue
 				var place: Dictionary = row.value.data
@@ -126,6 +129,8 @@ func point_query(ticket: int, context: Dictionary) -> Dictionary:
 	if ticket == _index_ticket and _index.get("ok",false):
 		match context.get("op"):
 			"travel": return _travel(context.get("pixel"))
+			"region-origins":
+				return {"ok":_region_origins.size() == _regions.size() and _region_origins.has_all(_regions.keys()),"origins":_region_origins}
 			"map-regions": return {"ok":true,"regions":_regions}
 			"quest-sites":
 				if not context.get("regions") is Array or not context.get("settlement") is bool: return {"ok":false}

@@ -17,12 +17,14 @@ static func validate(v: Dictionary) -> String:
 		if not value is Dictionary or value.size() != 3 or not WORDS.words(value.get("title")) or not WORDS.words(value.get("description")) or not value.get("ratings") is Array or value.ratings.size() != 10: return "Attribute title, description and ten ratings required."
 		for rating in value.ratings:
 			if not WORDS.words(rating): return "Readable attribute rating required."
-	if not v.get("templates") is Dictionary or v.templates.size() != PARAMETERS.size() or not v.templates.has_all(PARAMETERS.keys()): return "Complete Character Sheet detail templates required."
+	if not v.get("templates") is Dictionary or v.templates.size() != PARAMETERS.size()+int(v.templates.has("empty")) or not v.templates.has_all(PARAMETERS.keys()): return "Complete Character Sheet detail templates required."
 	var pattern := RegEx.create_from_string("\\{([^{}]+)\\}")
-	for key in PARAMETERS:
+	# Existing complete sheet replacements predate the empty-account text.
+	var parameters := PARAMETERS.merged({"empty":[]})
+	for key in v.templates:
 		if not WORDS.words(v.templates[key]): return "Readable detail template required."
 		for match_ in pattern.search_all(v.templates[key]):
-			if match_.get_string(1) not in PARAMETERS[key]: return "Unsupported detail placeholder: "+key
+			if match_.get_string(1) not in parameters[key]: return "Unsupported detail placeholder: "+key
 		var remainder: String = pattern.sub(v.templates[key],"",true)
 		if remainder.contains("{") or remainder.contains("}"): return "Malformed detail placeholder."
 	var layout: Variant = v.get("layout")

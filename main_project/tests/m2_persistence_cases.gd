@@ -27,17 +27,20 @@ func return_title() -> void:
 	if shell.windows.top().get("window") != "pause": shell.pause()
 	shell.render(); select_control("Return to Title"); confirm_discard(); await wait_entry(); shell.render()
 
-func allocation_checks() -> void:
-	var first: String = core.saves.current_character()
-	await return_title()
-	# Exercise exact retry at the real admitted CHAR gate, before the stock entry
-	# requests the same reservation. No actor or save generation is fabricated.
-	var attempts := []
-	var retry := func(_old: Dictionary, current: Dictionary, _reason: String):
+# Exercise exact retry at the real admitted CHAR gate, before the stock entry
+# requests the same reservation. No actor or save generation is fabricated.
+func allocation_retry(attempts: Array) -> Callable:
+	return func(_old: Dictionary, current: Dictionary, _reason: String):
 		if current.phase == "initializing" and not core._operation.has("native_original") and attempts.is_empty():
 			var ticket: Dictionary = core.ticket()
 			attempts.append(core.actors.save_characters.allocate(core.provider,ticket))
 			attempts.append(core.actors.save_characters.allocate(core.provider,{"scope":ticket.scope,"generation":ticket.generation,"id":ticket.id}))
+
+func allocation_checks() -> void:
+	var first: String = core.saves.current_character()
+	await return_title()
+	var attempts := []
+	var retry := allocation_retry(attempts)
 	core.state_changed.connect(retry)
 	start_scenario(); await wait_entry()
 	core.state_changed.disconnect(retry)

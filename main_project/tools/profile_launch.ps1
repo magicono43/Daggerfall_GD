@@ -6,6 +6,7 @@ param(
     [int]$TimeoutSeconds=300,
     [switch]$CapturePerformance,
     [switch]$CountInputs,
+    [switch]$ExtraRegions,
     [switch]$VerboseEngine,
     [string]$TitleSeed,
     [ValidateSet('arkay','direct','split')][string]$Biography,
@@ -15,6 +16,7 @@ param(
 # Two fresh processes then isolate each route with the opposite cache state.
 $ErrorActionPreference='Stop'
 if($Biography -and $Stage -ne 'created-write'){throw 'Use -Biography with -Stage created-write.'}
+if($ExtraRegions -and ($Stage -ne 'created-write' -or $Biography)){throw 'Use -ExtraRegions with the ordinary created-write course.'}
 if($CountInputs -and $Stage -ne 'stock'){throw 'Use -CountInputs with -Stage stock for a separate diagnostic run.'}
 if($Stage -eq 'compatibility' -and $Mode -ne 'headless'){throw 'Use -Mode headless for fixture compatibility.'}
 if($Stage -eq 'capture' -and $Mode -ne 'rendered'){throw 'INCOMPLETE play capture needs rendered mode.'}
@@ -69,18 +71,20 @@ if($Stage -in 'title-read','created-read','traits-read'){
             if(Test-Path -LiteralPath "$TitleSeed/user/$directory"){ $members+="user/$directory" }
         }
     }
-    if($Stage -eq 'traits-read' -and !(Test-Path -LiteralPath "$TitleSeed/user/saves")){
+    if($Stage -in 'created-read','traits-read' -and !(Test-Path -LiteralPath "$TitleSeed/user/saves")){
         # A completed writer keeps the disposable profile in its verified
-        # archive. Read only the known flat save and settings files.
+        # archive. Restore the profile and the creator fixture's data files only.
         $seed=Assert-RunArtifactPath $TitleSeed
         $archive=Assert-RunArtifactPath (Join-Path $seed 'disposable-inputs.zip')
         $receipt=Get-Content -LiteralPath "$seed/direct-compaction.json" -Raw | ConvertFrom-Json -AsHashtable
-        if($receipt.status -cne 'compacted' -or $receipt.archive_sha256 -cne (Get-FileHash -LiteralPath $archive).Hash){throw 'Incomplete career seed archive.'}
+        if($receipt.status -cne 'compacted' -or $receipt.archive_sha256 -cne (Get-FileHash -LiteralPath $archive).Hash){throw 'Incomplete creator seed archive.'}
         Test-RunSourceArchive $archive $receipt.source
         $zip=[IO.Compression.ZipFile]::OpenRead($archive)
         try{
             foreach($entry in $zip.Entries){
-                if($entry.FullName -cnotmatch '^user/(settings|saves)/[a-zA-Z0-9][a-zA-Z0-9_.-]*$'){continue}
+                $profileFile=$entry.FullName -cmatch '^user/(settings|saves)/[a-zA-Z0-9][a-zA-Z0-9_.-]*$'
+                $creatorFile=$Stage -eq 'created-read' -and $entry.FullName -cmatch '^user/(Mods/(Origin/(mod|regions|starting)\.json|Bank\.zip)|Overrides/(area\.json|bank\.csv|later\.json|spell\.json))$'
+                if(!$profileFile -and !$creatorFile){continue}
                 $destination=Join-Path $run $entry.FullName
                 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
                 [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,$destination)
@@ -170,6 +174,7 @@ try {
         $fixture=@{sandbox=$caseRoot.Replace('\','/');mode='m2-entry';fixture='launch-audit-v1';stage=$course;scripts=$scripts;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence=$sequence}}
         if($Stage -eq 'created-mod' -or ($Stage -eq 'created-read' -and (Test-Path -LiteralPath "$TitleSeed/created-mod-result.json"))){$fixture.created_mod=$true}
         $fixturePath=Join-Path $run ($course+'-fixture.json')
+        if($ExtraRegions -or ($Stage -eq 'created-read' -and (Test-Path -LiteralPath "$TitleSeed/created-write-fixture.json") -and (Get-Content "$TitleSeed/created-write-fixture.json" -Raw | ConvertFrom-Json).extra_regions)){ $fixture.extra_regions=$true }
         if($Biography){$fixture.biography_case=$Biography}
         if($Stage -eq 'capture'){$fixture.play_control=$true}
         if($Stage -eq 'setup' -and !$CapturePerformance){$fixture.quest_reads=$true}

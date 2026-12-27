@@ -9,7 +9,7 @@ for amendments and cross-references. The IMP identifies the backlog owner.
 
 [Political increments](../development/tasks/IMP-062.md#approved-political-increments) · [Relationships and propagation assignment](../development/handoffs/IMP-062-INCREMENT-1-PROMPT.md) · [Increment 1 acceptance and evidence](../development/evidence/IMP-062-1-RELATIONSHIPS-2026-12-26.md#user-acceptance)
 
-[Political updates assignment](../development/handoffs/IMP-062-INCREMENT-2-PROMPT.md) · [Increment 2 acceptance and evidence](../development/evidence/IMP-062-2-POLITICS-2026-12-26.md#user-acceptance) · [Political ownership](../development/evidence/IMP-062-2-POLITICS-2026-12-26.md#ownership-and-integration) · [Regional projection assignment](../development/handoffs/IMP-062-INCREMENT-3-PROMPT.md) · [Increment 3 evidence](../development/evidence/IMP-062-3-REGIONS-2026-12-26.md) · [Regional policy](../development/evidence/IMP-062-3-REGIONS-2026-12-26.md#source-comparison)
+[Political updates assignment](../development/handoffs/IMP-062-INCREMENT-2-PROMPT.md) · [Increment 2 acceptance and evidence](../development/evidence/IMP-062-2-POLITICS-2026-12-26.md#user-acceptance) · [Political ownership](../development/evidence/IMP-062-2-POLITICS-2026-12-26.md#ownership-and-integration) · [Regional projection assignment](../development/handoffs/IMP-062-INCREMENT-3-PROMPT.md) · [Increment 3 and parent acceptance](../development/evidence/IMP-062-3-REGIONS-2026-12-26.md#user-acceptance) · [Regional policy](../development/evidence/IMP-062-3-REGIONS-2026-12-26.md#source-comparison)
 
 [Direct standing and owner contracts](../development/tasks/IMP-032.md#increment-1-evidence) · [IMP-032 Increment 1 evidence](../development/evidence/IMP-032-1-STANDING-2026-12-25.md)
 

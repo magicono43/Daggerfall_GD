@@ -4,25 +4,33 @@ extends RefCounted
 const IDs = preload("res://scripts/item/identity_allocator.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 var _core: WeakRef
-var _receipts := {}
 var _busy := false
 
 func _init(core: RefCounted) -> void: _core = weakref(core)
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"character_identity_unavailable","reason":reason}
+func reserved(owner: Object, ticket: Dictionary, character: String) -> bool:
+	var core: RefCounted = _core.get_ref()
+	if not core.fresh_entry_current(owner,ticket): return false
+	var proof: Dictionary = core._operation.get("character_reservation",{})
+	return proof.get("provider") == owner.get_instance_id() and proof.get("ticket") == ticket and proof.get("result",{}).get("character") == character
+
 func allocate(owner: Object, ticket: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if _busy or not core.fresh_entry_current(owner,ticket): return fail("Current gated fresh CHAR allocation required.")
 	var storage: RefCounted = core.saves.storage
 	if storage == null or storage.publication == null or storage.adapter.root != storage.context.get("root") or not storage.publication.authority_current(): return fail("Original leased storage and settled SAVE authority required.")
-	var key: String = JSON.stringify([storage.adapter.root,ticket.id,ticket.generation,ticket.scope])
-	if _receipts.has(key): return _receipts[key].duplicate(true)
-	if _receipts.size() >= 65536: return fail("CHAR fresh-entry reservation retention is full for this application lifetime.")
+	var proof: Dictionary = core._operation.get("character_reservation",{})
+	if not proof.is_empty():
+		if proof.provider != owner.get_instance_id() or proof.ticket != ticket or proof.root != storage.adapter.root: return fail("Conflicting CHAR reservation.")
+		return proof.result.duplicate(true)
 	if not storage.adapter.begin_save_work(self): return fail("Storage has an active operation.")
 	_busy = true
 	var result := _reserve(storage)
 	if result.ok and (not core.fresh_entry_current(owner,ticket) or not storage.publication.authority_current()): result = fail("Fresh entry retired during durable reservation; its identity remains burned.")
 	# Retain admitted failures too. Retry means a new CORE entry operation.
-	_receipts[key] = result.duplicate(true)
+	# CORE drops this private proof with the operation at every terminal.
+	if core.fresh_entry_current(owner,ticket):
+		core._operation.character_reservation = {"provider":owner.get_instance_id(),"ticket":ticket.duplicate(),"root":storage.adapter.root,"result":result.duplicate(true)}
 	_busy = false
 	storage.adapter.end_save_work(self)
 	return result

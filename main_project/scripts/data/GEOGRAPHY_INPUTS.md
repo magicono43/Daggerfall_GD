@@ -84,6 +84,14 @@ external source hashes; final contribution resolution and indexes rebuild cleanl
 
 ## Stable identity and geographic indexing
 
+The published `region-origins` point query returns a detached local key
+to package map for the same set as `map-regions`, including authored
+regions without places. It uses final region identities and excludes all
+location payloads and presentation fields. [ECON](../econ/accounts.gd)
+checks coverage under the current ticket and resolves only displayed
+regions by full origin. A rename changes presentation without changing
+the account. Adding a region changes required native coverage.
+
 Domain: `geography.inputs`; schema/adapter `geography-inputs-v1`. Logical paths
 are `packs/<origin package ID>`; baseline `packs/classic`, loose additions
 `packs/loose`. Registry identities contain `domain`, originating `package`,

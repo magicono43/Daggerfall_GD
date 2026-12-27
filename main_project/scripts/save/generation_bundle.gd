@@ -135,7 +135,7 @@ func decode(bytes: PackedByteArray, contracts: Dictionary, compatibility: Dictio
 	for id in MANDATORY:
 		if not m.records.get(id) is Dictionary or m.records[id].get("required") != true: return failure("missing_required","Required participant missing: "+id)
 	for id in contracts:
-		if contracts[id].get("required",false) and (not m.records.get(id) is Dictionary or m.records[id].get("required") != true): return failure("missing_required","Current required participant missing: "+id)
+		if contracts[id].get("required",false) and (not m.records.get(id) is Dictionary or m.records[id].get("required") != true): return failure("missing_required","Current required participant missing: "+id).merged({"participant":id})
 	var allowed := {"manifest.json":true}
 	var payloads := {}
 	var disclosures := []

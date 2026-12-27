@@ -217,6 +217,36 @@ See [scope and evidence](evidence/PH-21-CROSSING.md).
 
 # Native local reconstruction owner records
 
+## Regional accounts
+
+[IMP-037 Increment 1](evidence/IMP-037-1-ACCOUNTS-2026-12-26.md) adds required
+`base/economy` schema `regional-accounts-v1` to NativeLocalProvider and
+its shared fresh profile. Reduced harness profiles keep their own declarations.
+Six fields describe current facts only.
+
+| Field | Contract |
+| --- | --- |
+| schema | Exact version above |
+| character | CHAR uint64 decimal string matching the selected generation and WORLD discovery |
+| unit | Locked `item.capacity-tender/profiles/baseline-money` accounting unit |
+| coverage | Every published geography region, keyed by path#record with originating package as value. Domain is geography.inputs. Exact set equality, regardless of names or publication order |
+| balances | Subset keyed by covered region with positive exact integral units through 9007199254740991. Absence inside coverage means zero. Duplicate JSON keys reject |
+| property | Exactly an empty object. No home, storage, lodging or ship entitlements |
+
+No debt, loan, due date, default, pending transaction or other fields are
+supported. A required addition, disappearance or origin change needs compatible
+content or a future approved migration. Unsupported generations including
+pre-owner saves cannot supply fresh defaults. Select a compatible save.
+Only the verified current revision under SAVE's capture fence can publish.
+WORLD checks the serialized discovery join during capture and preflight.
+Native completion also checks the selected character before teardown.
+ECON hydrates and links under the exact reconstruction packet, then WORLD
+binds discovery and the provider checks both before runtime reveal. There
+is no supported deed-dependent geometry to restore early. IMP-060 must
+provide early entitlement checks before any dependent reconstruction.
+Derived labels, views, scope, retry proof and installation revision are
+transient. Active QUEST refusal and separate ITEM custody still apply.
+
 ## Placed people
 
 [IMP-027 Increment 2](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md)

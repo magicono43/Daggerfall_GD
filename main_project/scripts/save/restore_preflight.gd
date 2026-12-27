@@ -126,7 +126,10 @@ func _prepare(owner: Object, ticket: Dictionary, selection: Dictionary) -> Dicti
 	if bytes.size() != length: return fail("read_failed","The committed generation read was incomplete. Retry or choose another save.")
 	if Bundle.digest(bytes) != reference.sha256: return fail("generation_mismatch","The committed generation digest changed. Restore the exact file or choose another save.")
 	var decoded := Bundle.new().decode(bytes,contracts,core.items.persistence.compatibility_context(),reference.identity)
-	if not decoded.ok: return decoded
+	if not decoded.ok:
+		if decoded.kind == "missing_required" and decoded.get("participant") == core.economy.RECORD:
+			return fail("unsupported_participant_version","This profile requires regional accounts. Choose a save with regional-accounts-v1.")
+		return decoded
 	if not _active(owner,ticket): return fail("stale_context","Native validation was cancelled or retired.")
 	for id in profile:
 		if not decoded.payloads.has(id) or not profile[id].owner.has_method("save_validate_links"): continue

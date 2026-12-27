@@ -67,6 +67,9 @@ func _resume_created(ticket: Dictionary) -> void:
 	_mark("intro_released")
 	call_deferred("_prepare_m2",ticket.duplicate(true))
 
+func accounts_current(ticket: Dictionary, character: String) -> bool:
+	return _current(ticket,"initializing") and _entry.get("grants_complete",false) and _fresh_character==character and lifecycle().layout_operation_owns(_entry.ticket)
+
 func starting_inventory_current(ticket: Dictionary, kit: Dictionary) -> bool:
 	return _current(ticket,"initializing") and _entry.get("kit") == kit and lifecycle().layout_operation_owns(_entry.ticket)
 
@@ -251,6 +254,11 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 				_inventory_services = result.services
 				result = shell.bind_inventory(self,result.view)
 				if result.ok: result = core.items.release_fresh_inventory(self,ticket)
+		if result.ok:
+			_entry.grants_complete = true
+			_mark("inventory_bound")
+			result = core.economy.initialize(self,ticket,_fresh_character)
+			_mark("economy")
 		if result.ok and v.requirements.has("combat") and (not v.requirements.opponents.is_empty() or v.requirements.get("population",false)):
 			var slots := []
 			for opponent: Dictionary in v.requirements.opponents: slots.append(opponent.slot)
@@ -285,6 +293,8 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 		if result.ok: result = shell.prepare_fresh_entry(self,ticket,v.actor.actor,_entry.layout,appearance)
 		if result.ok: result = _prepare_lighting(v.lighting,_entry.layout,ticket.scope)
 		_mark("view")
+		if result.ok and not core.economy.ready(ticket.scope,_fresh_character):
+			result = unavailable("Regional accounts changed during entry.")
 		core.automap.finish_fresh_index(self,ticket,result.ok)
 		_mark("map_join")
 		if result.ok and not core.world.playable(ticket.scope):

@@ -41,6 +41,7 @@ var completion: RefCounted
 var world: RefCounted # WORLD owns the supported local visit context, not LOC geometry.
 # Optional ECON implementation supplied by composition before entry.
 var regional_market: Script
+var economy: RefCounted
 var factions: RefCounted
 var quests: RefCounted
 var quest_members: RefCounted
@@ -340,6 +341,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	placed_people = preload("res://scripts/npc/placed_people.gd").new(self)
 	factions = preload("res://scripts/fact/standing.gd").new(self)
 	retiring.connect(factions.retire)
+	economy = preload("res://scripts/econ/accounts.gd").new(self)
+	retiring.connect(economy.retire)
 	gates.changed.connect(factions.membership.recruitment.wake)
 	world.crossing.finished.connect(factions.membership.recruitment.wake)
 	quests = preload("res://scripts/quest/runtime.gd").new(self)
@@ -1417,6 +1420,7 @@ func _finish(kind: String, reason: String, unsafe_cleanup := false) -> void:
 
 func dispose() -> void:
 	if not saves.dispose(): return
+	economy.retire(_state.session)
 	if enemies != null and enemies.has_method("_retire_runtime_reads"): enemies._retire_runtime_reads()
 	reconstruction.dispose()
 	completion.dispose()

@@ -71,7 +71,7 @@ does not create a separate gold balance or infer unavailable bank accounts.
 | --- | --- |
 | Name | Shared Unicode name field and CHAR-007 validator. Trimmed, nonblank,31-grapheme limit, no control/bidi formatting; invalid input is retained and explained. Native paste preserves raw validation rather than silently dropping line breaks; composition owns its keys. CHAR commits against expected session/actor/content/revision. Name changes no durable identity, portrait, history, skills, progression or item custody. Cancel changes nothing. |
 | Level | [PH-29 progression](SKILL_ADVANCEMENT_CONTRACT.md) shows the whole percentage toward the next unearned level. The detailed profile adds contributors and requirements. Automatic entry prepares one pending reward on a qualifying Rest dismissal, including interruption, or on safe deliberate opening. Only CHAR confirms. |
-| Gold | Actual ITEM physical coin count in the overview. The popup has Region / Account / Loan / Loan Due Date headings; banking remains explicitly unavailable. Unknown accounts do not become a fabricated `None` row. |
+| Gold | Actual ITEM physical coin count in the overview. On activation read [ECON status](SAVE_NATIVE_OWNER_CONTRACT.md#regional-accounts) for the current session and durable character. Region / Account / Loan / Loan Due Date use stock 60px stops. Known empty shows None. Positive deposits show the localized shortened region, amount, 0 and a blank date. Missing or stale state uses message.bank. |
 | Health | The same checked conditions/unknown projection as Status, including current pools when conditions are unknown. Full HP does not assert freedom from disease/poison. |
 | Affiliations | Explicitly unavailable until a qualified FACT/guild projection exists; unknown is not an assertion of no memberships. |
 | Primary / Major / Minor | Current career's stable skill groups; custom careers use their captured tiers. Rows show effective percentage and a DATA-governed display attribute abbreviation. An ordinary row dismisses the popup; a modified row retains access to permanent/current detail under UI-012-D02. |
@@ -163,6 +163,13 @@ Main controls use the resolved caption as their accessible name. The stock
 sheet omits caption echoes, expands abbreviated attributes with their resolved
 detail titles and exposes clipped row text on hover. A mod can add a literal
 `hint.<control>` key to collection `character` independently of `label.<control>`.
+The optional `templates.empty` in `ui.character/profiles#details` accepts
+plain words without placeholders. Older complete template sets remain
+valid. The [catalog example](../../main_project/scripts/mod/README.md#regional-accounts)
+shows `detail.empty` and heading replacements. Only Gold activation reads
+status. Popup labels expire on dismissal or sheet retirement. Account
+facts never enter Inventory or the sheet model.
+
 For example, `hint.gold` can describe the banking dialog without renaming Gold.
 See the [playtest comparison and focused checks](evidence/PH-STATUS-AND-TOOLTIPS-2026-12-15.md).
 
@@ -217,5 +224,5 @@ arbitrary script path, new mod language or native dependency is introduced.
 
 CHAR captures the display name as save metadata. [PH-29](SKILL_ADVANCEMENT_CONTRACT.md)
 adds settled backlog and mod-deferred edits. An active allocation owns its own
-CORE hold and blocks capture, even with UI pause disabled. Bank, guild, quest
-and completed character-entry history remain separate obligations.
+CORE hold and blocks capture, even with UI pause disabled. ECON, guild, quest
+and completed character-entry records belong to their respective owners.
