@@ -17,10 +17,10 @@ through `e2f0fb19` on December 27 and [Increment 4, settlement, and parent IMP-0
 through `b1376b30` that day. The user accepted [IMP-031 Increment 1, guild offers](evidence/IMP-031-1-GUILD-OFFERS-2026-12-27.md#user-acceptance)
 through `bf64aff9` on December 27 and [Increment 2, rewards](evidence/IMP-031-2-REWARDS-2026-12-27.md#user-acceptance)
 through `b5dbaced` that day. The user accepted [Increment 3, cross-owner actions, and parent IMP-031](evidence/IMP-031-3-ACTIONS-2026-12-27.md#user-acceptance)
-through `d75cd726` on December 27. All prerequisites for [IMP-038 Increment 1, payloads](handoffs/IMP-038-INCREMENT-1-PROMPT.md)
-are accepted. [Increment 1 payload evidence](evidence/IMP-038-1-PAYLOADS-2026-12-27.md)
-is ready for review. Player saves with quest state remain refused.
-Joint quest restoration and M3 remain open.
+through `d75cd726` on December 27. The user accepted [IMP-038 Increment 1, payloads](evidence/IMP-038-1-PAYLOADS-2026-12-27.md#user-acceptance)
+through `326fe0e6` that day. [Increment 2, references](evidence/IMP-038-2-REFERENCES-2026-12-27.md)
+reaches gated replacement for review. Player saves with quest state remain refused pending joint restoration.
+IMP-038 and M3 remain open.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance).**
 Quest resource binding has its listed prerequisites.
@@ -883,7 +883,8 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 | IMP-031 Increment 1 | [Guild offers](evidence/IMP-031-1-GUILD-OFFERS-2026-12-27.md#user-acceptance) accepted through `bf64aff9`. [All four prerequisites](tasks/IMP-031.md#prerequisites-and-proposed-integration) are accepted. |
 | IMP-031 Increment 2 | [Rewards](evidence/IMP-031-2-REWARDS-2026-12-27.md#user-acceptance) accepted through `b5dbaced`. |
 | IMP-031 Increment 3 and parent | [Cross-owner actions](evidence/IMP-031-3-ACTIONS-2026-12-27.md#user-acceptance) accepted through `d75cd726`. Later providers remain open. |
-| IMP-038 Increment 1 | [Payloads](evidence/IMP-038-1-PAYLOADS-2026-12-27.md) implemented for review. Preserve native refusal for quest state pending joint owner and fresh-process restoration. |
+| IMP-038 Increment 1 | [Payloads](evidence/IMP-038-1-PAYLOADS-2026-12-27.md#user-acceptance) accepted through `326fe0e6`. |
+| IMP-038 Increment 2 | [References](evidence/IMP-038-2-REFERENCES-2026-12-27.md) implemented for review under CORE suspension. Recovery and presentation await Increment 3. Preserve native refusal for quest state pending joint restoration. |
 
 The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).
 Earlier dated readiness statements describe their original scopes.

@@ -231,6 +231,25 @@ func _step(row: Dictionary) -> String:
 
 # Same-session only. Compare against current live progress and detached
 # ITEM records, including quantity, state and typed IDs. Arrays preserve order.
+func restore_work(owner: Object,packet: Dictionary,w: Dictionary,sequence: int) -> bool:
+	if not economy.restore_sequence(owner,packet,sequence): return false
+	_serial = w.serial
+	for key in w.lines: public_lines[int(key)] = w.lines[key]
+	for key in w.faults: faults[int(key)] = w.faults[key]
+	for work in w.work:
+		var rows := {}
+		for row in work.rows:
+			if row.has("op"):
+				row.op.session = packet.ticket.scope
+				row.op.ticket = packet.content
+				if row.op.has("packet"): row.op.packet.session = packet.ticket.scope
+			var key: String = row.entry if row.state=="done" else (row.op.id if work.post else row.op.entry.id)
+			if rows.has(key): return false
+			rows[key] = row
+		if work.post: post[work.instance] = rows
+		else: active[work.instance] = {"key":work.key,"branch":work.branch,"sleep":work.sleep,"rows":rows}
+	return true
+
 func checkpoint() -> Dictionary:
 	var r = _runtime.get_ref()
 	if not _dispatch.is_empty() or not faults.is_empty(): return {}

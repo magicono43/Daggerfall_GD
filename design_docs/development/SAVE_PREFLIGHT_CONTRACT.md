@@ -56,6 +56,26 @@ fails playable admission before dependencies, replacement or reconstruction.
 An empty record requires no hydration or phase acknowledgement. No fallback
 to an older slot or alternate generation.
 
+**Increment 2, isolated review.** Only the actual M2 editor entry script,
+ph-crossing-v1 fixture with quest review enabled, matching DEV-014 storage
+under `tests/.checks`, current ticket and `phase-only-v1` intent together
+admit a nonempty candidate. A normal selection still returns
+`unsupported_reconstruction`. Never derive permission from saved data.
+Use the same committed reference, length and digest, participant validators,
+detached joins and ITEM preparation. Check local service and context
+support on a scratch plan before teardown. A protected book needs its
+typed owner link. Resolve current DATA definitions and command providers,
+issuer, affiliation, establishment, map grants, exact custody, spell serial,
+starts, claims and answer consumers. A missing required dependency cannot
+become an inactive mark or dormant membership. Disclose eligible optional
+facts through normal consent. Preserve their IDs and provenance.
+
+Freeze declarations for QUEST, generated people and ITEM alongside existing
+participants within the same aggregate limit. Recheck selection, provider,
+lease and content through consent. Cancel releases both candidates. Only a
+sealed scope transfer can start [reconstruction](SAVE_RECONSTRUCTION_CONTRACT.md#phase-participant-interface).
+No second decode, reselection or fallback to the outgoing character.
+
 The trusted CORE entry provider supplies read-only
 `save_restore_profile(core_ticket) -> Dictionary`, covering every enabled durable
 owner/package. Required base records are unchanged from the capture contract.

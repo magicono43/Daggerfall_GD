@@ -706,10 +706,14 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			_state.erase("treasure")
 			population.state = _state.get("population",{}).duplicate(true)
 			_state.erase("population")
+			if _state.knowledge.has("discovery"):
+				var restored: Dictionary = discovery.restore(self,packet)
+				if not restored.ok: return restored
 			return {"ok":true,"request":packet}
 		"geometry":
 			var expected: Dictionary = packet.payload.duplicate(true); expected.erase("fixtures"); expected.erase("piles"); expected.erase("treasure"); expected.erase("population")
 			for key in ["dormant","geography","routes","spatial"]: expected.erase(key)
+			if expected.knowledge.has("discovery"): discovery.upgrade_names(expected.knowledge)
 			if _scope != packet.ticket.scope or _state != expected or not _geometry_work.is_empty(): return fail("Saved early context must precede the one geometry build.")
 			_geometry_work = packet.duplicate(true)
 			call_deferred("_build_geometry",packet.duplicate(true))
@@ -717,7 +721,7 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		"hydrate":
 			if geometry(packet.ticket.scope).is_empty(): return fail("Required actual collision unavailable.")
 			_published = packet.ticket.duplicate(true)
-			return {"ok":true,"request":packet,"identities":save_restore_dependencies(packet.payload).identities}
+			return {"ok":true,"request":packet,"identities":save_restore_dependencies(_state).identities}
 		"link":
 			for r: Dictionary in treasure.records.values():
 				if r.status == "absent" or r.layout != _state.layout: continue
@@ -767,10 +771,13 @@ func _build_geometry(packet: Dictionary) -> void:
 		result = residency.configure(_ticket,spatial.generation())
 		if result.ok and outdoors() and packet.payload.has("spatial"):
 			var routes_: Array = routes().anchors(_state.layout,"exterior")
-			var point := Routes.restore_position(routes_[0],packet.payload.geography) if not routes_.is_empty() else fail("Lost saved exterior frame.")
+			var point := Routes.restore_position(routes_[0],packet.payload.geography,spatial.translation) if not routes_.is_empty() else fail("Lost saved exterior frame.")
 			var demand: Dictionary = core.reconstruction.exterior_demand(self,packet)
 			result = demand if point.ok else point
 			if result.ok:
+				# Check the bounded scene pose in its saved frame first. Residency
+				# then takes both the landing and sweeps in authored metres.
+				point.position -= spatial.translation
 				for sweep: Dictionary in demand.sweeps: sweep.position -= spatial.translation
 			var deadline := Time.get_ticks_msec()+Residency.TIMEOUT_MS
 			while result.ok:

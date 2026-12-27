@@ -10,9 +10,11 @@ var observations := {}
 class Requester:
 	extends "res://tests/controlled_session_provider.gd"
 	var items: RefCounted
+	# Other fixtures share this requester without the construction test pack.
+	var extra_profiles := []
 	func bindings() -> Array:
 		var contexts := []
-		for pair in [["weapon","dfu-item-113"],["armor","dfu-item-102"],["clothing","dfu-item-141"],["ammo","dfu-item-131"],["bronze-weapon","course-dagger"],["custom-armor","course-armor"]]:
+		for pair in [["weapon","dfu-item-113"],["armor","dfu-item-102"],["clothing","dfu-item-141"],["ammo","dfu-item-131"]]+extra_profiles:
 			contexts.append({"id":pair[0],"custody":"inspection-owner","pool":[pair[1]],"worn":true,"copy":true})
 		contexts.append({"id":"new-only","custody":"inspection-owner","pool":["dfu-item-113"],"worn":false,"copy":false})
 		contexts.append({"id":"weapons-pool","custody":"inspection-owner","pool":["dfu-item-113","dfu-item-114"],"worn":false,"copy":false})
@@ -160,6 +162,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	core.formulas = controller.providers.formulas
 	item_owner = core.items
 	requester = Requester.new()
+	requester.extra_profiles = [["bronze-weapon","course-dagger"],["custom-armor","course-armor"]]
 	requester.items = item_owner
 	core.provider = requester
 	core.startup_route_changed("main_menu")

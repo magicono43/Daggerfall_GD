@@ -76,10 +76,10 @@ through `e2f0fb19` on December 27 and [Increment 4, settlement, and parent IMP-0
 through `b1376b30` that day. The user accepted [IMP-031 Increment 1, guild offers](evidence/IMP-031-1-GUILD-OFFERS-2026-12-27.md#user-acceptance)
 through `bf64aff9` on December 27 and [Increment 2, rewards](evidence/IMP-031-2-REWARDS-2026-12-27.md#user-acceptance)
 through `b5dbaced` that day. The user accepted [Increment 3, cross-owner actions, and parent IMP-031](evidence/IMP-031-3-ACTIONS-2026-12-27.md#user-acceptance)
-through `d75cd726` on December 27. All prerequisites for [IMP-038 Increment 1, payloads](handoffs/IMP-038-INCREMENT-1-PROMPT.md)
-are accepted. [Increment 1 payload evidence](evidence/IMP-038-1-PAYLOADS-2026-12-27.md)
-is ready for review. Player saves with quest state remain refused.
-Joint quest restoration and M3 remain open.
+through `d75cd726` on December 27. The user accepted [IMP-038 Increment 1, payloads](evidence/IMP-038-1-PAYLOADS-2026-12-27.md#user-acceptance)
+through `326fe0e6` that day. [Increment 2, references](evidence/IMP-038-2-REFERENCES-2026-12-27.md)
+reaches gated replacement for review. Player saves with quest state remain refused pending joint restoration.
+IMP-038 and M3 remain open.
 
 **IMP-023 complete/user-accepted; IMP-024 Increment-1 handoff prepared, 2026-12-01:** The user accepts Increment 3, parent IMP-023 and its mod review, including delivered repairs; see [parent acceptance](evidence/IMP-023-ACCEPTANCE-2026-12-01.md). Its delivered dependency contribution is closed. IMP-024's listed IMP-002/007/008 prerequisite contributions are delivered and accepted. The [world-presentation assignment](handoffs/IMP-024-INCREMENT-1-PROMPT.md) includes discretion to assess and implement appropriate visual/audio/polish/presentation work within Increment 1. Preparation starts no implementation, runtime checks, exports or agent/chat. Issuing the assignment authorizes that increment and proportionate targeted checks. Later IMP-024 increments, formal settled SAVE-preview agreement, real extension integrations and M2 joint gates remain open. Comprehensive checkpoints and Windows exports remain deferred awaiting specific explicit user authorization. Earlier parent/repair-acceptance-open statements are historical.
 
@@ -409,6 +409,7 @@ qualifications also apply to the audit waves and task cards.
 | [IMP-062 Increment 3 and parent](evidence/IMP-062-3-REGIONS-2026-12-26.md#user-acceptance) · accepted | FACT, TIME and WORLD support the [regional exchange](../../main_project/scripts/time/SCHEDULER.md#regional-exchange) and [live pricing](evidence/IMP-037-3-QUOTES-2026-12-27.md#user-acceptance). |
 | [IMP-037 Increment 4 and parent](evidence/IMP-037-4-SETTLEMENT-2026-12-27.md#user-acceptance) · accepted | Settlement through `b1376b30` satisfies the last [IMP-031 prerequisite](tasks/IMP-031.md#prerequisites-and-proposed-integration). Guild offers come first. Rewards and cross-owner actions follow. |
 | [IMP-031 Increment 3 and parent](evidence/IMP-031-3-ACTIONS-2026-12-27.md#user-acceptance) · accepted | Cross-owner actions through `d75cd726` satisfy the last [IMP-038 prerequisite](tasks/IMP-038.md#prerequisites-and-proposed-integration). [Payloads](handoffs/IMP-038-INCREMENT-1-PROMPT.md) precede relinking and recovery. |
+| [IMP-038 Increment 1](evidence/IMP-038-1-PAYLOADS-2026-12-27.md#user-acceptance) · accepted | The native payloads through `326fe0e6` supply [Increment 2, references](evidence/IMP-038-2-REFERENCES-2026-12-27.md) under review. Recovery, UI and playable quest restoration remain open. |
 
 For the M3 trip, IMP-026 means through Increment 2, IMP-035 means the
 required environment and IMP-059 means the playable travel scope. Finish

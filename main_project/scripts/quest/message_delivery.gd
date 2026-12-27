@@ -3,6 +3,8 @@ extends RefCounted
 ## instance order serialize enqueue. Deferral sleeps that pass until Journal.
 const Words = preload("res://scripts/quest/message_text.gd")
 var _runtime: WeakRef
+# Validated but disarmed until the joint UI/resumption gate.
+var restored := {}
 var pending := {}
 var active := 0
 
@@ -10,6 +12,7 @@ func _init(r: RefCounted) -> void:
 	_runtime = weakref(r)
 
 func reset() -> void:
+	restored.clear()
 	pending.clear()
 	active = 0
 

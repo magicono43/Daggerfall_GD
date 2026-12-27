@@ -206,7 +206,7 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			for field in ["work","cleanup","transfers","requests","late"]: state[field] = {}
 		a._contexts = packet.payload.contexts.duplicate(true)
 		_published = packet.ticket.duplicate(true)
-		return {"ok":true,"request":packet,"identities":save_restore_dependencies(packet.payload).identities}
+		return {"ok":true,"request":packet,"identities":save_restore_dependencies({"deaths":a._deaths}).identities}
 	if packet.phase == "link" and _published == packet.ticket:
 		for actor in a._deaths:
 			if not a.current(packet.ticket.scope,actor): return fail("Actual corpse/CHAR death link failed.")

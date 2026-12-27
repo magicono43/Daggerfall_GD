@@ -61,7 +61,7 @@ func begin(owner: Object, ticket: Dictionary, character: String) -> Dictionary:
 func restore(owner: Object, packet: Dictionary) -> Dictionary:
 	var w: RefCounted = _world.get_ref()
 	var c: RefCounted = w._core.get_ref()
-	if not c.completion.participant_current(owner,packet,"runtime") or w._scope != packet.ticket.scope or not _scope.is_empty(): return failure("Current native WORLD completion required.")
+	if owner!=w or packet.phase!="early" or not c.reconstruction.participant_current(w,packet) or w._scope != packet.ticket.scope or not _scope.is_empty(): return failure("Current native WORLD completion required.")
 	var character: String = packet.selection.reference.identity.character
 	var knowledge: Dictionary = w._state.knowledge
 	if not knowledge.has("discovery"):
@@ -70,6 +70,14 @@ func restore(owner: Object, packet: Dictionary) -> Dictionary:
 		knowledge["discovery"] = empty(character,{})
 		for mark: Dictionary in knowledge.map_records:
 			knowledge.discovery.sites[mark.site.local] = {"identity":mark.site.duplicate(),"grants":{"map":mark.rule.duplicate()}}
+	upgrade_names(knowledge)
+	if knowledge.discovery.character != character: return failure("The discoveries belong to another character.")
+	var checked := validate(w._assembly().registry,knowledge,_inactive)
+	if not checked.ok: return checked
+	_bind(w._scope,w._assembly().registry,c.calendar)
+	return {"ok":true}
+
+static func upgrade_names(knowledge: Dictionary) -> void:
 	if knowledge.discovery.schema == "world-discovery-v1":
 		# The former record kept one literal, including the explicit empty string.
 		var facts: Dictionary = knowledge.discovery
@@ -80,11 +88,6 @@ func restore(owner: Object, packet: Dictionary) -> Dictionary:
 			var row: Dictionary = facts.buildings[id]
 			facts.assignments[id] = Names.record(row,row.key,Names.literal(row.name))
 			row.erase("name")
-	if knowledge.discovery.character != character: return failure("The discoveries belong to another character.")
-	var checked := validate(w._assembly().registry,knowledge,_inactive)
-	if not checked.ok: return checked
-	_bind(w._scope,w._assembly().registry,c.calendar)
-	return {"ok":true}
 
 func _bind(scope: String, registry: RefCounted, clock: RefCounted) -> void:
 	_scope = scope
@@ -108,6 +111,10 @@ func _bind(scope: String, registry: RefCounted, clock: RefCounted) -> void:
 			if group == "sites": _refresh(key,row.grants)
 			elif not _inactive.has(key): _index_building(row.key[0],key)
 			for source: String in row.grants:
+				if source.begins_with("quest/") and source!="quest/earned":
+					var instance := int(source.get_slice("/",1))
+					if not _temporary.has(instance): _temporary[instance] = {}
+					_temporary[instance][source] = key
 				if source.begins_with("source/"): _watch(group,key,source,int(row.grants[source].until))
 	if _next > 0: _expire(_clock.committed_ms(_scope))
 

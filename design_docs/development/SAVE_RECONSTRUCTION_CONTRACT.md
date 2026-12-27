@@ -120,6 +120,35 @@ and MOVE placement run. Required references resolve within participant/scope/kin
 registration order cannot allocate a replacement identity. Owner acknowledgments
 do not grant SAVE permission to write domain facts.
 
+**IMP-038 Increment 2.** After TIME, explicitly prioritize RULE, WORLD,
+FACT and placed people, with QUEST last within each applicable phase.
+WORLD installs the saved visit, weather, origin context and discoveries.
+FACT supplies standing and memberships. Placed people reserve actors and
+restore restrictions and replacements. QUEST indexes identities, outcomes
+and pending starts before dependent builders. Never run normal arrivals.
+WORLD geometry must register collision and the saved layout, visit and
+context versions. Unproject in the saved local frame before converting
+landing and dependent sweeps to original exterior metres for residency.
+
+Hydration installs QUEST cursors, elapsed cadence, deadline indexes, owner
+work and a dormant stream. Publish the one prepared ITEM candidate after
+ordinary owners hydrate. Register actual possessions, containers and escrow.
+Match each installed participant batch once against the frozen set, then
+look up all edges before linking. Release temporary sets immediately.
+Owner links check custody, standing, ECON, spells, corpses and WORLD answers.
+MOVE must commit against that same geometry, including local correction
+limits. The final `verify` phase echoes it and requires `verified: true`.
+Placed people initialize the spatial frame and consume the occupied-room
+match once. Civilians bind the resident population. QUEST checks the
+issuer, actual markers, support, bodies and remains. Failure at any required
+step retires the replacement under cover with the original cause.
+
+Retire the extra dispatch input after verification. Keep compact phase
+results and the final placement witness for the current ticket only.
+Normal completion consumes those bindings once. The isolated course
+stops before completion and keeps simulation and input suspended until
+`end_reconstruction_review` retires its owners. No Session Restored.
+
 Free-form owner `later` obligations currently have no qualified execution mapping;
 the phase course rejects them before replacement with `unsupported_reconstruction`.
 Generic phase acknowledgments cannot erase them. SAVE/CORE's separately retained

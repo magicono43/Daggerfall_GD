@@ -28,6 +28,11 @@ static func change(original: Dictionary,case: String) -> PackedByteArray:
 		"generation": q.identity.generation = "999"
 		"clock": q.clock.timestamp = str(int(q.clock.timestamp)+1)
 		"missing": s.items.escrow.clear()
+		"executable": s.active[0].implementation = "res://foreign.gd"
+		"wrong-owner": s.active[0].giver = "enemy-1"
+		"missing-command": definition.commands.values()[0].provider = "gone"
+		"wrong-hall": s.active[0].guild.establishment += "/other"
+		"foreign-graph": s.standing.graph += 1
 		"amount": s.rewards.lines["1"][0].award.amount += 1
 		"order": rows.reverse()
 		"definition": definition.fingerprint += "x"
@@ -96,7 +101,7 @@ static func run(h,bytes: PackedByteArray,identity: Dictionary,profile: Dictionar
 	h.observations.rejected = reasons
 	var damaged := bytes.duplicate()
 	damaged[damaged.size()/2] ^= 1
-	for test in ["damage","strip","optional","version","generation","clock","missing","order","definition","command","provider","bounds","cursor","unit","profile","claim","amount","orphan-child","recovery","wide"]:
+	for test in ["damage","strip","optional","version","generation","clock","missing","executable","wrong-owner","missing-command","wrong-hall","foreign-graph","order","definition","command","provider","bounds","cursor","unit","profile","claim","amount","orphan-child","recovery","wide"]:
 		var candidate := damaged if test=="damage" else change(files,test)
 		var result: Dictionary = read.call(candidate,identity,profile,declared,current)
 		if test=="wide":

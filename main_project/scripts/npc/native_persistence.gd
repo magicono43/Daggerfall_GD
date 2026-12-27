@@ -171,16 +171,25 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			layouts[layout] = ticket
 		for key: String in packet.payload.records:
 			var s: Dictionary = Context.bind_geometry(packet.payload.records[key],packet.ticket.scope,packet.content,layouts)
-			s.owner = weakref(a.ambient if s.request.context == a.Ambient.CONTEXT else c.provider); s.content = packet.content; s.phase = "committed"; s.available = true; s.activated = true
-			a._residents[key] = s; a._instances[s.actor] = key; a._slots[packet.ticket.scope+":"+a.claim_id(s.request)] = key
+			s.owner = weakref(c.quests if s.request.context=="quest-member" else (a.ambient if s.request.context==a.Ambient.CONTEXT else c.provider))
+			s.content = packet.content
+			s.phase = "committed"
+			s.available = packet.payload.actors.has(s.actor)
+			s.activated = s.available
+			a._residents[key] = s
+			if not s.available: continue # Dormant displaced construction retains only visit custody.
+			a._instances[s.actor] = key
+			a._slots[packet.ticket.scope+":"+a.claim_id(s.request)] = key
 		a._actors = packet.payload.actors.duplicate(true); a._serial = int(packet.payload.serial)
 		a._defeated = Context.bind_geometry(packet.payload.defeated,packet.ticket.scope,packet.content,layouts)
 		a._banished = Context.bind_geometry(packet.payload.banished,packet.ticket.scope,packet.content,layouts)
 		a._banished_slots.clear()
 		for fact: Dictionary in a._banished.values(): a._banished_slots[fact.request.layout_ticket.request.layout+":"+a.claim_id(fact.request)] = fact.actor
+		var foes: Variant = c.reconstruction.quest_section(self,packet,"foes")
+		if foes!=null and not a.quest.restore_members(foes): return fail("Required quest member or displacement source unavailable.")
 		a._visual_revision += 1
 		_published = packet.ticket.duplicate(true)
-		return {"ok":true,"request":packet,"identities":save_restore_dependencies(packet.payload).identities}
+		return {"ok":true,"request":packet,"identities":save_restore_dependencies({"actors":a._actors}).identities}
 	if packet.phase == "link" and _published == packet.ticket:
 		for actor: String in a._actors:
 			if not c.actors.vital_projection(packet.ticket.scope,actor).ok: return fail("Restored NPC lacks CHAR.")

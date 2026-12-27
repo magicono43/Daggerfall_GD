@@ -204,12 +204,17 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	return Checks.links(_runtime.get_ref().core(),payloads,unpack(p.state,[]))
 
 func save_restore_dependencies(p: Dictionary) -> Dictionary:
-	var ids := []
-	var refs := []
-	var later := []
-	if not p.state.is_empty():
-		for q in p.state.active+p.state.outcomes:
-			ids.append({"scope":p.identity.character,"kind":"quest","id":str(q.instance)})
-			if q.giver!="": refs.append({"participant":"base/placed","scope":"npc","kind":"actor","id":q.giver})
-		later.append("Register and relink quest, placement, custody and outstanding operations before resumption.")
-	return {"ok":true,"identities":ids,"references":refs,"later":later}
+	return Restore.dependencies(p)
+
+const Restore = preload("res://scripts/quest/native_restore.gd")
+
+func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
+	var r: RefCounted = _runtime.get_ref()
+	var c: RefCounted = r.core()
+	if not c.provider.quest_review(packet.ticket) or c.quests!=r or packet.payload.state.is_empty(): return fail("Missing QUEST review scope.")
+	return {"ok":true,"request":packet,"phases":["early","hydrate","link","verify"]}
+
+func save_reconstruct(packet: Dictionary) -> Dictionary:
+	var r: RefCounted = _runtime.get_ref()
+	if not r.core().reconstruction.participant_current(self,packet): return fail("Stale QUEST phase.")
+	return Restore.apply(r,packet,unpack(packet.payload.state.duplicate(true),[]))

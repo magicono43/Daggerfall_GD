@@ -92,7 +92,7 @@ func save_restore_dependencies(p: Dictionary) -> Dictionary:
 func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
 	var result := save_validate(packet.payload)
 	if not result.ok: return result
-	return {"ok":true,"request":packet,"phases":["hydrate","link"]}
+	return {"ok":true,"request":packet,"phases":["hydrate","link","verify"]}
 
 func save_reconstruct(packet: Dictionary) -> Dictionary:
 	var npc: RefCounted = _owner.get_ref()
@@ -101,6 +101,11 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		_pending = packet.payload.duplicate(true)
 		return {"ok":true,"request":packet,"identities":save_restore_dependencies(_pending).identities}
 	if packet.phase=="link" and _pending==packet.payload: return {"ok":true,"request":packet,"linked":true}
+	if packet.phase=="verify" and _pending==packet.payload:
+		var built := present(packet.ticket.scope)
+		if not built.ok: return built
+		if npc.actors.size()!=packet.payload.people.size() or not npc.actors.has_all(packet.payload.people.keys()): return fail("Resident registration changed.")
+		return {"ok":true,"request":packet,"verified":true,"geometry":npc._core.get_ref().world.geometry(packet.ticket.scope)}
 	return fail("Civilian reconstruction changed.")
 
 func sweeps(p: Dictionary, offset: Vector3) -> Array:

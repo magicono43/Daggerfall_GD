@@ -184,6 +184,17 @@ func draw(scope: String, consumer: Object, purpose: String, epoch: int, bounded:
 	return result
 
 # Only the actual stream limbs are needed for continuation.
+func stage_quest(owner: Object, packet: Dictionary, saved: Dictionary) -> bool:
+	var c: RefCounted = _core.get_ref()
+	if owner!=c.quests.persistence or packet.phase!="hydrate" or not c.reconstruction.participant_current(owner,packet): return false
+	if _candidate.get("ticket")!=c._operation.random_ticket or not _active.is_empty() or not _suspended or not owner.Checks.valid_rng(saved): return false
+	var source := preload("res://scripts/rule/pcg32.gd").new()
+	source._state = saved.state.duplicate()
+	source._increment = saved.increment.duplicate()
+	source._initialized = true
+	_candidate.sources.quest = source
+	return source.continuation()==saved
+
 func quest_continuation(scope: String) -> Dictionary:
 	if _active.get("scope")!=scope or not _candidate.is_empty() or _suspended: return {}
 	var source: RefCounted = _active.sources.get("quest")

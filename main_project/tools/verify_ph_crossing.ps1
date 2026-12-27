@@ -9,6 +9,9 @@ param(
     [ValidateSet('stock','mod','guild','invalid','empty','many','fault','seller')][string]$Commerce,
     [switch]$QuestPayload,
     [string[]]$PayloadRun=@(),
+    [switch]$GatedQuest,
+    [switch]$QueueAtGate,
+    [switch]$InactiveMark,
     [switch]$PayloadAudit,
     [switch]$PayloadNegatives,
     [switch]$PayloadRelabel,
@@ -94,6 +97,15 @@ if($QuestPayload -or $PayloadRun){
     if(!$Membership -and !$QuestDeaths){throw 'Select the matching occupied quest or Castle gate content.'}
     New-Item -ItemType File -Path (Join-Path $run 'quest-payload') | Out-Null
 }
+if($QueueAtGate){
+    if(!$QuestPayload -or $PayloadRun -or $QuestDeaths -ne 'clean'){throw 'QueueAtGate needs the clean Castle writer.'}
+    New-Item -ItemType File -Path (Join-Path $run 'queue-at-gate') | Out-Null
+}
+if($InactiveMark){
+    if(!$GatedQuest){throw 'InactiveMark needs a gated reader.'}
+    New-Item -ItemType File -Path (Join-Path $run 'inactive-mark') | Out-Null
+}
+if($GatedQuest -and !$PayloadRun){throw 'GatedQuest requires a private payload reader.'}
 if($PayloadNegatives){
     if(!$PayloadRun -or $Membership -ne 'sorcerer'){throw 'Negatives require a stock reader with Blue Chalk.'}
     New-Item -ItemType File -Path (Join-Path $run 'payload-negatives') | Out-Null
@@ -216,6 +228,7 @@ if($Focus -like 'quick-*' -or $Focus -eq 'reader'){
     $extra+=@('tests/fixtures/IdentifyFirst/mod.json','tests/fixtures/IdentifyFirst/powers.json')
     if($Focus -ne 'reader'){$extra+='tests/enchanted_inventory_cases.gd'}
 }
+if($GatedQuest){$extra+=@('tests/quest_reference_cases.gd','tests/quest_reference_units.gd')}
 if($Focus -eq 'high-inputs'){$extra+=@('tests/layout_cases.gd','tests/text_cases.gd','tests/mod_cases.gd')}
 if($Focus -in @('inventory','special-items')){$extra+='tests/inventory_refresh_cases.gd'}
 if($Focus -in @('trip','growth','installed','loose')){$extra+='tests/ph_arrival_data.gd'}
@@ -234,6 +247,7 @@ try {
     $stages=@($Focus)
     foreach($stage in $stages){
         $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-crossing-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='checked PH fixture, selected crossing and native owner assertions'}}
+        if($GatedQuest){$fixture.quest_review=$true}
         if($stage -in @('origin-view','area-play')){$fixture.edge_delay_ms=$EdgeDelayMilliseconds}
         if($stage -eq 'reader'){
             $saved=Get-Content -LiteralPath (Join-Path $run 'crossing.json') -Raw | ConvertFrom-Json -AsHashtable

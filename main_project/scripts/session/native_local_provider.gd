@@ -50,7 +50,7 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	owners["base/mechanisms"] = [_shell.get_ref().dungeon_assembly.mechanism_native_owner(),"mechanisms-native-v2"]
 	for id in owners: profile[id] = {"owner":owners[id][0],"schema":owners[id][1],"required":true,"recovery":"","consequence":""}
 	if not _ticket.is_empty():
-		profile["base/world"].consequence = _shell.get_ref().save_text("load.inactive_map","Some places are missing. Your map marks and names will stay hidden until those places return.")
+		profile["base/world"].consequence = inactive_map_consequence()
 	# Absent only in generations written before autonomous casting existed.
 	# A declared record has no omission/corruption recovery; caster links below
 	# require it whenever a saved actor actually owns this new capability.
@@ -62,7 +62,31 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	if core.magic.definitions != null: profile["base/item-utility"] = {"owner":core.items.utility.persistence,"schema":"item-utility-native-v1","required":true,"recovery":"","consequence":""}
 	return profile
 
+func inactive_map_consequence() -> String:
+	return _shell.get_ref().save_text("load.inactive_map","Some places are missing. Your map marks and names will stay hidden until those places return.")
+
+# Only the stock editor fixture in its leased disposable root can review
+# nonempty generations. A load intent or a path alone grants no capability.
+func quest_review(ticket: Dictionary) -> bool:
+	var c := lifecycle()
+	if not OS.has_feature("editor") or c.provider!=self or c.ticket()!=ticket or get_script().resource_path!="res://scripts/session/m2_entry_provider.gd": return false
+	if c._operation.intent.get("reconstruction_course")!="phase-only-v1": return false
+	var fixture: Dictionary = _shell.get_ref().host.fixture
+	if fixture.get("fixture")!="ph-crossing-v1" or fixture.get("mode")!="m2-entry" or not fixture.get("quest_review",false): return false
+	var root: String = fixture.sandbox.path_join("user").simplify_path().to_lower()
+	return root==c.saves.storage.adapter.root.replace("\\","/").simplify_path().to_lower() and root.begins_with(ProjectSettings.globalize_path("res://tests/.checks/").simplify_path().trim_suffix("/").to_lower()+"/")
+
 func save_completion_validate(request: Dictionary) -> Dictionary:
+	return _validate_local(request,false)
+
+func validate_quest_review(request: Dictionary) -> Dictionary:
+	if not quest_review(request.ticket): return unavailable("Isolated QUEST review required.")
+	# Qualification must not mutate the outgoing provider's service plans.
+	var supported: Dictionary = lifecycle().quests.persistence.Restore.capabilities(lifecycle().quests,request.payloads["base/quest"].state)
+	if not supported.ok: return supported
+	return get_script().new(_shell.get_ref())._validate_local(request,true)
+
+func _validate_local(request: Dictionary, review: bool) -> Dictionary:
 	var p: Dictionary = request.payloads
 	if not p.has_all(["base/item","base/character","base/movement","base/world","base/rules"]): return unavailable("Complete native local owner records required.")
 	if not p.has("base/enemy-spells"):
@@ -127,6 +151,7 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 		if not lifecycle().actors.persistence.progression_links(player,baseline,p["base/time"]): return unavailable("The starting skills, progression clock or career is inconsistent.")
 	if character.records[character.player].record.current.health == 0: return unavailable("A dead player needs its qualified native death-entry owner.")
 	for possession: Dictionary in item.possessions:
+		if review and possession.state.quest and possession.kind=="book" and p["base/quest"].state.items.links.has(lifecycle().items._id_key(possession.id)): continue
 		if possession.state.quest or (possession.state.enchanted and not lifecycle().items.special_record(possession)) or not possession.state.bindings.is_empty(): return unavailable("Required item quest, effect or binding owner is unsupported.")
 		if possession.state.expiry != 0 and (not p.has("base/item-utility") or not lifecycle().items.utility.qualified_record(possession)): return unavailable("Temporary possession requires its exact qualified ITEM expiry owner.")
 	for entry: Dictionary in character.records.values():
@@ -161,6 +186,7 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 			return unavailable("An active light must belong to this player's inventory.")
 	_bow_adjustment = lifecycle().items.bow_restore.plan(item,p["base/rules"].owners.player,_player)
 	if not _bow_adjustment.ok: return _bow_adjustment
+	if review: return {"ok":true}
 	var ui: Dictionary = _shell.get_ref().validate_native_ui()
 	if not ui.ok: return ui
 	return {"ok":true,"request":request,"phases":preload("res://scripts/save/completion.gd").PHASES}
@@ -171,9 +197,8 @@ func initialize_baseline(ticket: Dictionary) -> Dictionary:
 
 func save_restore_services(ticket: Dictionary) -> Dictionary:
 	var core := lifecycle()
-	var retained: Dictionary = core.saves.restore.reconstruction_input(self,ticket)
-	if not retained.ok: return retained
-	var item: Dictionary = retained.payloads["base/item"]
+	var item: Dictionary = core.saves.restore.item_services(self,ticket)
+	if item.is_empty(): return unavailable("ITEM service candidate retired.")
 	var groups := {"entry":[],"npc":[],"world":[]}
 	for key in item.contexts: groups[item.native.requesters[key]].append(item.contexts[key].duplicate(true))
 	var services := [core.items.service_binding()]
@@ -211,11 +236,7 @@ func save_complete(packet: Dictionary) -> Dictionary:
 	var result := {"ok":false}
 	match packet.phase:
 		"runtime":
-			var knowledge: Dictionary = core.world.discovery.restore(self,packet)
-			if not knowledge.ok: return knowledge
 			if not core.economy.ready(packet.ticket.scope,packet.selection.reference.identity.character): return unavailable("Regional accounts did not restore.")
-			var spatial: Dictionary = core.world.spatial.initialize(packet.ticket.scope)
-			if not spatial.ok: return unavailable(spatial.get("reason","Native geographic context unavailable."))
 			var stage := "motion proof binding"
 			motion = preload("res://scripts/session/native_local_motion.gd").new(core,shell)
 			result = motion.bind(packet.ticket.scope,_player)

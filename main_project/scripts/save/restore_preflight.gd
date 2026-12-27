@@ -17,6 +17,11 @@ func reconstruction_input(owner: Object, ticket: Dictionary) -> Dictionary:
 	if not checked.ok: return checked
 	return {"ok":true,"selection":_candidate.selection.duplicate(true),"profile":_candidate.profile.duplicate(true),"payloads":_candidate.payloads.duplicate(true),"item_candidate":_candidate.item_candidate,"content":_candidate.content,"original":_transfer.original.duplicate(true),"declarations":_candidate.declarations.duplicate(true)}
 
+func item_services(owner: Object,ticket: Dictionary) -> Dictionary:
+	if not attest_reconstruction(owner,ticket).ok: return {}
+	var p: Dictionary = _candidate.payloads["base/item"]
+	return {"contexts":p.contexts.duplicate(true),"native":{"requesters":p.native.requesters.duplicate()}}
+
 ## Point attestation never copies the complete inventory or payload catalog.
 func attest_reconstruction(owner: Object, ticket: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
@@ -97,13 +102,21 @@ func _prepare(owner: Object, ticket: Dictionary, selection: Dictionary) -> Dicti
 	file.close()
 	if bytes.size() != length: return fail("read_failed","The committed generation read was incomplete. Retry or choose another save.")
 	if Bundle.digest(bytes) != reference.sha256: return fail("generation_mismatch","The committed generation digest changed. Restore the exact file or choose another save.")
-	var decoded := _read_playable(bytes,reference.identity,profile,checked_profile,_active.bind(owner,ticket))
+	var reading := Time.get_ticks_usec() if core.reconstruction.measure else 0
+	var decoded := _read_payloads(bytes,reference.identity,profile,checked_profile,_active.bind(owner,ticket))
 	if not decoded.ok: return decoded
+	if not decoded.payloads.get(Bundle.QUEST,{}).get("state",{}).is_empty():
+		if owner.get_script()==null or owner.get_script().resource_path!="res://scripts/session/m2_entry_provider.gd" or not owner.has_method("quest_review") or not owner.quest_review(ticket) or profile[Bundle.QUEST].owner!=core.quests.persistence:
+			return _refusal()
+		var capable: Dictionary = owner.validate_quest_review({"ticket":ticket,"selection":selection,"payloads":decoded.payloads})
+		if not capable.ok: return capable
 	var consequences: Array = checked_profile.consequences
 	var clock_compatibility: String = checked_profile.clock
 	if profile.has("base/standing") and profile["base/standing"].owner==core.factions:
 		consequences.append_array(core.factions.consequences(decoded.payloads["base/standing"],owner.guild_locale() if owner.has_method("guild_locale") else "en"))
+	var declaring := Time.get_ticks_usec() if reading else 0
 	var dependencies := _dependencies(profile,decoded.payloads)
+	if reading: core.reconstruction.preflight_cost = {"read_and_validate":declaring-reading,"declarations":Time.get_ticks_usec()-declaring}
 	if not dependencies.ok: return dependencies
 	var clock: Dictionary = core.calendar.decode_payload(decoded.payloads["base/time"],clock_compatibility)
 	if not clock.ok: return clock
@@ -184,8 +197,11 @@ func _read_playable(bytes: PackedByteArray, identity: Dictionary, profile: Dicti
 	var decoded := _read_payloads(bytes,identity,profile,declared,current)
 	if not decoded.ok: return decoded
 	if not decoded.payloads.get(Bundle.QUEST,{}).get("state",{}).is_empty():
-		return fail("unsupported_reconstruction","base/quest requires quest registration and recovery before play.")
+		return _refusal()
 	return decoded
+
+func _refusal() -> Dictionary:
+	return fail("unsupported_reconstruction","base/quest requires quest registration and recovery before play.")
 
 func _dependencies(profile: Dictionary, payloads: Dictionary) -> Dictionary:
 	var declarations := {}
@@ -193,11 +209,19 @@ func _dependencies(profile: Dictionary, payloads: Dictionary) -> Dictionary:
 	var references := []
 	var later := []
 	var count := 0
+	var state: Dictionary = payloads.get(Bundle.QUEST,{}).get("state",{})
 	var ids: Array = profile.keys()
+	if not state.is_empty(): ids.append("base/item")
 	ids.sort()
 	for participant: String in ids:
 		if not payloads.has(participant): continue # Only an owner-authorized omission.
-		var result: Variant = profile[participant].owner.save_restore_dependencies(payloads[participant].duplicate(true))
+		var result: Variant
+		if participant=="base/item":
+			result = _core.get_ref().items.persistence.quest_dependencies(payloads[participant],state.items)
+		else:
+			result = profile[participant].owner.save_restore_dependencies(payloads[participant].duplicate(true))
+		if participant=="base/placed" and not state.is_empty() and result is Dictionary and result.get("ok")==true:
+			for actor in state.people.generated: result.identities.append({"scope":"npc","kind":"generated","id":actor})
 		if not result is Dictionary or typeof(result.get("ok")) != TYPE_BOOL or not result.ok or not Plain.plain(result) or result.size() != 4 or not result.get("identities") is Array or not result.get("references") is Array or not result.get("later") is Array: return fail("invalid_dependencies","Owner must declare checkable identities/references and later-phase obligations: "+participant)
 		count += result.identities.size()+result.references.size()+result.later.size()
 		declarations[participant] = result.duplicate(true)
@@ -214,7 +238,7 @@ func _dependencies(profile: Dictionary, payloads: Dictionary) -> Dictionary:
 			if not obligation is String or obligation.strip_edges().is_empty() or obligation.length() > 2048: return fail("invalid_dependencies","Explicit later-phase obligation required: "+participant)
 			later.append({"owner":participant,"requirement":obligation})
 	for reference: Dictionary in references:
-		if not identities.has(_key(reference.participant,reference)): return fail("unresolved_reference","Required preflight reference is unresolved: "+reference.participant)
+		if not identities.has(_key(reference.participant,reference)): return fail("unresolved_reference",("Unresolved required link "+JSON.stringify(_key(reference.participant,reference))).left(1024))
 	# These real readiness obligations are mandatory even for an empty fixture.
 	for requirement in ["early-context","geometry-collision","owner-hydration-registration","required-runtime-links","contextual-placement","derived-state-ui-input-readiness"]:
 		later.append({"owner":"SAVE/CORE","requirement":requirement})
@@ -226,8 +250,8 @@ func _identity(value: Variant) -> bool:
 		if not value.get(field) is String or value[field].is_empty() or value[field].length() > 1024: return false
 	return true
 
-func _key(participant: String, value: Dictionary) -> String:
-	return JSON.stringify([participant,value.scope,value.kind,value.id])
+func _key(participant: String, value: Dictionary) -> Array:
+	return preload("res://scripts/save/reconstruction.gd")._identity(participant,value)
 
 func prepared(owner: Object, ticket: Dictionary, token: int) -> Dictionary:
 	var checked := attest(owner,ticket,token)
@@ -241,6 +265,7 @@ func reconstruction_profile(owner: Object, ticket: Dictionary, token: int) -> Di
 ## CORE checks a narrow receipt; it need not copy a full inventory to confirm it.
 func attest(owner: Object, ticket: Dictionary, token: int) -> Dictionary:
 	if not _current(owner,ticket,token): return fail("stale_candidate","Prepared native input no longer belongs to this request/provider/content.")
+	if not _candidate.payloads.get(Bundle.QUEST,{}).get("state",{}).is_empty() and not owner.quest_review(ticket): return _refusal()
 	var profile: Variant = owner.save_restore_profile(ticket.duplicate(true))
 	if not _current(owner,ticket,token) or profile != _candidate.profile: return fail("stale_candidate","Native restore provider declarations changed. Retry with a fresh request.")
 	if not _core.get_ref().items.persistence.prepared_current(owner,ticket,_candidate.item_candidate): return fail("stale_candidate","The original ITEM preparation was retired. Retry with a fresh request.")

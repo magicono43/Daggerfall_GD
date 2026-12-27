@@ -116,10 +116,22 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var context := preload("res://scripts/fact/catalog.gd").read(registry,registry.content_ticket(),"simulation")
 		if not context.ok or not standing.has("government") or not preload("res://scripts/npc/regional_news.gd").valid(p.news,context.rules,standing,now): return failure("Invalid political news.")
 	if not Talk.links(registry,payloads,p.get("conversation",{})): return failure("Invalid conversation actor, topic or refusal.")
+	var issuers := {}
+	var state: Dictionary = payloads.get("base/quest",{}).get("state",{})
+	if not state.is_empty():
+		for row in state.active+state.pending.map(func(entry):return entry.input)+state.social.offers.values().map(func(entry):return entry.input):
+			if row.get("giver","")=="": continue
+			if not p.people.has(row.giver) or p.changes.has(row.giver) or not row.has("faction"): return failure("Missing issuer "+str(row.giver))
+			if not issuers.has(row.giver): issuers[row.giver] = []
+			issuers[row.giver].append(row)
+	for id: String in p.people:
+		if payloads.get("base/character",{}).get("records",{}).has(id) or payloads.get("base/npc",{}).get("actors",{}).has(id) or payloads.get("base/civilians",{}).get("people",{}).has(id): return failure("Conflicting actor "+id)
+	return _resolve(registry,p,issuers,{},standing.get("social",{}))
+
+func _resolve(registry: RefCounted,p: Dictionary,issuers: Dictionary,affiliations: Dictionary,social: Variant) -> Dictionary:
 	var rooms := {}
 	for id: String in p.people:
 		var fact: Dictionary = p.people[id]
-		if payloads.get("base/character",{}).get("records",{}).has(id) or payloads.get("base/npc",{}).get("actors",{}).has(id) or payloads.get("base/civilians",{}).get("people",{}).has(id): return failure("Conflicting actor "+id)
 		var room: Array = fact.room
 		var key := Policy.address(room)
 		if not rooms.has(key):
@@ -149,11 +161,16 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var faction := int(look.get("faction",context.records[fact.record].faction if fact.role=="original" else 0))
 		var affiliation := Policy.Rules.affiliation(registry,context,look,faction)
 		if not affiliation.ok: return failure("Missing affiliation "+id)
+		affiliations[id] = {"faction":faction,"affiliation":affiliation}
+		for issuer in issuers.get(id,[]):
+			if issuer.get("guild") is Dictionary and issuer.guild.get("establishment")!=Policy.address(room.slice(0,4)): return failure("Changed establishment "+id)
+			if not issuer.get("guild",{}) is Dictionary or not _owner.get_ref()._core.get_ref().quests.ports.issuer_matches(issuer,affiliations[id]):
+				return failure("Changed issuer "+id+" for "+str(issuer.definition))
 		var refusal: Dictionary = p.get("conversation",{}).get(id,{}).get("refusal",{})
-		if not refusal.is_empty():
+		if social!=null and not refusal.is_empty():
 			var reaction := Talk.Catalog.read(registry,registry.content_ticket(),"reaction",affiliation.id)
 			if not reaction.ok or reaction.opening!=refusal.target or reaction.organization!=refusal.context.organization: return failure("Changed refusal affiliation "+id)
-			if payloads.get("base/standing",{}).get("social",{}).get(str(reaction.opening_social),0)!=refusal.context.social: return failure("Inconsistent social reaction "+id)
+			if social.get(str(reaction.opening_social),0)!=refusal.context.social: return failure("Inconsistent social reaction "+id)
 		if fact.role!="original": continue
 		var meta := Policy.Rules._faction(registry,faction) if faction>0 else {}
 		var service := Policy.service(context.profile,context.rule,meta,faction,spec,registry)
@@ -171,7 +188,7 @@ func save_restore_dependencies(p: Dictionary) -> Dictionary:
 func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
 	var result := save_validate(packet.payload)
 	if not result.ok: return result
-	return {"ok":true,"request":packet,"phases":["early","hydrate","link"]}
+	return {"ok":true,"request":packet,"phases":["early","hydrate","link","verify"]}
 
 func save_reconstruct(packet: Dictionary) -> Dictionary:
 	var npc: RefCounted = _owner.get_ref()
@@ -187,9 +204,37 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		npc.reservations = p.reservations.duplicate(true)
 		npc.changes = p.changes.duplicate(true)
 		for id: String in p.people: npc._publish(id,p.people[id].duplicate(true))
+		var work: Variant = npc._core.get_ref().reconstruction.quest_section(self,packet,"people")
+		if work!=null:
+			var resolved := _resolve(npc._core.get_ref().actors.definitions,p,{},npc._factions,null)
+			if not resolved.ok: return resolved
+			for actor in work.generated:
+				var g: Dictionary = work.generated[actor]
+				npc.generated[actor] = g.instance
+				npc.people[actor] = g.person
+				npc.reservations.merge(g.routes)
+			for row in work.restrictions:
+				if not npc._scoped.has(row.actor): npc._scoped[row.actor] = {}
+				npc._scoped[row.actor][[row.instance,row.role]] = row.flags
+			for key in work.replacements: npc._replacements[int(key)] = work.replacements[key]
 		return {"ok":true,"request":packet}
+	if packet.phase=="verify":
+		var c: RefCounted = npc._core.get_ref()
+		var world: RefCounted = c.world
+		var ticket: Dictionary = world.native_layout_ticket(packet.geometry.layout)
+		if not c.placement.persistence.placement_ready(ticket,packet.ticket.scope): return failure("MOVE placement retired.")
+		var spatial: Dictionary = world.spatial.initialize(packet.ticket.scope)
+		if not spatial.ok: return spatial
+		var people: Dictionary = npc.arrive(ticket,world._state.area.kind,true)
+		if not people.ok: return people
+		if not _pending.is_empty(): return failure("Occupied room was not matched.")
+		if npc.reservations.values().any(func(row):return row.quest=="quest-runtime") and not npc.bind_participant(c.provider,packet.ticket.scope,c.quests): return failure("Cannot bind QUEST reservations.")
+		return {"ok":true,"request":packet,"verified":true,"geometry":world.geometry(packet.ticket.scope)}
 	if p!=_pending: return failure("Changed reconstruction.")
-	if packet.phase=="hydrate": return {"ok":true,"request":packet,"identities":save_restore_dependencies(p).identities}
+	if packet.phase=="hydrate":
+		var ids := []
+		for actor in npc.people: ids.append({"scope":"npc","kind":"generated" if npc.generated.has(actor) else "actor","id":actor})
+		return {"ok":true,"request":packet,"identities":ids}
 	if packet.phase=="link":
 		if p.room.is_empty(): retire()
 		return {"ok":true,"request":packet,"linked":true}

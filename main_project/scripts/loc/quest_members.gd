@@ -21,12 +21,16 @@ func retire(_session: String) -> void:
 	probe.clear()
 
 func register(q: RefCounted) -> void:
+	_register(q,true)
+
+func _register(q: RefCounted, schedule: bool) -> void:
 	var c: RefCounted = _core.get_ref()
 	for role: String in q.definition.model.resources:
 		var b: Dictionary = q.definition.model.resources[role].get("bound",{})
 		if not b.has("place"): continue
 		var key := [q.state.instance,b.place,b.member]
 		roles[key] = role
+		if not schedule or not c.quests.current(): continue
 		# A restore can invalidate the first deferred callback before its
 		# frame. Renew only an unsupplied, unblocked attachment.
 		if rows.has(key) or q.state.needed.has(b.place+"/"+b.member): continue
@@ -34,6 +38,41 @@ func register(q: RefCounted) -> void:
 		var handle: Dictionary = c.quests.sites.handle(key[0],key[1],key[2])
 		if not handle.is_empty():
 			call_deferred("supply",c.gates.session,c.world._ticket.serial,key,handle)
+
+# MOVE has already installed surviving enemies. Only rebuild missing
+# scene objects for current slots without executing gameplay supply.
+func restore_members(owner: Object, packet: Dictionary, q: RefCounted) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not _review(c,owner,packet,q): return {"ok":false,"reason":"stale placement"}
+	_register(q,false)
+	for role in q.definition.model.resources:
+		var b: Dictionary = q.definition.model.resources[role].get("bound",{})
+		if not b.has("place"): continue
+		var key := [q.state.instance,b.place,b.member]
+		var handle: Dictionary = c.quests.sites.handle(key[0],key[1],key[2])
+		var failure := {"ok":false,"reason":"unresolved member "+str(key)}
+		if handle.is_empty():
+			if q.state.foes.has(role): return failure
+			continue
+		if rows.has(key) or handle.activation!=c.world._ticket.serial: return failure
+		var request: Dictionary = c.quests.sites._request(q,b.place,b.member,handle.slot)
+		if handle.slot.role=="foe":
+			var actor: String = q.state.foes.get(role,"")
+			if actor=="" or c.enemies.quest.actors.get(actor)!=key: return failure
+			if q.state.defeats.has(role):
+				if not c.corpses.current(request.session,actor): return failure
+			elif not c.enemies.placement._bodies.has(actor) or not c.enemies.placement._bodies[actor].node.is_inside_tree(): return failure
+			rows[key] = {"request":request,"enemy":actor}
+			continue
+		if handle.slot.role=="item" and not c.items.quest.marker(q,role): continue
+		var floor := _floor(request,handle.slot.role=="person")
+		if not floor.has("foot"): return failure
+		var guard := func():return _review(c,owner,packet,q) and c.quests.sites.handle(key[0],key[1],key[2])==handle and not rows.has(key)
+		if not _install(request,{"floor":floor},q,role,b,guard): return failure
+	return {"ok":true}
+
+func _review(c: RefCounted,owner: Object,packet: Dictionary,q: RefCounted) -> bool:
+	return owner==c.quests.persistence and packet.phase=="verify" and c.reconstruction.participant_current(owner,packet) and c.quests._instances.get(q.state.instance)==q and c.world.geometry(packet.ticket.scope)==packet.geometry
 
 func crossed(result: Dictionary) -> void:
 	if not result.get("ok",false): return
@@ -127,7 +166,6 @@ func commit_member(request: Dictionary, report: Dictionary) -> bool:
 	if not _current(request) or report!=inspect_slot(request) or not report.get("free",false): return false
 	var key := _key(request)
 	var c: RefCounted = _core.get_ref()
-	var w: RefCounted = c.world
 	var q: RefCounted = c.quests._instances[request.instance]
 	var role: String = roles[key]
 	var spec: Dictionary = q.definition.model.resources[role].bound
@@ -141,6 +179,13 @@ func commit_member(request: Dictionary, report: Dictionary) -> bool:
 		rows[key] = {"request":request,"enemy":made.actor}
 		_revision += 1
 		return true
+	var guard := func():return _current(request) and report==inspect_slot(request)
+	return _install(request,report,q,role,spec,guard)
+
+func _install(request: Dictionary,report: Dictionary,q: RefCounted,role: String,spec: Dictionary,guard: Callable) -> bool:
+	var c: RefCounted = _core.get_ref()
+	var w: RefCounted = c.world
+	var key := _key(request)
 	var person: bool = request.slot.role=="person"
 	var loc: Node = w._assembly()
 	var root: Node3D = loc.area_root(w._ticket)
@@ -150,9 +195,9 @@ func commit_member(request: Dictionary, report: Dictionary) -> bool:
 	source.ticket = loc.registry.content_ticket()
 	var art: Array = spec.get("art",[])
 	if not person:
-		var read: Dictionary = c.items.inspect(request.session,q.state.objects[role])
-		if not read.ok: return false
-		art = [read.record.visual.archive,read.record.visual.record]
+		var record: Dictionary = c.items._possessions.get(c.items._id_key(q.state.objects[role]),{})
+		if not c.items.quest.marker(q,role): return false
+		art = [record.visual.archive,record.visual.record]
 	var pixels := source.image(int(art[0]),int(art[1]),0)
 	if not pixels.ok:
 		_unavailable = true
@@ -174,7 +219,7 @@ func commit_member(request: Dictionary, report: Dictionary) -> bool:
 	root.add_child(body)
 	var sprite := Flat.static_flat(root,pixels,foot)
 	_unavailable = false
-	if not _current(request) or report!=inspect_slot(request) or not body.is_inside_tree():
+	if not guard.call() or not body.is_inside_tree():
 		body.free()
 		sprite.free()
 		return false

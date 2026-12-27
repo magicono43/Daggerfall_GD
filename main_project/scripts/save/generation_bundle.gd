@@ -105,7 +105,7 @@ static func link_input(id: String,p: Dictionary) -> Dictionary:
 		result[key] = {}
 	var fields := {"base/item":["possessions","native","counters","collection_serial"],
 		"base/magic":["casting"],"base/world":["geography","knowledge"],"base/placed":["people","changes","reservations"],
-		"base/standing":["membership","values"]}
+		"base/standing":["membership","values","politics"]}
 	if not p[QUEST].state.is_empty() and p[QUEST].state.get("foes",[]).size()>0:
 		fields["base/character"] = ["records"]
 		fields["base/npc"] = ["actors","records"]

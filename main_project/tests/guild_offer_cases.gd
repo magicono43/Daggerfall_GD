@@ -530,7 +530,11 @@ static func install_mod(h) -> bool:
 	list.data.targets = {"First":Pack.Inputs.ref(Pack.PACK,"charter"),"Remove":Pack.Inputs.ref(Pack.PACK,"copy")}
 	list.guild_v1 = {"First":{"standing":6}}
 	body.entries.append({"id":"jobs","value":list})
-	if FileAccess.file_exists(h.sandbox.path_join("payload-relabel")): body.entries.reverse()
+	if FileAccess.file_exists(h.sandbox.path_join("payload-relabel")):
+		body.entries.reverse()
+		# Compatible installed target replacement. Preserve identity and rules.
+		for entry in body.entries:
+			if entry.id=="neighbor": entry.value.data.metadata.name = "South Archive"
 	author.write(path,JSON.stringify(body))
 	var zip := author.manifest("night.pack")
 	zip.dependencies = [{"id":"lantern.pack"}]

@@ -331,6 +331,20 @@ func qualify(scope: String, provider: String) -> Dictionary:
 func qualification_current(result: Dictionary) -> bool:
 	return result.get("kind") in ["member","nonmember"] and result.get("provider") is String and result==qualify(_scope,result.provider)
 
+func restore_quest_work(owner: Object,packet: Dictionary,work: Dictionary) -> bool:
+	var c: RefCounted = _core.get_ref()
+	if owner!=c.quests.persistence or not c.reconstruction.participant_current(owner,packet) or packet.phase!="early": return false
+	if _restoring!=packet.ticket or work.graph!=_links.revision or not _pending.is_empty(): return false
+	_serial = work.serial
+	revision = work.revision
+	for key in work.pending:
+		var row: Dictionary = work.pending[key]
+		row.request.session = _scope
+		_pending[int(key)] = row
+	for key in work.active: membership.recruitment.active[int(key)] = work.active[key]
+	for key in work.queued: membership.recruitment.queued[int(key)] = work.queued[key]
+	return true
+
 func native_quest_work() -> Dictionary:
 	var pending := {}
 	for id in _pending: pending[str(id)] = _pending[id]
@@ -415,12 +429,12 @@ func save_restore_dependencies(p: Dictionary) -> Dictionary:
 
 func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
 	var checked := save_validate(packet.payload)
-	return {"ok":true,"request":packet,"phases":["hydrate","link"]} if checked.ok else checked
+	return {"ok":true,"request":packet,"phases":["early","hydrate","link"]} if checked.ok else checked
 
 func save_reconstruct(packet: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if not c.reconstruction.participant_current(self,packet): return fail()
-	if packet.phase=="hydrate":
+	if packet.phase=="early":
 		if _scope!="" or not save_validate(packet.payload).ok: return fail()
 		_ticket = c.actors.definitions.content_ticket()
 		_scope = packet.ticket.scope
@@ -435,6 +449,8 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		Native.hydrate(membership,packet.payload.membership)
 		revision = 1
 		_restoring = packet.ticket.duplicate(true)
+		return {"ok":true,"request":packet}
+	if packet.phase=="hydrate" and packet.ticket==_restoring:
 		return {"ok":true,"request":packet,"identities":[]}
 	if packet.phase=="link" and packet.ticket==_restoring:
 		_restoring = {}

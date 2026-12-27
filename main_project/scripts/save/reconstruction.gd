@@ -3,13 +3,15 @@ extends RefCounted
 ## This phase course deliberately cannot release CORE entry or report Restored.
 const Interfaces = preload("res://scripts/item/accounting.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
-const PHASES := ["early","geometry","hydrate","link","placement"]
+const PHASES := ["early","geometry","hydrate","link","placement","verify"]
 var _core: WeakRef
 var _plan := {}
 var _work := {}
 var _serial := 0
 var _calling := false
 var _preparing := false
+var measure := false
+var preflight_cost := {}
 
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
@@ -35,7 +37,16 @@ func _prepare(owner: Object, ticket: Dictionary, token: int) -> Dictionary:
 	var profile: Dictionary = core.saves.restore.reconstruction_profile(owner,ticket,token)
 	var steps := []
 	var ids: Array = profile.keys()
+	# TIME has initialized. Supply geography and standing before people,
+	# and ordinary owners before QUEST joins, including final scene checks.
 	ids.sort()
+	for id in ["base/placed","base/standing","base/world","base/rules"]:
+		if id in ids:
+			ids.erase(id)
+			ids.push_front(id)
+	if "base/quest" in ids:
+		ids.erase("base/quest")
+		ids.append("base/quest")
 	for id: String in ids:
 		if not input.payloads.has(id): continue # Only previously disclosed owner omissions.
 		# Free-form pending requirements have no qualified native execution schema
@@ -55,7 +66,8 @@ func _prepare(owner: Object, ticket: Dictionary, token: int) -> Dictionary:
 	if not Interfaces.signature(owner,"save_restore_services",1,TYPE_DICTIONARY) or not Interfaces.signature(owner,"item_restore_links",1,TYPE_DICTIONARY): return failure("missing_reconstruction_owner","Actual ITEM requester and link composition is required.")
 	var attested: Dictionary = core.saves.restore.attest(owner,ticket,token)
 	if not attested.ok: return attested
-	if core.last_intent.get("reconstruction_course") != "phase-only-v1":
+	if core._operation.intent.get("reconstruction_course") != "phase-only-v1":
+		if not input.payloads.get("base/quest",{}).get("state",{}).is_empty(): return failure("unsupported_reconstruction","QUEST recovery is not playable.")
 		var completion: Dictionary = core.completion.prepare(owner,ticket,token)
 		if not completion.ok: return completion
 	_plan = {"ticket":ticket.duplicate(true),"owner":weakref(owner),"steps":steps,"token":token}
@@ -64,7 +76,9 @@ func _prepare(owner: Object, ticket: Dictionary, token: int) -> Dictionary:
 func _phases(id: String) -> Array:
 	match id:
 		"base/world": return ["early","geometry","hydrate","link"]
-		"base/rules","base/placed": return ["early","hydrate","link"]
+		"base/rules","base/standing": return ["early","hydrate","link"]
+		"base/placed","base/quest": return ["early","hydrate","link","verify"]
+		"base/civilians": return ["hydrate","link","verify"]
 		"base/movement": return ["hydrate","link","placement"]
 	return ["hydrate","link"]
 
@@ -74,6 +88,7 @@ func begin(owner: Object, ticket: Dictionary) -> Dictionary:
 	var input: Dictionary = core.saves.restore.reconstruction_input(owner,ticket)
 	if not input.ok: return input
 	_work = {"ticket":ticket.duplicate(true),"input":input,"phase":0,"next":0,"awaiting":{},"registrations":{},"references":[],"outcomes":[],"result":{},"item_published":false}
+	if measure: _work.cost = {"start":Time.get_ticks_usec(),"bytes":OS.get_static_memory_usage()}
 	_advance()
 	return {"ok":true,"pending":true}
 
@@ -99,6 +114,7 @@ func _advance() -> void:
 			if phase not in _phases(step.id): continue
 			_serial += 1
 			var packet := {"ticket":_work.ticket.duplicate(true),"serial":_serial,"participant":step.id,"phase":phase,"content":_work.input.content,"selection":_work.input.selection.duplicate(true),"payload":_work.input.payloads[step.id].duplicate(true)}
+			if phase=="verify": packet.geometry = _work.geometry.duplicate(true)
 			_work.participant = step.id
 			_work.awaiting = {"request":packet,"owner":step.owner}
 			_work.awaiting.dispatched = false
@@ -118,6 +134,21 @@ func _advance() -> void:
 			return
 		if phase == "hydrate":
 			if not _publish_item(): return
+			for reference: Dictionary in _work.references:
+				if not _work.registrations.has(_identity(reference.participant,reference)):
+					_fail("required_link_failed",("Missing "+JSON.stringify(_identity(reference.participant,reference))).left(1024))
+					return
+			if _work.has("cost"):
+				_work.cost.edges = _work.references.size()
+				_work.cost.ids = _work.registrations.size()
+			_work.references.clear()
+			_work.registrations.clear()
+			_work.input.declarations.clear()
+		if measure and _work.has("cost"):
+			var at := Time.get_ticks_usec()
+			_work.cost[phase] = {"us":at-_work.cost.start,"net":OS.get_static_memory_usage()-_work.cost.bytes}
+			_work.cost.start = at
+			_work.cost.bytes = OS.get_static_memory_usage()
 		_work.phase += 1
 		_work.next = 0
 		if phase == "early":
@@ -125,6 +156,8 @@ func _advance() -> void:
 			return
 	# No CORE readiness completion, RNG activation, input release or reveal here.
 	_work.result = {"ok":true,"kind":"reconstructed_gated","ticket":_work.ticket.duplicate(true),"selection":_work.input.selection.duplicate(true),"content":_work.input.content,"provider":_plan.owner.get_ref().get_instance_id(),"geometry":_work.geometry.duplicate(true),"outcomes":_work.outcomes.duplicate(true),"entry_ready":false}
+	_work.input.clear()
+	_work.outcomes.clear()
 	_core.get_ref().complete_reconstruction(_work.ticket,_work.result.duplicate(true))
 
 ## Async owners return the original full packet. Duplicate/stale/wrong owners
@@ -146,27 +179,12 @@ func complete(owner: Object, request: Dictionary, result: Dictionary) -> bool:
 		_fail(kind if kind is String and kind.length() <= 128 else "reconstruction_failed",reason if reason is String and reason.length() <= 2048 else "Required reconstruction phase failed.")
 		return true
 	if request.phase == "hydrate":
-		var declarations: Dictionary = _work.input.declarations[request.participant]
-		if not result.get("identities") is Array or result.identities.size() != declarations.identities.size():
-			_fail("registration_failed","Registered identities differ from the saved owner declarations.")
+		if not _register(request.participant,result.get("identities")): return true
+	elif request.phase == "verify":
+		if result.get("verified")!=true or result.get("geometry")!=_work.geometry:
+			_fail("placement_failed","Required scene bindings changed after MOVE placement.")
 			return true
-		var expected := {}
-		for identity: Dictionary in declarations.identities: expected[_identity(request.participant,identity)] = true
-		for identity: Variant in result.identities:
-			if not identity is Dictionary or identity.size() != 3 or not identity.has_all(["scope","kind","id"]) or not expected.has(_identity(request.participant,identity)):
-				_fail("registration_failed","Registered identity is not declared by the saved owner.")
-				return true
-			var key := _identity(request.participant,identity)
-			if _work.registrations.has(key):
-				_fail("duplicate_registration","Required identity registered twice.")
-				return true
-			_work.registrations[key] = true
-		_work.references.append_array(declarations.references)
 	elif request.phase == "link":
-		for reference: Dictionary in _work.references:
-			if not _work.registrations.has(_identity(reference.participant,reference)):
-				_fail("required_link_failed","A required scoped identity is not registered.")
-				return true
 		if result.get("linked") != true:
 			_fail("required_link_failed","Owner did not resolve its required runtime bindings.")
 			return true
@@ -179,13 +197,52 @@ func complete(owner: Object, request: Dictionary, result: Dictionary) -> bool:
 		if result.get("geometry") != _work.get("geometry") or not result.get("placement") is Dictionary or result.placement.get("committed") != true or result.placement.get("session") != _work.ticket.scope:
 			_fail("placement_failed","Saved placement must commit against the same ready layout/visit.")
 			return true
-	_work.outcomes.append({"phase":request.phase,"participant":request.participant,"provider":owner.get_instance_id(),"result":result.duplicate(true)})
-	# Defer the next owner call; never recurse into a synchronous participant.
+	var receipt := result.duplicate()
+	if request.phase!="placement": receipt.erase("request")
+	receipt.erase("identities")
+	_work.outcomes.append({"phase":request.phase,"participant":request.participant,"provider":owner.get_instance_id(),"result":receipt.duplicate(true)})
 	call_deferred("_advance")
 	return true
 
-func _identity(participant: String, value: Dictionary) -> String:
-	return JSON.stringify([participant,value.scope,value.kind,value.id])
+func _register(participant: String, installed: Variant) -> bool:
+	var declarations: Dictionary = _work.input.declarations[participant]
+	var check := register_batch(participant,declarations.identities,installed,_work.registrations)
+	if not check.ok:
+		_fail(check.kind,check.reason)
+		return false
+	_work.references.append_array(declarations.references)
+	return true
+
+# Validate the entire batch before exposing a single key to the next owner.
+static func register_batch(participant: String, declared: Array, installed: Variant, seen: Dictionary) -> Dictionary:
+	var bad := {"ok":false,"kind":"registration_failed","reason":"Count or scope mismatch for "+participant}
+	if not installed is Array or installed.size()!=declared.size(): return bad
+	var expected := {}
+	for identity: Dictionary in declared: expected[_identity(participant,identity)] = false
+	for identity in installed:
+		if not identity is Dictionary or identity.size()!=3 or not identity.has_all(["scope","kind","id"]): return bad
+		var key := _identity(participant,identity)
+		if not expected.has(key):
+			bad.reason = ("Foreign registration "+JSON.stringify(key)).left(1024)
+			return bad
+		if expected[key] or seen.has(key): return {"ok":false,"kind":"duplicate_registration","reason":("Duplicate "+JSON.stringify(key)).left(1024)}
+		expected[key] = true
+	seen.merge(expected)
+	return {"ok":true}
+
+func quest_section(owner: Object, packet: Dictionary, key: String) -> Variant:
+	var c: RefCounted = _core.get_ref()
+	if not participant_current(owner,packet): return null
+	if (key=="people" and owner==c.placed_people.persistence) or (key=="foes" and owner==c.enemies.persistence):
+		var state: Dictionary = _work.input.payloads.get("base/quest",{}).get("state",{})
+		return state[key].duplicate(true) if state.has(key) else null
+	return null
+
+static func _identity(participant: String, value: Dictionary) -> Array:
+	return [participant,value.scope,value.kind,value.id]
+
+func publishing_items(ticket: Dictionary) -> bool:
+	return _current() and ticket==_work.ticket and _work.participant=="base/item" and not _work.item_published and _work.awaiting.is_empty() and _work.get("declarations_open",false)
 
 func _publish_item() -> bool:
 	if _work.item_published: return true
@@ -210,6 +267,15 @@ func _publish_item() -> bool:
 	if not published.ok:
 		_fail(published.kind,published.reason)
 		return false
+	if _work.input.declarations.has("base/item"):
+		var state: Dictionary = _work.input.payloads["base/quest"].state
+		_work.declarations_open = true
+		var installed: Dictionary = core.items.persistence.install_quest_work(self,_work.ticket,core.quests.persistence.unpack(state.items.duplicate(true),[]))
+		_work.declarations_open = false
+		if not installed.ok:
+			_fail(installed.kind,installed.reason)
+			return false
+		if not _register("base/item",installed.identities): return false
 	_work.item_published = true
 	return true
 

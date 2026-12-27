@@ -28,15 +28,31 @@ static func validate(c: RefCounted,p: Dictionary,s: Dictionary) -> Dictionary:
 			if row.quest=="quest-runtime": return fail("Missing quest reservation.")
 		return {"ok":true}
 	if placed.is_empty() or f.is_empty() or not p.has(c.economy.RECORD): return fail("Missing placed, standing or accounts participant.")
+	if s.standing.size()!=6 or s.people.size()!=3 or s.items.size()!=4: return fail("Unknown owner work.")
 	for key in ["serial","revision","graph"]:
 		if not s.standing.get(key) is int or s.standing[key]<0: return fail("FACT "+key)
+	if s.standing.graph!=f.get("politics",{}).get("revision") or s.standing.revision<1: return fail("FACT revision differs.")
 	for seq in s.standing.pending:
 		if not _consequence(s.standing,seq,f["values"]): return fail("Invalid FACT consequence "+seq)
 	var active := {}
 	var children := {}
 	var pending_by_order := {}
+	var child_orders := {}
+	var parents := {}
 	for child in s.active+s.outcomes: children[child.instance] = child
-	for start in s.pending: pending_by_order[start.order] = start.input
+	for start in s.pending:
+		pending_by_order[start.order] = start.input
+		var person: Dictionary = placed.people.get(start.input.giver,{})
+		if start.input.giver!="" and not start.origin.is_empty() and (person.get("room")!=start.origin.room or person.get("host")!=start.origin.host): return fail("Pending origin "+start.input.definition)
+	for row in s.active+pending_by_order.values():
+		var guild: Dictionary = row.get("guild",{})
+		if guild.is_empty(): continue
+		if not guild.get("set") is String or not guild.get("guild") is String or not guild.get("member") is int: return fail("Invalid membership "+row.definition)
+		var membership: Dictionary = f.get("membership",{})
+		var key: String = guild.set+"/"+guild.guild
+		for field in ["members","inactive"]:
+			var member: Dictionary = membership.get(field,{}).get(key,{})
+			if member.get("instance")==guild.member and preload("res://scripts/fact/membership_native.gd").dormant(c.actors.definitions,field,member): return fail("Inactive required guild "+key)
 	var claims := {}
 	var routes := {}
 	var restrictions := {}
@@ -54,7 +70,7 @@ static func validate(c: RefCounted,p: Dictionary,s: Dictionary) -> Dictionary:
 	for v in s.active:
 		active[v.instance] = v
 		if v.giver!="" and not placed.people.has(v.giver): return fail("Missing issuer "+v.giver)
-		if v.giver!="" and not v.origin.is_empty() and placed.people[v.giver].room!=v.origin.room: return fail("Changed establishment "+v.giver)
+		if v.giver!="" and not v.origin.is_empty() and (placed.people[v.giver].room!=v.origin.room or placed.people[v.giver].host!=v.origin.host or v.origin.room[0]!=v.origin.id): return fail("Changed establishment "+v.giver)
 		var source := preload("res://scripts/quest/definition_catalog.gd").read(c.actors.definitions,c.actors.definitions.content_ticket(),"definition",v.definition)
 		if not source.ok: return fail("Unavailable "+v.definition)
 		var model: Dictionary = source.value.model
@@ -142,12 +158,16 @@ static func validate(c: RefCounted,p: Dictionary,s: Dictionary) -> Dictionary:
 			answers[v.transfer.request.id] = true
 		for key in v.links:
 			var link: Variant = v.links[key]
-			if not link is Dictionary or not link.has_all(["order","target","child","result","mode","args"]) or not link.child is int or not link.order is int or link.order<1 or link.order>s.order: return fail("Invalid child link.")
+			if not link is Dictionary or link.size()!=6 or not link.has_all(["order","target","child","result","mode","args"]) or not link.child is int or not link.order is int or link.order<1 or link.order>s.order: return fail("Invalid child link.")
+			if child_orders.has(link.order) or (link.child!=0 and (parents.has(link.child) or pending_by_order.has(link.order))): return fail("Duplicate child "+key)
+			child_orders[link.order] = true
+			if link.child!=0: parents[link.child] = true
 			if not _child_call(v,model,key,link): return fail("Child command "+key)
 			if link.child==0:
 				if link.result not in ["","unavailable","activation_failed"]: return fail("Invalid child result.")
 				var start: Dictionary = pending_by_order.get(link.order,{})
-				if link.result=="" and (start.get("definition")!=link.target or start.get("origin")!=key): return fail("Missing child start.")
+				if link.result!="" and not start.is_empty(): return fail("Completed child still queued "+key)
+				if link.result=="" and (start.get("definition")!=link.target or start.get("origin")!=key or start.get("sequence")!=0 or start.get("giver")!=v.giver or start.get("faction")!=v.faction): return fail("Missing child start "+key)
 			else:
 				var child: Dictionary = children.get(link.child,{})
 				if link.mode!="@quest:link" or link.child<=v.instance or child.get("definition")!=link.target or child.get("status","")!=link.result: return fail("Missing child outcome.")
@@ -173,7 +193,14 @@ static func validate(c: RefCounted,p: Dictionary,s: Dictionary) -> Dictionary:
 	if not routes.is_empty(): return fail("Missing actor reservation.")
 	for key in temporary:
 		var id: String = key.get_slice("/",1)
-		if active.get(int(id),{}).get("sites",{}).get(key.get_slice("/",2),{}).get("site")!=temporary[key] and s.cleanup.get(id,{}).get("owner")!="site": return fail("Missing dependency "+key)
+		if str(int(id))!=id: return fail("Noncanonical discovery "+key)
+		if s.cleanup.get(id,{}).get("owner")=="site": continue
+		var place: String = key.get_slice("/",2)
+		var v: Dictionary = active.get(int(id),{})
+		if v.get("sites",{}).get(place,{}).get("site")!=temporary[key]: return fail("Missing dependency "+key)
+		var source := preload("res://scripts/quest/definition_catalog.gd").read(c.actors.definitions,c.actors.definitions.content_ticket(),"definition",v.definition)
+		var policy: Dictionary = source.value.model.resources[place].site
+		if not policy.get("temporary",false) or sites[temporary[key]].grants[key].precision!=policy.reveal: return fail("Changed temporary discovery "+key)
 	for group in ["active","queued"]:
 		if not s.standing.get(group) is Dictionary: return fail("FACT "+group)
 		for id in s.standing[group]:
@@ -234,7 +261,7 @@ static func _handin(owner: RefCounted,counters: Dictionary,model: Dictionary,ite
 	if not receipt is Dictionary or row.result.get("id")!=id or row.result.get("kind")!="committed" or receipt.get("role")!=call.args[0].value or receipt.get("instance")!=v.instance: return false
 	if value!=null and value!=receipt: return false
 	var role: String = receipt.role
-	if op.has("session") or row.result.has("session") or op.get("resource")!=model.resources[role]: return false
+	if op.has("session") or op.has("ticket") or row.result.size()!=3 or row.result.has("session") or op.get("resource")!=model.resources[role]: return false
 	var b: Dictionary = model.resources[role].bound
 	if call.id=="@quest:give":
 		var destination: String = "player"

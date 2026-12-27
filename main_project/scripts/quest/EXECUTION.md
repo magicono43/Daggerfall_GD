@@ -297,6 +297,21 @@ only to ITEM. An acknowledged receipt leaves no operation archive.
 A retained crossing answer has no reusable ticket. Only a future eligible
 recovery path can consume the pending decision.
 
+During [gated reconstruction](../../../design_docs/development/evidence/IMP-038-2-REFERENCES-2026-12-27.md),
+`native_restore.gd` installs outcomes, reverse giver indexes, compiled
+instances and ordered pending starts early. Hydration rebuilds task and
+deadline indexes, notices, recovery providers, owner sequence cursors,
+outstanding social terms and reward rows. Link child requests and assigned
+children separately. Keep the raw presentation decisions in
+`messages.restored` and the matched spell claims in their task cursors.
+The candidate QUEST stream remains dormant. Keep the saved WORLD answer
+disarmed. Any future execution must use new local authority. Site
+registration during verification must never queue gameplay supply.
+Use the exact post-placement LOC marker, slot and activation. Retirement
+invalidates all handles and releases the review, including undelivered
+controls. Increment 3 must rebuild eligible observers and interactions
+under the new scope, acquire holds and consume outstanding work once.
+
 Player saves remain refused through History. Private validation can neither
 wake a task nor grant a reward. See the [verification ledger](../../../design_docs/development/evidence/IMP-038-1-PAYLOADS-2026-12-27.md#verification-ledger).
 

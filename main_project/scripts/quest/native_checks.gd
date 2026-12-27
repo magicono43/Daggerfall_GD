@@ -93,13 +93,20 @@ func _starts(s: Dictionary) -> bool:
 		if not row.get("depends") is int or (row.depends not in [-1,0] and (not queue.has(row.depends) or row.depends!=i.get("after"))): return false
 		if not definitions.has(i.get("definition")) or i.get("character")!=character or i.has("session") or not i.get("origin") is String or not i.get("giver") is String: return false
 		if not i.get("sequence") is int or i.sequence<0 or i.sequence>s.sequence or i.get("mode") not in definitions[i.definition].model.starts or not i.get("wait") is bool or not i.get("offer") is Dictionary: return false
-		if not i.get("after") is int or i.after<0 or i.after>=row.order or not i.get("prerequisites") is Array: return false
+		if not i.has("faction") or not i.get("guild",{}) is Dictionary or not i.get("after") is int or i.after<0 or i.after>=row.order or not i.get("prerequisites") is Array: return false
+		if i.size()!=11+int(i.has("guild"))+int(i.has("settlement")) or i.origin=="" or row.result!={"ok":true,"order":row.order,"kind":row.result.kind}: return false
+		var model: Dictionary = definitions[i.definition].model
+		if (i.wait or row.result.kind=="waiting") and model.policy.attachment!="wait": return false
+		if row.result.kind=="waiting" and not i.wait: return false
+		if not _origin(row.origin,i,model): return false
 		if i.sequence:
 			var start: Variant = s.starts.get(str(i.sequence))
 			if not start is Dictionary or start.get("result")!=row.result or not start.get("input") is Dictionary or start.input.get("definition")!=i.definition: return false
+			if not same_start(i,start.input): return false
 		used[i.definition] = true
 		queue[row.order] = row
 		last = row.order
+	var orders := {}
 	for seq in s.starts:
 		var start: Variant = s.starts[seq]
 		if not start is Dictionary or not start.get("input") is Dictionary or not start.get("result") is Dictionary: return false
@@ -107,14 +114,24 @@ func _starts(s: Dictionary) -> bool:
 		if not i.get("sequence") is int or str(i.sequence)!=seq or not IDs.valid(seq) or int(seq)>s.sequence or i.get("character")!=character or i.has("session"): return false
 		var result: Dictionary = start.result
 		if not result.get("order") is int or result.order<1 or result.order>s.order or not result.get("ok") is bool: return false
+		if start.size()!=2 or orders.has(result.order) or (queue.has(result.order) and result.get("kind") not in ["queued","waiting"]): return false
+		orders[result.order] = true
 		if not result.get("kind") is String or not definitions.has(i.get("definition")): return false
 		used[i.definition] = true
 		if result.kind in ["queued","waiting"]:
 			if not result.ok or queue.get(result.order,{}).get("result")!=result or queue[result.order].input.sequence!=i.sequence: return false
 		elif result.kind=="committed":
-			if not result.ok or not result.get("instance") is int or result.instance<1 or result.instance>s.serial: return false
-		elif result.ok or result.has("instance"): return false
+			if result.size()!=4 or not result.ok or not result.get("instance") is int or result.instance<1 or result.instance>s.serial: return false
+		elif result.size()!=3 or result.ok or result.has("instance"): return false
 	return true
+
+func same_start(queued: Dictionary,submitted: Dictionary) -> bool:
+	if queued==submitted: return true
+	# start() can canonicalize an explicit classic faction. The reply still
+	# belongs to the original caller and must match every other input.
+	if not submitted.get("faction") is int or submitted.faction<=0 or not queued.faction is String: return false
+	var mapping := Facts.read(_registry,_ticket,"alias",submitted.faction)
+	return mapping.ok and mapping.id==queued.faction and submitted.merged({"faction":mapping.id},true)==queued
 
 func _identity(v: Variant, limit: int) -> bool:
 	if not v is Dictionary or not v.get("instance") is int or v.instance<1 or v.instance>limit or instances.has(v.instance) or not definitions.has(v.get("definition")): return false
@@ -202,6 +219,21 @@ func _active(v: Dictionary) -> bool:
 		if not _episode(v.instance,v.fault): return false
 	return Execution._timing(self,q,v,true)
 
+func _origin(origin: Dictionary,input: Dictionary,model: Dictionary) -> bool:
+	var site := false
+	var needed := input.has("settlement")
+	for spec in model.resources.values():
+		if spec.has("destination"): needed = true
+		if spec.has("site"):
+			site = true
+			if spec.site.tiers.any(func(t):return t.scope!="fixed"): needed = true
+	if origin.is_empty(): return not needed and (not site or input.giver=="")
+	if not origin.get("id") is String or not origin.get("room") is Array or not origin.get("host") is String: return false
+	var original: Dictionary = geography.geography(origin.id)
+	if original.is_empty() or original.merged({"room":origin.room,"host":origin.host})!=origin: return false
+	if input.giver!="": return site and origin.room.size()==5 and origin.room[0]==origin.id and not input.has("settlement")
+	return origin.room.is_empty() and origin.host=="" and input.get("settlement")==origin.id and original.type<=2
+
 func _places(v: Dictionary, model: Dictionary) -> bool:
 	if not v.origin.is_empty():
 		if not v.origin.get("id") is String or not v.origin.get("room") is Array or v.origin.room.size() not in [0,5] or not v.origin.get("host") is String: return false
@@ -255,23 +287,28 @@ static func _claim(v: Dictionary,t: Dictionary,event: Dictionary) -> bool:
 	if t.has("cast_event"): return event.size()==1 and event.get("cast") is String and event.cast.begins_with("cast-") and IDs.valid(event.cast.substr(5))
 	if t.has("crossing"): return event.size()==2 and event.get("crossing")==t.crossing and event.get("remaining") is int and event.remaining>0
 	if t.has("item_event"): return event.size()==4 and event.get("location") is Array and event.location.size()==3 and event.get("layout") is String and event.get("source")==t.item_event and event.get("id")==v.objects.get(t.item_event.role)
-	return t.has("interaction") and event.get("actor")==v.actors.get(t.interaction.person) and event.get("person")==t.interaction.person and event.get("action")==t.interaction.action and event.get("sequence") is int and event.sequence>0 and not event.has("incarnation")
+	return t.has("interaction") and event.get("actor")==v.actors.get(t.interaction.person) and event.get("person")==t.interaction.person and event.get("action")==t.interaction.action and event.get("sequence") is int and event.sequence>0 and not event.has("incarnation") and not event.has("access") and not event.has("revision") and not event.has("activation")
 
 func _episode(id: int,f: Dictionary) -> bool:
 	if not f.get("episode") is int or f.episode<=0 or not f.get("revision") is int or f.revision<1 or not f.get("delivered") is bool or not f.get("operation") is String or not f.get("kind") is String or episodes.has(id): return false
 	episodes[id] = f
 	return true
 
+static func cleanup_step(d: Dictionary,id: int,f: Dictionary) -> bool:
+	var steps: Array = d.model.get("cleanup",[])
+	if f.size()!=9 or f.get("phase")!="cleanup" or f.kind not in ["uncertain","rejected"]: return false
+	if f.step<0 or f.step>=steps.size() or f.get("owner")!=steps[f.step] or f.operation!="cleanup-%d/%d"%[id,f.step]: return false
+	return f.get("span")==d.spans["cleanup:"+f.owner]
+
 func _continuations(s: Dictionary) -> bool:
 	for key in s.cleanup:
 		var f: Variant = s.cleanup[key]
 		var o: Dictionary = instances.get(int(key),{})
-		if not o.has("status") or not f is Dictionary or not _episode(o.instance,f) or not f.get("step") is int: return false
-		var steps: Array = definitions[o.definition].model.get("cleanup",[])
-		if f.step<0 or f.step>=steps.size() or f.get("owner")!=steps[f.step] or f.operation!="cleanup-%d/%d"%[o.instance,f.step]: return false
+		if str(int(key))!=key or not o.has("status") or not f is Dictionary or not _episode(o.instance,f) or not f.get("step") is int: return false
+		if not cleanup_step(definitions[o.definition],o.instance,f): return false
 	if not s.rewards.get("faults") is Dictionary: return false
 	for id in s.rewards.faults:
-		if not instances.has(int(id)) or not s.rewards.faults[id] is Dictionary or not _episode(int(id),s.rewards.faults[id]): return false
+		if str(int(id))!=id or not instances.has(int(id)) or not s.rewards.faults[id] is Dictionary or not _episode(int(id),s.rewards.faults[id]): return false
 	var notices := []
 	for id in episodes:
 		if episodes[id].episode>s.episode: return false
@@ -313,11 +350,11 @@ func _continuations(s: Dictionary) -> bool:
 		if not s.social.get(field) is Dictionary: return false
 	if s.social.size()!=6 or not s.social.get("serial") is int or s.social.serial<0: return false
 	for id in s.social.policies:
-		if not instances.has(int(id)) or instances[int(id)].has("status") or not s.social.policies[id] is Dictionary: return false
+		if str(int(id))!=id or not instances.has(int(id)) or instances[int(id)].has("status") or not s.social.policies[id] is Dictionary: return false
 	for id in s.social.follow:
 		var row: Variant = s.social.follow[id]
 		var outcome: Dictionary = instances.get(int(id),{})
-		if not outcome.has("status") or not row is Dictionary or row.get("actor")!=outcome.giver or not row.get("remaining") is int or row.remaining<1: return false
+		if str(int(id))!=id or not outcome.has("status") or not row is Dictionary or row.get("actor")!=outcome.giver or not row.get("remaining") is int or row.remaining<1: return false
 		if not row.get("until") is int or (row.until and row.until<=_now) or not _retained(outcome,row.get("message")): return false
 	for row in s.social.retained.values()+s.social.rumors.values():
 		if not row is Dictionary or not instances.has(row.get("instance")) or not _retained(instances[row.instance],row.get("retained")): return false
@@ -325,12 +362,13 @@ func _continuations(s: Dictionary) -> bool:
 	for o in s.social.offers.values():
 		if not o is Dictionary or not o.get("input") is Dictionary or o.input.get("character")!=character or not definitions.has(o.input.get("definition")) or o.has("claim") or o.has("session"): return false
 		if not o.get("id") is int or o.id>=0 or -o.id>s.social.serial or not o.get("until") is int or (o.until and o.until<=_now): return false
+		if o.has("ticket") or o.has("visit") or o.has("row") or o.input.has("session") or not o.get("operation") is String or not o.input.get("giver") is String or not o.input.has("faction") or not o.input.get("guild",{}) is Dictionary: return false
 		if not _retained(o.input,o.get("message")) or not _retained(o.input,o.get("refusal")): return false
 		used[o.input.definition] = true
 	return true
 
 func _retained(v: Dictionary,m: Variant) -> bool:
-	if not m is Dictionary or m.size()!=6 or m.get("quest")!=v.definition or not m.get("message") is String or not m.get("variant") is int or not m.get("values") is Dictionary or not m.get("earned") is int or m.earned<0 or m.earned>_now: return false
+	if not m is Dictionary or not m.get("entities") is Dictionary or m.size()!=6 or m.get("quest")!=v.definition or not m.get("message") is String or not m.get("variant") is int or not m.get("values") is Dictionary or not m.get("earned") is int or m.earned<0 or m.earned>_now: return false
 	var d: Dictionary = definitions[v.definition]
 	for id in d.model.templates:
 		if m.message==id or m.message==Words.Templates.key(v.definition,id):

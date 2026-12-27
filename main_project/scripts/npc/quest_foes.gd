@@ -21,6 +21,25 @@ func native_bindings() -> Array:
 		rows.append({"instance":key[0],"place":key[1],"member":key[2],"actor":members[key].actor,"source":members[key].get("source","")})
 	return rows
 
+func restore_members(saved: Array) -> bool:
+	var npc: RefCounted = _npc.get_ref()
+	var c: RefCounted = npc._core.get_ref()
+	if not members.is_empty() or not suppressed.is_empty(): return false
+	for row in saved:
+		var key := [row.instance,row.place,row.member]
+		var operation := "quest-"+JSON.stringify(key).sha256_text()
+		var s: Dictionary = npc._residents.get(operation,{})
+		if npc._actors.get(row.actor)!=operation or s.get("actor")!=row.actor or s.owner.get_ref()!=c.quests: return false
+		var member := {"actor":row.actor}
+		if row.source!="":
+			var fact: Dictionary = c.world.population.state.sources.get(row.source,{})
+			if fact.get("reason")!="quest-replacement" or suppressed.has(row.source): return false
+			suppressed[row.source] = fact
+			member.source = row.source
+		members[key] = member
+		actors[row.actor] = key
+	return true
+
 func retire() -> void:
 	constructing.clear()
 	members.clear()

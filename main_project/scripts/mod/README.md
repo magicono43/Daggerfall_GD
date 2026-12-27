@@ -630,6 +630,20 @@ uses the folder's 15 gold, the dependent ZIP's 17 and the loose winner's
 19. A private generation can account for outstanding work. Keep a
 pre-job slot for play until joint restoration is supported.
 
+The [reference check](../../../design_docs/development/evidence/IMP-038-2-REFERENCES-2026-12-27.md#mod-support)
+also reconstructs the occupied hall in a disposable editor session.
+You can translate the title through `quest-text`, reorder independent
+entries or rename the target faction while preserving its stable ID,
+provider mapping and rules. The earned line still records what was paid.
+Keep the original quest source, command versions, guild and speaker
+bindings, required item profile and marker assignment available. Removing
+the loose winner leaves a different job even if the translated title is
+identical. A moved or conflicting required marker cannot be replaced with
+a nearby slot. A missing optional map entry can stay hidden. It cannot
+satisfy the job. Restore the matching publication and retry the original
+generation in a fresh process. Packages cannot opt into review or resume
+a suspended action.
+
 Start with [Blue Chalk](../../content/faction_quest/BlueChalk.txt). Keep
 its QRC numbers and edit the offer, objective and ending along with the
 terms. Put the following before the tasks in QBN, replacing its existing

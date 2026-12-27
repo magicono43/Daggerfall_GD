@@ -341,7 +341,7 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			if core.ticket() != packet.ticket: return fail("CHAR scope retired after publication.","stale_character")
 			a._sync_vital_hold(id)
 		if not core.bind_restored_character(self,packet,packet.payload.player): return fail("CORE rejected the restored player binding.","character_binding_failed")
-		return {"ok":true,"request":packet,"identities":save_restore_dependencies(packet.payload).identities}
+		return {"ok":true,"request":packet,"identities":save_restore_dependencies({"records":a._actors}).identities}
 	if packet.phase == "link" and _published == packet.ticket:
 		return {"ok":true,"request":packet,"linked":packet.payload.records.keys().all(func(id): return a._actors.has(id) and a._actors[id].record.session == packet.ticket.scope)}
 	return fail("Unsupported or unhydrated CHAR phase.")

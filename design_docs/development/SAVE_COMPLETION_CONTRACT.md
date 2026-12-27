@@ -57,6 +57,12 @@ SAVE retains the same preflight input, content lock and original storage lease
 through reconstruction and completion. Ordinary native title/pause/quick requests
 must qualify both reconstruction and completion before outgoing teardown.
 `phase-only-v1` remains a separate trusted review course and cannot reveal gameplay.
+With [IMP-038 Increment 2](evidence/IMP-038-2-REFERENCES-2026-12-27.md),
+[reconstruction](SAVE_RECONSTRUCTION_CONTRACT.md#phase-participant-interface)
+installs discovery and spatial bindings and matches occupied people to
+the restored room. Completion uses those owners once, without repeating
+arrival or consuming another room match. Ordinary nonempty quest loads
+remain closed pending the joint playable gate.
 
 The resolved selected inventory factory must support native binding before this
 qualification succeeds. `bind_native(Object, Dictionary, Dictionary) -> Dictionary`

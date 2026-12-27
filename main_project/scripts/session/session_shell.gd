@@ -906,10 +906,6 @@ func prepare_native_presentation(owner: Object, packet: Dictionary) -> Dictionar
 	if not art.ok: return art
 	var utility: Dictionary = utility_presentation.prepare_native(packet)
 	if not utility.ok: return utility
-	var people: Dictionary = core.placed_people.arrive(layout,core.world._state.area.kind,true)
-	if not people.ok: return people
-	var crowd: Dictionary = core.civilians.persistence.present(packet.ticket.scope)
-	if not crowd.ok: return crowd
 	_native_reveal_scope = packet.ticket.scope
 	return {"ok":core.completion.attest(self,packet)}
 func _prepare_combat_media(scope: String) -> void:
@@ -1790,10 +1786,21 @@ func required_save_feedback(value: Dictionary) -> void:
 	schedule_render()
 
 func request(mode: String, selection: Dictionary = {}) -> Dictionary:
+	return _request_session(mode,selection,false)
+
+func _retry_session(failed: Dictionary) -> void:
+	if core.busy() or core.snapshot().application!="recovery" or core.last_intent!=failed: return
+	# Never promote a failed private review to a playable retry. Revalidate
+	# the selection and the provider's isolated fixture on the new request.
+	_request_session(str(failed.get("mode","new")),failed.get("selection",{}),failed.get("reconstruction_course")=="phase-only-v1")
+
+func _request_session(mode: String, selection: Dictionary, review: bool) -> Dictionary:
 	if mode in ["new", "load"] and host.controller.route != "main_menu":
 		return {"kind": "unavailable", "reason": "Complete required startup checks first."}
 	_counter += 1
-	return core.request({"id": "shell-%d" % _counter, "mode": mode, "selection": selection.duplicate(true), "origin": core.snapshot().session})
+	var intent := {"id":"shell-%d" % _counter,"mode":mode,"selection":selection.duplicate(true),"origin":core.snapshot().session}
+	if review and mode=="load": intent["reconstruction_course"] = "phase-only-v1"
+	return core.request(intent)
 
 func return_to_setup() -> void:
 	if core.snapshot().session.is_empty():
@@ -2267,7 +2274,7 @@ func render() -> void:
 			host.button(recovery.label("title","Return to Title"),func(): request("return"))
 		else:
 			host.label(save_text("load.recovery","Session unavailable. Safe recovery required. Retry starts a fresh request."))
-			host.essential_button("retry", func(): request(str(core.last_intent.get("mode", "new")), core.last_intent.get("selection", {})))
+			host.essential_button("retry",_retry_session.bind(core.last_intent.duplicate(true)))
 			host.button(save_text("load.main_menu","Return to Main Menu"), func(): core.recover_menu())
 			host.essential_button("return_setup", return_to_setup)
 	elif state.status == "dead":

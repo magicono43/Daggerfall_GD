@@ -958,6 +958,9 @@ December 27, Increment 1. [Execution](../../main_project/scripts/quest/EXECUTION
 and [evidence](evidence/IMP-038-1-PAYLOADS-2026-12-27.md) cover a **payload round trip**.
 The [public refusal](#imp-029-quest-refusal) continues through terminal History.
 No affected player generation can be published or enter reconstruction.
+[Increment 2](evidence/IMP-038-2-REFERENCES-2026-12-27.md) uses a disposable
+editor catalog and the same preflight and replacement machinery for private
+generations. The player catalog cannot select these files.
 
 ### Envelope and admission
 
@@ -1041,10 +1044,24 @@ not drop them to force a capture. Joint work must distinguish carried
 visit custody from actors to register and must verify detached resources
 and cleanup across departure before enabling public saves.
 
-Increment 2 must finish dependency preflight, register character-scoped
-instances, actor and typed ITEM identities, hydrate actual owners, verify
-source and target geometry, visit, variants, marker uniqueness, reservations
-and logical unloaded bindings, then relink before publishing readiness.
+The [phase-only course](SAVE_RECONSTRUCTION_CONTRACT.md#phase-participant-interface)
+registers character-scoped instances and outcomes, pending orders and site
+assignments. Resolve linked starts by order, children by instance and active
+issuers by stable actor. A historical giver or exhausted transfer alone
+does not require a body or current possession. Match placed, generated,
+enemy and corpse identities separately. Keep the displaced original's
+construction and CHAR custody outside the active NPC and MOVE indexes.
+Verify the real occupied hall, generated members and suppression against
+the activation after MOVE. A remote assignment keeps its slot, roles and
+reservation without a handle or scheduled supply. A materialized enemy
+cannot disappear behind this exception.
+
+After ITEM publication, qualify installed possession, container and
+escrow IDs by category and canonical decimal number. A protected unit
+in escrow stays outside inventory. Match each reply to the original
+still-pending operation and its consumer. Retire transient indexes and
+preparation on cancellation, failure or end of review. Retain gameplay
+facts in the replacement owners only for their current useful life.
 No saved capability can authorize dispatch. Increment 3 owns eligible
 resumption, UI and recovery, including scoped retry and notice suppression.
 

@@ -182,6 +182,8 @@ static func read(h) -> void:
 	var saves = c.saves
 	var owner = c.provider
 	var profile: Dictionary = owner.save_restore_profile({})
+	if FileAccess.file_exists(h.sandbox.path_join("inactive-mark")):
+		profile["base/world"].consequence = owner.inactive_map_consequence()
 	var preflight = saves.restore
 	var declared: Dictionary = preflight._contracts(c,profile)
 	h.check("actual reader owners",true,declared.ok and profile[Native.RECORD].owner==c.quests.persistence)
@@ -198,21 +200,33 @@ static func read(h) -> void:
 	var original: Dictionary = c.snapshot()
 	var ticket: int = c.actors.definitions.content_ticket()
 	var current := func():return c.provider==owner and c.snapshot()==original and c.actors.definitions.content_ticket()==ticket
+	var courses := []
 	for name in files:
 		var parts := name.get_basename().split("-")
 		var tag := parts[0]
 		var identity := {"character":parts[1],"slot":parts[2],"generation":parts[3]}
 		var bytes := FileAccess.get_file_as_bytes(dir.path_join(name))
 		h.check(tag+" exact writer bytes",parts[4],Bundle.digest(bytes))
+		if FileAccess.file_exists(h.sandbox.path_join("inactive-mark")):
+			var entries: Dictionary = Bundle.Zip.decode(bytes).entries
+			var manifest: Dictionary = Bundle.Plain.new().decode(entries["manifest.json"]).value
+			var world: Dictionary = Bundle.Plain.new().decode(entries["base/world.json"]).value
+			var missing := "packs/absent.pack#haven"
+			world.knowledge.discovery.sites[missing] = {"identity":{"domain":"geography.inputs","package":"absent.pack","local":missing,"record":"haven"},"grants":{"quest/earned":{"precision":"exact"}}}
+			preload("res://tests/quest_payload_negatives.gd").replace(entries,manifest,"base/world",world)
+			entries["manifest.json"] = Bundle.json_bytes(manifest)
+			bytes = Bundle.Zip.encode(entries).bytes
 		var at := Time.get_ticks_usec()
 		var decoded: Dictionary = preflight._read_payloads(bytes,identity,profile,declared,current)
-		var sample := {"read_us":Time.get_ticks_usec()-at,"bytes":bytes.size(),"sha256":parts[4]}
+		var sample := {"read_us":Time.get_ticks_usec()-at,"bytes":bytes.size(),"sha256":Bundle.digest(bytes)}
 		var label := tag+"_reader"
 		if h.observations.has(label): label += "_"+parts[4].left(12)
 		h.observations[label] = sample
 		if tag=="mixed" and not h.payload_layers.is_empty():
 			sample.expected_rejection = decoded.get("reason","")
 			h.check("unchanged title cannot bind ZIP terms to loose entitlement",true,not decoded.ok and sample.expected_rejection.contains("packs/lantern.pack#charter") and before==catalog(h) and current.call() and rng==c.randomness.snapshot())
+			if h.host.fixture.get("quest_review",false):
+				await load("res://tests/quest_reference_cases.gd").reject_winner(h,bytes)
 			continue
 		h.check(tag+" independently validated",true,decoded.ok)
 		if not decoded.ok:
@@ -244,6 +258,10 @@ static func read(h) -> void:
 			h.check("earned and occupied",true,lines.size()==3 and lines[0].award.amount==12 and lines[1].award.delta==1 and lines[1].award.target==s.active[0].faction and lines[2].award.quantity==6 and s.active[0].giver!="" and s.active[0].closing.status=="success")
 			var unit: Dictionary = s.items.escrow.values()[0].record
 			h.check("one blade still owed",true,s.items.escrow.size()==1 and unit.profile=="dfu-item-113" and unit.quantity==1 and unit.material=="iron" and s.rewards.work.size()==1 and not s.rewards.work[0].post)
+		elif tag=="gate":
+			var invalid: Dictionary = p[Native.RECORD].duplicate(true)
+			invalid.state.starts["3"].input.after = 0
+			h.check("foreign start result",false,c.quests.persistence.save_validate(invalid).ok)
 		elif tag=="tower":
 			preload("res://tests/quest_payload_negatives.gd").tower(h,bytes,identity,profile,declared,current)
 			var q: Dictionary = s.active[0]
@@ -269,5 +287,9 @@ static func read(h) -> void:
 			h.check("settled report",true,sample.geography.pixel==[111,159] and p["base/world"].knowledge.discovery.sites["packs/classic#place-04329"].grants.has("quest/earned") and sample.weather.id=="Overcast" and s.outcomes.back().status=="success" and s.outcomes.back().deadlines.due.due>s.outcomes.back().timestamp and s.outcomes.back().journal.size()==3 and s.rewards.lines["2"].back().award.amount==8)
 		elif tag=="answer":
 			h.check("suspended after arrival",true,s.answers.size()==1 and s.answers.values()[0].result=="committed" and s.active[0].fault.kind=="uncertain")
+		if h.host.fixture.get("quest_review",false): courses.append({"tag":tag,"bytes":bytes,"decoded":decoded})
 		var repeat: Dictionary = preflight._read_payloads(bytes,identity,profile,declared,current)
 		h.check(tag+" repeat passive",true,repeat.ok and repeat.payloads==p and before==catalog(h) and current.call() and rng==c.randomness.snapshot() and not c.quests.capture_blocked())
+	for course in courses:
+		if not h.result().ok: return
+		await load("res://tests/quest_reference_cases.gd").run(h,course)

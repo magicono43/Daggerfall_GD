@@ -266,6 +266,21 @@ func _answer(op: Dictionary,ticket: Dictionary,kind: String) -> Dictionary:
 
 # Validate the original ticket while both participants are live. Only the
 # logical request and committed decision survive the crossing.
+func restore_quest_answers(owner: Object,packet: Dictionary,answers: Dictionary) -> bool:
+	var c := core()
+	if owner!=c.quests.persistence or packet.phase!="link" or not c.reconstruction.participant_current(owner,packet) or not _quest_answers.is_empty(): return false
+	for id in answers:
+		var row: Dictionary = answers[id]
+		var q: RefCounted = c.quests._instances.get(row.request.instance)
+		if q==null or q.state.transfer.request!=row.request: return false
+		# Completed decision only. No crossing ticket, dispatch or arrival.
+		var request: Dictionary = q.state.transfer.request
+		request.session = packet.ticket.scope
+		request.content = packet.content
+		q.state.transfer.ticket = {}
+		_answer(request,{},row.result)
+	return true
+
 func native_answers() -> Dictionary:
 	var rows := {}
 	for id in _quest_answers:

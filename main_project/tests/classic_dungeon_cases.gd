@@ -457,13 +457,22 @@ func outside(h) -> void:
 	var resources := FileAccess.file_exists(h.sandbox.path_join("quest-resources"))
 	if resources:
 		h.core.quest_members.probe = {"active":true}
-		h.core.enemies.faults.before_commit = _change_original.bind(h)
+		if not FileAccess.file_exists(h.sandbox.path_join("queue-at-gate")): h.core.enemies.faults.before_commit = _change_original.bind(h)
 	if quest:
 		var setup := preload("res://tests/quest_execution_cases.gd")
 		var request := setup.request(h.core,1,setup.PACK+("tower" if resources else "gate"),"",0)
 		var start: Dictionary = runner.start(h.core.provider,request)
 		h.check("unloaded binding",true,start.get("instance")==1 and runner.acknowledge(h.core.provider,w._scope,1) and runner.sites.handle(1,"keep","guide").is_empty())
 		if not h.result().ok: return
+		if FileAccess.file_exists(h.sandbox.path_join("queue-at-gate")):
+			for seq in [2,3]:
+				var scheduled := setup.request(h.core,seq,setup.PACK+"tower","",0)
+				scheduled["mode"] = "scheduled"
+				scheduled["after"] = 2 if seq==3 else 0
+				var pending: Dictionary = runner.start(h.core.provider,scheduled)
+				h.check("pending Tower "+str(seq),"queued",pending.get("kind"))
+			await preload("res://tests/quest_payload_cases.gd").stage(h,"gate")
+			return
 		if not resources and not links.start(h): return
 	if h.rendered: await h.capture(h.host,"gate")
 	if not await _trip(h,"dungeon"): return

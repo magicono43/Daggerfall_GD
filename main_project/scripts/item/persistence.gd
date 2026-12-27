@@ -624,6 +624,35 @@ func prepare(owner: Object, ticket: Dictionary, payload: Dictionary, profile: Di
 	_candidate = {"token":_serial,"ticket":ticket.duplicate(true),"content":authority.definitions.content_ticket(),"payload":payload.duplicate(true),"owner":weakref(owner)}
 	return {"ok":true,"candidate":_serial}
 
+func quest_dependencies(payload: Dictionary, work: Dictionary) -> Dictionary:
+	var ids := []
+	for record in payload.possessions: ids.append(_unit(record.id))
+	for record in payload.containers: ids.append(_unit(record.id))
+	for slot in work.escrow.values(): ids.append(_unit(slot.record.id))
+	return {"ok":true,"identities":ids,"references":[],"later":[]}
+
+func _unit(id: Dictionary) -> Dictionary:
+	return {"scope":"item","kind":id.category,"id":id.number}
+
+# Called only after the single-use candidate publishes. Escrow never enters
+# the possession or collection indexes, even temporarily.
+func install_quest_work(coordinator: Object,ticket: Dictionary,work: Dictionary) -> Dictionary:
+	var a: RefCounted = _authority.get_ref()
+	var c: RefCounted = a._core.get_ref()
+	if c.reconstruction!=coordinator or _published!=ticket or not coordinator.publishing_items(ticket) or not a.quest.links.is_empty():
+		return failure("stale_candidate","Missing current ITEM publication.")
+	a.quest.links = work.links
+	a.quest.pending = work.handins
+	for slot in a.quest.pending.values():
+		slot.op.session = ticket.scope
+		slot.result.session = ticket.scope
+	a.quest.rewards.held = work.escrow
+	a.quest.rewards.deliveries = work.answers
+	for slot in work.escrow.values()+work.answers.values():
+		slot.input.session = ticket.scope
+		slot.input.ticket = a.definitions.content_ticket()
+	return quest_dependencies({"possessions":a._possessions.values(),"containers":a.collections._containers.values()},a.quest.native_work())
+
 ## Entry composition delegates its link response to the actual ITEM owner. This
 ## admits no owner Boolean in place of the restored CHAR/NPC/context bindings.
 func native_restore_links(owner: Object, packet: Dictionary) -> Dictionary:

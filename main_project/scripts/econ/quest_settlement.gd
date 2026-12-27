@@ -10,6 +10,12 @@ func _init(runtime) -> void:
 
 # Money operations have their own cursor. Older open payables remain
 # valid only under their matching live QUEST dispatch.
+func restore_sequence(owner: Object,packet: Dictionary,value: int) -> bool:
+	var r: RefCounted = _runtime.get_ref()
+	if r.persistence!=owner or not r.core().reconstruction.participant_current(owner,packet) or packet.phase!="hydrate" or not _posting.is_empty(): return false
+	_sequence = value
+	return true
+
 func native_sequence() -> int:
 	return _sequence if _posting.is_empty() else -1
 

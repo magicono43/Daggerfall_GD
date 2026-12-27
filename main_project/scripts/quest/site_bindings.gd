@@ -26,6 +26,13 @@ func bind_placement(owner: Object, session: String, provider: RefCounted) -> boo
 	_participant = weakref(provider)
 	return true
 
+func restore_placement(owner: Object, packet: Dictionary) -> bool:
+	var r: RefCounted = _runtime.get_ref()
+	var c: RefCounted = r.core()
+	if _participant!=null or owner!=r.persistence or packet.phase!="early" or not c.reconstruction.participant_current(owner,packet) or c.quest_members==null: return false
+	_participant = weakref(c.quest_members)
+	return true
+
 func participant() -> RefCounted:
 	return _participant.get_ref() if _participant!=null else null
 

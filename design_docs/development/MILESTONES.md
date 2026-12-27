@@ -643,10 +643,10 @@ through `e2f0fb19` on December 27 and [Increment 4, settlement, and parent IMP-0
 through `b1376b30` that day. The user accepted [IMP-031 Increment 1, guild offers](evidence/IMP-031-1-GUILD-OFFERS-2026-12-27.md#user-acceptance)
 through `bf64aff9` on December 27 and [Increment 2, rewards](evidence/IMP-031-2-REWARDS-2026-12-27.md#user-acceptance)
 through `b5dbaced` that day. The user accepted [Increment 3, cross-owner actions, and parent IMP-031](evidence/IMP-031-3-ACTIONS-2026-12-27.md#user-acceptance)
-through `d75cd726` on December 27. All prerequisites for [IMP-038 Increment 1, payloads](handoffs/IMP-038-INCREMENT-1-PROMPT.md)
-are accepted. [Increment 1 payload evidence](evidence/IMP-038-1-PAYLOADS-2026-12-27.md)
-is ready for review. Player saves with quest state remain refused.
-Joint quest restoration and M3 remain open.
+through `d75cd726` on December 27. The user accepted [IMP-038 Increment 1, payloads](evidence/IMP-038-1-PAYLOADS-2026-12-27.md#user-acceptance)
+through `326fe0e6` that day. [Increment 2, references](evidence/IMP-038-2-REFERENCES-2026-12-27.md)
+reaches gated replacement for review. Player saves with quest state remain refused pending joint restoration.
+IMP-038 and M3 remain open.
 The full [campaign opening](tasks/IMP-036.md) depends on later M3 work.
 
 **Playable locations and maps.** Use a created character in ordinary play.

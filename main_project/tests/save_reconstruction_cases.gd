@@ -129,9 +129,15 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("reconstruction source capture",true,captured.ok)
 	if not captured.ok: return terminal(fixture)
 	candidate = captured.snapshot
+	# The controlled entry has no gameplay interval providers. Pause while
+	# the real publication worker runs, before the independent save hold.
+	var pause: int = core.gates.acquire("reconstruction-publish",scope,["simulation"])
 	var published: Dictionary = await core.saves.publish(next_request(),quick())
+	core.gates.release(pause,"reconstruction-publish")
 	check("reconstruction source committed",true,published.get("committed",false))
-	if not published.get("committed",false): return terminal(fixture)
+	if not published.get("committed",false):
+		observations.publication_failure = published
+		return terminal(fixture)
 	live = select(published.identity)
 	core.milestone.connect(func(name: String, _context: Dictionary):
 		if name == "session_restored": loaded += 1)
