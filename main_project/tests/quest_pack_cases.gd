@@ -627,6 +627,39 @@ func _recover(c: RefCounted, path: String) -> bool:
 	return true
 
 func _stock() -> void:
+	var rules := preload("res://scripts/quest/list_edits.gd")
+	var guild := preload("res://scripts/quest/guild_offers.gd")
+	check("no implicit Lantern work",[],read("guild","fighters").value)
+	check("only admitted hall jobs",3,read("guild","mages").value.size())
+	check("unknown pool",[],read("guild","unlisted").value)
+	var row := {"membership":"N","minReq":0,"flag":"0"}
+	var b := {"member":0,"earned":-1,"substitute":false}
+	var facts := {"level":8,"standing":10,"mature":false,"status":"success"}
+	check("outsider unrestricted",true,guild.meets(rules.requirements(row,{}),b,facts))
+	check("other temple outsider",true,rules.audience("N",false,"temple","mara") and not rules.audience("A",false,"temple","mara"))
+	for code in rules.DEITIES:
+		check("deity "+code,true,rules.audience(code,true,"temple",rules.DEITIES[code]) and rules.audience("M",true,"temple",rules.DEITIES[code]) and not rules.audience("P",true,"temple",rules.DEITIES[code]))
+	b.member = 1
+	b.earned = 2
+	row.membership = "M"
+	row.minReq = 9
+	check("9 rank",false,guild.meets(rules.requirements(row,{}),b,facts))
+	b.earned = 9
+	check("rank equality",true,guild.meets(rules.requirements(row,{}),b,facts))
+	row.minReq = 10
+	b.earned = 2
+	check("10 standing equality",true,guild.meets(rules.requirements(row,{}),b,facts))
+	facts.standing = 5
+	check("standing independent",false,guild.meets(rules.requirements(row,{}),b,facts))
+	var rule: Dictionary = rules.requirements(row,{"rank":5,"standing":5,"outcome":{"status":"success"}})
+	check("substitution off",false,guild.meets(rule,b,facts))
+	b.substitute = true
+	check("combined",true,guild.meets(rule,b,facts))
+	check("actual rank",false,guild.meets(rule.merged({"actual_rank":5}),b,facts))
+	facts.status = ""
+	check("absent outcome",false,guild.meets(rule,b,facts))
+	for invalid in [{"rank":1.5},{"actual_rank":-1},{"standing":101},{"mature":0},{"outcome":{"quest":ID,"status":"failure"}}]:
+		check("reject "+str(invalid),true,rules.validate_guild({"data":{"targets":{"a":{}}},"guild_v1":{"a":invalid}})!="")
 	var demo := read("definition","packs/dfu#quest-001")
 	check("stock demo accepted",true,demo.ok)
 	var juggle := read("inspect","packs/dfu#quest-000")

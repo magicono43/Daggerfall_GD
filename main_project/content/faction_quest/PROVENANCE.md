@@ -153,3 +153,14 @@ local to one faction. Preserve separate crime effects. Keep news
 selection independent from the old flag-value RNG. See the
 [settlement examples](../../scripts/fact/STANDING.md#regional-conditions)
 and [author controls](../../scripts/mod/README.md#regional-conditions).
+
+## Guild assignments
+
+[Blue Chalk](BlueChalk.txt), [A Cold Draft](ColdDraft.txt),
+[The Outer Ward](WardRound.txt) and [the hall list](HallWork.txt) are
+original project content under the project's terms, outside DFU's
+receipt inventory. They use the existing required giver and issuer
+building crossing commands. They do not include DFU quest scripts,
+classic work IDs or rewards. The group, audience and minimum conventions
+come from the pinned QuestList-Classic header and QuestListsManager.
+The historical lists stay inspectable. See [authoring](../../scripts/mod/README.md#guild-jobs).

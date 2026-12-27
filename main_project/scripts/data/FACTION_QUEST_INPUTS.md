@@ -39,7 +39,7 @@ with saved state.
 
 Normal startup calls `enable_faction_quest_inputs()` before preparation, alongside
 accepted actor/item/spell inputs. This adapter requires no new classic source;
-its complete baseline is shipped DFU text. Existing selected classic dependencies
+its baseline combines shipped DFU text and original project work. Existing selected classic dependencies
 are unchanged. `bundled_contributions()` reads the explicit fingerprinted profile
 through PCK-capable `FileAccess`, validates every source and emits one atomic
 shipped contribution. Failed sources do not emit successful empty catalogs.
@@ -62,8 +62,8 @@ No directory discovery or source switching occurs.
 ## Identity and operations
 
 Domain `faction-quest.inputs`, schema/capability `faction-quest-inputs-v1` /
-`data.faction-quest-inputs-v1`. Required baseline resource `packs/dfu` has 648
-records including 366 factions, 266 quests, five lists, ten shared tables
+`data.faction-quest-inputs-v1`. Required baseline resource `packs/dfu` has 652
+records including 366 factions, 269 quests, six lists, ten shared tables
 and [one border definition](#political-inputs). Each registry key
 retains domain, originating package and `packs/<origin>#local-record`.
 
@@ -89,6 +89,16 @@ are immutable; additions cannot claim shipped receipts. Replacement data may
 change authored values but retains original evidence separately. Invalid late
 entries reject the complete contribution. Omitting one contribution revalidates
 all remaining mandatory references; it cannot waive them.
+
+Use [guild_v1](../mod/README.md#guild-jobs) to opt individual list rows into
+the guild index. The flag, target and row still belong to the structural
+list. The metadata object is keyed by exact entry ID. A keyed edit can
+replace one rule or remove it with null. Removing an entry also removes
+its rule. Patch complete `data` and `guild_v1` together to replace
+the list and rules. Patching only `data` preserves the previous rules.
+The guild's optional `fact_v1.guild.offers` object selects the standing
+and consequence factions and substitution policy. Resolve these at
+publication against the winning FACT nodes.
 
 ## Versioned source schemas
 

@@ -24,6 +24,12 @@ modal release before Talk and on Back. Never call visit, review, recharge,
 Get Quest or a sale from Talk. Back requires the current provider and fresh
 terms. Stock Goodbye releases the entire interaction.
 
+Only the [authorized guild service](../quest/EXECUTION.md#guild-decisions)
+requests a guild job. It shares active giver occupancy with social work.
+Both paths exclude a Talk or Grab reservation. Other services keep their
+own authorization. A valid return from the picker or refusal keeps the
+original visit and restores Exit focus.
+
 CORE owns the session, gates and stack. During a conversation check cheap
 identity, scope, reach tolerance, presence and life, including during
 unpaused simulation. Recheck the binding, route and relevant quest authority

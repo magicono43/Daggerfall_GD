@@ -224,6 +224,19 @@ func _generate_baseline(direct: bool, _cache: RefCounted = null) -> Array:
 		if not list.ok: return bundle_failure(list)
 		list.value.data.targets = {"Watch":ref(BASE_PATH,"street-watch")}
 		entries.append({"id":"work-"+group.to_lower(),"value":list.value})
+	var jobs := {"BlueChalk":"blue-chalk","ColdDraft":"cold-draft","WardRound":"ward-round"}
+	for name in jobs:
+		var job := from_text("quest",FileAccess.get_file_as_string(ROOT+name+".txt"))
+		if not job.ok: return bundle_failure(job)
+		entries.append({"id":jobs[name],"value":job.value})
+	var desk := from_text("list",FileAccess.get_file_as_string(ROOT+"HallWork.txt"))
+	if not desk.ok: return bundle_failure(desk)
+	desk.value.data.targets = {}
+	desk.value.guild_v1 = {}
+	for name in jobs:
+		desk.value.data.targets[name] = ref(BASE_PATH,jobs[name])
+		desk.value.guild_v1[name] = {}
+	entries.append({"id":"hall-work","value":desk.value})
 	for entry: Dictionary in entries:
 		_receipts[entry.id] = entry.value.get("input",{}).duplicate(true)
 		_mappings[entry.id] = entry.value.mappings.duplicate(true)
@@ -255,7 +268,11 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	for field: String in fields:
 		if field in ["schema","kind","mappings","input"] and not Common.equal_input(previous.get(field),fields[field]): return {"ok":false,"reason":"Patch cannot remap source identity."}
 		result[field] = fields[field].duplicate(true) if fields[field] is Dictionary or fields[field] is Array else fields[field]
-	return {"ok":true,"value":result,"clear_field_prefix":"entry/" if fields.has("data") and previous.kind == "list" else ""}
+	var paths := fields.keys()
+	if previous.kind=="list" and fields.get("guild_v1") is Dictionary:
+		# A complete rules map supersedes any earlier per-entry edit.
+		for key in fields.guild_v1: paths.append(Edits.prefix(key)+"guild_v1")
+	return {"ok":true,"value":result,"field_paths":paths,"clear_field_prefix":"entry/" if fields.has("data") and previous.kind == "list" else ""}
 
 static func valid_ref(target: Variant) -> bool:
 	return target is Dictionary and target.size() == 2 and target.get("path") is String and Paths.relative_path(target.path).ok and Paths.valid_id(target.get("id"))
@@ -263,7 +280,10 @@ static func valid_ref(target: Variant) -> bool:
 func validate_record(_id: String, record: Dictionary) -> String:
 	if record.get("schema") != VERSION or record.get("kind") not in ["faction","quest","list","table","borders"]: return "Unsupported faction/quest schema or kind."
 	for field: String in record:
-		if field=="social_v1" and record.kind=="list":
+		if field=="guild_v1" and record.kind=="list":
+			var why := Edits.validate_guild(record)
+			if why!="": return why
+		elif field=="social_v1" and record.kind=="list":
 			var why := Edits.validate_social(record)
 			if why!="": return why
 		elif field=="regional_v1" and record.kind=="borders":

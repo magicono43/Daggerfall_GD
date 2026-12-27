@@ -115,16 +115,16 @@ func _work_open(h,course,row: Dictionary) -> bool:
 	h.observations.work = {"offers":runtime.social.offers.duplicate(true),"menu":menu,"policy":c.conversation.policy,"visit":work.visit,"actor":work.roster.get(row.actor,{}),"top":h.shell.windows.top(),"speaker":c.conversation.speaker}
 	return await _wait(h,"quest-response")
 
-func _preference(h) -> void:
-	const KEY := "quest/mature"
+func _preference(h, setting := "mature") -> void:
+	var KEY := "quest/"+setting
 	var owner: RefCounted = h.host.controller.settings
 	h.shell.pause()
 	h.shell.render()
 	if not h.select_control("Settings"): return
 	h.shell.render()
 	await h.frames(3)
-	var toggle := h.host.panel.find_child("mature",true,false) as CheckBox
-	h.check("mature default off",true,toggle!=null and not toggle.button_pressed and not owner.effective[KEY])
+	var toggle := h.host.panel.find_child(setting,true,false) as CheckBox
+	h.check(setting+" default off",true,toggle!=null and not toggle.button_pressed and not owner.effective[KEY])
 	if not h.result().ok: return
 	var disk := FileAccess.get_file_as_string(owner.path)
 	h.check("reject wrong preference type",false,owner.apply({KEY:"yes"},h.host._apply_npc_settings).ok)
@@ -244,7 +244,7 @@ func work_policy(h,course) -> void:
 	h.check("live news rebuilt",true,runtime.restore(c.provider,session,runtime.snapshot()) and not is_same(rumors,owner.rumors) and rumors==owner.rumors)
 	h.check("abandon after settlement",true,runtime.abandon(c.provider,session,1,"test-abandon"))
 	await h.frames(12)
-	h.check("once remains after abandon",true,runtime.outcome(1).get("status")=="abandoned" and runtime.taken(job) and owner.rumors.is_empty() and owner.busy_givers.is_empty())
+	h.check("once remains after abandon",true,runtime.outcome(1).get("status")=="abandoned" and runtime.taken(job) and owner.rumors.is_empty() and runtime._givers.is_empty())
 	if not h.result().ok: return
 	h.check("race loser cannot activate",true,not owner._pool(work.roster[row.actor],{}).has(job) and runtime._serial==1)
 	h.check("race loser retired",true,owner.offers.is_empty() and owner.follow.is_empty())

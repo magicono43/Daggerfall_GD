@@ -15,6 +15,7 @@ const Sites = preload("res://scripts/quest/site_bindings.gd")
 var sites := Sites.new(self)
 var episodes := preload("res://scripts/quest/recovery.gd").new(self)
 const Words = preload("res://scripts/quest/message_text.gd")
+var guild := preload("res://scripts/quest/guild_offers.gd").new(self)
 var social := preload("res://scripts/quest/social_offers.gd").new(self)
 var messages := preload("res://scripts/quest/message_delivery.gd").new(self)
 var journal := preload("res://scripts/quest/journal.gd").new(self)
@@ -64,6 +65,7 @@ func retire(_session: String) -> void:
 	sites = Sites.new(self)
 	episodes.reset()
 	messages.reset()
+	guild = preload("res://scripts/quest/guild_offers.gd").new(self)
 	social = preload("res://scripts/quest/social_offers.gd").new(self)
 	journal.reset()
 	_observer = null
@@ -79,6 +81,7 @@ func retire(_session: String) -> void:
 	_pending = {}
 	_deliveries = {}
 	_instances = {}
+	_givers.clear()
 	_political.clear()
 	_routes = {}
 	_history = {}
@@ -370,8 +373,22 @@ func measure(owner: Object, session: String, enabled: bool) -> Dictionary:
 func count(field: String) -> void:
 	if not _probe.is_empty(): _probe[field] += 1
 
+# A scripted giver can have multiple active roles. Keep only the live
+# count so a referral scan does not traverse all active quests per actor.
+var _givers := {}
+
+func index_giver(q: RefCounted, add: bool) -> void:
+	var actor: String = q.state.giver
+	if actor.is_empty(): return
+	var count: int = _givers.get(actor,0)+(1 if add else -1)
+	if count>0: _givers[actor] = count
+	else: _givers.erase(actor)
+
+func occupied(actor: String) -> bool:
+	return _givers.has(actor)
+
 func capture_blocked() -> bool:
-	return social.blocked() or _busy or not _outcomes.is_empty() or not _flags.is_empty() or not _pending.is_empty() or not _instances.is_empty() or not _history.is_empty() or not _deliveries.is_empty()
+	return messages.active<0 or (self==core().quests and core().placed_people.guild.stage in ["getting","jobs","job"]) or social.blocked() or _busy or not _outcomes.is_empty() or not _flags.is_empty() or not _pending.is_empty() or not _instances.is_empty() or not _history.is_empty() or not _deliveries.is_empty()
 
 func view(id: int) -> Dictionary:
 	return _instances[id].state.duplicate(true) if _instances.has(id) else {}
@@ -486,7 +503,8 @@ func initiate(owner: RefCounted, request: Dictionary) -> Dictionary:
 	return _submit(request)
 
 func start(owner: Object, request: Dictionary) -> Dictionary:
-	if request.get("offer") is Dictionary and (request.offer.has("invitation") or request.offer.has("social")): return refused("unauthorized")
+	if request.has("guild") or request.get("origin")=="guild": return refused("unauthorized")
+	if request.get("offer") is Dictionary and (request.offer.has("invitation") or request.offer.has("social") or request.offer.has("guild_job")): return refused("unauthorized")
 	if not request.get("session") is String or not _bind(owner,request.session) or not _shape(request) or request.sequence<1: return refused("unauthorized")
 	if _deliveries.has(request.sequence):
 		var old: Dictionary = _deliveries[request.sequence]
@@ -534,8 +552,8 @@ func chain(parent: Dictionary, id: String, operation: String, call: Dictionary) 
 	return result
 
 func _submit(request: Dictionary, inherited := {}) -> Dictionary:
-	if request.offer.has("social"):
-		if social.decision.get("input")!=request: return refused("unauthorized")
+	if request.offer.has("social") or request.offer.has("guild_job"):
+		if not is_same(social.decision.get("input"),request): return refused("unauthorized")
 		if _eligible():
 			var status := social.reason(request)
 			if status!="ready": return refused(status)
@@ -592,7 +610,8 @@ func _finish(order: int, kind: String, instance := 0) -> void:
 			else:
 				episodes.resolve(ref.parent)
 				_wake(ref.parent)
-	if _pending[order].input.offer.has("social"): social.finished(kind,instance)
+	if instance>0 and taken(_pending[order].input.definition): social.consumed(_pending[order].input.definition)
+	if _pending[order].input.offer.has("social") or _pending[order].input.offer.has("guild_job"): social.finished(kind,instance)
 	if _pending[order].input.offer.has("invitation"):
 		core().factions.membership.recruitment.activation(self,order,instance,kind)
 	var waiting: Array = _pending[order].children
@@ -613,7 +632,8 @@ func _activate(order: int) -> void:
 	if r.offer.has("invitation") and (self!=core().quests or core().factions.membership.recruitment.queued.get(order)!=r.offer.get("key")):
 		_finish(order,"invalid_invitation")
 		return
-	if r.offer.has("social") and not _eligible(): return
+	var settled: bool = r.offer.has("social") or r.offer.has("guild_job")
+	if settled and not _eligible(): return
 	var status: String = ports.context(r.duplicate(true),policy.duplicate(),now.timestamp)
 	if scope!=r.session or not _eligible(): return
 	if status=="waiting" and policy.attachment=="wait" and r.wait:
@@ -629,12 +649,11 @@ func _activate(order: int) -> void:
 			_finish(order,"unavailable_faction")
 			return
 	var q := Pass.new(p.source,r,_serial+1,now.timestamp)
-	if p.origin!=sites.origin(r,p.source.model) or (r.offer.has("social") and p.origin!=social.decision.origin):
+	if p.origin!=sites.origin(r,p.source.model) or (settled and p.origin!=social.decision.origin):
 		_finish(order,"origin_changed")
 		return
 	q.state.origin = p.origin
 	var staged := {}
-	var settled: bool = r.offer.has("social")
 	var generation := "" if settled else sites.generate(q,staged)
 	if not generation.is_empty():
 		_finish(order,generation)
@@ -662,6 +681,7 @@ func _activate(order: int) -> void:
 	_serial += 1
 	journal.revision += 1
 	_instances[_serial] = q
+	index_giver(q,true)
 	index_politics(q,true)
 	sites.register(q)
 	if sites.participant()==core().quest_members: core().quest_members.register(q)
@@ -811,6 +831,7 @@ func release(owner: Object, session: String, id: int) -> bool:
 	sites.remove(id)
 	journal.revision += 1
 	index_politics(q,false)
+	index_giver(q,false)
 	_instances.erase(id)
 	for actor in _talk.keys():
 		if _talk[actor].instance==id:
@@ -983,6 +1004,7 @@ func _commit_end(q: RefCounted) -> void:
 		"title":title,"entries":s.journal.map(func(key): return s.earned[key].fallback),"earned":s.earned.duplicate(true),"final_entry":summary,
 		"summary":title if msg.is_empty() else summary.fallback,"journal":s.journal.duplicate(),
 		"giver":s.giver,"faction":s.faction,"activated":s.activated,"signature":signature}
+	if s.has("guild"): record.guild = s.guild.duplicate(true)
 	social.outcome(q,status)
 	_outcomes[id] = record
 	_latest[s.definition] = id
@@ -994,6 +1016,7 @@ func _commit_end(q: RefCounted) -> void:
 	sites.remove(id)
 	journal.revision += 1
 	index_politics(q,false)
+	index_giver(q,false)
 	_instances.erase(id)
 	for actor in _talk.keys():
 		if _talk[actor].instance==id:

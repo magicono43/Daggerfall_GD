@@ -9,6 +9,7 @@ var _definitions := {}
 var _inspection := {}
 var _lists := {}
 var _social := {}
+var _guild := {}
 var _stories := {}
 var _commands := Commands.new()
 
@@ -52,6 +53,7 @@ func query(request: Dictionary) -> Dictionary:
 		"definition": index = _definitions
 		"inspect": index = _inspection
 		"list": index = _lists
+		"guild": return {"ok":true,"value":_guild.get(id,[]),"ticket":request.ticket,"runtime_available":false}
 		"social": return {"ok":true,"value":_social.get(id,[]),"ticket":request.ticket,"runtime_available":false}
 		"story": index = _stories
 		"command": index = _commands.declarations
@@ -103,6 +105,54 @@ static func _indexes(records: Dictionary, resources: Dictionary) -> Dictionary:
 	indexes.categories = policy.get("categories",{}).duplicate()
 	if not policy.is_empty(): indexes.categories.merge({"weapon":true,"neutral":true})
 	return indexes
+
+static func _dependency(source_field: Dictionary, target: String) -> bool:
+	var package := target.get_slice("#",0).trim_prefix("packs/")
+	return package in ["dfu",source_field.provider] or source_field.provider=="@loose" or package in source_field.get("quest_dependencies",[])
+
+func _guild_entry(record: Dictionary, key: String, row: Dictionary, quest: String, issues: Array) -> void:
+	var values: Dictionary = row.values
+	var group: String = Edits.GUILDS.get(values.group,values.group)
+	var rule: Dictionary = record.value.guild_v1[row.key]
+	var prefix := Edits.prefix(row.key)
+	var source_rule: Dictionary = record.fields.get(prefix+"guild_v1",record.fields.get("guild_v1",record.fields.data))
+	var source_target: Dictionary = record.fields.get(prefix+"target",record.fields.data)
+	var field := "target"
+	var reason := ""
+	var target := quest
+	if not Edits.Paths.valid_id(group) or group in Edits.GROUPS:
+		field = "group"
+		reason = "Unknown guild group"
+	elif values.membership not in ["N","M","P"] and (group!="temple" or not Edits.DEITIES.has(values.membership)):
+		field = "membership"
+		reason = "Invalid guild audience"
+	elif values.minReq<0 or values.minReq>100:
+		field = "minReq"
+		reason = "Invalid imported minimum"
+	elif not _definitions.has(quest) or not _dependency(source_target,quest):
+		reason = "Missing playable guild definition or dependency"
+	elif rule.has("outcome") and (not _definitions.has(rule.outcome.quest) or not _dependency(source_rule,rule.outcome.quest)):
+		reason = "Missing guild outcome dependency"
+		field = "guild_v1"
+		target = rule.outcome.quest
+	else:
+		var d: Dictionary = _definitions[quest]
+		var model: Dictionary = d.model
+		if model.policy.giver!="required" or "immediate" not in model.starts or not model.templates.has_all(["1000","1001","1002"]) or d.metadata.title.strip_edges()=="":
+			reason = "Expected immediate guild job with title, giver and messages 1000–1002"
+		elif model.resources.values().any(func(v): return v.kind=="person" and v.has("bound") and (v.bound.has("name") or v.bound.has("successor"))):
+			reason = "Offer cannot stage a person"
+		elif not model.tasks.any(func(t): return t.mode=="entry" and not t.commands.is_empty()):
+			reason = "Missing entry task"
+		if reason=="":
+			if not _guild.has(group): _guild[group] = []
+			_guild[group].append({"quest":quest,"list":key,"entry":row.key,"audience":values.membership,
+				"rule":Edits.requirements(values,rule),"once":model.policy.once,"title":d.metadata.title})
+			return
+	var winner: Dictionary = source_rule if field=="guild_v1" else record.fields.get(prefix+field,record.fields.data)
+	var problem := context(key,winner,prefix+field)
+	problem.merge({"code":"invalid","expected":reason,"line":row.line,"column":1,"target":target,"reason":reason+" · "+row.key})
+	issues.append(problem)
 
 func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictionary, participants := {}, areas := {}) -> Array:
 	var indexes := _indexes(records,resources)
@@ -157,7 +207,9 @@ func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictiona
 				listed[quest] = true
 			var rule: Dictionary = record.value.get("social_v1",{}).get(row.key,{})
 			var group: String = row.values.group
-			if group in Edits.GROUPS or not rule.is_empty():
+			if record.value.get("guild_v1",{}).has(row.key):
+				_guild_entry(record,key,row,quest,issues)
+			elif group in Edits.GROUPS or not rule.is_empty():
 				var bad := "group" if group not in Edits.GROUPS else ("membership" if row.values.membership not in ["N","M","F"] else "")
 				if ready and bad=="":
 					var model: Dictionary = _definitions[quest].model
@@ -185,8 +237,9 @@ func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictiona
 				issues.append(problem)
 		var fields := {}
 		for name: String in record.fields:
-			if name in ["data","social_v1"] or name.begins_with("entry/"): fields[name] = source(record.fields[name])
+			if name in ["data","social_v1","guild_v1"] or name.begins_with("entry/"): fields[name] = source(record.fields[name])
 		_lists[key] = {"id":key,"identity":record.identity,"entries":entries,"fields":fields}
+	_check_guild_programs(issues)
 	# Mirror only actionable validation failures. Inspection-only legacy
 	# records remain in DATA and cannot flood the application trace.
 	var trace := preload("res://scripts/quest/recovery.gd").application
@@ -196,6 +249,40 @@ func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictiona
 				{"command":issue.get("command",""),"operation":issue.get("field",""),"span":issue},
 				{"requester":"DATA","owner":"QUEST","version":issue.get("compatibility","unavailable")})
 	return issues
+
+# Check each required program once across overlapping lists and child starts.
+# _check_starts owns missing links. Runtime still checks live owner readiness.
+func _check_guild_programs(issues: Array) -> void:
+	var seen := {}
+	var pending := []
+	for entries in _guild.values():
+		for row in entries: pending.append(row.quest)
+	while not pending.is_empty():
+		var id: String = pending.pop_back()
+		if seen.has(id) or not _definitions.has(id): continue
+		seen[id] = true
+		var d: Dictionary = _definitions[id]
+		for step in d.model.get("cleanup",[]):
+			if step not in ["members","item","site"]:
+				_issue(issues,d,d.spans["cleanup:"+step],step,"Unsupported guild cleanup")
+		for role in d.model.resources:
+			var resource: Dictionary = d.model.resources[role]
+			var supported := true
+			match resource.kind:
+				"item","foe": supported = resource.has("bound")
+				"person": supported = resource.has("bound") or resource.get("selector")=="giver"
+				"place": supported = not resource.get("site",{}).is_empty()
+			if not supported:
+				_issue(issues,d,d.spans["resource:"+role],role,"Unsupported guild resource")
+		for task in d.model.tasks:
+			if task.mode=="event" and not task.has("interaction") and not task.has("crossing") and not task.has("item_event"):
+				_issue(issues,d,d.spans["task:"+task.id],task.id,"Unsupported guild event")
+			for i in task.commands.size():
+				var command: Dictionary = task.commands[i]
+				if command.provider!="@quest" or command.version!=1:
+					_issue(issues,d,d.spans["command:%s:%d"%[task.id,i]],command.id,"Unsupported guild command")
+				elif command.id in ["@quest:schedule","@quest:link","@quest:follow"]:
+					pending.append(command.args[0].value)
 
 func _issue(issues: Array, d: Dictionary, span: Dictionary, key: String, reason: String) -> void:
 	issues.append(d.source.merged(span).merged({"code":"invalid_link","target":key,"expected":reason,"reason":reason+" · "+key}))

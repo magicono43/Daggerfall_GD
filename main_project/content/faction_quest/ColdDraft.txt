@@ -1,0 +1,36 @@
+QuestFormat: 1
+Quest: ColdDraft
+DisplayName: A Cold Draft
+Start: required deferred repeat
+QRC:
+Message: 1000
+The hall door rattles whenever the wind shifts.
+Would you step out and pull it shut behind you
+to see whether the latch catches?
+
+Message: 1001
+Never mind. We can put up with a draft.
+
+Message: 1002
+Thank you, {player:string:plain}.
+Pull the door snug as you go out.
+
+Message: 1004
+The door latched firmly behind me.
+
+Message: 1010
+{resource.host:string:plain} in {town:string:plain} asked me to
+test the latch as I leave the guild hall.
+
+QBN:
+Person host giver
+Place hall site {"kind":"building","tiers":[{"scope":"local","issuer":true}]}
+objective 1010 outside
+map-link 1010 hall exact
+ending success 1004
+task $entry entry
+operation @quest:journal@1 1010
+operation @quest:say@1 1002
+task outside event
+condition @quest:exit@1 hall
+operation @quest:end@1

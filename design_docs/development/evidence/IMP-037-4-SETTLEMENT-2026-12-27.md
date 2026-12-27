@@ -1,10 +1,17 @@
 # IMP-037 Increment 4 · Merchant settlement
 
-**2026-12-27 · Targeted implementation for user review.** See the
-[assignment](../handoffs/IMP-037-INCREMENT-4-PROMPT.md),
+[Assignment](../handoffs/IMP-037-INCREMENT-4-PROMPT.md),
 [task and approval sequence](../tasks/IMP-037.md#approved-trade-increments)
-and [quote contract](../ECON_QUOTE_CONTRACT.md). Parent readiness and
-M3 remain open. The user accepted Increments 1–3 through `e2f0fb19`.
+and [quote contract](../ECON_QUOTE_CONTRACT.md).
+
+## User acceptance
+
+On 2026-12-27 the user accepted Increment 4 and parent IMP-037 through
+`b1376b30`, following Increments 1–3 through `e2f0fb19`. The
+[acceptance map](#acceptance-map) records the delivered scope and
+[open gates](#open-gates) remain with their owners. Acceptance added
+no verification runs. [Guild offers](../handoffs/IMP-031-INCREMENT-1-PROMPT.md)
+can proceed. M3 remains open.
 
 ## Try the store
 
@@ -276,4 +283,3 @@ No implicit bank, loan, wagon or change supply. PH-25, comprehensive
 qualification, broad regression, integration, corpus, stress, performance
 and platform sweeps and Windows debug/release export builds and qualification
 remain **deferred, awaiting explicit user instruction and authorization**.
-Increment 4, parent IMP-037 and M3 have no new acceptance claim.

@@ -639,9 +639,10 @@ through `36366e4a` that day. The user accepted [Increment 3 and parent IMP-062](
 through `5bc50efe` on December 26. The user accepted [IMP-037 Increment 1, initial state](evidence/IMP-037-1-ACCOUNTS-2026-12-26.md#user-acceptance)
 through `c1bafe1c` and [Increment 2, merchant access and stock](evidence/IMP-037-2-MERCHANTS-2026-12-26.md#user-acceptance)
 through `387c11a0` that day. The user accepted [Increment 3, quotes](evidence/IMP-037-3-QUOTES-2026-12-27.md#user-acceptance)
-through `e2f0fb19` on December 27. [Increment 4, settlement](handoffs/IMP-037-INCREMENT-4-PROMPT.md)
-has [targeted evidence](evidence/IMP-037-4-SETTLEMENT-2026-12-27.md) and awaits user review.
-Parent IMP-037, native quest restore (IMP-038) and M3 remain open.
+through `e2f0fb19` on December 27 and [Increment 4, settlement, and parent IMP-037](evidence/IMP-037-4-SETTLEMENT-2026-12-27.md#user-acceptance)
+through `b1376b30` that day. [IMP-031 Increment 1, guild offers](handoffs/IMP-031-INCREMENT-1-PROMPT.md)
+is [implemented for user review](evidence/IMP-031-1-GUILD-OFFERS-2026-12-27.md).
+IMP-031, native quest restore (IMP-038) and M3 remain open.
 The full [campaign opening](tasks/IMP-036.md) depends on later M3 work.
 
 **Playable locations and maps.** Use a created character in ordinary play.

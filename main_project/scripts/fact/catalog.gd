@@ -56,7 +56,16 @@ static func policy_error(p: Variant) -> String:
 				var g: Variant = p.guild
 				if not g is Dictionary: return "Expected guild policy."
 				if g.is_empty(): continue
-				if g.size()!=4+int(g.has("rules")) or not g.get("skills") is Array or not g.get("rows") is Array or g.skills.size()<2 or g.rows.is_empty(): return "Incomplete guild inputs."
+				if g.has("offers"):
+					if not g.offers is Dictionary: return "Expected guild offer policy."
+					for field in g.offers:
+						match field:
+							"level","variant_level":
+								if not g.offers[field] is bool: return "Expected boolean rank substitution."
+							"standing","target":
+								if not g.offers[field] is String or g.offers[field]=="": return "Expected guild offer faction."
+							_: return "Unknown guild offer policy "+field
+				if g.size()!=4+int(g.has("rules"))+int(g.has("offers")) or not g.get("skills") is Array or not g.get("rows") is Array or g.skills.size()<2 or g.rows.is_empty(): return "Incomplete guild inputs."
 				for id in [g.get("group"),g.get("variant")]:
 					if not preload("res://scripts/mod/package_library.gd").valid_id(id): return "Stable guild group and variant required."
 				var seen := {}
@@ -132,6 +141,11 @@ func build(records: Dictionary, graph: Dictionary, required: Dictionary) -> Arra
 				for i in 3: row[i] = int(row[i])
 		var provider: String = p.get("provider",id if not guild.is_empty() else "")
 		if provider!="": providers[id] = provider
+	for id in guilds:
+		var offers: Dictionary = guilds[id].get("offers",{})
+		for field in ["standing","target"]:
+			if offers.has(field) and not nodes.has(offers[field]):
+				issues.append(issue(records,id,"fact_v1",offers[field],"Unresolved guild "+field))
 	for id in providers:
 		if not guilds.has(providers[id]) or (guilds.has(id) and providers[id]!=id):
 			issues.append(issue(records,id,"fact_v1",providers[id],"Missing or conflicting exact guild policy."))

@@ -511,6 +511,69 @@ shared pixel cannot become a target. Keep old message IDs, placeholder
 contracts and variants compatible. Use the ordinary quest-text key for
 `title` or a message ID. Missing compatible text keeps recorded wording.
 
+### Guild jobs
+
+Start with [the hall list](../../content/faction_quest/HallWork.txt) and
+[a complete job](../../content/faction_quest/ColdDraft.txt). Use a unique
+pack ID, a public DisplayName, a required giver, immediate support and
+QRC 1000, 1001 and 1002 for offer, refusal and acknowledgment. Run the
+acknowledgment in the entry task, after commitment. Keep a reachable
+ending. Use the shipped example's issuer building to finish on exit.
+Generated people and successor changes cannot be staged at offer time.
+Use the existing quest pack schema and declare cross-package dependencies.
+
+On a list, `guild_v1` maps each playable entry ID to a rule object.
+An empty object imports its minimum. Omit the key for structural-only
+entries. A quest may occur only once in one list, including aliases.
+The same target in two lists gets one slot. The first eligible source
+supplies the terms. Use the same one-time policy everywhere.
+This patch adds a member job to the stock hall list, assuming the pack
+also supplies `packs/lantern.pack#copy` as a repeatable job.
+
+```json
+{
+  "domain":"faction-quest.inputs", "path":"packs/dfu", "operation":"patch",
+  "entries":[{"id":"hall-work","value":{"list_edit_v1":[
+    {"op":"add","id":"Copy","fields":{
+      "target":{"path":"packs/lantern.pack","id":"copy"},
+      "group":"MagesGuild","membership":"M","minReq":0,"flag":"0","notes":"A transcript",
+      "guild_v1":{"actual_rank":0,"standing":5,
+        "outcome":{"quest":"packs/dfu#blue-chalk","selector":"latest","status":"success"}}
+    }}
+  ]}}]
+}
+```
+
+Use `op: patch` with `fields.guild_v1` to replace one complete rule or
+null to disable that offer. Use `{"op":"remove","id":"Copy"}` to remove
+the row. To replace an entire list, patch its complete `data` object
+and supply the corresponding `guild_v1` map. Envelope `replace`
+replaces the whole resource, including unrelated records in that path.
+
+* Use MagesGuild, FightersGuild, HolyOrder, KnightlyOrder,
+  GeneralPopulace (thieves), DarkBrotherHood, Vampires, Witches or
+  a custom FACT group ID. N means outsider, M means member. P is
+  reserved for prospects. Holy Order members also match their own
+  T/A/D/J/K/R/S/Z row for Akatosh, Arkay, Dibella, Julianos, Kynareth,
+  Mara, Stendarr or Zenithar respectively.
+* Imported 0–9 checks rank except that N/0 has no minimum. 10–100
+  checks standing. Typed `rank`, `actual_rank` and `standing` replace
+  that minimum. Rank values are nonnegative integers, standing is an
+  integer from −100 to 100. All declared checks must pass, including
+  equality. Only `rank` can use level. Use `latest` for the last committed
+  success, failure or abandoned outcome of the specified definition.
+  Missing history never matches. A missing definition blocks publication.
+* Flag 1 marks a one-time job. Flag X or `mature: true` requires the
+  separate mature preference. Optional `defer_ms` is a positive game
+  time interval up to 31,536,000,000 ms. Recontact the same representative
+  and request work before expiry. A completed ordinary display closes
+  permanently for that request. Accepting prevents native saving.
+* Translate the public title with `Templates.key(id,"title")`. The
+  selected ID stays fixed even when two names coincide. Replace HUD
+  `guild.gettingQuests1`, `guild.gettingQuests2` (first name),
+  `guild.quests.empty`, `guild.quests.occupied`, `guild.quests.lost`
+  and `guild.settings.picker` through the normal text catalog.
+
 ### Social jobs
 
 Start with [A Watchful Eye](../../content/faction_quest/StreetWatch.txt)
@@ -1099,6 +1162,27 @@ for saved actors, refusals and marks. This supplies no script privileges,
 quest offer or service authority. IMP-050/051 remain open.
 
 ### Configure guild services and recovery
+
+For [guild jobs](#guild-jobs), route the desired desk to `quests`
+inside `guild.rules.benefits.routes`, for example
+`"guild-802":["quests","Manuscripts","P",-1,-1]`. The original enchanter
+now offers work with P. Use the same policy for any other desk meant to
+serve that group. The resolved service ID controls dispatch.
+
+The optional sibling of `guild.rules` below is from
+[the installed example](../../tests/guild_offer_cases.gd). Its northern
+chapter uses level substitution even though its guild default disables
+it. Standing is checked with the chapter. The neighbor receives the
+authorized consequence binding. Neither field changes the speaker's
+affiliation. Use full winning faction IDs. No reward is delivered here.
+
+```json
+{"offers": {
+  "level":false, "variant_level":true,
+  "standing":"packs/lantern.pack#chapter",
+  "target":"packs/lantern.pack#neighbor"
+}}
+```
 
 Include this `benefits` object inside the complete three-rank northern
 chapter's `guild.rules` in the hall example. Resolve the faction region

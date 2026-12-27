@@ -15,7 +15,6 @@ var follow := {}
 var policies := {}
 var retained := {}
 var rumors := {}
-var busy_givers := {}
 var feedback := ""
 var decision := {}
 var deadline := 9223372036854775807
@@ -33,7 +32,9 @@ func compatible(data: Dictionary, instances: Dictionary, outcomes: Dictionary) -
 	var r := runtime()
 	for o in data.offers.values():
 		if o.ticket!=r._ticket or o.session!=r.scope or o.input.character!=r._character or (o.until and o.until<=r.now()): return false
-		if not r.ports.authorized(r.ports.issuer(o.input.giver),o.input.faction): return false
+		if o.input.has("guild"):
+			if not r.guild.compatible(o.input): return false
+		elif not r.ports.authorized(r.ports.issuer(o.input.giver),o.input.faction): return false
 		if not Words.render(r,o.message,Words.locale(r)).ok or not Words.render(r,o.refusal,Words.locale(r)).ok: return false
 	for key in data.follow:
 		var row: Dictionary = data.follow[key]
@@ -44,7 +45,7 @@ func compatible(data: Dictionary, instances: Dictionary, outcomes: Dictionary) -
 		if not instances.has(int(key)) and not outcomes.has(int(key)): return false
 	return true
 
-func restore_terms(data: Dictionary, instances: Dictionary) -> void:
+func restore_terms(data: Dictionary) -> void:
 	if data.is_empty(): return
 	serial = data.serial
 	offers = data.offers
@@ -52,13 +53,11 @@ func restore_terms(data: Dictionary, instances: Dictionary) -> void:
 	follow = {}
 	rumors = {}
 	policies = {}
-	busy_givers = {}
 	for key in data.follow: follow[int(key)] = data.follow[key]
 	for key in data.rumors: rumors[int(key)] = data.rumors[key]
 	for key in data.policies:
 		var id := int(key)
 		policies[id] = data.policies[key]
-		busy_givers[instances[id].state.giver] = id
 	deadline = 9223372036854775807
 	for index in [offers,follow,rumors]:
 		for row in index.values():
@@ -240,6 +239,11 @@ func _generate(session: Dictionary, id: String, slot: Dictionary) -> Dictionary:
 	var input := {"session":r.scope,"character":r._character,"definition":id,"origin":"social",
 		"giver":row.actor,"faction":row.faction,"offer":{"social":serial},"prerequisites":[],
 		"wait":false,"mode":"immediate","sequence":0,"after":0}
+	var guild := session.has("guild")
+	if guild:
+		input.origin = "guild"
+		input.offer = {"guild_job":serial}
+		input.guild = session.guild
 	var read: Dictionary = r._resolve(id,input)
 	if not read.ok: return read
 	var model: Dictionary = read.value.model
@@ -254,7 +258,7 @@ func _generate(session: Dictionary, id: String, slot: Dictionary) -> Dictionary:
 	for v in model.resources.values():
 		if v.kind=="person" and v.has("bound") and (v.bound.has("successor") or v.bound.has("name")): return r.refused("unavailable_resource")
 	if not r._select_people(q): return r.refused("binding_failed")
-	var operation := "social-"+str(serial)
+	var operation := ("guild-" if guild else "social-")+str(serial)
 	var message := Words.prepare(r,q,"1000",operation,row.actor)
 	var refusal := Words.prepare(r,q,"1001",operation+"/no",row.actor)
 	if not Words.render(r,message,Words.locale(r)).ok or not Words.render(r,refusal,Words.locale(r)).ok:
@@ -263,7 +267,7 @@ func _generate(session: Dictionary, id: String, slot: Dictionary) -> Dictionary:
 	if slot.rule.has("defer_ms"):
 		until = r.now()+int(slot.rule.defer_ms)
 		deadline = mini(deadline,until)
-	return session.merged({"ok":true,"id":-serial,"ticket":r._ticket,"owner":_owner(row,slot.rule),
+	return session.merged({"ok":true,"id":-serial,"ticket":r._ticket,"owner":"guild/"+row.actor if guild else _owner(row,slot.rule),
 		"input":input,"sources":slot.sources,"rule":slot.rule,"message":message,"operation":operation,
 		"until":until,"origin":origin,"actors":q.state.actors,"sites":q.state.sites,
 		"refusal":refusal})
@@ -281,7 +285,11 @@ func _display(o: Dictionary) -> bool:
 func shown(p: Dictionary) -> bool:
 	var r := runtime()
 	var o: Dictionary = offers.get(p.social,{})
-	if o.get("id")!=p.instance or not _current(o,false): return false
+	if o.get("id")!=p.instance: return false
+	if o.input.has("guild"):
+		var visit: RefCounted = r.core().placed_people.guild
+		return visit.stage=="job" and visit.claim==o.claim and o.ticket==r._ticket
+	if not _current(o,false): return false
 	var talk: RefCounted = r.core().conversation
 	talk.work.visit.checks[o.row.actor] = "spent"
 	talk.revision += 1
@@ -291,6 +299,7 @@ func answer(p: Dictionary, answer_id: String) -> bool:
 	var o: Dictionary = offers.get(p.social,{})
 	if o.get("id")!=p.instance or not decision.is_empty(): return false
 	if answer_id==p.answers.policy:
+		if o.has("guild"): runtime().core().placed_people.guild.close()
 		if (p.get("completed",false) and not o.until) or (o.until and runtime().now()>=o.until): offers.erase(p.social)
 		else:
 			o.erase("claim")
@@ -306,6 +315,7 @@ func reason(input: Dictionary) -> String:
 	if o.is_empty() or o.input!=input or offers.get(o.owner)!=o or runtime()._ticket!=o.ticket: return "unauthorized"
 	if o.until and runtime().now()>=o.until: return "expired"
 	if runtime().taken(input.definition): return "consumed"
+	if input.has("guild"): return runtime().guild.reason(o)
 	if not _current(o): return "invalid_giver"
 	if not _same(o,_pool(o.row,{})): return "eligibility_lost"
 	return "ready"
@@ -321,9 +331,13 @@ func _decide(id: int, answer_id: String) -> void:
 		return
 	if answer_id=="no":
 		var msg: Dictionary = decision.refusal
+		var guild: bool = decision.input.has("guild")
+		var claim: Dictionary = decision.claim
 		finished("declined")
-		r.messages._open({"instance":id,"operation":msg.scope.operation,"message":msg,"clue":{},"social":"",
-			"answers":{"policy":"locked","branches":{}},"prompt":"","seen":-1,"page":0,"status":"queued","response":""})
+		var refusal := {"instance":id,"operation":msg.scope.operation,"message":msg,"clue":{},"social":"",
+			"answers":{"policy":"locked","branches":{}},"prompt":"","seen":-1,"page":0,"status":"queued","response":""}
+		if guild: refusal.return_visit = claim
+		if not r.messages._open(refusal) and guild: r.core().placed_people.guild.close()
 		return
 	var result: Dictionary = r._submit(decision.input)
 	if not result.ok and not decision.is_empty(): finished(result.kind)
@@ -338,16 +352,16 @@ func bind_pass(q: RefCounted) -> bool:
 	q.index_roles()
 	return true
 
+func consumed(job: String) -> void:
+	for key in offers.keys():
+		if offers[key].input.definition==job: offers.erase(key)
+
 func finished(kind: String, instance := 0) -> void:
-	if instance>0:
-		# All other settlements for this one-time job have lost their
-		# only possible consumer. Release them with the history commit.
-		var job: String = decision.input.definition
-		if runtime().taken(job):
-			for key in offers.keys():
-				if offers[key].input.definition==job: offers.erase(key)
+	if decision.input.has("guild") and kind!="declined":
+		var visit: RefCounted = runtime().core().placed_people.guild
+		if visit.claim==decision.claim: visit.close()
+	if instance>0 and not decision.input.has("guild"):
 		policies[instance] = decision.rule
-		busy_givers[decision.input.giver] = instance
 		_rumor(runtime()._instances[instance],"1005",0)
 	offers.erase(decision.owner)
 	decision = {}
@@ -377,9 +391,9 @@ func _rumor(q: RefCounted, msg: String, until: int) -> void:
 func outcome(q: RefCounted, status: String) -> void:
 	var r := runtime()
 	var s: Dictionary = q.state
+	if s.has("guild"): return
 	var rule: Dictionary = policies.get(s.instance,{})
 	policies.erase(s.instance)
-	if busy_givers.get(s.giver)==s.instance: busy_givers.erase(s.giver)
 	rumors.erase(s.instance)
 	if rule.get("retain",false):
 		for role in s.clues:

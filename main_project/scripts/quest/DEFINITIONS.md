@@ -72,13 +72,27 @@ sources. Missing or unavailable requested entries fail the read.
   An explicit new reference cannot use this exception. The only validated
   pinned script is `packs/dfu#quest-001`. Neither historical list grants
   an offer. The original [A Watchful Eye](../../content/faction_quest/StreetWatch.txt)
-  and three social lists are required shipped additions.
+  and three social lists are required shipped additions, as are the
+  [hall list](../../content/faction_quest/HallWork.txt) and its three jobs.
 * All reads report `runtime_available=false`. Generation must bind concrete
   entities, sites and inventory later. A valid selector with no match is a
   generation failure. See [runtime admission](EXECUTION.md#admission) for the
   separate capability result. Publication runs no gameplay effects.
   The existing dungeon flag owner retains its 64 booleans per character.
   Read references do not give scripts permission to write them.
+
+### Guild selection
+
+The [guild index](definition_catalog.gd) projects only explicitly
+[authored rows](../mod/README.md#guild-jobs). Read `guild` by FACT group
+under a locked ticket. The two original inventories and structural
+FightersGuild examples declare no playable work. A desk validates the
+current predicates and submits all qualifying list/entry pairs to
+`Catalog.pool`. The first qualifying source supplies terms and must
+remain eligible. The other sources do not increase the draw weight.
+Publication checks required programs including linked starts for
+unsupported commands, cleanup, events and resource shapes. A missing
+live handler blocks generation. Never try the next job.
 
 ### Social selection
 

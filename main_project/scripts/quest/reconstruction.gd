@@ -259,7 +259,10 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 			if once.has(v.definition) or not data.history.has(v.definition): return false
 			once[v.definition] = true
 		var check := {"giver":v.giver,"faction":v.faction,"offer":{},"prerequisites":[],"wait":false}
-		if r.ports.context(check,policy.merged({"attachment":"deferred"},true),v.activated)!="ready": return false
+		if v.has("guild"):
+			if not live or not r.guild.compatible(v): return false
+			check.guild = v.guild
+		elif r.ports.context(check,policy.merged({"attachment":"deferred"},true),v.activated)!="ready": return false
 		var q := Pass.new(source.value,v,v.instance,v.activated)
 		# Only the unchanged same-session provider can supply the live
 		# binding. Never rebuild MOVE permissions from projection bytes.
@@ -323,8 +326,10 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 	r._flags = data.flags.duplicate()
 	r.book.reset(session)
 	r._instances = instances
+	r._givers.clear()
 	r._political.clear()
 	for id in instances:
+		r.index_giver(instances[id],true)
 		r.index_politics(instances[id],true)
 		r.sites.remove(id)
 		r.sites.register(instances[id])
@@ -343,7 +348,7 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		if plan.pending.get(q.state.instance,{}).get("status")=="deferred": continue
 		if (waiting or not q.wake.is_empty() or not q.state.closing.is_empty()) and q.state.fault.is_empty(): r._awake.append(q.state.instance)
 	r._talk = data.get("talk",{})
-	r.social.restore_terms(data.get("social",{}),instances)
+	r.social.restore_terms(data.get("social",{}))
 	r.messages.publish(plan)
 	return true
 
@@ -483,7 +488,8 @@ static func _facts(r: RefCounted,data: Dictionary,instances: Dictionary,queue: D
 		var o: Variant = data.outcomes[id]
 		if not id is int or id<1 or id>data.serial or instances.has(id): return false
 		if not o is Dictionary or not r.valid_faction(o.get("faction")): return false
-		if not _keys(o,{"instance":0,"definition":"","status":"","timestamp":0,"message":"","title":"","entries":[],"earned":{},"final_entry":{},"summary":"","journal":[],"giver":"","faction":o.faction,"activated":0,"signature":""}): return false
+		if o.has("guild") and (not r._outcomes.has(id) or not r.guild.compatible(o)): return false
+		if not _keys(o,{"instance":0,"definition":"","status":"","timestamp":0,"message":"","title":"","entries":[],"earned":{},"final_entry":{},"summary":"","journal":[],"giver":"","faction":o.faction,"activated":0,"signature":""}.merged({"guild":{}} if o.has("guild") else {})): return false
 		if o.instance!=id or o.status not in ["success","failure","abandoned"] or o.activated<0 or o.timestamp<o.activated or o.timestamp>data.timestamp or o.timestamp<last: return false
 		var read: Dictionary = r._resolve(o.definition)
 		if not read.ok or fingerprint(read.value)!=o.signature: return false

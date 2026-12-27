@@ -119,7 +119,7 @@ func prepare(talk: RefCounted) -> bool:
 
 func available(c: RefCounted, actor: String) -> bool:
 	var npc: RefCounted = c.placed_people
-	if c.quests.social.busy_givers.has(actor) or not roster.has(actor) or npc.changes.has(actor) or npc.reservations.has(actor+"/talk") or npc.reservations.has(actor+"/grab"): return false
+	if c.quests.occupied(actor) or not roster.has(actor) or npc.changes.has(actor) or npc.reservations.has(actor+"/talk") or npc.reservations.has(actor+"/grab"): return false
 	var row: Dictionary = roster[actor]
 	if npc.people[actor].role!="original" and not row.authorized: return false
 	var flags: Dictionary = npc._flags(actor)

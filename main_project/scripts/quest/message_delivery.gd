@@ -233,7 +233,7 @@ func _valid(p: Dictionary, q: RefCounted, choice: String) -> bool:
 		# A deferred reader may have walked away. Repeat the original MOVE
 		# target/access check at commitment, never on layout or highlight.
 		if p.status=="answered" and (not cursor.claim.has_all(["revision","activation","access"]) or not people.delivery_current(r,cursor.claim)): return false
-	if s.giver!="" and not r.ports.authorized(r.ports.issuer(s.giver),s.faction): return false
+	if s.giver!="" and not r.ports.authorized(r.ports.issuer(s.giver),s.get("guild",{}).get("speaker",s.faction)): return false
 	q._read_error = ""
 	return q._matches(r,t,t.has("interaction") or t.has("crossing") or t.has("item_event")) and q._read_error==""
 
@@ -284,6 +284,7 @@ func respond(reply: Dictionary) -> Dictionary:
 	if p.has("social"):
 		if p.social=="":
 			if reply.response!="ok" or not p.get("completed",false): return {"ok":false}
+			if p.has("return_visit"): r.core().placed_people.guild.call_deferred("return_from_job",p.return_visit)
 		elif not r.social.answer(p,reply.response): return {"ok":false}
 		pending.erase(active)
 		active = 0
@@ -318,6 +319,7 @@ func interrupted(prompt: String) -> void:
 	var r: RefCounted = _runtime.get_ref()
 	if p.has("social"):
 		if p.social!="" and r!=null: r.social.answer(p,p.answers.policy)
+		if p.has("return_visit") and r!=null: r.core().placed_people.guild.close()
 		pending.erase(active)
 		active = 0
 		return

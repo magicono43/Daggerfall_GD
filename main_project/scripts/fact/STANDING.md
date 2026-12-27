@@ -79,6 +79,19 @@ owns its pending and active work. Receipts expire on instance removal.
 Closed opportunities govern future eligibility. A failure cooldown instead
 expires to fresh deeds. Retirement clears providers and transient work.
 
+### Guild work
+
+[Get Quest](../quest/EXECUTION.md#guild-decisions) uses the reviewed
+visit's earned rank, member instance and active set. A different
+organization's membership cannot supply rank. The desk reads the
+resolved route again on commitment. It never promotes or recharges
+on a submenu return. The optional [offers policy](../mod/README.md#configure-guild-services-and-recovery)
+resolves the variant level override first, then the guild default.
+Stock Mages and knightly orders allow substitution. Eligibility standing
+defaults to the organization. The consequence target defaults to the
+organization except at temples and knightly orders, which require the
+matching hall's building faction. Keep the placed speaker separate.
+
 ## Services and earned claims
 
 The service route belongs to the current placed visit. ECON checks

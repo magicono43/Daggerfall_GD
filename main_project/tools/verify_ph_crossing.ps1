@@ -10,7 +10,7 @@ param(
     [switch]$QuestReview,
     [switch]$QuestSites,
     [switch]$QuestResources,
-    [ValidateSet('probe','shop','sorcerer','order','write','read','mod','reload','mismatch','visit','claim','blocked','retry','used','inactive','return','services')][string]$Membership,
+    [ValidateSet('probe','shop','sorcerer','order','write','read','mod','reload','mismatch','visit','claim','blocked','retry','used','inactive','return','services','offers','picker','guild-mod')][string]$Membership,
     [switch]$Work,
     [ValidateSet('visit','policy','notes','empty')][string]$WorkCase,
     [switch]$Talk,
@@ -40,7 +40,7 @@ if($Politics){
     $Standing=$true
 }
 if($Membership){
-    $course=if($Membership -in 'read','reload','mismatch','visit','claim','blocked','retry','used','inactive','return','services'){'town-placed-quest-read'}else{'town-placed-quest'}
+    $course=if($Membership -in 'read','reload','mismatch','visit','claim','blocked','retry','used','inactive','return','services','offers','picker'){'town-placed-quest-read'}else{'town-placed-quest'}
     if($Focus -ne $course -or $Standing -or $StandingMismatch -or $QuestSites -or $QuestReview -or $QuestRecovery -or $QuestResources -or $QuestKnowledge -or $QuestDeaths){throw "Use -Membership $Membership with -Focus $course alone."}
 }
 if($Focus -eq 'origin-view' -and $Mode -ne 'rendered'){throw 'Use rendered mode for the hands-on check.'}
@@ -72,7 +72,7 @@ if($Focus -like 'area-*' -or $Focus -in @('town-world-expire','town-world-away',
     if(!$sourceRun.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath (Join-Path $sourceRun 'crossing.json'))){throw 'This course requires a prior owned crossing generation.'}
     New-Item -ItemType Directory -Path (Join-Path $run 'user') | Out-Null
     Copy-Item -LiteralPath (Join-Path $sourceRun 'user/saves') -Destination (Join-Path $run 'user/saves') -Recurse
-    if($Work -and $Focus -eq 'town-placed-quest-read'){
+    if(($Work -or $Membership -eq 'picker') -and $Focus -eq 'town-placed-quest-read'){
         New-Item -ItemType Directory -Path (Join-Path $run 'user/settings') | Out-Null
         # Preserve the quest preference verbatim. As for the other fixtures,
         # select the classic folder only after installing this run's packages.
@@ -148,6 +148,7 @@ if($Focus -in @('town-crowd-mod','town-crowd-mod-read','town-crowd-invalid')){$e
 if($QuestDeaths){$extra+=@('tests/ph_visit_checks.gd','tests/magic_casting_cases.gd')}
 if($Membership){
     Set-Content -LiteralPath "$run/membership" -Value $Membership
+    $extra+=@('tests/guild_offer_cases.gd','content/faction_quest/BlueChalk.txt','content/faction_quest/ColdDraft.txt','content/faction_quest/HallWork.txt','content/faction_quest/WardRound.txt')
     $extra+=@('tests/membership_cases.gd','tests/benefit_cases.gd','tests/guild_service_cases.gd','tests/fast_travel_cases.gd','tests/guild_overlay.gd','tests/quest_fact_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/title_cases.gd')
 }
 if($Standing){$extra+=@('tests/quest_fact_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/title_cases.gd','tests/fixtures/quest/standing.txt')}

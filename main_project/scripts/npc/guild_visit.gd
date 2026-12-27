@@ -117,6 +117,15 @@ func _message(kind: String) -> String:
 		var specific := _mage(kind,q)
 		if specific!="": return specific
 	match kind:
+		"getting":
+			var player: String = core().actors.projection(q.session,core().player_actor).record.identity.name
+			return _text("gettingQuests1","Hmm, let me see what tasks we have available.")+"\n"+_text("gettingQuests2","Please have patience and wait here a moment, {first:string:plain}.",{"first":player.get_slice(" ",0)})
+		"empty":
+			var line := _classic(600)
+			if line.is_empty() or line.contains("%"): line = "I have no work for you at present."
+			return _text("quests.empty",line)
+		"occupied": return _text("quests.occupied","Finish your current assignment first.")
+		"lost": return _text("quests.lost","That assignment is no longer available.")
 		"members": return _text(kind,"My services are reserved for members only.")
 		"rank":
 			var hint := _classic(3100)
@@ -159,6 +168,7 @@ func _show(kind: String, session: String, sequence: int) -> void:
 		close()
 		return
 	stage = kind
+	if kind not in ["getting","jobs","picker","armor"]: picker = {}
 	var data := {"dungeon":true,"hide_hud":true,"kind":"guild","stage":stage,"responses":["ok","cancel"],"text":""}
 	if stage=="menu":
 		var member: bool = offer.terms.earned>=0
@@ -168,6 +178,10 @@ func _show(kind: String, session: String, sequence: int) -> void:
 		data["labels"] = [_text("leave" if member else "apply","Resign" if member else "Join Guild"),_text("talk","Talk"),_text("service."+route.id,route.caption) if visible else "",_text("exit","Exit")]
 		data["responses"] = [action,"talk","service","cancel"] if visible else [action,"talk","cancel"]
 		data["shortcut"] = route.shortcut if visible else 0
+	elif stage=="jobs":
+		data.kind = "quest-choice"
+		data.labels = picker.labels
+		data.responses = picker.ids+["cancel"]
 	elif stage=="picker":
 		data.labels = []
 		data.responses = []
@@ -214,7 +228,10 @@ func _choose(choice: String, session: String, sequence: int) -> void:
 	var next := ""
 	match choice:
 		"ok":
-			if stage in ["promoted","demoted","rank","members"]: next = "menu"
+			if stage=="getting": next = core().quests.guild.list_jobs(self)
+			elif stage in ["empty","occupied"]:
+				if resume_menu(claim): return
+			elif stage in ["promoted","demoted","rank","members"]: next = "menu"
 			elif stage=="refilled": next = offer.review.get("cause","menu")
 			elif stage=="armor": next = "picker" if benefits().current(self,"armor") else "stale"
 		"join","resign":
@@ -236,6 +253,7 @@ func _choose(choice: String, session: String, sequence: int) -> void:
 			if claim.dialogue and core().conversation.guild_talk(self,claim): return
 			next = "stale"
 		"service" when stage=="menu": next = _service()
+		_ when stage=="jobs" and choice!="cancel": next = core().quests.guild.select(self,choice)
 		_ when stage=="picker" and picker.choices.has(choice):
 			var delivery: Dictionary = core().factions.membership.orders.deliver(self,choice)
 			if not delivery.ok:
@@ -245,16 +263,19 @@ func _choose(choice: String, session: String, sequence: int) -> void:
 					_:
 						core().diagnostic.emit("Order delivery failed. "+str(delivery))
 						next = "technical"
-	if next.is_empty() and choice in ["no","cancel"] and stage in ["confirm","service-confirm","picker"]:
+	if next.is_empty() and choice in ["no","cancel"] and stage in ["confirm","service-confirm","picker","getting","jobs"]:
 		if resume_menu(claim): return
 	if next.is_empty() and choice=="yes" and stage=="service-confirm":
 		var settings: Dictionary = core().actors.definitions.point_query("world.arrivals",{"op":"talk","host":people().live.host})
 		if settings.ok and settings.policy.return_menu and resume_menu(claim): return
-	if next=="browse":
+	if next in ["browse","job"]:
 		stage = next
 		return
 	if next.is_empty(): close()
 	else: _show(next,session,sequence)
+
+func return_from_job(original: Dictionary) -> void:
+	if claim==original and not resume_menu(original): close()
 
 func resume_menu(original: Dictionary) -> bool:
 	if claim!=original or not people().guild_current(core().factions.membership,claim): return false
@@ -266,6 +287,8 @@ func resume_menu(original: Dictionary) -> bool:
 	return prompt!=""
 
 func _service() -> String:
+	# QUEST verifies the complete route through benefits.quest_context.
+	if route.kind=="authorized" and route.id=="quests": return core().quests.guild.request(self)
 	if not benefits().current(self): return "stale"
 	if route.kind=="locked":
 		return "members" if route.minimum==0 else "rank"

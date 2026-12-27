@@ -573,6 +573,7 @@ func show_npc_settings(context_current := Callable()) -> void:
 	if controller.settings == null or controller.settings.accepted == null: return
 	var titles := {
 		Controller.ALTERNATE_RANDOM_ENEMY_SELECTION:_population_text("label"),
+		"quest/guild_picker":preload("res://scripts/save/presentation.gd").text(controller.providers.definitions,controller.providers.presentation.locale,"guild.settings.picker","Guild quest player selection",{},"hud"),
 		"quest/mature":preload("res://scripts/save/presentation.gd").text(controller.providers.definitions,controller.providers.presentation.locale,"talk.settings.mature","Allow mature quests",{},"hud"),
 		"npc/infighting":"Enemy infighting",
 		"npc/enhanced_combat_ai":"Enhanced Combat AI"
@@ -600,6 +601,7 @@ func show_npc_settings(context_current := Callable()) -> void:
 	panel.add_child(npc_status)
 
 func _apply_npc_settings(values: Dictionary) -> bool:
+	if values.has("quest/guild_picker"): return values.size()==1 and values["quest/guild_picker"] is bool
 	if values.has("quest/mature"):
 		# QUEST reads the committed CORE preference at selection and activation.
 		return values.size()==1 and values["quest/mature"] is bool

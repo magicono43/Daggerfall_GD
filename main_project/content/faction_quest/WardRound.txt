@@ -1,0 +1,36 @@
+QuestFormat: 1
+Quest: WardRound
+DisplayName: The Outer Ward
+Start: required deferred repeat
+QRC:
+Message: 1000
+One of our wards flickered this morning.
+Will you cross the threshold into the street
+and listen for the ward to chime?
+
+Message: 1001
+Then I'll take the next round myself.
+
+Message: 1002
+Thank you, {player:string:plain}.
+Listen for the chime as you leave the hall.
+
+Message: 1004
+I heard the outer ward ring clear.
+
+Message: 1010
+{resource.host:string:plain} in {town:string:plain} asked me to
+listen to the ward as I step outside the hall.
+
+QBN:
+Person host giver
+Place hall site {"kind":"building","tiers":[{"scope":"local","issuer":true}]}
+objective 1010 outside
+map-link 1010 hall exact
+ending success 1004
+task $entry entry
+operation @quest:journal@1 1010
+operation @quest:say@1 1002
+task outside event
+condition @quest:exit@1 hall
+operation @quest:end@1

@@ -19,6 +19,7 @@ func _init(source: Dictionary, request: Dictionary, serial: int, now: int) -> vo
 	state = {"instance":serial,"definition":source.id,"activated":now,"giver":request.giver,
 		"faction":request.faction,"political":{},"locals":{},"tasks":{},"fault":{},"terminal":false,"resume":-1,
 		"clocks":{},"periods":{},"deferred":{},"closing":{},"journal":[],"objectives":{},"earned":{},"shown":{},"clues":{},"links":{},"origin":{},"sites":{},"needed":{},"actors":{},"foes":{},"injuries":{},"defeats":{},"reached":{},"restrictions":{},"objects":{},"dispositions":{},"delivered":{}}
+	if request.has("guild"): state.guild = request.guild.duplicate(true)
 	for id: String in source.model.resources:
 		if source.model.resources[id].kind=="variable": state.locals[id] = false
 		var b: Dictionary = source.model.resources[id].get("bound",{})

@@ -32,7 +32,7 @@ uses exactly this operation.
 | giver, faction | Explicit placed actor and stable faction key. Empty string requires intentional absence. Integer zero preserves classic unset or a giverless request. Positive legacy aliases must match both raw and effective authority. |
 | mode, wait | immediate or scheduled, plus an explicit boolean authorizing the declared wait |
 | after | Earlier pending order or 0. A failed dependency blocks activation |
-| offer, prerequisites | External calls supply empty values. Only the owning internal entry points may supply social decisions or guild invitations. |
+| offer, prerequisites | External calls supply empty values. Only the owning internal entry points may supply social decisions, guild jobs or guild invitations. |
 
 ### Faction consequences
 
@@ -47,6 +47,29 @@ again from a later graph, speaker, region or reaction ancestor. Distinct
 effects require distinct sequences. The installed provider exercises this
 interface. Real reward bundles and durable QUEST retries remain with
 IMP-031/038. Native QUEST refusal still applies.
+
+### Guild decisions
+
+The authorized `quests` service calls [guild offers](guild_offers.gd).
+The visit owns the picker until selection, dismissal or withdrawal.
+QUEST reuses the negative presentation sequence and resource settlement
+in [social offers](social_offers.gd) with a separate guild owner key
+and internal `guild_job` claim. No Talk visit check is spent. Declining
+shows QRC 1001 and returns to the same valid visit. Back on a fully displayed ordinary
+offer spends that response. A fresh Get Quest is a new request.
+An incomplete display or unexpired explicit deferral retains its
+settled terms, requires a fresh visit and never reselects on redraw.
+
+At Yes, the original claim survives release of its own modal. Recheck
+the exact speaker, both reservations, current gates and winning
+requirements when play resumes and again at activation. The accepted
+state and terminal outcome keep `guild` with the original provider,
+organization, variant, membership set and instance, speaker affiliation,
+standing faction and consequence target. `faction` is that target.
+Later standing and membership changes cannot redirect it. The active
+giver is occupied until release. The same-session reconstruction checks
+the unchanged owner projection and rebinds without a new draw. Native
+SAVE refuses an outstanding offer, active quest, outcome or once fact.
 
 ### Social decisions
 

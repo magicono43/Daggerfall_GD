@@ -53,6 +53,7 @@ func start_settings(inputs: Dictionary, fallback := false, reset := false) -> Di
 		if providers.get("world_materials") != null: providers.world_materials.declare_settings(settings)
 		if providers.get("view_composition") != null: providers.view_composition.declare_settings(settings)
 		settings.declare(ALTERNATE_RANDOM_ENEMY_SELECTION,false,TYPE_BOOL,"live")
+		settings.declare("quest/guild_picker",false,TYPE_BOOL,"live")
 		settings.declare("quest/mature",false,TYPE_BOOL,"live")
 		settings.declare("npc/infighting",false,TYPE_BOOL,"live")
 		settings.declare("npc/enhanced_combat_ai",true,TYPE_BOOL,"live")

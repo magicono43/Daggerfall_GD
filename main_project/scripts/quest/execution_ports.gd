@@ -22,10 +22,15 @@ func authorized(person: Dictionary, faction: Variant) -> bool:
 	var binding: Dictionary = person.get("affiliation",{})
 	return binding.get("ok",false) and binding.id==faction
 
+func issuer_matches(request: Dictionary, person: Dictionary) -> bool:
+	var guild: Dictionary = request.get("guild",{})
+	if guild.is_empty(): return authorized(person,request.faction)
+	return guild.actor==request.giver and guild.target==request.faction and authorized(person,guild.speaker)
+
 func faction_input(request: Dictionary, reaction: bool) -> Dictionary:
 	var c: RefCounted = core.get_ref()
 	var person := issuer(request.giver)
-	if not authorized(person,request.faction): return {"ok":false}
+	if not issuer_matches(request,person): return {"ok":false}
 	if reaction:
 		if not person.get("loaded",false): return {"ok":false}
 		return c.factions.reaction(c.gates.session,person.get("affiliation",{}))
@@ -39,7 +44,7 @@ func faction_input(request: Dictionary, reaction: bool) -> Dictionary:
 	return c.factions.standing(c.gates.session,target)
 
 func context(request: Dictionary, policy: Dictionary, now: int) -> String:
-	if request.offer.has("social"):
+	if request.offer.has("social") or request.offer.has("guild_job"):
 		var runtime: RefCounted = core.get_ref().quests
 		return runtime.social.reason(request) if runtime.ports==self else "unauthorized"
 	if request.offer.has("invitation") and policy.giver=="giverless" and request.giver=="" and request.faction==0 and request.prerequisites.is_empty():

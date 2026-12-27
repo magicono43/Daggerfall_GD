@@ -83,6 +83,27 @@ func current(visit: RefCounted, service := "") -> bool:
 	var route := inspect(fresh,visit.claim.service.service)
 	return route.kind=="authorized" and route.id==service and visit.route==route
 
+# The building alias and the membership organization can differ (temples).
+# Keep the representative's affiliation for issuer checks only.
+func quest_context(visit: RefCounted) -> Dictionary:
+	if not current(visit,"quests"): return {"ok":false,"kind":"invalid_giver"}
+	var q: Dictionary = visit.offer.terms
+	var claim: Dictionary = visit.claim
+	var f: RefCounted = membership().fact()
+	var policy: Dictionary = q.policy.get("offers",{})
+	var target: String = q.guild
+	if q.group in ["temple","knightly-order"]:
+		var hall: Dictionary = f._read("alias",int(visit.people().live.rule.faction))
+		if not hall.ok or f._read("guild",hall.id).get("guild")!=q.guild: return f.fail("Incompatible guild hall")
+		target = hall.id
+	var affiliation: Dictionary = claim.get("affiliation",{})
+	if not affiliation.get("ok",false) or affiliation.get("id","")=="": return f.fail("Missing representative affiliation")
+	return {"ok":true,"binding":{"actor":claim.actor,"establishment":claim.establishment,"speaker":affiliation.id,
+		"provider":q.provider,"guild":q.guild,"group":q.group,"variant":q.variant,"set":q.set,
+		"member":q.member.get("instance",0),"earned":q.earned,"transformation":q.transformation,
+		"standing":policy.get("standing",q.guild),"hall":target,"target":policy.get("target",target),
+		"substitute":policy.get("variant_level",policy.get("level",q.group in ["mages","knightly-order"]))}}
+
 func entry_current(scope: String, sequence: int) -> bool:
 	return _entry=={"session":scope,"sequence":sequence} and current(membership().core().placed_people.guild)
 

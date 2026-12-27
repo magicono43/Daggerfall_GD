@@ -5,6 +5,7 @@ const Overlay = preload("res://tests/guild_overlay.gd")
 
 static func install_membership(h) -> bool:
 	var chosen := FileAccess.get_file_as_string(h.sandbox.path_join("membership")).strip_edges()
+	if chosen=="guild-mod": return load("res://tests/guild_offer_cases.gd").install_mod(h)
 	if chosen in ["order","claim","blocked","retry","used","inactive","return","services"]: return load("res://tests/benefit_cases.gd").install(h,chosen)
 	if chosen=="shop": return setup(h)
 	if chosen not in ["mod","reload","mismatch"]: return true
@@ -97,6 +98,9 @@ func hall(h) -> void:
 	h.check("reach",true,t.get("actor")==row.actor)
 	if not h.result().ok: return
 	ready(h)
+	if mode=="guild-mod":
+		await load("res://tests/guild_offer_cases.gd").new().mod_play(h,self)
+		return
 	if mode in ["sorcerer","order"]:
 		await load("res://tests/benefit_cases.gd").new().write_hall(h,self)
 		return
@@ -214,6 +218,12 @@ func reader(h) -> void:
 		prior.erase(south)
 	h.check("exact FACT with no replay",true,Native.N.equal_input(h.expected.membership,Native.capture(m)) and events.is_empty())
 	if not h.result().ok: return
+	if mode=="offers":
+		await load("res://tests/guild_offer_cases.gd").new().exercise(h,self)
+		return
+	if mode=="picker":
+		await load("res://tests/guild_offer_cases.gd").new().cold(h,self)
+		return
 	if mode=="services":
 		await load("res://tests/guild_service_cases.gd").new().exercise(h,self)
 		return
@@ -276,7 +286,7 @@ func reader(h) -> void:
 	if not h.result().ok: return
 	if not await open_menu(h) or not await press(h,KEY_R,"confirm","resign"): return
 	var stale: Dictionary = c.placed_people.guild.offer
-	if not await press(h,KEY_N,""): return
+	if not await press(h,KEY_N,"menu") or not await press(h,KEY_E,""): return
 	h.check("declined resignation",first,m.members[key])
 	if not await open_menu(h) or not await press(h,KEY_R,"confirm"): return
 	if not await press(h,KEY_Y,"resigned") or not await press(h,KEY_ENTER,""): return
@@ -284,7 +294,8 @@ func reader(h) -> void:
 	h.check("denial prepared",true,facts.write(MAGES,-1).ok)
 	if not await open_menu(h,"menu","applicant") or not await press(h,KEY_J,"standing","denial") or not await press(h,KEY_ENTER,""): return
 	h.check("recognized again",true,facts.write(MAGES,0).ok)
-	if not await open_menu(h) or not await press(h,KEY_J,"confirm","confirm") or not await press(h,KEY_N,""): return
+	if not await open_menu(h) or not await press(h,KEY_J,"confirm","confirm"): return
+	if not await press(h,KEY_N,"menu") or not await press(h,KEY_E,""): return
 	h.check("no admission on decline",false,m.members.has(key))
 	if not await open_menu(h) or not await press(h,KEY_J,"confirm"): return
 	h.check("standing changed",true,facts.write(MAGES,1).ok)
@@ -345,7 +356,7 @@ func _adversarial(h) -> bool:
 	h.check("Talk or scoped refusal",true,c.conversation.busy() and not c.quests.capture_blocked())
 	await use._press(h,KEY_G if c.conversation.window!="" else KEY_ENTER)
 	if not await see(h,""): return false
-	if not await open_menu(h) or not await press(h,KEY_G,"technical") or not await press(h,KEY_ENTER,""): return false
+	if not await open_menu(h) or not await load("res://tests/guild_offer_cases.gd").new().decline(h,self,false): return false
 	for flag in ["permission","hidden","revision","set","retire"]:
 		if not await open_menu(h) or not await press(h,KEY_J,"confirm"): return false
 		match flag:

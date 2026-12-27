@@ -1,0 +1,4 @@
+schema: *name,group,membership,minReq,flag,notes
+BlueChalk,MagesGuild,N,0,1,Blue Chalk
+ColdDraft,MagesGuild,N,0,0,A Cold Draft
+WardRound,MagesGuild,M,1,0,The Outer Ward

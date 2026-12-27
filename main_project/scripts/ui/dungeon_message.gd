@@ -335,6 +335,9 @@ func _choices(canvas: Control, providers: RefCounted) -> void:
 		arrows[key] = preload("res://scripts/save/presentation.gd").text(providers.definitions,providers.presentation.locale,key,key.capitalize(),{},"quick-use")
 	picker.configure(labels,font,image.get("texture"),false,0,0,thumb.get("texture"),9,size,arrows)
 	picker.item_activated.connect(func(index: int): submit(layer.data.responses[index]))
+	if layer.data.get("stage")=="jobs":
+		for index in picker.buttons.size():
+			picker.buttons[index].pressed.connect(func(): submit(layer.data.responses[index]))
 	call_deferred("focus_current",picker.buttons[0])
 
 func submit(response: String) -> Dictionary:
@@ -435,6 +438,9 @@ func route(event: InputEvent) -> bool:
 				submit(action)
 			return true
 	if picker!=null:
+		if layer.data.get("stage")=="jobs" and value.kind=="key" and value.code==KEY_ESCAPE:
+			if value.pressed and not value.echo: submit("cancel")
+			return true
 		if picker.has_method("navigate") and value.kind=="key" and value.code in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]:
 			if value.pressed: picker.navigate(value.code)
 			return true

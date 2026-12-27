@@ -58,10 +58,10 @@ func read_hall(h,course) -> void:
 		h.check("Where am I in hall",true,talk.count==1 and h.shell.talk_view.transcript.back().result.answer.kind=="here")
 		if not await course.press(h,KEY_ESCAPE,"menu","back"): return
 		h.check("same visit no second recharge review or quest",true,visit.claim==original and m.revision==revision and c.actors.vital_projection(scope,c.player_actor).current.magicka==after.current.magicka and not m.benefits.enter(visit).ok and not c.quests.capture_blocked())
-		if not await course.press(h,KEY_G,"technical") or not await course.press(h,KEY_ENTER,""): return
+		if not await load("res://tests/guild_offer_cases.gd").new().decline(h,course,true): return
 		h.check("separate quest service returns to play",true,not visit.opened() and c.gates.gameplay_input())
 		return
-	if not await course.press(h,KEY_G,"technical") or not await course.press(h,KEY_ENTER,""): return
+	if not await load("res://tests/guild_offer_cases.gd").new().decline(h,course,true): return
 	var row: Dictionary = c.placed_people.live.rows[CLERK]
 	h.observations.enchanter = [row.point,row.faction,row.service]
 	h.check("enchanter",802,row.faction)

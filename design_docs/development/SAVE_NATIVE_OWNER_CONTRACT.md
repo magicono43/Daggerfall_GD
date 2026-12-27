@@ -954,6 +954,15 @@ not establish joint support. Old required schemas are incompatible.
 
 ## IMP-029 quest refusal
 
+**IMP-031 Increment 1.** Get Quest applies this refusal to guild selection,
+retained terms and unfinished decisions, then to active work, terminal
+history and once facts. Neither the live picker nor a historical
+issuer binding can be omitted to make a save succeed. Guild selection
+and mature content are separate application settings. Only the
+[QUEST owner projection](../../main_project/scripts/quest/EXECUTION.md#guild-decisions)
+reconstructs supported guild work in the same session. Native QUEST
+capture and fresh-process active restore remain with IMP-038.
+
 Preflight preserves `kind=unsettled` and adds `blocker=quest_state`
 when the QUEST owner refuses capture. The save picker and pause feedback
 use the localizable `save-slots/result.quest_state`. An outstanding quest,
