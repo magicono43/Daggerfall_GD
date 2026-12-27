@@ -1,0 +1,25 @@
+{
+  "domain": "item.loot",
+  "path": "catalog",
+  "operation": "patch",
+  "entries": [
+    {
+      "id": "exchange-store",
+      "value": {
+        "accept": [9],
+        "guaranteed": ["dfu-item-094", "dfu-item-093", "dfu-item-253"],
+        "sold": {
+          "mode": "buyback",
+          "owner": "establishment",
+          "buyer": "seller",
+          "goods": ["dfu-item-253"],
+          "days": 2,
+          "expiry": "retire",
+          "terms": "rule-021",
+          "fixture": "record-00652"
+        },
+        "exchange": {"practice_divisor": 3, "payout": "manual"}
+      }
+    }
+  ]
+}

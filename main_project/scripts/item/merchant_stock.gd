@@ -5,6 +5,28 @@ const DAY := 86400000
 var _items: WeakRef
 var pending := {}
 var publishing := {}
+# Valid only while ITEM is staging one offer under its operation lock.
+var exchange := {}
+# Exact result between callback-free publication and ECON consumption.
+var _posted := {}
+
+func receive(trade: RefCounted, operation: Dictionary) -> Dictionary:
+	if _posted.is_empty() or trade!=items()._core.get_ref().world.trade or not trade.receiving(operation) or operation!=_posted.operation:
+		return {"ok":false,"kind":"obsolete"}
+	var result: Dictionary = _posted.result
+	_posted = {}
+	return result
+
+func authorized(owner: Object, request: Dictionary) -> bool:
+	if exchange.is_empty() or request.get("action")!="merchant": return false
+	var a := items()
+	var c: RefCounted = a._core.get_ref()
+	return owner==c.provider and a._operation==exchange.lock and exchange.sources.has(request.get("context")) and request.merged({"context":exchange.request.context},true)==exchange.request and c.world.trade.planning()
+
+func admission(request: Dictionary) -> bool:
+	var id: String = request.collection.context
+	return not exchange.is_empty() and request.operation==exchange.request.request and exchange.sources.get(id)==request.collection.id and items()._operation==exchange.lock
+
 var _policy := {}
 var pricing_source := ""
 
@@ -13,6 +35,8 @@ func items() -> RefCounted: return _items.get_ref()
 
 func retire() -> void:
 	pending.clear()
+	_posted = {}
+	exchange = {}
 	publishing = {}
 	_policy = {}
 	pricing_source = ""
@@ -62,7 +86,7 @@ static func origin(record: Dictionary) -> Dictionary:
 	return {tag:p[tag],"stock-day":p["stock-day"]}
 
 ## An admitted resale is an existing unit in this exact shelf's custody.
-## The future sale owner retires goods immediately unless this policy permits retention.
+## ITEM retires sold goods immediately unless this policy permits retention.
 func resale(r: Dictionary, row: Dictionary, day: int) -> String:
 	var p: Dictionary = r.state.provenance
 	if not p.has("merchant-sold"): return "ordinary"
@@ -74,6 +98,7 @@ func resale(r: Dictionary, row: Dictionary, day: int) -> String:
 	var shop: Dictionary = items().loot.definition(policy().get("types",{}).get(str(int(row.type)),""),"merchant")
 	if not shop.ok: return "invalid"
 	var disposition: Dictionary = shop.record.value.sold
+	if disposition.has("fixture") and disposition.fixture!=row.fixture.record: return "invalid"
 	if disposition.mode!="buyback" or r.profile not in disposition.goods: return "invalid"
 	return "expired" if day-sold>=int(disposition.days) else "buyback"
 

@@ -1,6 +1,9 @@
 extends RefCounted
 ## Pure, bounded name projection. No enchantment payload or knowledge mutation.
 static func resolve(definitions: RefCounted, text: RefCounted, record: Dictionary, disclosed_name := "") -> Dictionary:
+	if record.get("money",{}).get("form")=="letter":
+		var name := preload("res://scripts/save/presentation.gd").text(definitions,text.locale if text!=null else "en","talk.trade.letter","Letter of Credit",{},"hud")
+		return {"ok":true,"base":name,"name":name,"material":""}
 	if record.get("money",{}).get("form") == "coin":
 		var read: Dictionary = definitions.query("item.capacity-tender","profiles","display-"+record.profile)
 		if not read.ok or text == null: return {"ok":false,"base":record.profile,"name":"<Missing denomination name>","material":""}

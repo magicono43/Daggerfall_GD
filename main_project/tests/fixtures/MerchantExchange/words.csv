@@ -1,4 +1,5 @@
 schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
 text-catalog-v1,text-token-v1,hud,en,talk.trade.select,add,en,false,false,,false,Reserve
-text-catalog-v1,text-token-v1,hud,en,talk.trade.review,add,en,false,false,,false,Review only. Check these terms. Nothing will be exchanged.
+text-catalog-v1,text-token-v1,hud,en,talk.trade.review,add,en,false,false,,false,Do we have a bargain?
 text-catalog-v1,text-token-v1,hud,en,talk.trade.details,add,en,false,false,,false,Reckoning
+text-catalog-v1,text-token-v1,hud,en,talk.trade.letterOfCredit,add,en,false,false,,false,A note for your goods.

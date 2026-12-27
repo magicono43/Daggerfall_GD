@@ -3,7 +3,7 @@
 [IMP-037 Increment 3](tasks/IMP-037.md#approved-trade-increments) implements
 [ECON-003](../design/systems/ECON/ECON-003.md) and the read-only part
 of ECON-004/005 and [UI-017](../design/systems/UI/UI-017.md).
-Settlement remains with Increment 4 under GAD-08.
+[Increment 4](tasks/IMP-037.md#approved-trade-increments) adds settlement under GAD-08.
 
 ## Current basket
 
@@ -50,11 +50,36 @@ goods, eligibility, price in either direction, destination, available
 funds, currency, fee, instrument, capacity or other bound fact needs a
 new review. An old response cannot dismiss the current one. Consume
 before rechecking and guard synchronous reentry. Only identical valid
-terms reach the ECON handoff. A controlled receiver can inspect a detached
-copy during this call. Return unavailable and immediately discard the
-handoff. No mutation, receipt, practice, completion or success cue.
-Increment 4 must recheck at the final atomic mutation boundary and own
-recovery of unfinished committed work.
+terms can settle. Carry all original physical inputs and the scoped
+sequence to the [ITEM planner](../../main_project/scripts/item/merchant_plan.gd).
+Rebuild the entire offer on Yes. Inside the ITEM lock stage a fresh
+two-sided plan and compare the payment terms and capacity. After provider
+callbacks recheck the current audience, revision including ITEM's own
+advance, live valuation inputs, permissions, stock and original records.
+One callback-free collection commit publishes the complete result.
+
+## Completion and recovery
+
+ECON retains one assigned result while delivery is outstanding. The
+outcome identifies the session, actor, visit, draft and review, merchant
+and service, original and delivered IDs, exact quantities, disposition,
+payment lots, remaining face, payout IDs, unit and goods value. The
+optional observer receives a detached copy after commitment and has
+no acknowledgement role. Its return value cannot alter the result.
+Invalidate the draft before delivery. CHAR accepts only the current
+ECON request for the committed value. Apply the prevalidated
+[award](../../main_project/scripts/rule/FORMULA_DISPATCH.md#imp-037-trade-hooks)
+through normal capped advancement. CHAR retains the exact credit until
+acknowledgement. Advance the delivery phase before reporting a lost
+reply. CORE retry uses the surviving phase only. A repeat callback
+cannot reconstruct the opaque token. Release the operation after the
+last acknowledgement, rebuild the lists without generating stock and
+keep only current gameplay facts and sequence cursors.
+
+Capture and session replacement cannot cross pending delivery. The
+feedback dialog retries through CORE on dismissal. Eligibility and
+access matter for subsequent trades. Recovery never requires a new
+audience or a fresh price. After a lost audience retire the old view.
 
 ## Inventory controls
 

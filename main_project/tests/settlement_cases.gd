@@ -901,7 +901,7 @@ func _occupied_cost(h) -> bool:
 		"markers":scene.markers.keys(),"doors":scene.action_doors.keys()}
 	return h.result().ok
 
-func _leave(h) -> void:
+func _leave(h, departure_review := false) -> void:
 	var w: RefCounted = h.core.world
 	var interact := preload("res://tests/exterior_area_cases.gd").new()
 	var door: Dictionary = w._assembly().building_link(w._ticket,"shop-east")
@@ -920,7 +920,9 @@ func _leave(h) -> void:
 		h.aim(scene.bindings[key].transform.origin+Vector3.UP*1.2+w.spatial.translation)
 		await h.frames(5)
 		await h.capture(h.host,"occupant")
-		if h.stage=="town-door" and not await load("res://tests/placed_cases.gd").new().visit(h): return
+		if h.stage=="town-door":
+			var placed: RefCounted = load("res://tests/placed_cases.gd").new()
+			if not await placed.visit(h,placed.CLERK,"departure" if departure_review else "stock"): return
 	h.aim(door.exit.position)
 	await h.frames(4)
 	h.observations.exit_target = h.core.interactions.target()

@@ -12,7 +12,12 @@ func declare(providers: RefCounted) -> Dictionary:
 	for entry in [["open",384],["turn",362],["exit",360]]:
 		var checked: Dictionary = media.register_target("reading."+entry[0],"audio",[],_sound_baseline.bind({"ordinal":entry[1]}))
 		if not checked.ok: return checked
-	var coin: Dictionary = media.register_target("inventory.coin.gold","image",[],_coin_baseline)
+	for entry in [["gold",361],["paper",363]]:
+		var cue: Dictionary = media.register_target("inventory.trade."+entry[0],"audio",[],_sound_baseline.bind({"ordinal":entry[1]}))
+		if not cue.ok: return cue
+	var letter: Dictionary = media.register_target("inventory.letter","image",[],_money_icon.bind(209,7))
+	if not letter.ok: return letter
+	var coin: Dictionary = media.register_target("inventory.coin.gold","image",[],_money_icon.bind(216,1))
 	if not coin.ok: return coin
 	var pickup: Dictionary = media.register_target("inventory.coin.pickup","audio",[],_sound_baseline.bind({"ordinal":361}))
 	if not pickup.ok: return pickup
@@ -48,8 +53,8 @@ var _icons := {}
 var _icon_ticket := -1
 var _inventory_records := {}
 var _book_visuals := {}
-func _coin_baseline() -> Dictionary:
-	var source: Dictionary = classic.inventory_icon_source(216,1)
+func _money_icon(archive: int, index: int) -> Dictionary:
+	var source: Dictionary = classic.inventory_icon_source(archive,index)
 	if not source.ok: return source
 	source.pixels["ok"] = true
 	var rgba: Dictionary = preload("res://scripts/data/classic_image.gd").new().rgba(source.pixels,source.colors,0)
@@ -124,6 +129,7 @@ func paperdoll(core: RefCounted, context: Dictionary, equipment: Dictionary) -> 
 	return doll_compositor.compose(core,context,equipment)
 
 func item_icon(record: Dictionary) -> Dictionary:
+	if record.get("money",{}).get("form")=="letter": return resolve("inventory.letter")
 	if record.get("money",{}).get("form") == "coin":
 		var display: Dictionary = definitions.query("item.capacity-tender","profiles","display-"+record.profile)
 		return resolve(display.record.value.icon) if display.ok else {"ok":false}

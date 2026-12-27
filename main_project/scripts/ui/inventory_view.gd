@@ -462,7 +462,7 @@ func trade_review() -> void:
 	_trade_show(result)
 
 func _trade_show(result: Dictionary) -> void:
-	if result.kind=="obsolete" and trade_panel.is_empty(): return
+	if result.kind=="obsolete": return
 	trade_panel = {}
 	trade_details = false
 	trade_index = 0
@@ -475,6 +475,15 @@ func _trade_show(result: Dictionary) -> void:
 				trade_index = i
 				break
 		set_navigation(true)
+	elif result.kind=="settled":
+		selection.clear()
+		hovered.clear()
+		notice = t.empty_reason()
+		_focus = "trade-action"
+		var paper: bool = result.event.payment.form in ["letter","split"]
+		var art: RefCounted = shell.host.controller.providers.inventory_art
+		art.play_coin_pickup(shell.host,"inventory.trade."+("paper" if paper else "gold"),shell.local_audio,context.session)
+		if paper: feedback_message(t.phrase("letterOfCredit","You are paid with a letter of credit."))
 	elif result.kind=="route":
 		shell.gameplay_hud.notify(context.session,{"key":"talk.trade.stale","context":"merchant","text":Review.message(t,"route")})
 		return
@@ -494,6 +503,9 @@ func trade_remove(token: RefCounted, id: Dictionary, draft: int) -> void:
 	if shell.core.world.trade.remove_line(id,draft):
 		notice = ""
 		_trade_show({"kind":"back"})
+
+func trade_payout(token: RefCounted, form: String) -> void:
+	if active() and trade_panel.get("token")==token: _trade_show(shell.core.world.trade.choose(token,form))
 
 func trade_toggle() -> void:
 	trade_details = not trade_details
@@ -771,6 +783,10 @@ func feedback_message(value: String, instructions := "", item_message := false) 
 	refresh()
 
 func dismiss_feedback() -> void:
+	if trading and shell.core.world.trade.pending():
+		feedback = ""
+		_trade_show(shell.core.retry_trade(context.session))
+		return
 	_item_message = false
 	feedback = _recipe_detail
 	_recipe_detail = ""
@@ -897,6 +913,7 @@ func render_legacy() -> void:
 	_button(actions,"quantity",shell.core.world.trade.phrase("quantity","Quantity") if trading else "Split / Move\nQuantity",func(): open_quantity(selection))
 	var gold_button := _button(actions,"gold","Gold" if currency_policy().mode == "balance" else "Gold · "+coin_balance_text(),gold)
 	gold_button.visible = not trading
+	if trading: _label(actions,shell.core.world.trade.phrase("coins","Coins")+" · "+coin_balance_text())
 	gold_button.tooltip_text = ""
 	var gold_details := _label(actions,"")
 	_pane_nodes["hover-details"] = gold_details

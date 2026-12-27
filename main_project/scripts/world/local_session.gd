@@ -367,6 +367,8 @@ func collection_admit(request: Dictionary) -> Dictionary:
 	var id: String = request.get("collection",{}).get("context","")
 	for records: Dictionary in [treasure.records,piles.records]:
 		if records.has(id) and records[id].layout != _state.get("layout"): return fail("Dormant custody has no live collection access.")
+	if request.get("action")=="merchant" and request.get("session")==_scope and fixtures.records.has(id) and _core.get_ref().items.stock.admission(request):
+		return unclaimed_physical_context(_scope)
 	if request.get("action")=="restock" and fixtures.records.has(id) and _core.get_ref().items.stock.publishing.get("context")==id and request.get("session")==_scope: return unclaimed_physical_context(_scope)
 	if id==fixtures.creating and not id.is_empty() and request.get("session")==_scope: return unclaimed_physical_context(_scope)
 	var source: bool = treasure.records.has(id) or treasure._work.get("record",{}).get("id") == id
@@ -402,6 +404,7 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	if payload.has("scenario"):
 		var required := _route_versions(payload.get("traversal",{}).get("dungeon",payload.layout))
 		if not required.is_empty(): payload["routes"] = required
+	if trade.pending(): return fail("Finish the committed trade with Retry before saving.")
 	if trade.active() or not _core.get_ref().items.stock.pending.is_empty(): return fail("Finish browsing or retry the interrupted stock assignment before saving.")
 	if fixtures.browsing() or fixtures.changing or not fixtures.creating.is_empty() or (is_instance_valid(readables._view) and readables._view.active()): return fail("Finish the open furniture or reader before saving.")
 	if not fixtures.records.is_empty(): payload["fixtures"] = fixtures.records.duplicate(true)

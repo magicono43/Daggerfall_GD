@@ -1,5 +1,5 @@
 extends RefCounted
-## ECON owns only the open audience and the checked intent. All item
+## ECON owns the audience, offer and unacknowledged settlement. All item
 ## membership and quantities are read from the current ITEM collections.
 const Buildings = preload("res://scripts/world/building_routes.gd")
 const Access = preload("res://scripts/econ/provider_access.gd")
@@ -17,6 +17,11 @@ var _preview := {}
 var _busy := false
 var _pricing_source := ""
 var receiver := Callable()
+var interrupt := Callable()
+var _pending := {}
+var _requesting_practice := false
+var _choice := "coin"
+var _seller := {}
 var _world: WeakRef
 var _sequence := 0
 var _route := {}
@@ -48,7 +53,9 @@ func close() -> void:
 	_basket = {}
 	_slots = {}
 	_edited()
-	receiver = Callable()
+	if not pending(): receiver = Callable()
+	_choice = "coin"
+	_seller = {}
 	_shop = {}
 	_contact = {}
 	_sources = {}
@@ -112,7 +119,7 @@ func _current() -> bool:
 func _open(kind: String, claim: Dictionary, mode: String) -> bool:
 	var c := core()
 	var room: RefCounted = c.placed_people.live
-	if active() or room==null or not shell().windows.top().is_empty(): return false
+	if locked() or active() or room==null or not shell().windows.top().is_empty(): return false
 	_shop = {}
 	_contact = {}
 	var policy: Dictionary = c.items.stock.policy()
@@ -168,7 +175,7 @@ static func visible_at_guild(r: Dictionary, entitlement: Dictionary) -> bool:
 	if entitlement.id=="souls": return r.kind=="soul-container"
 	return entitlement.id=="items" and (r.kind!="soul-container" or entitlement.souls)
 
-func _collect(room: RefCounted) -> bool:
+func _collect(room: RefCounted, refresh := true) -> bool:
 	var c := core()
 	var fixtures: RefCounted = world().fixtures
 	var rows := []
@@ -177,14 +184,19 @@ func _collect(room: RefCounted) -> bool:
 		for f in room.fixtures.values():
 			if f.facts.role=="shop": rows.append(f.facts)
 		if rows.is_empty(): return false
+	elif selling() and _shop.get("sold",{}).has("fixture"):
+		for f in room.fixtures.values():
+			if f.facts.role=="shop" and f.facts.record==_shop.sold.fixture: rows.append(f.facts)
+		if rows.size()!=1: return false
 	elif _route.kind=="guild" and buying():
 		var source: String = room.establishment+"|guild"
 		rows.append({"room":room.room,"establishment":room.establishment,"id":source,"role":"guild","record":"guild","stock":source})
 	for f: Dictionary in rows:
-		var row: Dictionary = fixtures.ensure(f)
 		var id: String = fixtures.custody(f.id)
-		if row.is_empty() or not c.items.stock.refresh(fixtures,id,row,day(),_shop,_current): return false
+		var row: Dictionary = fixtures.ensure(f) if refresh else fixtures.records.get(id,{})
+		if row.is_empty() or (refresh and not c.items.stock.refresh(fixtures,id,row,day(),_shop,_current)): return false
 		_sources[id] = {"source":f.stock,"inventory":row.container,"context":id,"generation":row.generation.duplicate()}
+		if not buying(): continue
 		for r: Dictionary in c.items.collections._records(row.container):
 			if r.state.provenance.has("merchant-sold"):
 				if c.items.stock.resale(r,row,day())!="buyback": return false
@@ -198,7 +210,10 @@ func _collect(room: RefCounted) -> bool:
 		_empty = phrase("empty","There is nothing here.") if empty else phrase("depleted","There is nothing left.")
 	if selling():
 		var view: RefCounted = shell().inventory_view
-		var local: Dictionary = c.items.collections.projection(view.requester.get_ref(),view.context,view.context.inventory)
+		var storage := Plan.storage(c.items,options().sale_source)
+		if not storage.ok: return false
+		_seller = storage.record
+		var local: Dictionary = c.items.collections.projection(view.requester.get_ref(),view.context,_seller.id)
 		if not local.ok: return false
 		for r: Dictionary in local.entries:
 			if _can_sell(r): _add(r,"sell",r.custody.context)
@@ -209,11 +224,12 @@ func _collect(room: RefCounted) -> bool:
 func _can_sell(r: Dictionary) -> bool:
 	var c := core()
 	var view: RefCounted = shell().inventory_view
-	if r.custody.get("container")!=view.context.inventory or view.context.actor!=c.player_actor or r.custody.context!=view.context.context or r.state.equipped or r.state.quest or r.state.summoned or not r.state.bindings.is_empty() or r.has("money"): return false
-	var request := {"session":_route.session,"context":view.context.context,"request":"merchant-check"}
+	if r.custody.get("container")!=_seller.id or view.context.actor!=c.player_actor or r.custody.context!=_seller.context or r.state.equipped or r.state.quest or r.state.summoned or not r.state.bindings.is_empty() or r.has("money"): return false
+	var request := {"session":_route.session,"context":_seller.context,"request":"merchant-check"}
 	if not c.items.collections.access(view.requester.get_ref(),request,r).ok or not c.items.collections._state_check(view.requester.get_ref(),request,r,"merchant-offer").ok: return false
-	if _route.kind=="guild": return r.state.enchanted
 	if r.profile=="dfu-item-093" and c.items.stock.cart_in_use(c.player_actor): return false
+	if _route.kind=="guild": return r.state.enchanted
+	if _disposition(r).is_empty(): return false
 	# Buyers follow the resolved item classification even for groups
 	# absent from generated shelves, e.g. furniture at type 7.
 	var definition: Dictionary = c.items.definitions.query("item-spell.inputs","catalog",r.definition.record)
@@ -228,14 +244,14 @@ func _add(r: Dictionary, direction: String, source: String) -> void:
 	_eligible[core().items._id_key(r.id)] = {"direction":direction,"source":source,"id":r.id.duplicate(),"revision":r.revision,
 		"available":r.quantity,"custody":r.custody.duplicate(true),"eligible":true,
 		"generation":_sources.get(r.custody.context,{}).get("generation",{}).duplicate(),
-		"disposition":_shop.sold.duplicate(true) if direction=="buyback" else {}}
+		"disposition":_shop.sold.duplicate(true) if direction=="buyback" else (_disposition(r) if direction=="sell" else {})}
 
 func _record(line: Dictionary) -> Dictionary:
 	var c := core()
 	var read: Dictionary = c.items.inspect(_route.session,line.id)
 	if not read.ok or read.record.custody!=line.custody: return {}
 	var r: Dictionary = read.record
-	if line.direction=="sell": return r if _can_sell(r) else {}
+	if line.direction=="sell": return r if _can_sell(r) and _disposition(r)==line.disposition else {}
 	var row: Dictionary = world().fixtures.records.get(line.custody.context,{})
 	if row.get("generation")!=line.generation or row.get("container")!=line.custody.container or row.fixture.stock!=line.source: return {}
 	if line.direction=="buyback":
@@ -266,7 +282,7 @@ func protects(id: String) -> bool:
 
 func check(target: Dictionary, amount: int) -> Dictionary:
 	var stale := {"ok":false,"kind":"obsolete"}
-	if _busy or not _current() or target.get("merchant")!=sequence(): return stale
+	if locked() or not _current() or target.get("merchant")!=sequence(): return stale
 	if target.get("draft",_draft)!=_draft: return stale
 	if not target.get("id") is Dictionary or not target.id.get("number") is String or target.id.get("category") not in ["item","stack"]: return stale
 	var key: String = core().items._id_key(target.id)
@@ -304,7 +320,7 @@ func select(target: Dictionary, amount: int) -> Dictionary:
 
 func remove_line(id: Dictionary, draft: int) -> bool:
 	if not id.get("number") is String or id.get("category") not in ["item","stack"]: return false
-	if _busy or draft!=_draft or not active(): return false
+	if locked() or draft!=_draft or not active(): return false
 	var key: String = core().items._id_key(id)
 	if _basket.get(key,{}).get("id")!=id: return false
 	_basket.erase(key)
@@ -335,7 +351,7 @@ func _expire() -> void:
 	if active(): close()
 
 func clear() -> void:
-	if _busy: return
+	if locked(): return
 	_basket = {}
 	_slots = {}
 	_edited()
@@ -363,7 +379,7 @@ func _invoke(hook: String, data: Dictionary) -> Dictionary:
 	return c.formulas.invoke(hook,data,c,self,_route.session,_operation)
 
 func _calculate(full: bool, key := "", prior := {}) -> Dictionary:
-	if _busy or not active() or not core().gates.safe: return {"ok":false,"kind":"obsolete"}
+	if locked() or not active() or not core().gates.safe: return {"ok":false,"kind":"obsolete"}
 	if _basket.is_empty(): return {"ok":false,"kind":"empty"}
 	_busy = true
 	_operation = {"session":_route.session,"sequence":sequence(),"draft":_draft,"review":_serial}
@@ -398,6 +414,8 @@ func _quote(full: bool, key: String, prior: Dictionary) -> Dictionary:
 		else: quote.lines.append(line)
 		if not line.eligible: continue
 		line.revision = r.revision
+		line.condition = r.condition
+		line.maximum = r.maximum_condition
 		units.append({"profile":r.profile,"quantity":line.quantity,"value":r.value,"condition":r.condition,"maximum":r.maximum_condition})
 	if units.size()!=(1 if reuse else _basket.size()): return quote
 	quote.inventory_revision = revision
@@ -424,13 +442,15 @@ func _quote(full: bool, key: String, prior: Dictionary) -> Dictionary:
 		if not terms.ok:
 			quote.kind = terms.kind
 			return quote
+		quote.practice = _award(quote)
+		if not quote.practice.ok: return {"ok":false,"kind":"invalid"}
 		if not _current(): return {"ok":false,"kind":"route"}
 	quote.kind = "offer" if full else "preview"
 	quote.ok = true
 	return quote
 
 func review() -> Dictionary:
-	if _busy or not active(): return {"ok":false,"kind":"obsolete"}
+	if locked() or not active(): return {"ok":false,"kind":"obsolete"}
 	_serial += 1
 	_review = {}
 	return _present(_calculate(true),false)
@@ -448,7 +468,7 @@ func _present(quote: Dictionary, changed: bool) -> Dictionary:
 	return {"token":_review.token,"quote":quote.duplicate(true),"ok":quote.ok,"kind":quote.kind,"changed":changed}
 
 func reply(token: RefCounted, yes: bool) -> Dictionary:
-	if _busy or token==null or _review.get("token")!=token: return {"ok":false,"kind":"obsolete"}
+	if locked() or token==null or _review.get("token")!=token: return {"ok":false,"kind":"obsolete"}
 	var accepted: Dictionary = _review.quote
 	_review = {}
 	if not yes or not accepted.ok: return {"ok":false,"kind":"back"}
@@ -462,10 +482,155 @@ func reply(token: RefCounted, yes: bool) -> Dictionary:
 	var response := _settle()
 	_handoff = {}
 	_busy = false
+	if not response.ok and not pending():
+		if not _current():
+			_expire()
+			return {"ok":false,"kind":"route"}
+		_serial += 1
+		var updated := _calculate(true)
+		if updated.has("lines"):
+			if updated.ok and updated.terms==accepted.terms and updated.price==accepted.price:
+				updated.ok = false
+				updated.kind = response.kind
+			return _present(updated,true)
 	return response
 
+func options() -> Dictionary:
+	var policy := preload("res://scripts/data/merchant_policy.gd").exchange(_shop.get("exchange",{}))
+	if policy.payout=="manual": policy.payout = _choice
+	return policy
+
+func manual() -> bool:
+	return selling() and _shop.get("exchange",{}).get("payout")=="manual" and direction()=="sell"
+
+func choose(token: RefCounted, form: String) -> Dictionary:
+	if locked() or token==null or token!=_review.get("token") or not manual() or form not in ["coin","letter"]: return {"ok":false,"kind":"obsolete"}
+	_choice = form
+	_edited()
+	return review()
+
+func _disposition(r: Dictionary) -> Dictionary:
+	var rule: Dictionary = _shop.get("sold",{})
+	if rule.get("mode")!="buyback" or r.profile not in rule.goods: return {"mode":"retire"}
+	for id in _sources:
+		var row: Dictionary = world().fixtures.records.get(id,{})
+		if not row.has("generation") or row.fixture.record!=rule.get("fixture") or row.fixture.establishment!=_route.establishment: continue
+		if row.generation!=_sources[id].generation or row.container!=_sources[id].inventory or row.fixture.stock!=_sources[id].source: return {}
+		if row.character!=world().discovery._facts().character: return {}
+		return _sources[id].merged({"mode":"buyback","seller":row.character,"day":day(),"policy":rule.duplicate(true)})
+	return {}
+
+func _award(quote: Dictionary) -> Dictionary:
+	var t: Dictionary = quote.terms
+	var face: int = t.amount if t.form in ["letter","split"] else 0
+	for debit in t.face_debits:
+		var sum := Plan.A.add(face,debit.face)
+		if not sum.ok: return sum
+		face = sum.value
+	var amount := int(quote.direction=="sell" or t.price>0)
+	if t.options.practice_divisor>0: amount = mini(1000000000,t.price/int(t.options.practice_divisor))
+	var data := {"direction":quote.direction,"value":t.price,"unit":t.unit,"fees":t.fees,"face":face,"change":t.change,"baseline":amount}
+	var award := _invoke("trade.practice",data)
+	if not award.ok: return award
+	return {"ok":true,"amount":award.value,"source":award.provider,"input":data}
+
+func locked() -> bool: return _busy or pending()
+func pending() -> bool: return not _pending.is_empty()
+
+func committing(offer: Dictionary) -> bool:
+	return planning() and is_same(_handoff,offer) and offer.operation==_operation and not pending()
+
+# Read actual inputs after all formula, state, admission and capacity callbacks.
+# ITEM holds its operation lock and has already advanced the writer revision.
+func final_current(offer: Dictionary) -> bool:
+	if not committing(offer) or not _current() or not core().gates.safe: return false
+	var c := core()
+	var room: RefCounted = c.placed_people.live
+	if c.items.inventory_revision()!=offer.inventory_revision+1 or room.region!=offer.terms.area or int(room.rule.quality)!=offer.price.quality or int(room.rule.type)!=offer.route.price_inputs.type: return false
+	if _market(room.region)!=offer.market or options()!=offer.terms.options or _basket.size()!=offer.lines.size(): return false
+	var live: Dictionary = c.actors.trade_inputs(_route.session,_route.actor)
+	if not live.ok or live.skill!=offer.price.skill or live.personality!=offer.price.personality: return false
+	for i in offer.lines.size():
+		var line: Dictionary = offer.lines[i]
+		var r := _record(line)
+		if r.is_empty() or r.revision!=line.revision or r.quantity!=line.available or r.condition!=line.condition or r.maximum_condition!=line.maximum or quantity(line.id)!=line.quantity or r.value!=offer.price.lines[i].value: return false
+	return true
+
+func practice_current(request: Dictionary) -> bool:
+	return _requesting_practice and _busy and pending() and request==_pending.request and _pending.phase in ["credit","ack"]
+
 func _settle() -> Dictionary:
-	# Synchronous ECON boundary. No committed outcome or retained work
-	# exists until the atomic exchange owner is installed.
-	if receiver.is_valid(): receiver.call(_handoff.duplicate(true))
-	return {"ok":false,"kind":"unavailable"}
+	var offer := _handoff
+	var c := core()
+	_operation = offer.operation
+	var result := Plan.settle(c.items,self,offer)
+	_operation = {}
+	if not result.ok: return result
+	var event := {"operation":offer.operation,"actor":offer.route.actor,"direction":offer.direction,
+		"merchant":offer.route.establishment,"provider":offer.route.provider,"service":offer.route.service,
+		"payment":offer.terms,"value":offer.terms.price,
+		"unit":offer.terms.unit,"practice":offer.practice}
+	var request := {"session":offer.route.session,"actor":offer.route.actor,"operation":offer.operation,
+		"amount":offer.practice.amount,"value":event.value,"unit":event.unit}
+	_pending = {"event":event,"request":request,"phase":"item"}
+	_basket = {}
+	_slots = {}
+	_edited()
+	_revision = -1
+	_eligible = {}
+	_empty = ""
+	if _interrupted("item"): return _recovery()
+	return _deliver()
+
+func _recovery() -> Dictionary:
+	return {"ok":false,"kind":"recovery","committed":true}
+
+# A transport can lose a response at each boundary. This controlled
+# interruption point never supplies an outcome, permission or award.
+func _interrupted(step: String) -> bool:
+	return interrupt.is_valid() and interrupt.call(step)==true
+
+func receiving(operation: Dictionary) -> bool:
+	return _busy and _pending.get("phase")=="item" and _pending.request.operation==operation
+
+func _deliver() -> Dictionary:
+	if _pending.phase=="item":
+		var stock: RefCounted = core().items.stock
+		var posted: Dictionary = stock.receive(self,_pending.request.operation)
+		if not posted.ok: return _recovery()
+		_pending.event.merge({"serial":posted.serial,"transfers":posted.transfers,"issued":posted.issued})
+		stock._freeze(_pending.event)
+		_pending.phase = "publish"
+		if _interrupted("received"): return _recovery()
+	if _pending.phase=="publish":
+		_pending.phase = "credit"
+		if receiver.is_valid(): receiver.call(_pending.event.duplicate(true))
+		if _interrupted("publish"): return _recovery()
+	if _pending.phase=="credit":
+		_requesting_practice = true
+		var credited: Dictionary = core().actors.trade_practice(self,_pending.request)
+		_requesting_practice = false
+		if not credited.ok or _interrupted("credit"): return _recovery()
+		_pending.phase = "ack"
+	if _pending.phase=="ack":
+		_requesting_practice = true
+		var released: Dictionary = core().actors.trade_practice(self,_pending.request,true)
+		_requesting_practice = false
+		if not released.ok: return _recovery()
+		_pending.phase = "finish"
+		if _interrupted("ack"): return _recovery()
+	var result := {"ok":true,"kind":"settled","committed":true,"event":_pending.event}
+	_pending = {}
+	if not active(): receiver = Callable()
+	if active():
+		if _current() and _collect(core().placed_people.live,false):
+			_revision = core().items.inventory_revision()
+		else: _expire()
+	return result
+
+func retry() -> Dictionary:
+	if _busy or not pending(): return {"ok":false,"kind":"obsolete"}
+	_busy = true
+	var result := _deliver()
+	_busy = false
+	return result

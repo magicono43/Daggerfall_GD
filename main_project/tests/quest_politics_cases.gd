@@ -35,6 +35,7 @@ func merchandise(h, course) -> void:
 	var commerce := preload("res://scripts/econ/merchant.gd")
 	var stock := preload("res://scripts/item/merchant_stock.gd")
 	h.check("quality ten partitions",7,stock.guild_count(10))
+	var purchased := []
 	for rank in [6,3,4,5]:
 		if rank==3:
 			if not course._advance(h,13*3600000,"reopen"): return
@@ -53,10 +54,10 @@ func merchandise(h, course) -> void:
 		if not h.result().ok: return
 		var rows: Array = trade.list_items(true)
 		var count := int(live.rule.quality)/2+2
-		h.check("identified enchantments "+str(rank),count,rows.filter(func(r):return r.state.enchanted and r.state.knowledge.identity).size())
-		h.check("spellbook "+str(rank),1,rows.filter(func(r):return r.kind=="spellbook").size())
+		h.check("identified enchantments "+str(rank),count-int(rank==5),rows.filter(func(r):return r.state.enchanted and r.state.knowledge.identity).size())
+		h.check("spellbook "+str(rank),int(rank!=5),rows.filter(func(r):return r.kind=="spellbook").size())
 		var traps := rows.filter(func(r):return r.kind=="soul-container")
-		h.check("souls "+str(rank),0 if rank==3 else (count-1 if rank==5 else count),traps.size())
+		h.check("souls "+str(rank),0 if rank==3 else (count-(purchased.size()-2) if rank==5 else count),traps.size())
 		h.check("soul-only partition "+str(rank),true,traps==rows.filter(func(r):return commerce.visible_at_guild(r,{"kind":"authorized","id":"souls"})))
 		h.check("empty trap value",true,traps.all(func(r):return not r.state.provenance["stock-soul"].is_empty() or r.value==5000))
 		if not h.result().ok: return
@@ -70,9 +71,34 @@ func merchandise(h, course) -> void:
 		trade.reply(offered.token,false)
 		if h.rendered: await h.capture(h.host,"guild-"+str(rank))
 		if rank==4:
-			var source: String = traps[0].custody.context
-			h.check("controlled depletion of shared traps",true,load("res://tests/merchant_cases.gd").new().change(h,source,"trap"))
-			h.check("guild item set changed",false,trade.revalidate(trade.selection()))
+			var a: RefCounted = core.items
+			# Controlled opening funds for expensive guild goods. No purchase
+			# or depletion bypasses the merchant owner.
+			var req := {"session":scope,"context":view.context.context,"action":"tender","request":"guild-fixture"}
+			var paper: Dictionary = a.capacity.policy("merchant-letter","letter")
+			var auth: Dictionary = a.context(core.provider,req).value
+			var letter: Dictionary = a.money._instrument_record(req.merged({"profile":"merchant-letter","quantity":1,"face":2000000}),auth,paper,"letter").record
+			letter.id = {"category":"item","number":"pending-0"}
+			letter.custody.container = view.context.inventory
+			if not a._begin(req): return
+			var fund: Dictionary = a._end(a.collections._commit(core.provider,req,{a._id_key(letter.id):letter},["item"],"tender"))
+			h.check("controlled opening credit",true,fund.ok)
+			if not h.result().ok: return
+			trade.clear()
+			purchased = [rows.filter(func(r):return r.kind=="spellbook")[0],rows.filter(func(r):return r.state.enchanted)[0]]
+			for filled in [false,true]:
+				var matches := traps.filter(func(r):return (r.state.provenance["stock-soul"]!="")==filled)
+				if not matches.is_empty(): purchased.append(matches[0])
+			h.observations.guild_goods = purchased.map(func(r):return [r.profile,r.value,r.state.provenance.get("stock-soul")])
+			for item in purchased: h.check("selected guild "+item.profile,true,trade.select(view._capture(item,view.context),1).ok)
+			var quote: Dictionary = trade.review()
+			var completed: Dictionary = trade.reply(quote.token,true) if quote.ok else quote
+			h.observations.guild_payment = [quote.kind,completed.kind,quote.get("quote",{}).get("terms",{})]
+			h.check("actual guild trade",true,completed.ok and purchased.size()==4 and trade.selection().is_empty())
+			if not h.result().ok: return
+			for item in purchased:
+				var acquired: Dictionary = a.inspect(scope,item.id).record
+				h.check("durable guild contents "+item.profile,true,acquired.custody.container==view.context.inventory and acquired.value==item.value and acquired.state.provenance.get("contained-soul")==item.state.provenance.get("stock-soul") and not trade.list_items(true).any(func(r):return r.id==item.id))
 		if rank==5:
 			m._commit(m.qualify(scope,course.MAGES),2,"demoted")
 			h.check("rank lost",false,trade.revalidate(trade.selection()))
@@ -81,6 +107,7 @@ func merchandise(h, course) -> void:
 		h.check("visit released",true,not core.placed_people.guild.opened() and not trade.active())
 		if not h.result().ok: return
 	h.expected.merchandise = load("res://tests/merchant_cases.gd").new().snapshot(h)
+	h.expected.exchange = preload("res://tests/trade_cases.gd").current(h)
 	await h._save("occupied")
 
 static func route(path: Array, weight: int, divisor := 2, rounding := "zero", repeat := true) -> Dictionary:

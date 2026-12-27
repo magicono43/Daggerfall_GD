@@ -22,6 +22,7 @@ unchanged implements the stock policy. See [domains](trade_price.gd).
 | --- | --- | --- |
 | `trade.buy-unit`, `trade.sell-unit` | direction, region (thousandths), quality, profile, constructed value, condition, maximum | Nonnegative adjusted unit after shop calculation, before quantity |
 | `trade.buy-basket`, `trade.sell-basket` | direction, region, quality, base, skill, personality | Signed raw total before normalization and minimum |
+| `trade.practice` | direction, value, unit, fees, face, change and baseline | Raw Mercantile 0–1000000000, assigned before mutation and applied only after commitment |
 | `trade.rise-score` | merchant, province, previous | Signed percentage before the one RULE-001 draw |
 
 The absolute result limit is 10^15. Intermediate arithmetic also obeys

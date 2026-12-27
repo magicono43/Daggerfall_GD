@@ -243,7 +243,7 @@ var _crossing := {}
 var _crossing_hold := 0
 
 func admit_crossing(owner: Object, scope: String, anchor := {}, trip := "") -> Dictionary:
-	if owner != world.crossing or not _crossing.is_empty() or busy() or _blocked or _publishing or _finishing or _save_capture or saves.pending() or saves.restore.busy() or rest.pending(): return {}
+	if owner != world.crossing or not _crossing.is_empty() or busy() or _blocked or _publishing or _finishing or _save_capture or saves.pending() or saves.restore.busy() or rest.pending() or world.trade.locked(): return {}
 	if not _state.ready or _state.session != scope or _state.status != "alive" or not gates.safe: return {}
 	if not trip.is_empty():
 		if not anchor.is_empty() or not travel.placing(scope,trip) or gates.simulation(): return {}
@@ -538,6 +538,7 @@ func request(intent: Dictionary) -> Dictionary:
 	var abandoning: bool = travel.active() and intent.get("mode") in ["shutdown","death"]
 	if not _crossing.is_empty() and not abandoning: return {"kind":"busy","reason":"A location transition is in progress."}
 	if travel.active() and not abandoning and not (travel.failed() and intent.get("mode")=="return"): return {"kind":"busy","reason":"Travel in progress."}
+	if world.trade.locked(): return {"kind":"busy","reason":"Finish the committed trade with Retry before replacing this session."}
 	if rest.pending(): return {"kind":"busy","reason":"Finish rest and required settlement before replacing this session."}
 	if not _plain_data(intent):
 		return {"kind": "invalid", "reason": "Intent must contain immutable value data, not runtime objects."}
@@ -911,6 +912,10 @@ func complete_baseline(value: Dictionary, result: Dictionary) -> bool:
 	if not ready.get("pending", false):
 		complete_readiness(ticket(), ready)
 	return true
+
+func retry_trade(scope: String) -> Dictionary:
+	if not session_matches(scope) or not world.trade.pending(): return {"ok":false,"kind":"obsolete"}
+	return world.trade.retry()
 
 func retry_cleanup() -> bool:
 	if _publishing:

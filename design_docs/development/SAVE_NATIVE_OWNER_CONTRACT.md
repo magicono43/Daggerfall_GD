@@ -386,7 +386,11 @@ remain independent. The IMP-029 quest refusal still applies.
 [Increment 3](ECON_QUOTE_CONTRACT.md) keeps the active visit capture
 guard through review. No draft, token, payment plan or acceptance
 history crosses a load. ITEM compatibility includes locked trade
-formula winners and the carried credit binding.
+formula winners and the carried credit binding. [Settlement](ECON_QUOTE_CONTRACT.md#completion-and-recovery)
+blocks capture and session replacement until required delivery and CHAR
+acknowledgement finish. Save current collections, depletion, seller and
+expiry facts, purchased soul contents, allocator, money including partial
+face and current practice. No exchange receipt or replay on restore.
 
 [IMP-027 Increment 3](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md)
 adds optional `base/world.fixtures` on first admitted inspection or

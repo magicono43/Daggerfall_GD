@@ -277,7 +277,7 @@ gold conversion and purchase fee, use the same ordered funding search as
 `prepare` and check no-stack arrivals with provisional keys. ECON verifies
 each original source. Do not grant general transfers from shop custody.
 The current service accepts exact payment only and offers no change,
-wagon, bank or virtual inn recipient. The player context can hold
+bank or virtual inn recipient. Explicit wagon contexts require an actual provider. The player context can hold
 `merchant-letter`. Travel has no merchant rates.
 
 For each supported area the `merchant-rates` profile names an institution
@@ -289,8 +289,14 @@ selected carried quantities from the capacity plan before testing a full
 gold payout. Check positive intake against current and resulting load.
 If inadmissible try one full-value letter subject to exact representation,
 entry, weight and admission checks. A zero sale proposes no instrument.
-Return detached terms only. Never allocate IDs, publish a plan or issue
-paper here. See the [confirmation contract](ECON_QUOTE_CONTRACT.md).
+Preview returns detached terms only. On confirmed [settlement](ECON_QUOTE_CONTRACT.md#completion-and-recovery)
+ITEM reconstructs the plan with original sources, recipient or retirement,
+accepted exact reductions and scoped instrument issuance. Allocate after
+all fences. Stock accepts spent value by retirement and issues physical
+proceeds under the merchant profile. A configured buyback destination
+requires the matching fixture, generation, character and expiry. Remove
+only departing shelf tags. A purchased trap retains its validated
+`contained-soul` (empty string for empty) and corresponding ITEM value.
 
 ## Committed tender
 

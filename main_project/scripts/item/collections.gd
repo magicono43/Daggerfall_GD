@@ -606,14 +606,18 @@ func _admit(owner: Object, request: Dictionary, plan: Dictionary) -> Dictionary:
 		if not context_only:
 			admission.before = _records(id)
 			admission.after = _records(id,plan)
-		var result := _provider_result(owner.collection_admit(admission))
+		var provider: Object = owner
+		if request.action=="merchant" and authority.stock.authorized(owner,request.merged({"context":c.record.context},true)):
+			provider = authority._core.get_ref().world
+		var result := _provider_result(provider.collection_admit(admission))
 		if not result.ok: return result.duplicate(true)
 		if not authority.context_current(owner,request): return failure("stale_session")
 	return {"ok":true}
-func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: Array, kind: String, guard := Callable(), final_guard := Callable()) -> Dictionary:
+func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: Array, kind: String, guard := Callable(), final_guard := Callable(), accepted_capacity := {}) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
 	var capacity_before: Dictionary = authority.capacity.validate(owner,request,plan,true)
 	if not capacity_before.ok: return capacity_before
+	if not accepted_capacity.is_empty() and capacity_before!=accepted_capacity: return failure("stale_capacity")
 	var revision: Variant = owner.collection_revision()
 	if not N.integer(revision,0,9007199254740991): return failure("provider_failure")
 	var admitted := _admit(owner,request,plan)
@@ -637,6 +641,7 @@ func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: A
 	if capacity_after != capacity_before: return failure("stale_capacity")
 	# Equipment's final pure freshness fence follows every capacity callback;
 	# existing tender guards retain their original before-capacity ordering.
+	if kind=="merchant" and owner.collection_revision()!=revision: return failure("stale_admission")
 	if final_guard.is_valid():
 		var guarded := _provider_result(final_guard.call())
 		if not guarded.ok: return guarded

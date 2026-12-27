@@ -9,7 +9,8 @@ static func message(t, kind: String) -> String:
 		"route":"This trade is no longer available.","insufficient_funds":"You do not have enough gold.",
 		"admission_rejected":"You cannot carry this. Make room before trading.",
 		"entry_limit":"Make room in your inventory.","unsupported_rate":"Credit is unavailable here.",
-		"unavailable":"Settlement is unavailable. No goods or gold changed hands.",
+		"recovery":"Trade committed. Press OK to retry the unfinished step.",
+		"wagon_unavailable":"Your wagon is unavailable.",
 		"exact_tender_unavailable":"You need exact payment. No change is available."}
 	return t.phrase(kind,defaults.get(kind,"These terms are unavailable. Check your selection."))
 
@@ -33,7 +34,7 @@ static func summary(view, t, data: Dictionary) -> String:
 	var q: Dictionary = data.quote
 	var lines := PackedStringArray()
 	if data.changed: lines.append(t.phrase("changed","The terms have changed. Please review them again."))
-	if data.ok: lines.append(t.phrase("review","Review only. Yes checks terms without trading."))
+	if data.ok: lines.append(t.phrase("review","Do you wish to make this trade?"))
 	else: lines.append(message(t,data.kind))
 	var buy: bool = q.direction=="buy"
 	var terms: Dictionary = q.get("terms",{})
@@ -49,10 +50,14 @@ static func summary(view, t, data: Dictionary) -> String:
 			lines.append("%s %d    %s %d    %s %d %s"%[t.phrase("coins","Coins"),terms.coin_debit,t.phrase("fee","Fee"),terms.fees,t.phrase("pay","You pay"),terms.total,terms.unit])
 			for debit in terms.face_debits:
 				lines.append("%s #%s   %d %s = %d %s    %s %d"%[t.phrase("letter","Letter of credit"),debit.id.number,debit.face,debit.face_unit,debit.local,debit.local_unit,t.phrase("remaining","Remaining"),debit.remaining])
-		elif terms.form=="letter":
+		elif terms.form in ["letter","split"]:
+			if terms.form=="split": lines.append("%s %d"%[t.phrase("coins","Coins"),terms.coin_count])
 			lines.append("%s   %s   %d %s"%[t.phrase("letter","Letter of credit"),terms.issuer,terms.amount,terms.rate.face_unit])
 		elif terms.form=="coin": lines.append("%s %d"%[t.phrase("coins","Coins"),terms.amount])
-		lines.append(t.phrase("destination","Delivered to carried inventory"))
+		var place: String = terms.options.delivery if buy else terms.options.proceeds
+		var origin: String = terms.options.funding if buy else terms.options.sale_source
+		if origin!="carried": lines.append(t.phrase("from","From")+" "+origin)
+		lines.append(t.phrase("destination","Delivered to carried inventory") if place=="carried" else t.phrase("to","To")+" "+place)
 	lines.append(t.phrase("receive","Goods you receive") if buy else t.phrase("give","Goods you give"))
 	for i in q.lines.size():
 		var line: Dictionary = q.lines[i]
@@ -81,7 +86,10 @@ static func show(view, parent: Control, classic: bool) -> Button:
 	var actions := [["trade-no",t.phrase("no","No") if data.ok else t.phrase("back","Back"),view.trade_reply.bind(data.token,false),254,40]]
 	if data.ok and not view.trade_details: actions.append(["trade-yes",t.phrase("yes","Yes"),view.trade_reply.bind(data.token,true),206,40])
 	if data.quote.has("price"): actions.append(["trade-details",t.phrase("summary","Summary") if view.trade_details else t.phrase("details","Details"),view.trade_toggle,11,63])
-	if not view.trade_details:
+	if t.manual() and (view.trade_details or not data.ok):
+		var cash: bool = t.options().payout=="coin"
+		actions.append(["trade-payout",t.phrase("letter","Letter of credit") if cash else t.phrase("coins","Coins"),view.trade_payout.bind(data.token,"letter" if cash else "coin"),78,114])
+	if not view.trade_details and (not t.manual() or data.ok):
 		var line: Dictionary = data.quote.lines[view.trade_index]
 		actions.append(["trade-remove",t.phrase("remove","Remove")+" "+str(view.trade_index+1),view.trade_remove.bind(data.token,line.id,data.quote.draft),78,74])
 		if data.quote.lines.size()>1: actions.append(["trade-next",t.phrase("next","Next"),view.trade_next,156,46])

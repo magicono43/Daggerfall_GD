@@ -290,6 +290,15 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 	if r.has("money"):
 		var origin: Variant = r.get("origin")
 		if not origin is Dictionary or origin.size() not in [2,4] or not State.Paths.valid_id(origin.get("owner","")) or not State.Paths.valid_id(origin.get("context","")) or (origin.size() == 4 and (not State.Paths.valid_id(origin.get("source","")) or not State.Paths.valid_id(origin.get("generation","")))): return failure("invalid_money","Original issuance/source provenance required.")
+		if r.profile=="merchant-letter" and p.has("native"):
+			# Validate the original provider independently of today's custody.
+			var source: Dictionary = p.contexts.get(origin.owner+":"+origin.context,{})
+			var binding: Dictionary = source.get("capacity",{})
+			var tender: Dictionary = source.get("money",{})
+			var carried: bool = origin=={"context":"player","owner":"m2-player"} and binding.get("kind")=="carried"
+			var wagon: bool = origin.context.begins_with("wagon-") and binding.get("kind")=="wagon"
+			if origin.size()!=2 or not (carried or wagon) or binding.get("actor")!="player" or "merchant-letter" not in tender.get("letters",[]) or not tender.get("operations",[]) is Array or not authority.money.permits(tender,"tender"):
+				return failure("invalid_money","Unbound merchant issue.")
 		var m: Variant = r.money
 		if not m is Dictionary or m.get("form") not in ["coin","letter"]: return failure("invalid_money","Unsupported monetary instrument.")
 		var policy: Dictionary = authority.capacity.policy(r.profile,"denomination" if m.form == "coin" else "letter")
@@ -300,6 +309,12 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 		else:
 			if m.size() != 8 or r.id.category != "item" or r.quantity != 1 or not A.integer(m.get("remaining"),1) or m.get("issuer") != policy.value.issuer or m.get("provider") != policy.value.provider or m.get("version") != preload("res://scripts/data/item_capacity_tender.gd").VERSION: return failure("invalid_money","Invalid letter identity/issuer/face/provider version.")
 	else:
+		if not r.state.get("provenance") is Dictionary: return failure("invalid_state","Missing provenance.")
+		if r.state.provenance.has("contained-soul"):
+			var soul: Variant = r.state.provenance["contained-soul"]
+			var source: Dictionary = authority.stock.policy()
+			if not soul is String or source.is_empty() or r.kind!="soul-container" or r.profile!=source.trap or r.quantity!=1 or r.state.provenance.has("stock-soul") or (soul!="" and not source.souls.has(soul)) or r.value!=int(source.trap_value)+int(source.souls.get(soul,0)):
+				return failure("invalid_state","Invalid purchased soul or value.")
 		var profile: Dictionary = authority._profile(r.profile)
 		if not profile.ok or r.get("definition") != profile.key: return failure("missing_definition","Required original definition identity is unavailable: "+r.profile)
 		if r.category == "semantic":

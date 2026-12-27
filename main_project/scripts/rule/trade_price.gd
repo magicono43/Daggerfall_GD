@@ -6,7 +6,7 @@ const DEFAULT := {"condition":"ignore","buy_min":1,"sell_min":0,"quality_center"
 	"quality_scale":100,"base_factor":2,"merchant_base":50,"merchant_scale":5,
 	"buy_skill":192,"buy_personality":64,"sell_skill":179,"sell_personality":51,
 	"fee":0,"rounding":"truncate-shift-v1"}
-const HOOKS := ["trade.buy-unit","trade.sell-unit","trade.buy-basket","trade.sell-basket","trade.rise-score"]
+const HOOKS := ["trade.buy-unit","trade.sell-unit","trade.buy-basket","trade.sell-basket","trade.rise-score","trade.practice"]
 const LIMIT := 1000000000000000
 
 static func resolve(patch: Variant) -> Dictionary:
@@ -43,6 +43,8 @@ func baseline(input: Dictionary) -> int: return input.baseline
 
 static func valid_input(hook: String, v: Variant) -> bool:
 	if hook not in HOOKS or not v is Dictionary or not v.get("baseline") is int or not A.integer(v.baseline,-LIMIT,LIMIT): return false
+	if hook=="trade.practice":
+		return v.size()==7 and v.has_all(["direction","unit","value","fees","face","change","baseline"]) and v.direction in ["buy","sell"] and v.unit is String and A.integer(v.value) and A.integer(v.fees) and A.integer(v.face) and A.integer(v.change) and A.integer(v.baseline,0,1000000000)
 	if hook=="trade.rise-score":
 		return v.size()==4 and A.integer(v.get("merchant"),-1000000000) and A.integer(v.get("province"),-1000000000) and A.integer(v.get("previous"),1,100000)
 	if v.get("direction")!=hook.get_slice(".",1).get_slice("-",0) or not A.integer(v.get("quality"),0,255) or not A.integer(v.get("region"),1,100000): return false
@@ -51,6 +53,7 @@ static func valid_input(hook: String, v: Variant) -> bool:
 	return v.size()==7 and A.integer(v.get("base")) and A.integer(v.get("skill"),-1000000000,1000000000) and A.integer(v.get("personality"),-1000000000,1000000000)
 
 static func valid_output(hook: String, v: Variant) -> bool:
+	if hook=="trade.practice": return v is int and A.integer(v,0,1000000000)
 	return v is int and A.integer(v,0 if hook.ends_with("-unit") else -LIMIT,LIMIT)
 
 static func _stage(hook: String, input: Dictionary, invoke: Callable) -> Dictionary:

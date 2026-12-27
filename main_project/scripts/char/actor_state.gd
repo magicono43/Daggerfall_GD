@@ -288,6 +288,30 @@ func talk_inputs(scope: String, skill: String) -> Dictionary:
 
 # CHAR holds only the unacknowledged result of NPC's current option.
 var _talk_pending := {}
+var _trade_pending := {}
+
+func trade_practice(owner: RefCounted, request: Dictionary, acknowledge := false) -> Dictionary:
+	var c: SessionLifecycle = _core.get_ref()
+	if owner!=c.world.trade or not owner.practice_current(request) or request.actor!=c.player_actor or request.session!=c.gates.session:
+		return fail("Stale exchange.","stale")
+	if not _trade_pending.is_empty():
+		if _trade_pending.request!=request: return fail("Unsettled exchange.","busy")
+		var result: Dictionary = _trade_pending.result.duplicate(true)
+		if acknowledge: _trade_pending.clear()
+		return result
+	if acknowledge or _motion_custody.has(request.actor): return fail("Unavailable exchange.","busy")
+	var begun := _begin(request.session,{},request.actor)
+	if not begun.ok: return begun
+	var record: Dictionary = _actors[request.actor].record
+	var prepared: Dictionary = activity.prepare()
+	if not prepared.ok: return _end(prepared)
+	var award := preload("res://scripts/char/activity_math.gd").practice(record.progression.practice.mercantile,request.amount,int(activity._policy.activity.practice_cap))
+	if not award.ok: return _end(award)
+	var credited := advancement.credit(record,{"mercantile":award})
+	if not credited.ok: return _end(credited)
+	if award.applied>0: record.revision += 1
+	_trade_pending = {"request":request.duplicate(true),"result":{"ok":true,"award":award}}
+	return _end(_trade_pending.result.duplicate(true))
 
 func talk_practice(owner: RefCounted, request: Dictionary, acknowledge := false) -> Dictionary:
 	var c: SessionLifecycle = _core.get_ref()
@@ -1247,6 +1271,7 @@ func retire_scope(scope: String) -> void:
 	advancement.retire(scope)
 	rewards.retire(scope)
 	if _lockpick_pending.get("request",{}).get("session") == scope: _lockpick_pending.clear()
+	if _trade_pending.get("request",{}).get("session")==scope: _trade_pending.clear()
 	if _talk_pending.get("request",{}).get("session")==scope: _talk_pending.clear()
 	if _perception_pending.get("request",{}).get("session") == scope: _perception_pending.clear()
 	for actor in _enemy_candidates.keys():
@@ -1267,6 +1292,7 @@ func dispose() -> void:
 	_combat_reflexes = {}
 	_retire_runtime_reads()
 	_perception_pending.clear()
+	_trade_pending.clear()
 	_talk_pending.clear()
 	activity.pending.clear(); activity.episodes.clear()
 	_enemy_candidates.clear()

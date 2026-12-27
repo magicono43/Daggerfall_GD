@@ -1014,6 +1014,7 @@ func trade_facts(h) -> Dictionary:
 
 func _goods(h, label: String, buy: bool) -> bool:
 	var untouched := trade_facts(h)
+	var settled := false
 	await h.frames(4)
 	var trade: RefCounted = h.core.world.trade
 	var view: RefCounted = h.shell.inventory_view
@@ -1022,11 +1023,21 @@ func _goods(h, label: String, buy: bool) -> bool:
 	var rows: Array = trade.list_items(buy)
 	if not buy:
 		h.observations["local-"+label] = h.core.items.collections._records(view.context.inventory).map(func(r):return [r.profile,r.kind,r.state.equipped])
-		if h.stage in ["town-door","town-street"] and FileAccess.file_exists(h.sandbox.path_join("commerce")) and not trade._shop.accept.is_empty():
+		if h.stage=="town-door" and not trade._shop.get("combined",false) and FileAccess.file_exists(h.sandbox.path_join("commerce")) and not trade._shop.accept.is_empty():
 			h.check("merchant accepts weapons and refuses armor "+label,true,rows.any(func(r):return r.kind=="weapon") and not rows.any(func(r):return r.kind=="armor" or r.state.equipped))
 	h.observations["goods-"+label] = rows.map(func(r):return [r.profile,r.id,r.quantity,r.custody])
 	if trade._shop.get("combined",false):
 		h.check("localized action",true,trade.phrase("select","Select")=="Reserve")
+		if not buy and trade._shop.sold.has("fixture"):
+			if label.begins_with("departure-"):
+				await use._press(h,KEY_ESCAPE)
+				return not trade.active() and h.result().ok
+			if h.stage=="town-door":
+				await preload("res://tests/trade_cases.gd").seller(h,label)
+				if not h.result().ok: return false
+			else: h.check("expiry in combined view",true,not trade.list_items(true).any(func(r):return r.state.provenance.has("merchant-sold")))
+			await use._press(h,KEY_ESCAPE)
+			return not trade.active() and h.result().ok
 		if not buy:
 			var combined: Array = trade.list_items(true)
 			h.check("one shared quantity per item and no accepted goods",true,rows.is_empty() and not combined.is_empty() and combined.all(func(r):return items_in_stock(h,r)))
@@ -1052,19 +1063,42 @@ func _goods(h, label: String, buy: bool) -> bool:
 		h.check("detached and immutable eligibility "+label,true,not trade.revalidate(intent) and trade.revalidate(trade.selection()))
 		intent = trade.selection()
 		if not h.result().ok: return false
-	if not rows.is_empty() and FileAccess.file_exists(h.sandbox.path_join("commerce")):
+	if not rows.is_empty() and not label.begins_with("departure-") and FileAccess.file_exists(h.sandbox.path_join("commerce")):
 		var family := FileAccess.get_file_as_string(h.sandbox.path_join("commerce")).strip_edges()
 		if not buy and family=="stock":
-			if label=="stock-grab": preload("res://tests/trade_cases.gd").sale(h,rows[0])
+			if label=="stock-grab" and h.stage=="town-door": preload("res://tests/trade_cases.gd").sale(h,rows[0])
 			if not h.result().ok: return false
+			var c: RefCounted = h.core
+			var money: Dictionary = c.actors._actors[c.player_actor].derived.formulas.capacity
+			var capacity: int = money.value
+			var paper: bool = h.stage=="town-door" and label=="stock-talk"
+			var zero: bool = h.stage=="town-door" and label=="stock-grab"
+			if zero: c.items._possessions[c.items._id_key(rows[0].id)].value = 0
+			if paper: money.value = 0
 			await use._press(h,KEY_L)
 			h.check("Sell review "+label,true,view.trade_panel.get("ok",false) and view.trade_panel.quote.direction=="sell")
 			if not h.result().ok: return false
 			if h.rendered: await h.capture(h.host,label+"-sale")
+			var events := []
+			trade.receiver = func(e): events.append(e)
 			view.buttons["trade-yes"].pressed.emit()
 			await h.frames(4)
-			h.check("sale stopped at settlement",true,not view.feedback.is_empty())
-			await use._press(h,KEY_ESCAPE)
+			h.observations["sale-"+label] = [view.feedback,view.trade_panel.get("kind"),events]
+			money.value = capacity
+			settled = events.size()==1
+			if paper and settled:
+				h.check("letter notice",true,view.feedback=="You are paid with a letter of credit." and events[0].payment.form=="letter")
+				if h.rendered: await h.capture(h.host,"merchant-paper")
+				view.dismiss_feedback()
+				await h.frames(4)
+				preload("res://tests/trade_cases.gd").inspect_letter(h)
+			if settled:
+				var event: Dictionary = events[0]
+				var art: RefCounted = h.host.controller.providers.inventory_art
+				h.check("retire and issue "+label,true,not c.items.inspect(view.context.session,rows[0].id).ok and (event.issued.is_empty() and event.value==0 if zero else event.issued.size()==1 and (event.issued[0].money.remaining if paper else event.issued[0].quantity)==event.value))
+				if h.rendered: h.check("cue "+label,"inventory.trade."+("paper" if paper else "gold"),art.last_pickup_target)
+			h.check("paid sale "+label,true,settled and not trade.pending() and view.feedback.is_empty() and trade_facts(h).practice.mercantile==untouched.practice.mercantile+1)
+			if not h.result().ok: return false
 		if family=="mod" and label.begins_with("stock-"):
 			var more: Array = rows.filter(func(r):return r.custody!=rows[0].custody)
 			h.check("multiple sources",true,not more.is_empty())
@@ -1081,13 +1115,14 @@ func _goods(h, label: String, buy: bool) -> bool:
 			await use._press(h,KEY_ESCAPE)
 			if not h.result().ok: return false
 			await preload("res://tests/trade_cases.gd").combined(h,label)
+			settled = h.result().ok
 			if not h.result().ok: return false
 		elif buy and h.stage=="town-street":
 			var fresh: Dictionary = trade.review()
 			h.check("new price after load "+label,true,fresh.has("quote") and fresh.quote.has("price") and trade.reply(RefCounted.new(),true).kind=="obsolete")
 			if not h.result().ok: return false
 			trade.reply(fresh.token,false)
-	h.check("no payment, transfer, practice or permission change "+label,true,untouched==trade_facts(h))
+	if not settled: h.check("no payment, transfer, practice or permission change "+label,true,untouched==trade_facts(h))
 	var release := Time.get_ticks_usec()
 	if label=="stock-grab" and trade._shop.get("combined",false):
 		view.buttons["exit"].pressed.emit()

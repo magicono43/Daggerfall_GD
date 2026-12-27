@@ -6,7 +6,7 @@ param(
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=400,
-    [ValidateSet('stock','mod','guild','invalid','empty','many','fault')][string]$Commerce,
+    [ValidateSet('stock','mod','guild','invalid','empty','many','fault','seller')][string]$Commerce,
     [switch]$QuestReview,
     [switch]$QuestSites,
     [switch]$QuestResources,
@@ -160,9 +160,9 @@ if($Work -or $QuestSites -or $Focus -like 'town-placed-quest*' -or $Focus -like 
 }
 if($Commerce){
     $extra+=@('tests/merchant_cases.gd','tests/trade_cases.gd')
-    if($Commerce -in 'mod','invalid','fault'){
+    if($Commerce -in 'mod','invalid','fault','seller'){
         $extra+='tests/mod_cases.gd'
-        $extra+=@('mod.json','sources.json','store.json','market.json','words.csv' | ForEach-Object {"tests/fixtures/MerchantExchange/$_"})
+        $extra+=@('mod.json','sources.json','store.json','market.json','words.csv','z-seller.json' | ForEach-Object {"tests/fixtures/MerchantExchange/$_"})
     }
 }
 if($Focus -like 'town-placed*'){$extra+=@('tests/fixtures/InnStaff/mod.json','tests/fixtures/InnStaff/staff.json','tests/fixtures/inn_staff_loose.json')}

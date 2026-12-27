@@ -288,7 +288,7 @@ func ordinary_encounter_state(scope: String) -> Dictionary:
 static func ordinary_encounter_record(record: Dictionary) -> bool:
 	var s: Dictionary = record.get("state",{})
 	if s.has("coating") and not preload("res://scripts/data/item_collections.gd").coating_shape(record): return false
-	var supported: bool = record.get("kind") in ["weapon","armor","clothing","ammo","spellbook"] or (record.get("kind") == "money" and record.get("money",{}).get("form") == "coin")
+	var supported: bool = record.get("kind") in ["weapon","armor","clothing","ammo","spellbook"] or (record.get("kind") == "money" and record.get("money",{}).get("form") in ["coin","letter"])
 	return supported and s.get("quest") == false and s.get("enchanted") == false and s.get("summoned") == false and s.get("expiry") == 0 and s.get("bindings",{}).is_empty() and s.get("contents",{}).is_empty() and s.get("resources",{}).is_empty()
 var collections: RefCounted
 var capacity: RefCounted
@@ -673,6 +673,9 @@ func _authorize_context(owner: Object, request: Dictionary, project: bool) -> Di
 	var binding: Dictionary = _contexts.get(owner.get_instance_id(),{})
 	if not core.interactions.guard(owner,request): return fail("Original world target is no longer accessible.","stale_world_access")
 	if binding.is_empty() or binding.owner.get_ref() != owner or not binding.contexts.has(request.get("context")):
+		if stock.authorized(owner,request):
+			var source: Dictionary = _contexts.get(core.world.get_instance_id(),{}).get("contexts",{}).get(request.context,{})
+			if source.get("custody")==request.context: return {"ok":true,"value":source.duplicate(true)}
 		var access: Dictionary = core.interactions.authorization(owner,request)
 		return access if access.ok else fail("Explicit owner context required.","unauthorized")
 	if owner == core.enemies and not core.enemies.item_request_current(_scope,request) and not condition.combat_request_current(owner,request): return fail("NPC construction context has ended or only retained acknowledgment is permitted.","stale_session")

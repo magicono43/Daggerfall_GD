@@ -169,7 +169,7 @@ func soul_candidates(caster: String, soul_id: String) -> Dictionary:
 		if record.kind != "soul-container": continue
 		var profile: Dictionary = a._profile(record.profile)
 		if not profile.ok: return profile
-		if profile.profile.kind != "utility-supply" or profile.profile.supply.type != "soul-container" or _stored.has(key) or record.state.provenance.get("stock-soul","")!="": continue
+		if profile.profile.kind != "utility-supply" or profile.profile.supply.type != "soul-container" or _stored.has(key) or record.state.provenance.get("contained-soul",record.state.provenance.get("stock-soul",""))!="": continue
 		if int(soul.record.value.value.strength) > int(profile.profile.supply.capacity): continue
 		candidates.append({"key":key,"priority":int(profile.profile.supply.priority),"id":record.id.duplicate(true)})
 	candidates.sort_custom(func(x,y): return int(x.priority) < int(y.priority) if x.priority != y.priority else a._allocator.less(x.id,y.id))
@@ -243,7 +243,7 @@ func disclosure(record: Dictionary, locale := "en") -> Dictionary:
 	if record.state.knowledge.get("soul",false):
 		var soul: Dictionary = _stored.get(authority().collections._key(record.id),{})
 		contents = "Empty." if soul.is_empty() else "Contains: "+str(soul.value.label)+" ("+str(soul.value.strength)+")."
-		var mobile: String = record.state.provenance.get("stock-soul","")
+		var mobile: String = record.state.provenance.get("contained-soul",record.state.provenance.get("stock-soul",""))
 		if not mobile.is_empty(): contents = "Contains a trapped soul."
 	return {"ok":true,"applicable":true,"name":label,"info":label+"\n"+contents}
 func banish_ready(actor: String) -> bool:

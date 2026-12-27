@@ -1261,8 +1261,7 @@ The same files can be zipped with `mod.json` at archive root. Install
 only one copy of a package ID. Enter First Class Supply Store in
 Gothway Garden during opening hours. Its shelves require an available
 clerk. Sell opens a combined view, shares each shelf's ITEM quantities
-and accepts no player category. Select quantities, open Buy, inspect Details and try Yes. This checks
-the current offer and returns to the basket without settlement.
+and accepts no player category. Select quantities, open Buy, inspect Details and try Yes. Yes commits a current, affordable offer.
 
 Declare `data.loot-v1` and add a merchant to `item.loot:catalog`.
 Use a stable profile ID. Patch `stock-sources.types` with the complete
@@ -1281,7 +1280,7 @@ for opening times. Chapter entry and service entitlements remain with
 | `guaranteed`, `recipe` | Ordered construction IDs and one percent roll for a recipe. Supply full typed inputs for new items. |
 | `days` | Positive absolute-day interval, 1–36500. Missed days produce one replacement on authorized access. |
 | `require_staff`, `combined` | Require an eligible provider for the shelf, or also offer shelf goods from the establishment's Sell option. |
-| `sold` | Default `{"mode":"retire"}`. The example reserves resale for the same seller at this establishment for two days, restricts goods to the listed profiles, shares actual quantities, requires RULE-021 terms and retires expired goods. Only controlled custody can currently create such a row. |
+| `sold` | Default `{"mode":"retire"}`. The example reserves resale for the same seller at this establishment for two days, restricts goods to the listed profiles, shares actual quantities, requires RULE-021 terms and retires expired goods. The seller variant binds the receiving fixture. |
 
 Use `stock-sources` for explicit clothing, book and merchandise groups,
 the weighted household bands, excluded zero-roll transport slots,
@@ -1326,9 +1325,42 @@ the file named by a rejected reference, rescan and Retry before entry.
   with exact WORLD references and positive [local, face] lots.
   A pair [3,2] spends two face units per three local units. No
   suffix matching, inferred rates, bank withdrawal or change.
-- Localize `talk.trade.review`, `changed`, `unavailable`, `details`,
+- Localize `talk.trade.review`, `changed`, `recovery`, `details`,
   `summary`, `remove`, `next`, `yes`, `no`, `fee` and other
   [review keys](../ui/trade_review.gd) under the same prefix.
-  Keep button labels short and retain the explicit review-only
-  warning. Both inventory views use the same scrolling confirmation,
+  Keep labels short and state what Yes will exchange. Both inventory views use the same scrolling confirmation,
   safe No and fresh input after a change.
+
+### Configure settlement
+
+Add [z-seller.json](../../tests/fixtures/MerchantExchange/z-seller.json) after
+`store.json` in the example manifest to buy candles back at First Class
+Supply Store. The base example deliberately buys nothing. The variant
+accepts group 9 and keeps only profile `dfu-item-253` at the establishment's
+`record-00652` for two days. Use a stable shop fixture record in each
+applicable room. A missing match cannot receive a sale. The seller alone
+can buy back the actual item at a new RULE-021 price. Unlisted goods
+retire. Set `sold` to `{"mode":"retire"}` for the ordinary disposition.
+
+Patch the complete optional `exchange` object on the shop profile.
+Omitted properties use [these defaults](../data/merchant_policy.gd).
+
+- `forms` accepts `["coin"]`, `["letter"]` or both in that order for
+  purchases. Exact coverage only. No merchant offers change.
+- `payout` accepts `auto`, `coin`, `letter`, `manual` or `split`.
+  Manual starts with coins. Use Details to switch, or switch directly
+  from a blocked payout. Only split accepts a nonzero `split` field,
+  the integer percentage 1–99 paid as coins rounded down in local units.
+  Both portions must be positive and exactly representable.
+- `funding`, `delivery`, `sale_source` and `proceeds` default to
+  `carried`. A `wagon-` context requires a unique live bound inventory
+  with current ITEM access, capacity and applicable tender permission.
+  Stock has no such provider. A name cannot create storage or authorize
+  account spending.
+- `practice_divisor` from 1 through 1000000000 awards the whole
+  quotient of goods value in local units, capped at 1000000000 before
+  CHAR saturation. Zero selects stock. See [trade.practice](../rule/FORMULA_DISPATCH.md#imp-037-trade-hooks).
+- Replace `inventory.trade.gold`, `inventory.trade.paper` and
+  `inventory.letter` through normal media targets. Localize
+  `talk.trade.letterOfCredit`, `letter`, `issuer`, `issuer-<id>` and
+  `remaining` in the HUD collection. Observer failures cannot undo a sale.
