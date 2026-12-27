@@ -277,7 +277,7 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 	if not r is Dictionary or not _id(r.get("id"),"",p.counters) or r.get("identity_category") != r.id.category: return failure("invalid_identity","Possession requires a typed identity at or below its high-water mark.")
 	for field in ["quantity","revision","condition","maximum_condition","value","weight_nanokg"]:
 		if not A.integer(r.get(field),1 if field in ["quantity","revision"] else 0,2147483647 if field == "quantity" else A.MAX): return failure("invalid_record","Invalid possession field: "+field)
-	if r.condition > r.maximum_condition or not _custody(r.get("custody"),p.contexts) or r.custody.size() not in [2,3]: return failure("invalid_custody","Condition or custody is invalid.")
+	if r.condition > r.maximum_condition or (not _custody(r.get("custody"),p.contexts) and not (p.has("native") and r.get("custody")=={"owner":"quest","context":"marker"} and r.get("state") is Dictionary and r.state.get("quest")==true)) or r.custody.size() not in [2,3]: return failure("invalid_custody","Condition or custody is invalid.")
 	for field in r.custody:
 		if field not in ["owner","context","container"]: return failure("invalid_custody","Unknown custody authority field.")
 	if not r.get("weight_kg") is float and not r.get("weight_kg") is int: return failure("invalid_units","Explicit kg projection required.")
@@ -351,8 +351,78 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 			if stack.get("type",r.kind) != r.kind or (stack.cap > 0 and r.quantity > stack.cap):
 				return failure("invalid_state","Portable stack exceeds its resolved collection policy.")
 		if r.state.has("coating") and not authority.coatings.compatible(r): return failure("invalid_state","Required weapon poison binding or possession changed.")
-		if r.category != "semantic" and (r.kind in authority.Data.SPECIAL_TYPES or r.state.enchanted) and not authority.special_record(r):
+		if p.has("native") and r.state.quest:
+			# Verify contents here and require the matching role in QUEST's join.
+			if not authority.quest.valid_protected_book(r): return failure("invalid_state","Invalid protected book "+r.profile)
+		elif r.category != "semantic" and (r.kind in authority.Data.SPECIAL_TYPES or r.state.enchanted) and not authority.special_record(r):
 			return failure("invalid_state","Possession contents, powers or resources do not match the resolved definition.")
+	return {"ok":true}
+
+## Escrow units share the branch allocator, but never an ordinary container.
+## Validate their full records against the same resolved ITEM definitions.
+func validate_quest_work(work: Dictionary, p: Dictionary, claims: Dictionary, cleanup: Dictionary) -> Dictionary:
+	var authority: RefCounted = _authority.get_ref()
+	if not _claims(work,p.counters): return failure("invalid_identity","Quest identity exceeds its allocation.")
+	var live := {}
+	var quantities := {}
+	for r in p.possessions:
+		var key: String = authority._id_key(r.id)
+		quantities[key] = r.quantity
+		live[key] = r.state.quest
+		if not r.state.quest: continue
+		var link: Variant = work.links.get(key)
+		if not link is Dictionary or link.get("profile")!=r.profile or not link.has_all(["instance","role"]): return failure("invalid_reference","Missing quest link "+key)
+		if claims.get(key)!=[link.instance,link.role] and not cleanup.has(str(link.instance)): return failure("invalid_reference","Unbound quest item "+key)
+		claims.erase(key)
+	if not claims.is_empty(): return failure("invalid_reference","Missing quest item.")
+	for key in work.links:
+		if not live.get(key,false): return failure("invalid_reference","Missing protected possession "+key)
+	var serials := {}
+	for key in work.answers:
+		var row: Dictionary = work.answers[key]
+		var result: Dictionary = row.result
+		var op: Dictionary = row.input
+		if not result.get("serial") is int or result.serial<1 or result.serial>p.collection_serial or serials.has(result.serial) or result.get("kind")!="quest" or result.get("ok")!=true:
+			return failure("invalid_reference","Invalid ITEM acknowledgement cursor.")
+		serials[result.serial] = true
+		if not result.get("changes") is Array or result.changes.is_empty() or not result.get("terms") is Dictionary:
+			return failure("invalid_reference","Missing committed ITEM terms.")
+		var count := 0
+		var changed := {}
+		for change in result.changes:
+			if not change is Dictionary or not _id(change.get("id"),"",p.counters) or not change.get("before") is int or not change.get("after") is int or change.before<0 or change.after<0 or change.before>2147483647 or change.after>2147483647:
+				return failure("invalid_reference","Invalid ITEM acknowledgement.")
+			var changed_key: String = authority._id_key(change.id)
+			if changed.has(changed_key) or (p.collection_serial==result.serial and quantities.get(changed_key,0)!=change.after):
+				return failure("invalid_reference","Conflicting ITEM acknowledgement.")
+			changed[changed_key] = true
+			count += change.after-change.before
+		if op.entry.verb in ["gold","pay"]:
+			var binding: Dictionary = p.contexts.get("m2-player:player",{}).get("money",{})
+			var money: Dictionary = authority.capacity.policy(binding.get("profile",""),"money")
+			if not money.ok or money.value.unit!=result.terms.get("unit"): return failure("invalid_reference","Committed money unit differs.")
+			var amount: Variant = op.amount if op.entry.verb=="gold" else op.entry.price+op.entry.fees
+			var mapped: Dictionary = A.multiply(amount,money.value.gold_value)
+			if not mapped.ok: return failure("invalid_reference","Invalid quest tender amount.")
+			if op.entry.verb=="gold":
+				var coin: Dictionary = authority.capacity.policy("gold","denomination")
+				if not coin.ok or count<1 or count>2147483647 or coin.value.unit!=money.value.unit or mapped.value%int(coin.value.value)!=0 or mapped.value/int(coin.value.value)!=count:
+					return failure("invalid_reference","Committed coin quantity differs.")
+				if result.terms!={"amount":amount,"quantity":count,"value":mapped.value,"unit":money.value.unit}: return failure("invalid_reference","Committed tender differs.")
+			elif result.terms.get("total")!=mapped.value or result.terms.get("recipient")!=op.target or result.terms.get("price")!=op.entry.price or result.terms.get("fees")!=op.entry.fees:
+				return failure("invalid_reference","Accepted price or recipient differs.")
+		if op.entry.verb=="item" and (result.terms.get("profile")!=op.entry.profile or result.terms.get("quantity")!=op.entry.quantity or count!=op.entry.quantity):
+			return failure("invalid_reference","Committed item differs.")
+		if op.entry.verb=="pay" and op.get("accepted")!=result.terms: return failure("invalid_reference","Payment differs.")
+	var domain := {"contexts":{"quest:reward":{}},"counters":p.counters,"native":p.native}
+	for slot in work.escrow.values():
+		var unit: Dictionary = slot.record
+		if unit.get("custody")!={"owner":"quest","context":"reward"} or unit.get("revision")!=1 or unit.get("condition")!=unit.get("maximum_condition") or not unit.get("state") is Dictionary or unit.state.get("quest")!=false: return failure("invalid_custody","Invalid reserved reward.")
+		var checked := _record(unit,domain)
+		if not checked.ok: return checked
+		var key: String = authority._id_key(unit.id)
+		if live.has(key): return failure("duplicate_identity","Duplicate reward "+key)
+		live[key] = true
 	return {"ok":true}
 
 func _validate(p: Variant) -> Dictionary:

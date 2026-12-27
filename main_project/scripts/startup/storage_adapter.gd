@@ -14,6 +14,9 @@ func begin_save_work(owner: Object) -> bool:
 	_save_work = weakref(owner)
 	return true
 
+func owns_save_work(owner: Object) -> bool:
+	return _save_work!=null and _save_work.get_ref()==owner
+
 func end_save_work(owner: Object) -> void:
 	if _save_work != null and _save_work.get_ref() == owner: _save_work = null
 

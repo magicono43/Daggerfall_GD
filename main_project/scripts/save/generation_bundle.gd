@@ -5,7 +5,12 @@ const Plain = preload("res://scripts/save/bounded_json.gd")
 const IDs = preload("res://scripts/item/identity_allocator.gd")
 const Packages = preload("res://scripts/mod/package_library.gd")
 const FORMAT := "daggerfall-gd-generation"
-const VERSION := "1"
+const VERSION := "1" # Original component and pre-QUEST generations.
+const QUEST_VERSION := "2"
+const QUEST := "base/quest"
+
+static func supported(version: Variant) -> bool:
+	return version in [VERSION,QUEST_VERSION]
 const MAX_PREVIEW := 262144
 const MANDATORY := ["base/character","base/movement","base/world","base/rules","base/time","base/item"]
 
@@ -90,8 +95,34 @@ static func preview_valid(bytes: PackedByteArray) -> bool:
 		if type == "IEND": return length == 0 and at == bytes.size()
 	return false
 
+# QUEST joins need only a few projections of large peers. Do not duplicate
+# unrelated terrain, automaps, spells, combatants or construction catalogs.
+static func link_input(id: String,p: Dictionary) -> Dictionary:
+	if id!=QUEST: return p.duplicate(true)
+	var result := {QUEST:p[QUEST],"base/time":p["base/time"]}
+	for key in p:
+		if key in result: continue
+		result[key] = {}
+	var fields := {"base/item":["possessions","native","counters","collection_serial"],
+		"base/magic":["casting"],"base/world":["geography","knowledge"],"base/placed":["people","changes","reservations"],
+		"base/standing":["membership","values"]}
+	if not p[QUEST].state.is_empty() and p[QUEST].state.get("foes",[]).size()>0:
+		fields["base/character"] = ["records"]
+		fields["base/npc"] = ["actors","records"]
+		fields["base/world"].append("population")
+		fields["base/corpse"] = ["deaths"]
+	for owner in fields:
+		if not p.has(owner): continue
+		for field in fields[owner]:
+			if p[owner].has(field): result[owner][field] = p[owner][field]
+	if not p[QUEST].state.is_empty() and not p[QUEST].state.items.answers.is_empty():
+		result["base/item"].contexts = {"m2-player:player":p["base/item"].contexts.get("m2-player:player",{})}
+	result["base/world"].knowledge = {"discovery":p["base/world"].get("knowledge",{}).get("discovery",{})}
+	return result.duplicate(true)
+
 func encode(snapshot: Dictionary, contracts: Dictionary, preview: Dictionary = {}) -> Dictionary:
 	if not Plain.plain(snapshot) or not identity(snapshot.get("identity")) or not metadata(snapshot.get("metadata")) or not snapshot.get("compatibility") is Dictionary or not snapshot.get("records") is Dictionary: return failure("invalid_snapshot","A detached bounded snapshot is required.")
+	if snapshot.records.has("base/notebook") and not snapshot.records.has(QUEST): return failure("missing_required","Native writes require base/quest.")
 	var entries := {}
 	var declarations := {}
 	for id in snapshot.records:
@@ -105,7 +136,7 @@ func encode(snapshot: Dictionary, contracts: Dictionary, preview: Dictionary = {
 		if bytes.size() > Plain.MAX_BYTES: return failure("json_limit","Owner payload exceeds transport bound.")
 		if not omitted: entries[path] = bytes
 		declarations[id] = {"schema":record.schema,"required":record.required,"recovery":record.recovery,"path":path,"bytes":str(bytes.size()),"sha256":digest(bytes)}
-	var manifest := {"native":FORMAT,"base_format":VERSION,"manifest_schema":"generation-manifest-v1","identity":snapshot.identity,"metadata":snapshot.metadata,"compatibility":snapshot.compatibility,"records":declarations,"preview":{"state":"absent"}}
+	var manifest := {"native":FORMAT,"base_format":QUEST_VERSION if declarations.has(QUEST) else VERSION,"manifest_schema":"generation-manifest-v1","identity":snapshot.identity,"metadata":snapshot.metadata,"compatibility":snapshot.compatibility,"records":declarations,"preview":{"state":"absent"}}
 	if preview.size() == 3 and preview.get("identity") == snapshot.identity and preview.get("world_only") == true and typeof(preview.get("world_only")) == TYPE_BOOL and preview.get("png") is PackedByteArray and preview_valid(preview.png):
 		entries["preview.png"] = preview.png
 		manifest.preview = {"state":"present","identity":snapshot.identity,"path":"preview.png","bytes":str(preview.png.size()),"sha256":digest(preview.png)}
@@ -128,10 +159,16 @@ func decode(bytes: PackedByteArray, contracts: Dictionary, compatibility: Dictio
 	var m: Variant = decoded.value
 	var remaining: int = Plain.MAX_VALUES-decoded.values
 	if not m is Dictionary or m.get("native") != FORMAT: return failure("not_native","Not a native generation bundle.")
-	if m.get("base_format") != VERSION or m.get("manifest_schema") != "generation-manifest-v1": return failure("unsupported_version","Unsupported base generation format.")
+	if not supported(m.get("base_format")) or m.get("manifest_schema") != "generation-manifest-v1": return failure("unsupported_version","Unsupported base generation format.")
 	if not identity(m.get("identity")) or m.identity != expected: return failure("generation_mismatch","The bundle does not identify the expected generation.")
 	if m.keys().any(func(key): return key not in ["native","base_format","manifest_schema","identity","metadata","compatibility","records","preview"]) or not m.get("records") is Dictionary or not m.get("preview") is Dictionary: return failure("malformed_manifest","Malformed generation declarations.")
 	if m.get("compatibility") != compatibility: return failure("unavailable_content","Required resolved content/source compatibility is unavailable.")
+	if m.base_format==QUEST_VERSION:
+		var quest: Variant = m.records.get(QUEST)
+		if not quest is Dictionary or quest.get("required")!=true or quest.get("recovery")!="":
+			return failure("missing_required","Format 2 requires base/quest without recovery.")
+	elif m.records.has(QUEST):
+		return failure("unsupported_version","Format 1 cannot declare base/quest.")
 	for id in MANDATORY:
 		if not m.records.get(id) is Dictionary or m.records[id].get("required") != true: return failure("missing_required","Required participant missing: "+id)
 	for id in contracts:
@@ -159,10 +196,12 @@ func decode(bytes: PackedByteArray, contracts: Dictionary, compatibility: Dictio
 				var checked: Variant = contract.validate.call(payload.value.duplicate(true))
 				if not checked is Dictionary or typeof(checked.get("ok")) != TYPE_BOOL or not checked.ok: issue = str(checked.get("kind","invalid_payload")) if checked is Dictionary else "invalid_payload"
 				else: payloads[id] = payload.value
-				if id=="base/standing" and checked is Dictionary and not issue.is_empty(): detail = " "+str(checked.get("reason",""))
+				if id in ["base/standing",QUEST] and checked is Dictionary and not issue.is_empty(): detail = " "+str(checked.get("reason",""))
 		if not issue.is_empty():
 			if r.required or not contract is Dictionary or r.recovery.is_empty() or contract.get("recovery") != r.recovery: return failure(issue,"Participant "+id+" rejected: "+issue+detail)
 			disclosures.append({"participant":id,"policy":r.recovery,"reason":issue})
+	if payloads.has(QUEST) and payloads[QUEST].get("identity")!=expected:
+		return failure("generation_mismatch","base/quest belongs to another generation.")
 	var preview := PackedByteArray()
 	var display := presentation_metadata(m.get("metadata"),payloads["base/time"])
 	if not display.ok: return display

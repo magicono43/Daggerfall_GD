@@ -331,15 +331,25 @@ func qualify(scope: String, provider: String) -> Dictionary:
 func qualification_current(result: Dictionary) -> bool:
 	return result.get("kind") in ["member","nonmember"] and result.get("provider") is String and result==qualify(_scope,result.provider)
 
+func native_quest_work() -> Dictionary:
+	var pending := {}
+	for id in _pending: pending[str(id)] = _pending[id]
+	var recruitment: RefCounted = membership.recruitment
+	return {"serial":_serial,"revision":revision,"graph":_links.revision,"pending":pending,
+		"active":recruitment.active.duplicate(),"queued":recruitment.queued.duplicate()}
+
+func _unsafe_capture() -> bool:
+	return _busy or not politics.market.pending.is_empty() or _magic!=null or membership.busy or membership.orders.unsettled() or membership.recruitment._dispatching
+
 func capture_blocked() -> bool:
 	var r: RefCounted = membership.recruitment
-	return _busy or not politics.market.pending.is_empty() or not _pending.is_empty() or _magic!=null or membership.busy or membership.orders.unsettled() or r._dispatching or not r.queued.is_empty() or not r.active.is_empty()
+	return _unsafe_capture() or not _pending.is_empty() or not r.queued.is_empty() or not r.active.is_empty()
 
 func save_revision(_session: String) -> String:
 	return str([revision,_links.revision,politics.revision,politics.market.revision,boundary,_serial,_pending.size(),_busy,membership.revision,membership.recruitment.version])
 
 func save_capture(request: Dictionary) -> Dictionary:
-	if not current(request.session) or not _core.get_ref()._save_capture or capture_blocked(): return fail("Unsettled standing or unsupported live reaction provider.")
+	if not current(request.session) or not _core.get_ref()._save_capture or _unsafe_capture(): return fail("Unsettled standing or unsupported live reaction provider.")
 	return {"ok":true,"payload":{"schema":VERSION,"actor":_core.get_ref().player_actor,"values":_values.duplicate(),"social":_social.duplicate(),"reaction":_reaction,"boundary":boundary,"membership":Native.capture(membership),"politics":_links.capture(),"government":politics.capture(),"press":news_digest(_press.entries)}}
 
 # Cross-owner capture coherence, only for still published facts.

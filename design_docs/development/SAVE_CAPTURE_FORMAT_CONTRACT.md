@@ -2,6 +2,11 @@
 
 # SAVE settled capture and generation format v1
 
+**IMP-038 Increment 1, 2026-12-27.** The [QUEST extension](SAVE_NATIVE_OWNER_CONTRACT.md#imp-038-native-quest-payload)
+requires base format 2 for ordinary local writes. Historical component
+and format 1 descriptions below retain their original scope. Private
+DEV-014 candidates never enter player storage or catalog recovery.
+
 The [mapped WORLD extension](SAVE_NATIVE_OWNER_CONTRACT.md) adds current
 point and origin to the existing owner payload and revision fence.
 The outer generation format and settled capture restrictions are unchanged.
@@ -202,7 +207,7 @@ Integral `1.0`/exponent alternatives are not this profile's canonical encoding.
 ## Manifest, validation and optional policy
 
 `manifest.json` identifies native format `daggerfall-gd-generation`, base format
-`"1"`, manifest schema `generation-manifest-v1`, exact identity, metadata,
+`"1"` (pre-QUEST) or `"2"` (required QUEST), manifest schema `generation-manifest-v1`, exact identity, metadata,
 compatibility, participant declarations and preview declaration. Each record at
 `base/<owner>.json` or `mod/<stable-package>.json` declares independent `schema`,
 `required`, `recovery`, path, decimal byte count and SHA-256. Base format and mod

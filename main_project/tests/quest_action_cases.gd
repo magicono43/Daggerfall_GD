@@ -57,7 +57,21 @@ func signal_cast(h) -> void:
 	h.check("no book replay",true,runtime.restore(c.provider,session,runtime.snapshot()) and runtime.casts.waiting.size()==2)
 	var ready: Dictionary = casting.ready(c.magic,selected)
 	var facts := []
-	casting.released.connect(func(e): facts.append([e,casting._flights.has(e.cast),runtime.view(2).tasks.signal.claim,runtime.view(2).tasks.flash.claim]),CONNECT_ONE_SHOT)
+	var gate := {}
+	if Payload.enabled(h):
+		var target: Dictionary = c.saves.new_target("Payload signal")
+		h.check("signal reserved",true,target.ok)
+		if not target.ok: return
+		gate.request = c.saves.save_request(target.target)
+		gate.original = gate.request.duplicate(true)
+	casting.released.connect(func(e):
+		facts.append([e,casting._flights.has(e.cast),runtime.view(2).tasks.signal.claim,runtime.view(2).tasks.flash.claim])
+		if Payload.enabled(h):
+			var deferred: Dictionary = Payload.collect(c,gate.request)
+			h.observations.deferred_capture = deferred.get("reason","")
+			h.check("no sampling in release",true,deferred.get("kind")=="unsettled" and not deferred.has("snapshot") and not c._save_capture and not c.saves.pending())
+			gate.token = c.gates.acquire("quest-test",session,["input"])
+	,CONNECT_ONE_SHOT)
 	var request := {"session":session,"actor":actor,"origin":"input","sequence":1,"ready":casting.ready_context(session,actor)}
 	var start: Dictionary = casting.attempt(c.magic,request)
 	h.observations.signal_cast = [ready,start,facts]
@@ -67,6 +81,14 @@ func signal_cast(h) -> void:
 		if not facts.is_empty(): break
 		await h.frames(1)
 	h.check("real released flight before hit",true,facts.size()==1 and facts[0][0].spent>0 and facts[0][1] and facts[0][2]=={"cast":facts[0][0].cast} and facts[0][3]==facts[0][2])
+	if gate.has("token"):
+		for i in 180:
+			if casting.frame_ready(): break
+			await h.frames(1)
+		h.check("matched before next eligible pass",true,casting.frame_ready() and runtime.view(2).tasks.signal.claim==facts[0][2])
+		h.check("same deferred target",gate.original,gate.request)
+		await Payload.stage(h,"signal",gate.request)
+		c.gates.release(gate.token,"quest-test")
 	await h.frames(24)
 	h.check("watches released",{},runtime.casts.waiting)
 
@@ -235,6 +257,9 @@ func play(h,caller) -> void:
 	h.observations.question = h.shell.windows.top().data.get("text",h.shell.dungeon_message._scroll.get_child(0).text)
 	if variant:
 		h.check("localized loose choice",true,h.observations.question.contains("Passage gratuit") and h.host.controller.mods.locked)
+	if Payload.enabled(h) and caller.mode=="sky-road":
+		await Payload.stage(h,"prompt")
+		if not h.result().ok: return
 	if h.rendered: await h.capture(h.host,"ledger-question")
 	var art: RefCounted = h.host.controller.providers.creation_art
 	var clicks: int = art.click_submissions
@@ -366,6 +391,8 @@ func play(h,caller) -> void:
 			var old: Dictionary = runtime.episodes.control(2)
 			h.check("lost answer suspends suffix",true,runtime.recovery(2).get("kind")=="uncertain" and runtime.ports.writes==1 and possessions()==before)
 			if not h.result().ok: return
+			await Payload.stage(h,"answer")
+			if not h.result().ok: return
 			h.check("rebind exact outstanding answer",true,runtime.restore(c.provider,session,runtime.snapshot()) and not runtime.retry(c.provider,old,"check"))
 			if h.rendered:
 				await _key(h,KEY_K)
@@ -392,6 +419,7 @@ func play(h,caller) -> void:
 	h.check("paid once",gold+(0 if late else (11 if variant else 8)),possessions().gold)
 	h.check("released",true,w.crossing._quest_answers.is_empty() and not runtime.occupied(outcome.giver) and c.gates.gameplay_input() and runtime._awake.is_empty())
 	h.check("terminal refusal",true,c.saves.capture(c.saves.save_request({})).get("blocker")=="quest_state")
+	if caller.mode=="sky-road": await Payload.stage(h,"road")
 	h.check("terminal reconstruction",true,runtime.restore(c.provider,session,runtime.snapshot()))
 	await _key(h,KEY_K)
 	if not await _journal(h,"history"): return

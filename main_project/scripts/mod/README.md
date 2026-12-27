@@ -615,6 +615,21 @@ grant a service, waive general costs or bypass placement authority.
 
 ### Pay a guild job
 
+**Save compatibility, December 27.** Keep qualified IDs, definition source,
+command providers and versions, authored branches and referenced profiles
+stable. Text catalog translations and independent record order can change.
+A replacement QBN, QRC, definition metadata or winning gameplay source can
+change the fingerprint even when the title stays the same. Changing an item
+profile or provider also needs compatible ITEM data. Restore the original
+inputs before retrying. Restart after changing loose files. A package
+cannot supply a save validator, execute a saved type, claim an escrowed
+unit or lift the player save restriction.
+
+The [payload check](../../../design_docs/development/evidence/IMP-038-1-PAYLOADS-2026-12-27.md#mod-support)
+uses the folder's 15 gold, the dependent ZIP's 17 and the loose winner's
+19. A private generation can account for outstanding work. Keep a
+pre-job slot for play until joint restoration is supported.
+
 Start with [Blue Chalk](../../content/faction_quest/BlueChalk.txt). Keep
 its QRC numbers and edit the offer, objective and ending along with the
 terms. Put the following before the tasks in QBN, replacing its existing

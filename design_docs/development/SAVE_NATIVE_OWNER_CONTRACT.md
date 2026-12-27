@@ -952,6 +952,102 @@ unsupported. Native QUEST history still blocks the whole capture even
 after an award. An isolated FACT round trip of a closed opportunity does
 not establish joint support. Old required schemas are incompatible.
 
+## IMP-038 native quest payload
+
+December 27, Increment 1. [Execution](../../main_project/scripts/quest/EXECUTION.md#native-quest-facts)
+and [evidence](evidence/IMP-038-1-PAYLOADS-2026-12-27.md) cover a **payload round trip**.
+The [public refusal](#imp-029-quest-refusal) continues through terminal History.
+No affected player generation can be published or enter reconstruction.
+
+### Envelope and admission
+
+* Keep one IMP-022 ZIP. Base format `"2"` adds required `base/quest.json`
+  with schema `quest-native-v1`, no recovery and the same exact character,
+  slot and generation as the manifest. Its clock must equal `base/time`,
+  including compatibility and fractions. WORLD discovery must belong to that
+  character. New local saves include the record even for `state = {}`.
+  Only this explicit empty state has no registration work. Format 1 predates
+  QUEST, forbids the record and can represent absence only without orphaned
+  obligations in peers. No omission, parse fallback or implicit migration in
+  format 2. Keep the original catalog selection, length, digest, CRC, byte,
+  element, depth and numeric checks. Diagnostics are bounded.
+* The public coordinator stops at `unsettled / quest_state`. Private DEV-014
+  reserves a current target, takes the same storage lease, calls the shared
+  preparation and collection and uses publication workers in isolated storage.
+  MOVE may acknowledge already performed motion under its existing preparation
+  contract. No TIME advancement, physics step, automatic choices or payment.
+  Keep session, provider, character, lease, target, content ticket, TIME,
+  ITEM and owner revisions through detachment and any matching preview.
+  Validate original, normalized and joined facts. Release only the owned token.
+  The worker sees plain detached values. Fresh reader validators must repeat
+  semantic checks. Readback equality proves transport only.
+* A settled prompt, paused recovery or outstanding owner answer can be
+  coherent without being playable. Reject reentrancy, ongoing owner mutations,
+  unresolved physical delivery, ambiguous crossing, travel, TIME, busy
+  presentation, active conversations and unstable choices. A settled MAGIC
+  flight between steps belongs to MAGIC. Never capture its release callback
+  or pending impact. Retry a temporary failure with fresh validation against
+  the original target, scope and authority. Drop obsolete requests. No
+  background pending-save queue or automatic save on close. Unsupported
+  providers, variants and state outside current participant contracts remain
+  refused. A private candidate with nonempty state fails ordinary preflight
+  with `unsupported_reconstruction` before replacement or Session Restored.
+
+### Fields and dependencies
+
+Rows below are required when their source fact exists. Nested owner projections
+share the QUEST envelope version. Existing participants retain their own schemas
+and independent validation. No second copy of possessions, balances or map data.
+Times are game milliseconds unless stated. Keep uint64 IDs and high water marks
+as canonical decimal strings. QUEST uses JSON integers through ±(2^53−1).
+Larger signed integers alone use the single-key `{"$int64":"…"}` envelope
+with canonical in-range decimal spelling. Integer map keys use decimal text.
+Retain existing [fraction handling](#exact-numeric-transport). Arrays carry
+semantic sequence. Dictionary iteration or translated labels cannot bind an ID.
+
+| Authority and fields | Identifiers, consumers and checks | Lifetime and recovery |
+| --- | --- | --- |
+| DATA via QUEST `definitions` | Qualified definition, provider/file/version, source identity, input format, fingerprint over compiled model, metadata and source, command ID/provider/version. Require locked DATA and approved interpreter. | Required for referenced work and History. Reject a missing or changed source even with the same title. No executable data, saved type lookup or migration. |
+| QUEST `serial, sequence, order, pending, starts, flags, history` | Character-local instance and start counters. Ordered input, dependency, origin, result and pending delivery. Match once policy, story flag and definition. CORE and callers consume the exact result. | Keep only live queue edges and unacknowledged decisions. Release on consumption. Keep once and story facts while meaningful. |
+| QUEST `active, outcomes, cleanup, episode, notices, talk` | Instance, definition, activation, giver and guild binding, actor, faction, variables, objective, task run, next ordinal, assigned conditions, pending receipts, child links, closing status and cleanup cursor. Recovery has reason, phase, operation, revision, delivery and notice order. | Resume only after registration. Distinguish known rejection from uncertain owner effects. Release task-local decisions after consumption, cleanup after its last owner and notices after delivery. History retains earned facts, outcome and deadline decision. |
+| TIME and RULE via `clock, elapsed_ns, rng` | Same TIME, cadence in ns, period and deferred counts, clock run, duration, due, remaining and running/stopped/expired decision. QUEST PCG32 state and odd increment in four 16-bit limbs each. | Keep continuation, never draw during read. Deadline source is the committed clock. No replay of elapsed consequences. |
+| QUEST sites and roles, NPC `people, foes` | Site tier, identity, layout, room, pixel, selected marker links, assignment and logical need. Join actor to placed or generated person, scoped flags, replacements, reservations, foe, injury, defeat, source and corpse. CHAR, NPC and corpse retain their native records. | Keep logical assignments across unload. Placement and geometry must rebind later. Release with the relevant role or cleanup. Absent required owner records cannot become an unloaded target. |
+| ITEM `items.links, handins, escrow, answers` | Typed unit, quantity, condition, profile, material, custody, usage and ending. Match possession or outstanding transfer, instance and role, destination, source and selected units. Held rewards use quest/reward custody outside inventory under ITEM counters. Check identity disjointness and the exact committed terms and cursor. | A transferred unit can precede its QUEST update. Retain only the pending result until acknowledgement. A claim consumes the exact escrow record once. No inference from current wealth. |
+| QUEST `rewards.work, lines, faults, serial`, ECON `economy`, FACT `standing` | Character and definition, instance/task/run/ordinal, ending or milestone, branch and entry, beneficiary, target, prerequisites, chosen material, award or price, quote and accepted tender. Distinguish closing work and independent post claims. Join posted ITEM result, standing packet, sequence, graph, revision and queued/active recruitment to their owners. | Retain outstanding decisions, assigned rolls and unacknowledged results. On delivery keep earned text, timestamp and structured benefit only. No completed posting tree. FACT retains standing and membership. ITEM retains money and possessions. ECON keeps regional accounts. |
+| QUEST task claims and WORLD `answers` | Authored spell predicate or matched cast ID under MAGIC serial. Transfer identity, command, source, destination, pixel, marker and admission policy, result committed/refused/rejected. Join the saved geographic pixel for committed travel. | Keep through exact branch assignment. No watch index, live session, ticket, run-time callback or transferable authority. |
+| QUEST `presentations, social` and earned entries | Message, variant, arguments, actor, entities, stable answer IDs, policy, page and completion. Retained terms, expiry, follow-up, rumor and learned answer. Journal consumes fallback, message keys, objective and provenance. | Release prompts and choices on resolution, temporary terms on expiry. Preserve earned wording across display edits. Rebuild controls and acquire new scoped holds only in Increment 3. |
+| Existing WORLD, placed conversation, notebook and variant owners | Geographic point, origin, visit, weather, resolved layout, world variant, discovery sources, automap knowledge, notes, annotations, memory and visits. Join the original IDs. The scene host alone does not identify a travel destination. | Continue existing inactive map-only disclosure and provenance rules. An unavailable label cannot establish a live quest site, satisfy a required dependency or confer discovery. No cache snapshots. |
+
+### Dungeon members and custody
+
+A settled resident uses its normal NPC construction, CHAR record, ITEM
+custody and either MOVE pose or confirmed corpse. Derive its operation
+from instance, place and member. Recompute its source from the authored
+archetype, resolved layout and assigned marker, comparing coordinates
+in the same exact JSON numeric domain. Require the quest actor and NPC
+construction in both directions. A displaced resident remains in NPC
+records with CHAR and inventory until its visit ends. It has no active
+NPC actor registration or MOVE pose. Its exact slot, the replacement
+member and WORLD's absent source with reason `quest-replacement` must
+agree. Neither an extra resident nor an absent marker alone can claim
+this exception. ITEM checks protected book contents and provenance by
+the same rule as live custody. Require the typed ID and QUEST link even
+after the book moves from a corpse into player inventory.
+
+A logical site can be saved before it has residents. Parked physical
+actors, parked corpses, construction in progress, orphaned visit custody,
+unqualified property claims and world variants remain unsupported. Do
+not drop them to force a capture. Joint work must distinguish carried
+visit custody from actors to register and must verify detached resources
+and cleanup across departure before enabling public saves.
+
+Increment 2 must finish dependency preflight, register character-scoped
+instances, actor and typed ITEM identities, hydrate actual owners, verify
+source and target geometry, visit, variants, marker uniqueness, reservations
+and logical unloaded bindings, then relink before publishing readiness.
+No saved capability can authorize dispatch. Increment 3 owns eligible
+resumption, UI and recovery, including scoped retry and notice suppression.
+
 ## IMP-029 quest refusal
 
 **IMP-031 Increment 3.** Keep the last good pre-offer save. Refuse active

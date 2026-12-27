@@ -10,6 +10,9 @@ func _init(runtime) -> void:
 
 # Money operations have their own cursor. Older open payables remain
 # valid only under their matching live QUEST dispatch.
+func native_sequence() -> int:
+	return _sequence if _posting.is_empty() else -1
+
 func allocate() -> int:
 	_sequence += 1
 	return _sequence

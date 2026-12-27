@@ -141,6 +141,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	var publication := Time.get_ticks_usec()
 	var selected: Dictionary = host.controller.select_folder(fixture.classic_source)
 	observations.prepare_usec = Time.get_ticks_usec()-publication
+	if not payload_layers.is_empty():
+		if not load("res://tests/quest_payload_mod.gd").review(self): return result()
 	if not host.controller.prepared_content.has("ok"):
 		check("classic sources and setup ready",true,false)
 		observations.failure = selected
@@ -219,7 +221,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	core.world.crossing.finished.connect(_finished)
 	core.world.crossing.observer = _mark
 	host.get_tree().process_frame.connect(_sample_frame)
-	if FileAccess.file_exists(sandbox.path_join("quest-generation.json")):
+	if DirAccess.dir_exists_absolute(sandbox.path_join("payloads")):
+		if start_scenario():
+			await wait_entry()
+			await frames(6)
+			check("unrelated outgoing game",true,core.snapshot().ready and not core.quests.capture_blocked())
+			if result().ok: await load("res://tests/quest_payload_cases.gd").read(self)
+	elif FileAccess.file_exists(sandbox.path_join("quest-generation.json")):
 		var generation: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join("quest-generation.json")))
 		await load_slot(generation)
 		await frames(8)
@@ -998,6 +1006,28 @@ func _facts() -> Dictionary:
 			facts["room_highlights"] = core.automap.memory.current().highlights.duplicate(true)
 	return facts
 
+var payload_layers := {}
+
+func _measure_native_cost(enabled: bool) -> Callable:
+	if not enabled: return func(): pass
+	var tree := host.get_tree() as SceneTree
+	var sample := {"gap_us":0,"last":Time.get_ticks_usec(),"phases":{},"start_bytes":OS.get_static_memory_usage()}
+	var tick := func():
+		var now := Time.get_ticks_usec()
+		sample.gap_us = maxi(sample.gap_us,now-sample.last)
+		sample.last = now
+	var progress := func(event: Dictionary):
+		sample.phases[event.kind] = Time.get_ticks_usec()
+	tree.process_frame.connect(tick)
+	core.saves.progress.connect(progress)
+	return func():
+		tick.call()
+		tree.process_frame.disconnect(tick)
+		core.saves.progress.disconnect(progress)
+		sample.erase("last")
+		sample.end_bytes = OS.get_static_memory_usage()
+		observations.native_cost = sample
+
 func _save(label: String) -> bool:
 	_progress("save "+label)
 	if stage == "origin-areas-terrain" and label == "outside":
@@ -1006,9 +1036,11 @@ func _save(label: String) -> bool:
 		check("settled save begins with only optional work pending",true,window.pending() and not window.required_status.pending and not core.world.residency.waiting() and not core.gates.blocked("save"))
 		if not result().ok: return false
 	terminals.clear()
+	var finish_sample := _measure_native_cost(label=="occupied" and stage=="town-placed-quest")
 	var save_started := Time.get_ticks_usec()
 	var identity: Dictionary = await save_named("Crossing "+label)
 	observations["save_"+label+"_us"] = Time.get_ticks_usec()-save_started
+	finish_sample.call()
 	check("settled save "+label,true,not identity.is_empty())
 	if identity.is_empty():
 		observations.world_failure = core.world.capture_records(core.provider,core.snapshot().session).get("reason","")
@@ -1135,6 +1167,7 @@ func _reader() -> void:
 				observations.ready_indicators = shell.utility_presentation.markers.size()
 				check("presence and detector prepared before first ready callback",true,observed[0].geography.ok and observed[0].geography.law == ["packs/hamlets#west"] and observations.ready_indicators == 1)
 	core.state_changed.connect(restored)
+	var finish_sample := _measure_native_cost(stage=="town-placed-quest-read")
 	var started := Time.get_ticks_usec()
 	if stage=="town-placed-quest-read" and FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges()=="inactive":
 		await load_slot(expected.occupied.identity,false,"Cancel",true)
@@ -1152,6 +1185,7 @@ func _reader() -> void:
 		await load_slot(expected[stage].identity,false,"Continue loading")
 	else: await load_slot(expected[stage].identity)
 	observations.load_usec = Time.get_ticks_usec()-started
+	finish_sample.call()
 	core.state_changed.disconnect(restored)
 	if stage=="town-placed-recovery":
 		observations.refusal = core._receipts.get(core.last_intent.id,{}).get("result",{})

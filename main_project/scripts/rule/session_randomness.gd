@@ -183,6 +183,12 @@ func draw(scope: String, consumer: Object, purpose: String, epoch: int, bounded:
 	var result: Dictionary = generator.bounded(bound) if bounded else generator.raw()
 	return result
 
+# Only the actual stream limbs are needed for continuation.
+func quest_continuation(scope: String) -> Dictionary:
+	if _active.get("scope")!=scope or not _candidate.is_empty() or _suspended: return {}
+	var source: RefCounted = _active.sources.get("quest")
+	return source.continuation() if source!=null and source.has_method("continuation") else {}
+
 func snapshot() -> Dictionary:
 	var result := {"contract": CONTRACT, "epoch": _epoch, "scope": "", "sources": {}, "candidate": {}, "disposed": _disposed}
 	if not _active.is_empty():

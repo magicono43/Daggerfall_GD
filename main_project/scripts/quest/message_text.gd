@@ -137,7 +137,7 @@ static func place_link(spec: Dictionary, site: Dictionary) -> Dictionary:
 	return {"role":spec.role,"precision":spec.precision,"site":site.site,"layout":site.layout,
 		"region":site.region,"pixel":site.pixel.duplicate(),"building":site.room.slice(0,4) if site.kind=="building" else []}
 
-static func valid_entry(r: RefCounted, definition: Dictionary, entry: Variant, msg: String, start: int, stop: int) -> bool:
+static func valid_entry(r: RefCounted, definition: Dictionary, entry: Variant, msg: String, start: int, stop: int, historical_text := false) -> bool:
 	if not entry is Dictionary or entry.size()!=7+int(entry.has("link")) or entry.get("message")!=msg or not entry.get("variant") is int: return false
 	if not entry.get("timestamp") is int or entry.timestamp<start or entry.timestamp>stop: return false
 	if not entry.get("values") is Dictionary or not entry.get("entities") is Dictionary or not entry.get("locale") is String or not entry.get("fallback") is String: return false
@@ -153,4 +153,5 @@ static func valid_entry(r: RefCounted, definition: Dictionary, entry: Variant, m
 		count += 1
 	if count!=entry.entities.size(): return false
 	var result := preview(r._registry,definition,msg,entry.variant,entry.locale,entry.values)
-	return result.ok and entry.fallback==result.text
+	# The original fallback remains an earned fact across translation edits.
+	return result.ok and (entry.fallback==result.text or (historical_text and not entry.fallback.is_empty()))

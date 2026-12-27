@@ -7,6 +7,12 @@ param(
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=400,
     [ValidateSet('stock','mod','guild','invalid','empty','many','fault','seller')][string]$Commerce,
+    [switch]$QuestPayload,
+    [string[]]$PayloadRun=@(),
+    [switch]$PayloadAudit,
+    [switch]$PayloadNegatives,
+    [switch]$PayloadRelabel,
+    [switch]$PreJobOnly,
     [switch]$QuestReview,
     [switch]$QuestSites,
     [switch]$QuestResources,
@@ -83,6 +89,36 @@ if($Focus -like 'area-*' -or $Focus -in @('town-world-expire','town-world-away',
     $purpose=if($Focus -eq 'origin-view'){'Hands-on check from copied exterior save'}elseif($Focus -eq 'origin-reload'){'Replacement with stale callback from previous exterior session'}elseif($Focus -like 'rdb-*'){'Generated dungeon crossing and restore'}elseif($Focus -like 'area-*'){'Focused exterior residency reader'}else{'Incompatible content load against copied generation'}
     if($Focus -eq 'town-placed-quest-read'){$purpose='Occupied quest session from copied shop generation'}
     @{source=$sourceRun;purpose=$purpose;expected_sha256=(Get-FileHash -LiteralPath (Join-Path $run 'crossing.json')).Hash} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $run 'inherited-input.json')
+}
+if($QuestPayload -or $PayloadRun){
+    if(!$Membership -and !$QuestDeaths){throw 'Select the matching occupied quest or Castle gate content.'}
+    New-Item -ItemType File -Path (Join-Path $run 'quest-payload') | Out-Null
+}
+if($PayloadNegatives){
+    if(!$PayloadRun -or $Membership -ne 'sorcerer'){throw 'Negatives require a stock reader with Blue Chalk.'}
+    New-Item -ItemType File -Path (Join-Path $run 'payload-negatives') | Out-Null
+}
+if($PayloadRelabel){
+    if(!$PayloadRun -or $Membership -ne 'guild-mod' -or $PayloadAudit){throw 'Relabel requires a Charter reader.'}
+    New-Item -ItemType File -Path (Join-Path $run 'payload-relabel') | Out-Null
+}
+if($PayloadAudit){
+    if(!$PayloadRun -or $Membership -ne 'guild-mod'){throw 'Audit requires a Charter reader.'}
+    New-Item -ItemType File -Path (Join-Path $run 'payload-audit') | Out-Null
+}
+if($PreJobOnly){
+    if(!$ReadRun -or $Membership -ne 'rewards'){throw 'Pre-job check requires a rewards reader.'}
+    New-Item -ItemType File -Path (Join-Path $run 'pre-job') | Out-Null
+}
+foreach($writerRun in $PayloadRun){
+    $inputRoot=(Resolve-Path -LiteralPath $writerRun).Path
+    $parent=[IO.Path]::GetFullPath((Join-Path $project 'tests/.checks'))
+    if(($Focus -ne 'town-placed-quest' -and !$QuestDeaths) -or (Split-Path $inputRoot) -ne $parent -or !(Test-Path -LiteralPath "$inputRoot/payloads")){throw 'Select an exact payload writer root and matching content.'}
+    New-Item -ItemType Directory -Force -Path "$run/payloads" | Out-Null
+    foreach($file in (Get-ChildItem -LiteralPath "$inputRoot/payloads" -File -Filter '*.zip')){
+        if($file.Name -cnotmatch '^[a-z]+-[0-9]+-[0-9]+-[0-9]+-[a-f0-9]{64}\.zip$' -or $file.Length -gt 64MB){throw 'Invalid payload fixture.'}
+        Copy-Item -LiteralPath $file.FullName -Destination "$run/payloads"
+    }
 }
 if($QuestDeaths -and $ReadRun){
     $sourceRun=[IO.Path]::GetFullPath($ReadRun)

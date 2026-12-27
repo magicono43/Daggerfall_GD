@@ -290,6 +290,27 @@ func _ends() -> void:
 			r._tick()
 		audit.check("authored "+status,true,r.outcome(id).get("status")==status and _standing()==before-3 and ended.count(id)==1)
 
+# On-demand owner costs only. No generation, slot or independent read here.
+func _projection(label: String) -> void:
+	var hold: Dictionary = c.begin_save_capture(c.saves,r.scope)
+	audit.check("owner hold "+label,true,hold.ok)
+	if not hold.ok: return
+	var identity := {"character":c.saves.current_character(),"slot":"1","generation":"1"}
+	var baseline := OS.get_static_memory_usage()
+	var began := Time.get_ticks_usec()
+	var value: Dictionary = r.persistence.save_capture({"session":r.scope,"identity":identity})
+	var elapsed := Time.get_ticks_usec()-began
+	var delta := OS.get_static_memory_usage()-baseline
+	c.end_save_capture(c.saves,hold.token)
+	audit.check("owner projection "+label,true,value.ok)
+	if not value.ok:
+		audit.observations.projection_failure = value
+		return
+	var size := preload("res://scripts/save/generation_bundle.gd").json_bytes(value.payload).size()
+	var tasks := 0
+	for q in r._instances.values(): tasks += q.state.tasks.size()
+	audit.observations.native_growth.append([label,tasks,r._outcomes.size(),c.items.quest.rewards.held.size(),elapsed,delta,size])
+
 func _growth(tree: SceneTree) -> void:
 	# Allow concurrent startup work to drain before measuring retained bytes.
 	for i in 8: await tree.process_frame
@@ -311,6 +332,7 @@ func _growth(tree: SceneTree) -> void:
 			var reads := []
 			var memory := []
 			if kind=="claims":
+				_projection("held"+str(n))
 				for i in 2:
 					at = Time.get_ticks_usec()
 					var page: Dictionary = r.journal.record(["history",id,"title"],{})
@@ -321,6 +343,7 @@ func _growth(tree: SceneTree) -> void:
 					if not _answer(id,"claim"): break
 					latency.append(Time.get_ticks_usec()-at)
 					memory.append(OS.get_static_memory_usage()-bytes)
+			_projection(kind+str(n))
 			var captured := not image.is_empty()
 			image.clear()
 			port.packets.clear()
@@ -342,6 +365,8 @@ func exercise(a, play) -> void:
 	r.observe(c.provider,c.gates.session,self)
 	a.check("wallet",true,_gold()>=0)
 	if not a.result().ok: return
+	audit.observations.native_growth = []
+	_projection("empty")
 	_order()
 	if a.result().ok: _late()
 	if a.result().ok: _faults()
@@ -353,8 +378,12 @@ func exercise(a, play) -> void:
 	if not a.result().ok: return
 	var gold := _gold()
 	var id := _start("repeat")
+	_projection("active")
 	r._tick()
 	r._tick()
 	a.check("no sustained repeat",gold+1,_gold())
 	r._tick()
 	a.check("fresh edge new run",true,r.view(id).tasks.pulse.run==2 and _gold()==gold+2 and port.writes[-1]!=port.writes[-2])
+	for n in range(2,17):
+		if not _start("repeat"): return
+		if n in [8,16]: _projection("live"+str(n))

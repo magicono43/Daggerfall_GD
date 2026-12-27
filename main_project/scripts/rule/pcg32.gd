@@ -12,6 +12,9 @@ var _increment := [0, 0, 0, 0]
 
 ## A synchronous owner transaction can advance privately, then replace the
 ## current stream or release its branch. No history or native RNG replay.
+func continuation() -> Dictionary:
+	return {"schema":VERSION,"state":_state.duplicate(),"increment":_increment.duplicate()} if _initialized else {}
+
 func branch() -> RefCounted:
 	var value: RefCounted = get_script().new()
 	value._initialized = _initialized

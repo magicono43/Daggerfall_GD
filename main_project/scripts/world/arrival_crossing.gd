@@ -264,6 +264,18 @@ func _answer(op: Dictionary,ticket: Dictionary,kind: String) -> Dictionary:
 	_quest_answers[op.id] = {"request":op.duplicate(true),"reply":reply}
 	return reply.duplicate(true)
 
+# Validate the original ticket while both participants are live. Only the
+# logical request and committed decision survive the crossing.
+func native_answers() -> Dictionary:
+	var rows := {}
+	for id in _quest_answers:
+		var op: Dictionary = _quest_answers[id].request
+		var r: RefCounted = core().quests
+		var answer := quest_result(r,op)
+		if answer.is_empty() or answer.ticket!=r._instances[op.instance].state.transfer.ticket: return {"ok":false}
+		rows[id] = {"request":op,"result":answer.kind}
+	return {"ok":true,"rows":rows}
+
 func quest_result(owner: Object, op: Dictionary) -> Dictionary:
 	if owner!=core().quests or not owner.transport._bound(op): return {}
 	var record: Dictionary = _quest_answers.get(op.id,{})

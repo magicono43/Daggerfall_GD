@@ -11,6 +11,7 @@ var storage: RefCounted
 var _busy := false
 var preview_view: WeakRef
 var _held_capture := {} # Only the current detached capture and its own CORE token.
+var _fence := {}
 var _publication := {}
 var _publication_target := {}
 var _worker: Thread
@@ -130,7 +131,7 @@ func manage(identity: Dictionary, expected_revision: String, action: String, lab
 	if not storage.adapter.begin_save_work(self): return fail("busy","Storage mutation is already active.")
 	_input_serial += 1
 	var request := {"session":core.snapshot().session,"operation":"manage-"+str(_input_serial),"mode":action,"target":{"identity":identity.duplicate(true)}}
-	_publication = {"request":request,"root":storage.adapter.root,"catalog":catalog,"storage":storage,"management":true,"before":expected_revision,"label":label}
+	_publication = {"request":request,"root":storage.adapter.root,"catalog":catalog,"storage":storage,"adapter":storage.adapter,"management":true,"before":expected_revision,"label":label}
 	_notify("committing")
 	if storage != _publication.storage or storage.adapter.root != _publication.root or storage.context.get("root") != _publication.root or core.snapshot().session != request.session:
 		return _finish_publication(fail("stale_context","The originating session or leased root changed before management."))
@@ -180,9 +181,11 @@ func reserve(identity: Dictionary, revision: String, previous: String, label: St
 	if storage == null or storage.publication == null or not core.provider.has_method("save_target_context"): return fail("missing_required_owner","A leased catalog and CHAR target identity are required.")
 	var original_storage: RefCounted = storage
 	var original_provider: RefCounted = core.provider
+	var scope: String = core.snapshot().session
+	var catalog: RefCounted = original_storage.publication
 	var source: Variant = original_provider.save_target_context()
 	if pending(): return fail("busy","Publication began during target projection.")
-	if storage != original_storage or core.provider != original_provider: return fail("stale_context","Storage/character provider changed during target projection.")
+	if storage != original_storage or storage.publication!=catalog or core.provider != original_provider or core.snapshot().session!=scope: return fail("stale_context","Storage/character provider changed during target projection.")
 	if not source is Dictionary or not source.get("identity") is Dictionary or source.identity.get("character") != identity.get("character"): return fail("character_mismatch","CHAR's current stable character must identify the save target.")
 	return storage.publication.target(identity,revision,previous,label)
 
@@ -196,8 +199,9 @@ func _notify(phase: String) -> void:
 
 func _origin_current() -> bool:
 	var core: RefCounted = _core.get_ref()
-	if core == null or core.provider != _publication.provider: return false
+	if core == null or core.provider != _publication.provider or storage!=_publication.storage or storage.adapter!=_publication.adapter or not storage.adapter.owns_save_work(self): return false
 	var character: Variant = core.provider.save_target_context()
+	if core.provider!=_publication.provider or storage!=_publication.storage or storage.adapter!=_publication.adapter or not _publication.adapter.owns_save_work(self): return false
 	return character is Dictionary and character.get("identity") is Dictionary and character.identity.get("character") == _publication.request.target.identity.character and core.snapshot().session == _publication.request.session and core.snapshot().ready and core.snapshot().status == "alive" and core.gates.safe and not core.busy() and storage == _publication.storage and storage.adapter.root == _publication.root and storage.context.get("root") == _publication.root and storage.publication == _publication.catalog and core.items.definitions.content_ticket() == _publication.content_ticket
 
 func _finish_publication(result: Dictionary) -> Dictionary:
@@ -211,7 +215,7 @@ func _finish_publication(result: Dictionary) -> Dictionary:
 	result["committed"] = result.get("committed",false)
 	result["preview_evidence"] = _publication.get("preview_evidence",{}).duplicate(true)
 	terminal.emit(result.duplicate(true))
-	_publication.storage.adapter.end_save_work(self)
+	_publication.adapter.end_save_work(self)
 	_publication.clear()
 	_publication_target.clear()
 	return result
@@ -246,7 +250,7 @@ func publish(request: Dictionary, quick: Dictionary = {}) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if core == null: return fail("stale_session","The originating CORE lifetime has ended.")
 	if not storage.adapter.begin_save_work(self): return fail("busy","Storage lease is held by another publication.")
-	_publication = {"request":request.duplicate(true),"root":storage.adapter.root,"catalog":catalog,"storage":storage,"provider":core.provider,"content_ticket":core.items.definitions.content_ticket()}
+	_publication = {"request":request.duplicate(true),"root":storage.adapter.root,"catalog":catalog,"storage":storage,"adapter":storage.adapter,"provider":core.provider,"content_ticket":core.items.definitions.content_ticket()}
 	_publication_target = t.duplicate(true)
 	_notify("capturing")
 	if not _origin_current(): return _finish_publication(fail("stale_session","The ready originating session/root changed before capture."))
@@ -340,6 +344,13 @@ func current(core: RefCounted, origin: Dictionary, target: Dictionary, provider:
 	# Invoke the entry's read-only target projection before checking CORE/DATA,
 	# so even an ill-behaved callback cannot hide context retirement.
 	var projected: Variant = target_context(provider)
+	if _fence.is_empty() or storage!=_fence.storage or storage.adapter!=_fence.adapter or core.items.definitions!=_fence.definitions: return false
+	if _fence.catalog!=null:
+		if storage.publication!=_fence.catalog or not storage.adapter.owns_save_work(self): return false
+		var source: Variant = provider.save_target_context()
+		if storage!=_fence.storage or storage.adapter!=_fence.adapter or storage.publication!=_fence.catalog or core.items.definitions!=_fence.definitions or not storage.adapter.owns_save_work(self): return false
+		if not source is Dictionary or not source.get("identity") is Dictionary or source.identity.get("character")!=target.identity.character: return false
+		if _fence.catalog.target(target.identity,target.catalog_revision,target.expected_generation,target.slot_name).get("target")!=target: return false
 	return projected == target and core.provider == provider and core.snapshot() == origin and core.gates.safe and not core.gates.blocked("save") and storage != null and storage.context.get("root") == root and storage.adapter.root == root and core.items.definitions.content_ticket() == ticket
 
 func contracts(profile: Dictionary, core: RefCounted, clock: Dictionary) -> Dictionary:
@@ -370,6 +381,20 @@ func _begin_capture(request: Dictionary) -> Dictionary:
 	if storage == null or storage.context.is_empty() or storage.adapter.root != storage.context.get("root"): return fail("storage_unavailable","Active leased storage required.")
 	var provider: RefCounted = core.provider
 	if not provider.has_method("save_target_context") or not provider.has_method("save_capture_profile") or not provider.has_method("save_capture_boundary"): return fail("missing_required_owner","Native owner capture participants are unavailable in this entry mode.")
+	var result := _prepare_collection(core,origin,provider,request)
+	# Preparation is allowed to deliver already performed work. Never let
+	# a newly opened quest cross the public boundary during those callbacks.
+	if result.ok and (core.quests.capture_blocked() or not result.snapshot.records.get(Bundle.QUEST,{}).get("payload",{}).get("state",{}).is_empty()):
+		return fail("unsettled","Quest state requires a supported capture boundary.").merged({"blocker":"quest_state","context":request})
+	return result
+
+func _prepare_collection(core: RefCounted, origin: Dictionary, provider: RefCounted, request: Dictionary) -> Dictionary:
+	if _busy or not _held_capture.is_empty(): return fail("busy","Another capture owns the hold.")
+	if core!=_core.get_ref() or core.provider!=provider or request.session!=origin.session or core.snapshot()!=origin:
+		return fail("stale_context","Capture origin has retired.")
+	if core.quests.capture_blocked():
+		var boundary: Dictionary = core.quests.persistence.collection_boundary(request.session)
+		if not boundary.ok: return boundary
 	_busy = true
 	# A real entry may deliver already-performed owner work before capture's
 	# settled fence. It cannot admit new simulation or release another hold.
@@ -378,11 +403,21 @@ func _begin_capture(request: Dictionary) -> Dictionary:
 			_busy = false
 			return fail("invalid_participant","Typed owner capture preparation required.")
 		var prepared: Variant = provider.save_prepare_capture({"session":request.session})
-		if not prepared is Dictionary or prepared.get("ok") != true or core.provider != provider or core.snapshot() != origin or storage.adapter.root != storage.context.get("root"):
+		if not prepared is Dictionary or prepared.get("ok") != true or core.provider != provider or core.snapshot() != origin or storage==null or storage.adapter.root != storage.context.get("root"):
 			_busy = false
 			return fail("unsettled",("Required performed owner work could not settle before capture: "+str(prepared.get("reason","context retired") if prepared is Dictionary else "invalid provider result")).left(2048))
+	return _collect(core,origin,provider,request)
+
+# Collection has no publication authority. DEV-014 can inspect a privately
+# reserved candidate under this same lease and hold, without entering publish.
+func _collect(core: RefCounted, origin: Dictionary, provider: RefCounted, request: Dictionary) -> Dictionary:
+	if core!=_core.get_ref() or core.provider!=provider or request.session!=origin.session or core.snapshot()!=origin:
+		_busy = false
+		return fail("stale_context","Capture origin has retired.")
 	var hold: Dictionary = core.begin_save_capture(self,request.session)
 	if not hold.ok: _busy = false; return hold
+	_fence = {"storage":storage,"adapter":storage.adapter,"definitions":core.items.definitions,
+		"catalog":storage.publication if not _publication_target.is_empty() else null}
 	var result := _capture(core,origin,provider,request)
 	result["context"] = request.duplicate(true)
 	result["committed"] = false
@@ -393,6 +428,7 @@ func _begin_capture(request: Dictionary) -> Dictionary:
 func _finish_capture(result: Dictionary) -> Dictionary:
 	var held := _held_capture
 	_held_capture = {}
+	_fence = {}
 	if not held.is_empty(): held.core.end_save_capture(self,held.token)
 	_busy = false
 	if result.has("context"):
@@ -427,6 +463,7 @@ func capture_with_preview(request: Dictionary) -> Dictionary:
 	return _finish_capture(result)
 
 func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, request: Dictionary) -> Dictionary:
+	if not core._save_capture or _fence.is_empty() or not _busy: return fail("unsettled","Missing capture fence.")
 	var root: String = storage.context.root
 	var ticket: int = core.items.definitions.content_ticket()
 	var target: Variant = target_context(provider)
@@ -441,6 +478,10 @@ func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, reques
 	var profile: Variant = provider.save_capture_profile(request.session)
 	if not profile is Dictionary or profile.size() > 120: return fail("missing_required_owner","Explicit bounded owner capture profile required.")
 	profile = profile.duplicate(true)
+	if profile.has(core.notebook.RECORD):
+		var quest: Variant = profile.get(Bundle.QUEST)
+		if not quest is Dictionary or quest.get("required")!=true or quest.get("owner")!=core.quests.persistence:
+			return fail("missing_required_owner","Required native QUEST participant unavailable.")
 	for id in ["base/character","base/movement","base/world","base/rules"]:
 		if not profile.has(id): return fail("missing_required_owner","Missing native participant: "+id)
 	for id in profile:
@@ -493,7 +534,7 @@ func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, reques
 	for id in records:
 		if records[id].payload == null: continue # Explicit optional omission above.
 		var checked: Variant = validation[id].validate.call(records[id].payload.duplicate(true))
-		if not checked is Dictionary or typeof(checked.get("ok")) != TYPE_BOOL or not checked.ok: return fail("invalid_payload","Owner validation failed: "+id)
+		if not checked is Dictionary or typeof(checked.get("ok")) != TYPE_BOOL or not checked.ok: return fail("invalid_payload",("Owner validation failed: "+id+" "+str(checked.get("reason","") if checked is Dictionary else "")).left(2048))
 		# Validate the actual JSON numeric/type projection on the owner thread too.
 		# Worker attestation proves byte equality, not that a float-only schema
 		# accepts an integral JSON number normalized to an int by the reader.
@@ -501,15 +542,15 @@ func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, reques
 		# on the isolated worker rather than repeating it during the capture hold.
 		var canonical: Variant = Plain.normalize(records[id].payload.duplicate(true))
 		var transported: Variant = validation[id].validate.call(canonical)
-		if not transported is Dictionary or typeof(transported.get("ok")) != TYPE_BOOL or not transported.ok: return fail("invalid_payload","Owner rejects its canonical JSON payload: "+id)
+		if not transported is Dictionary or typeof(transported.get("ok")) != TYPE_BOOL or not transported.ok: return fail("invalid_payload",("Owner rejects its canonical JSON payload: "+id+" "+str(transported.get("reason","") if transported is Dictionary else "")).left(2048))
 	var payloads := {}
 	for id in records:
 		if records[id].payload != null: payloads[id] = records[id].payload
 	for id in profile:
 		if not payloads.has(id) or not profile[id].owner.has_method("save_validate_links"): continue
 		if not preload("res://scripts/item/accounting.gd").signature(profile[id].owner,"save_validate_links",1,TYPE_DICTIONARY): return fail("invalid_participant","Invalid native cross-owner validator: "+id)
-		var linked: Variant = profile[id].owner.save_validate_links(payloads.duplicate(true))
-		if not linked is Dictionary or linked.get("ok") != true: return fail("invalid_owner_links","Native owner facts do not agree: "+id)
+		var linked: Variant = profile[id].owner.save_validate_links(Bundle.link_input(id,payloads))
+		if not linked is Dictionary or linked.get("ok") != true: return fail("invalid_owner_links",("Native owner facts do not agree: "+id+" "+str(linked.get("reason","") if linked is Dictionary else "")).left(2048))
 	if not current(core,origin,target,provider,root,ticket) or core.calendar.capture_payload() != clock: return fail("stale_context","Capture validation retired its context.")
 	for id in profile:
 		if profile[id].owner.save_revision(request.session) != revisions[id]: return fail("unsettled","An owner changed during validation: "+id)

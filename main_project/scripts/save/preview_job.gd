@@ -14,7 +14,7 @@ func read() -> Dictionary:
 	if not archive.ok or not archive.entries.has("manifest.json") or "manifest.json" in archive.corrupt: return {}
 	var manifest: Dictionary = Bundle.Plain.new().decode(archive.entries["manifest.json"])
 	if not manifest.ok or not manifest.value is Dictionary or manifest.value.get("identity") != reference.identity: return {}
-	if manifest.value.get("native") != Bundle.FORMAT or manifest.value.get("base_format") != Bundle.VERSION or manifest.value.get("manifest_schema") != "generation-manifest-v1": return {}
+	if manifest.value.get("native") != Bundle.FORMAT or not Bundle.supported(manifest.value.get("base_format")) or manifest.value.get("manifest_schema") != "generation-manifest-v1": return {}
 	var p: Variant = manifest.value.get("preview")
 	if not p is Dictionary or p.size() != 5 or p.get("state") != "present" or p.get("identity") != reference.identity or p.get("path") != "preview.png" or not archive.entries.has("preview.png") or "preview.png" in archive.corrupt: return {}
 	var png: PackedByteArray = archive.entries["preview.png"]

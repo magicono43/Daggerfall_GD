@@ -281,6 +281,25 @@ again and withdraws the subject at retirement.
 No task expressions, hidden bindings or future offers become public. These
 reads cannot claim an event, accept a quest or extend the supported SAVE boundary.
 
+## Native quest facts
+
+The [versioned participant](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#imp-038-native-quest-payload)
+projects current facts under SAVE's hold. `native.gd` captures and disarms
+ephemeral authority, `native_checks.gd` validates against locked DATA and
+candidate TIME, `native_rewards.gd` checks obligations and `native_links.gd`
+joins owner projections. The controlled `quest-execution-9` path still
+requires the live session and never serves as the disk schema.
+
+Closing retains its final clock decisions and earned Journal lines. Each
+reward line carries its resolved benefit independently of translated text.
+A terminal post item can outlive the next job. The typed escrow unit belongs
+only to ITEM. An acknowledged receipt leaves no operation archive.
+A retained crossing answer has no reusable ticket. Only a future eligible
+recovery path can consume the pending decision.
+
+Player saves remain refused through History. Private validation can neither
+wake a task nor grant a reward. See the [verification ledger](../../../design_docs/development/evidence/IMP-038-1-PAYLOADS-2026-12-27.md#verification-ledger).
+
 ## Recovery and lifetime
 
 The action key combines instance, task, run and zero-based command ordinal.

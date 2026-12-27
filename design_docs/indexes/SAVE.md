@@ -5,6 +5,8 @@
 Open the feature ID for its full record. Check the [decision log](../design/GAMEPLAY_DECISIONS.md)
 for amendments and cross-references. The IMP identifies the backlog owner.
 
+[IMP-038 approved increments](../development/tasks/IMP-038.md#approved-owner-restore-increments) · [Native quest and world payloads assignment](../development/handoffs/IMP-038-INCREMENT-1-PROMPT.md) · [Schema](../development/SAVE_NATIVE_OWNER_CONTRACT.md#imp-038-native-quest-payload) · [Payload evidence](../development/evidence/IMP-038-1-PAYLOADS-2026-12-27.md)
+
 | Feature | Subject | Decision log | Task or exclusion |
 | --- | --- | --- | --- |
 | [SAVE-001](../design/systems/SAVE/SAVE-001.md) | Save path and slot enumeration | [Decisions](../design/GAMEPLAY_DECISIONS.md#save-001-interview-decisions) | [IMP-022](../development/tasks/IMP-022.md) |

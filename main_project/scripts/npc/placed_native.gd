@@ -18,12 +18,33 @@ func failure(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_p
 func save_revision(_scope: String) -> String:
 	return str(_owner.get_ref().revision)+"/"+str(_owner.get_ref()._core.get_ref().conversation.revision)+"/"+str(_owner.get_ref()._core.get_ref().conversation.press.revision)
 
+func quest_work() -> Dictionary:
+	var npc: RefCounted = _owner.get_ref()
+	var scoped := []
+	for actor in npc._scoped:
+		for key in npc._scoped[actor]:
+			scoped.append({"actor":actor,"instance":key[0],"role":key[1],"flags":npc._scoped[actor][key]})
+	var generated := {}
+	for actor in npc.generated:
+		var routes := {}
+		for action in ["talk","grab"]:
+			var key: String = actor+"/"+action
+			if npc.reservations.has(key): routes[key] = npc.reservations[key]
+		generated[actor] = {"instance":npc.generated[actor],"person":npc.people[actor],"routes":routes}
+	return {"generated":generated,"restrictions":scoped,"replacements":npc._replacements}
+
 func save_capture(request: Dictionary) -> Dictionary:
 	var npc: RefCounted = _owner.get_ref()
 	var c: RefCounted = npc._core.get_ref()
 	if not c._save_capture or c.gates.simulation() or request.get("session")!=c.gates.session or not _pending.is_empty() or c.world.crossing.busy() or c.travel.active() or c.conversation.busy() or npc.guild.opened() or npc._dispatching or not npc._choice.is_empty():
 		return failure("Finish the interaction before saving.")
 	var p := {"schema":VERSION,"news":c.conversation.press.entries,"serial":npc.serial,"people":npc.people,"changes":npc.changes,"restrictions":npc.restrictions,"reservations":npc.reservations,"room":[],"slots":{}}
+	if not npc.generated.is_empty():
+		p.people = p.people.duplicate()
+		p.reservations = p.reservations.duplicate()
+		for actor in npc.generated:
+			p.people.erase(actor)
+			for action in ["talk","grab"]: p.reservations.erase(actor+"/"+action)
 	if not c.conversation.work.visit.is_empty(): p["work"] = c.conversation.work.visit
 	if not c.conversation.memory.is_empty(): p["conversation"] = c.conversation.memory
 	if npc.live!=null:

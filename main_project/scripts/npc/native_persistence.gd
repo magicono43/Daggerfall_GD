@@ -42,6 +42,8 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	for key: String in a._residents:
 		var s: Dictionary = a._residents[key]
 		var expected: Object = a.ambient if s.request.context == a.Ambient.CONTEXT else owner
+		if s.request.context=="quest-member": expected = c.quests
+		if not a._actors.has(s.actor) and not a.quest.suppressed.has(s.request.slot): return fail("Unowned retired source.")
 		if s.request.session != scope or s.owner.get_ref() != expected: return fail("Current native resident authority required.")
 		var r := {}
 		for field in FIELDS+["inventory","loot_result"]:
@@ -66,7 +68,14 @@ func save_validate(p: Dictionary) -> Dictionary:
 		if not s.actor is String or not s.actor.begins_with("enemy-") or not s.actor.substr(6).is_valid_int() or str(int(s.actor.substr(6))) != s.actor.substr(6) or not N.integer(int(s.actor.substr(6)),1,int(p.serial)) or actors.has(s.actor) or slots.has(a.claim_id(r)): return fail("Duplicate/invalid NPC identity or source.")
 		actors[s.actor] = key; slots[a.claim_id(r)] = true
 		var archetype: Dictionary = a._definition(r.get("archetype",""),"archetype")
-		var slot: Dictionary = a.Ambient.source(s.actor,r,r.layout_ticket.layout) if r.context == a.Ambient.CONTEXT else a._definition(r.slot,"slot",r.layout_ticket.layout)
+		var slot: Dictionary
+		if r.context=="quest-member":
+			# QUEST checks this exact source against its resolved marker and
+			# definition during mandatory link validation, before replacement.
+			if r.slot!=key or not s.slot is Dictionary or s.slot.get("layout")!=r.layout_ticket.layout or s.slot.get("archetypes")!=[r.archetype]: return fail("Invalid QUEST member source.")
+			slot = {"ok":true,"record":{"value":s.slot}}
+		else:
+			slot = a.Ambient.source(s.actor,r,r.layout_ticket.layout) if r.context == a.Ambient.CONTEXT else a._definition(r.slot,"slot",r.layout_ticket.layout)
 		if not archetype.ok or not slot.ok: return fail("Required NPC archetype/source unavailable.")
 		var body: Dictionary = a._definition(archetype.record.value.body,"body")
 		var loadout: Dictionary = a._definition(archetype.record.value.loadout,"loadout")
@@ -74,6 +83,8 @@ func save_validate(p: Dictionary) -> Dictionary:
 		if not s.assignment is Dictionary or s.assignment.size() != 2 or not N.integer(s.player_level,1,4096) or not N.integer(s.assignment.get("level"),int(s.archetype.level.minimum),int(s.archetype.level.maximum)) or not Health.valid_assignment(s.assignment.get("health"),int(s.assignment.level),s.archetype.health): return fail("Invalid assigned NPC level/maximum health.")
 		if s.archetype.level.mode == "player" and s.archetype.policy != "watch" and s.assignment.level != s.player_level: return fail("NPC captured player level differs.")
 		if s.has("inventory") and not s.inventory is Dictionary: return fail("Malformed inventory identity.")
+	for actor in actors.keys():
+		if not p.actors.has(actor) and p.records[actors[actor]].request.context=="dungeon-population": actors.erase(actor)
 	if actors != p.actors: return fail("Missing/extra NPC registration.")
 	for actor: String in p.defeated:
 		var f: Variant = p.defeated[actor]
@@ -101,8 +112,23 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		if chars.has(actor) or payloads.get("base/movement",{}).get("npcs",{}).has(actor) or payloads.get("base/corpse",{}).get("records",{}).has(actor): return fail("Banished absence cannot retain a live actor, body or corpse.")
 	var containers := {}
 	var items: Dictionary = payloads.get("base/item",{})
-	for actor: String in p.actors:
-		var s: Dictionary = p.records[p.actors[actor]]; var entry: Dictionary = chars.get(actor,{})
+	var constructed := {}
+	var scripted := {}
+	var suppressed := {}
+	for row in payloads.get("base/quest",{}).get("state",{}).get("foes",[]):
+		if not row is Dictionary or not row.get("source") is String or not row.get("actor") is String: return fail("Invalid QUEST source.")
+		scripted[row.actor] = true
+		if row.source!="": suppressed[row.source] = true
+	for s: Dictionary in p.records.values():
+		var actor: String = s.actor
+		if s.request.context=="quest-member" and not scripted.erase(actor): return fail("Unbound QUEST source.")
+		if not p.actors.has(actor):
+			var world: Dictionary = payloads.get("base/world",{})
+			var original: Dictionary = world.get("population",{}).get("sources",{}).get(s.request.slot,{})
+			if not suppressed.erase(s.request.slot) or original.get("reason")!="quest-replacement" or original.get("archetype")!=s.request.archetype or s.request.layout_ticket!={"layout":world.get("layout")} or s.player_level!=world.population.context.level:
+				return fail("Missing displaced NPC source.")
+		constructed[actor] = true
+		var entry: Dictionary = chars.get(actor,{})
 		if entry.get("kind") != "enemy": return fail("NPC has no CHAR enemy.")
 		var r: Dictionary = entry.record
 		if r.get("career") != s.request.archetype or r.get("enemy",{}).get("operation") != s.request.operation or not N.equal_input(r.enemy.get("assignment"),s.assignment): return fail("CHAR/NPC assigned facts differ.")
@@ -123,8 +149,9 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		if s.loadout.has("loot"):
 			var f: Dictionary = payloads.get("base/item",{}).get("loot",{}).get(actor+":"+actor+":"+actor+":spawn",{})
 			if f.is_empty() or not N.equal_input(s.get("loot_result"),f) or f.profile != s.loadout.loot.profile or f.source != actor or f.destination != s.get("inventory"): return fail("NPC lacks exact once-assigned ITEM fact.")
+	if not scripted.is_empty() or not suppressed.is_empty(): return fail("Missing quest NPC construction.")
 	for actor: String in chars:
-		if chars[actor].kind == "enemy" and not p.actors.has(actor): return fail("Extra CHAR enemy lacks NPC registration.")
+		if chars[actor].kind == "enemy" and not constructed.has(actor): return fail("Extra CHAR enemy lacks NPC registration.")
 	return {"ok":true}
 func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
 	return {"ok":save_validate(packet.payload).ok,"request":packet,"phases":["hydrate","link"]}

@@ -36,6 +36,9 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	# Older generations have no declaration. Every new capture requires it,
 	# even after deleting the final note, to preserve the allocation cursor.
 	profile[core.notebook.RECORD] = {"owner":core.notebook,"schema":core.notebook.VERSION,"required":false,"recovery":"","consequence":""}
+	# Format 1 predates QUEST. Format 2 enforces requiredness in the decoder.
+	var quest: RefCounted = core.quests.persistence
+	profile[quest.RECORD] = {"owner":quest,"schema":quest.VERSION,"required":false,"recovery":"","consequence":""}
 	var placed: RefCounted = core.placed_people.persistence
 	owners[core.economy.RECORD] = [core.economy,core.economy.VERSION]
 	owners[placed.RECORD] = [placed,placed.VERSION]
@@ -186,6 +189,7 @@ func save_target_context() -> Dictionary:
 func save_capture_profile(_scope: String) -> Dictionary:
 	var profile := save_restore_profile({})
 	profile[lifecycle().notebook.RECORD].required = true
+	profile[lifecycle().quests.persistence.RECORD].required = true
 	var flags: RefCounted = lifecycle().dungeon_flags
 	if flags.populated(): profile[flags.RECORD].required = true
 	else: profile.erase(flags.RECORD)

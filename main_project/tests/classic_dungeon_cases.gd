@@ -492,6 +492,7 @@ func outside(h) -> void:
 		if not h.result().ok: return
 		if resources:
 			if not await _pickup(h): return
+			if preload("res://tests/quest_payload_cases.gd").enabled(h): return
 			binding = runner.view(1).sites.keep
 		elif not await links.inside(h): return
 		if not await _leave(h) or not await terrain._settle(h): return
@@ -657,6 +658,9 @@ func _pickup(h) -> bool:
 	h.doorway = h.core.world._state.traversal.doorway
 	if not await _ordinary(h): return false
 	if FileAccess.file_exists(h.sandbox.path_join("quest-deaths")) and not await _fight(h): return false
+	if preload("res://tests/quest_payload_cases.gd").enabled(h):
+		await preload("res://tests/quest_payload_cases.gd").stage(h,"tower")
+		return h.result().ok
 	h.check("door setup after pickup",true,await h._approach(false,start))
 	h.doorway = saved
 	return h.result().ok

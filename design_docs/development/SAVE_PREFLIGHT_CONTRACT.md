@@ -48,6 +48,14 @@ The stock provider has no native CHAR/MOVE/WORLD/RULE validators and rejects wit
 
 ## Runtime participant declarations
 
+**IMP-038 Increment 1.** The [native QUEST contract](SAVE_NATIVE_OWNER_CONTRACT.md#imp-038-native-quest-payload)
+declares source-dependent presence. The decoder enforces the format before
+interpreting participants. Validate local payloads and detached joins under
+the current content lock. Even an otherwise coherent nonempty QUEST record
+fails playable admission before dependencies, replacement or reconstruction.
+An empty record requires no hydration or phase acknowledgement. No fallback
+to an older slot or alternate generation.
+
 The trusted CORE entry provider supplies read-only
 `save_restore_profile(core_ticket) -> Dictionary`, covering every enabled durable
 owner/package. Required base records are unchanged from the capture contract.

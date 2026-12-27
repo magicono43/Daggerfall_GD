@@ -612,7 +612,9 @@ static func validate(registry: RefCounted, knowledge: Dictionary, inactive := {}
 		var d: Dictionary = read.record.value.data if read.ok else {}
 		for source: String in row.grants:
 			var grant: Variant = row.grants[source]
-			if source=="quest/earned":
+			if source.begins_with("quest/") and source!="quest/earned":
+				if not read.ok or source.get_slice_count("/")!=3 or not Catalog.keys(grant,["precision"]) or grant.precision not in ["partial","exact"]: return failure("Invalid temporary quest site.")
+			elif source=="quest/earned":
 				if not Catalog.keys(grant,["precision"]) or grant.precision not in ["partial","exact"]: return failure("Invalid earned discovery.")
 			elif source == "entry":
 				if not Catalog.keys(grant,["host","precision"]) or not Geo.valid_ref(grant.host) or grant.precision not in ["partial","exact"] : return failure("Invalid settlement disclosure "+key)

@@ -6,6 +6,7 @@ const Pass = preload("res://scripts/quest/task_pass.gd")
 const Ports = preload("res://scripts/quest/execution_ports.gd")
 const Reconstruction = preload("res://scripts/quest/reconstruction.gd")
 const Commands = preload("res://scripts/quest/command_registry.gd")
+var persistence := preload("res://scripts/quest/native.gd").new(self)
 var transport := preload("res://scripts/quest/transport.gd").new(self)
 const PERIOD_NS := 100000000
 const Sites = preload("res://scripts/quest/site_bindings.gd")
@@ -1013,6 +1014,9 @@ func _commit_end(q: RefCounted) -> void:
 		"title":title,"entries":s.journal.map(func(key): return s.earned[key].fallback),"earned":s.earned.duplicate(true),"final_entry":summary,
 		"summary":title if msg.is_empty() else summary.fallback,"journal":s.journal.duplicate(),
 		"giver":s.giver,"faction":s.faction,"activated":s.activated,"signature":signature}
+	# Retain the deadline decision as part of the outcome, without the
+	# scheduler, notifications or completed task graph.
+	if not s.clocks.is_empty(): record.deadlines = s.clocks.duplicate(true)
 	if s.has("guild"): record.guild = s.guild.duplicate(true)
 	social.outcome(q,status)
 	_outcomes[id] = record

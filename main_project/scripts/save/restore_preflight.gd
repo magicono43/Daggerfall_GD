@@ -86,6 +86,46 @@ func _prepare(owner: Object, ticket: Dictionary, selection: Dictionary) -> Dicti
 	profile = profile.duplicate(true)
 	for id in ["base/character","base/movement","base/world","base/rules"]:
 		if not profile.has(id): return fail("missing_required_owner","Native restore validator unavailable: "+id)
+	var checked_profile := _contracts(core,profile)
+	if not checked_profile.ok: return checked_profile
+	var reference: Dictionary = selection.reference
+	var file := FileAccess.open(saves.publication_catalog().root.path_join(reference.file),FileAccess.READ)
+	if file == null: return fail("read_failed","The exact committed generation could not be opened. Restore it or choose another save.")
+	var length := file.get_length()
+	if length > Bundle.Zip.MAX_ARCHIVE or str(length) != reference.bytes: return fail("generation_mismatch","The committed generation length changed. Select again.")
+	var bytes := file.get_buffer(length)
+	file.close()
+	if bytes.size() != length: return fail("read_failed","The committed generation read was incomplete. Retry or choose another save.")
+	if Bundle.digest(bytes) != reference.sha256: return fail("generation_mismatch","The committed generation digest changed. Restore the exact file or choose another save.")
+	var decoded := _read_playable(bytes,reference.identity,profile,checked_profile,_active.bind(owner,ticket))
+	if not decoded.ok: return decoded
+	var consequences: Array = checked_profile.consequences
+	var clock_compatibility: String = checked_profile.clock
+	if profile.has("base/standing") and profile["base/standing"].owner==core.factions:
+		consequences.append_array(core.factions.consequences(decoded.payloads["base/standing"],owner.guild_locale() if owner.has_method("guild_locale") else "en"))
+	var dependencies := _dependencies(profile,decoded.payloads)
+	if not dependencies.ok: return dependencies
+	var clock: Dictionary = core.calendar.decode_payload(decoded.payloads["base/time"],clock_compatibility)
+	if not clock.ok: return clock
+	var checked: Dictionary = core.calendar.preflight("load",clock.state)
+	if not checked.ok: return fail("invalid_time_payload",checked.get("reason","TIME rejected native preflight."))
+	if not _active(owner,ticket) or not _lease_current(ticket) or core.items.definitions != definitions or definitions.content_ticket() != content: return fail("stale_context","Native owner validation retired the request, lease or locked content.")
+	checked = saves.validate_load(selection,false)
+	if not checked.ok: return checked
+	# ITEM keeps its own candidate and accepts only the actual CORE entry provider.
+	var item: Dictionary = core.items.persistence.prepare(owner,ticket,decoded.payloads["base/item"],profile)
+	if not item.ok: return item
+	if not _active(owner,ticket) or not _lease_current(ticket) or core.items.definitions != definitions or definitions.content_ticket() != content: return fail("stale_context","ITEM preparation retired the request, lease or locked content.")
+	checked = saves.validate_load(selection,false)
+	if not checked.ok: return checked
+	for disclosure: Dictionary in decoded.disclosures:
+		if profile.has(disclosure.participant): consequences.append({"owner":disclosure.participant,"policy":disclosure.policy,"text":profile[disclosure.participant].consequence})
+	_serial += 1
+	_candidate = {"token":_serial,"ticket":ticket,"owner":weakref(owner),"selection":selection,"content":content,"definitions":core.items.definitions.get_instance_id(),"profile":profile,"bytes":bytes,"payloads":decoded.payloads.duplicate(true),"calendar_state":clock.state.duplicate(true),"item_candidate":item.candidate,"later":dependencies.later,"declarations":dependencies.declarations,"disclosures":decoded.disclosures.duplicate(true),"consequences":consequences.duplicate(true)}
+	return {"ok":true,"kind":"prepared_native_input","native_selection":selection.duplicate(true),"prepared_input":_serial,"entry_ready":false,"calendar_state":clock.state.duplicate(true),"recovery_consequences":consequences}
+
+
+func _contracts(core: RefCounted, profile: Dictionary) -> Dictionary:
 	var contracts := {}
 	var consequences := []
 	for id in profile:
@@ -116,49 +156,36 @@ func _prepare(owner: Object, ticket: Dictionary, selection: Dictionary) -> Dicti
 	var clock_compatibility: String = core.calendar.compatibility(policy.normalized(resolved.record.value))
 	contracts["base/time"] = {"schema":"calendar-clock-json-v1","required":true,"validate":func(p: Dictionary): return core.calendar.validate_payload(p,clock_compatibility)}
 	contracts["base/item"] = {"schema":"item-state-v2","required":true,"validate":core.items.persistence.validate_payload}
-	var reference: Dictionary = selection.reference
-	var file := FileAccess.open(saves.publication_catalog().root.path_join(reference.file),FileAccess.READ)
-	if file == null: return fail("read_failed","The exact committed generation could not be opened. Restore it or choose another save.")
-	var length := file.get_length()
-	if length > Bundle.Zip.MAX_ARCHIVE or str(length) != reference.bytes: return fail("generation_mismatch","The committed generation length changed. Select again.")
-	var bytes := file.get_buffer(length)
-	file.close()
-	if bytes.size() != length: return fail("read_failed","The committed generation read was incomplete. Retry or choose another save.")
-	if Bundle.digest(bytes) != reference.sha256: return fail("generation_mismatch","The committed generation digest changed. Restore the exact file or choose another save.")
-	var decoded := Bundle.new().decode(bytes,contracts,core.items.persistence.compatibility_context(),reference.identity)
+	return {"ok":true,"contracts":contracts,"consequences":consequences,"clock":clock_compatibility}
+
+# Read-only section and join checks. No candidate, tickets or reconstruction.
+func _read_payloads(bytes: PackedByteArray, identity: Dictionary, profile: Dictionary, declared: Dictionary, current: Callable) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var decoded := Bundle.new().decode(bytes,declared.contracts,core.items.persistence.compatibility_context(),identity)
 	if not decoded.ok:
 		if decoded.kind == "missing_required" and decoded.get("participant") == core.economy.RECORD:
 			return fail("unsupported_participant_version","This profile requires regional accounts. Choose a save with regional-accounts-v1.")
 		return decoded
-	if not _active(owner,ticket): return fail("stale_context","Native validation was cancelled or retired.")
+	if not current.call(): return fail("stale_context","Native validation was cancelled or retired.")
 	for id in profile:
 		if not decoded.payloads.has(id) or not profile[id].owner.has_method("save_validate_links"): continue
 		if not Interfaces.signature(profile[id].owner,"save_validate_links",1,TYPE_DICTIONARY): return fail("invalid_participant","Invalid native cross-owner validation interface: "+id)
-		var linked: Variant = profile[id].owner.save_validate_links(decoded.payloads.duplicate(true))
-		if not _active(owner,ticket): return fail("stale_context","Native link validation retired its request.")
-		if not linked is Dictionary or linked.get("ok") != true: return fail("invalid_owner_links","Native owner facts do not agree: "+id)
-	if profile.has("base/standing") and profile["base/standing"].owner==core.factions:
-		consequences.append_array(core.factions.consequences(decoded.payloads["base/standing"],owner.guild_locale() if owner.has_method("guild_locale") else "en"))
-	var dependencies := _dependencies(profile,decoded.payloads)
-	if not dependencies.ok: return dependencies
-	var clock: Dictionary = core.calendar.decode_payload(decoded.payloads["base/time"],clock_compatibility)
-	if not clock.ok: return clock
-	var checked: Dictionary = core.calendar.preflight("load",clock.state)
-	if not checked.ok: return fail("invalid_time_payload",checked.get("reason","TIME rejected native preflight."))
-	if not _active(owner,ticket) or not _lease_current(ticket) or core.items.definitions != definitions or definitions.content_ticket() != content: return fail("stale_context","Native owner validation retired the request, lease or locked content.")
-	checked = saves.validate_load(selection,false)
-	if not checked.ok: return checked
-	# ITEM keeps its own candidate and accepts only the actual CORE entry provider.
-	var item: Dictionary = core.items.persistence.prepare(owner,ticket,decoded.payloads["base/item"],profile)
-	if not item.ok: return item
-	if not _active(owner,ticket) or not _lease_current(ticket) or core.items.definitions != definitions or definitions.content_ticket() != content: return fail("stale_context","ITEM preparation retired the request, lease or locked content.")
-	checked = saves.validate_load(selection,false)
-	if not checked.ok: return checked
-	for disclosure: Dictionary in decoded.disclosures:
-		if profile.has(disclosure.participant): consequences.append({"owner":disclosure.participant,"policy":disclosure.policy,"text":profile[disclosure.participant].consequence})
-	_serial += 1
-	_candidate = {"token":_serial,"ticket":ticket,"owner":weakref(owner),"selection":selection,"content":content,"definitions":core.items.definitions.get_instance_id(),"profile":profile,"bytes":bytes,"payloads":decoded.payloads.duplicate(true),"calendar_state":clock.state.duplicate(true),"item_candidate":item.candidate,"later":dependencies.later,"declarations":dependencies.declarations,"disclosures":decoded.disclosures.duplicate(true),"consequences":consequences.duplicate(true)}
-	return {"ok":true,"kind":"prepared_native_input","native_selection":selection.duplicate(true),"prepared_input":_serial,"entry_ready":false,"calendar_state":clock.state.duplicate(true),"recovery_consequences":consequences}
+		var linked: Variant = profile[id].owner.save_validate_links(Bundle.link_input(id,decoded.payloads))
+		if not current.call(): return fail("stale_context","Native link validation retired its request.")
+		if not linked is Dictionary or linked.get("ok") != true: return fail("invalid_owner_links",("Native owner facts do not agree: "+id+" "+str(linked.get("reason","") if linked is Dictionary else "")).left(2048))
+	if profile.has(Bundle.QUEST) and not decoded.payloads.has(Bundle.QUEST):
+		# A pre-QUEST generation may not carry protected units, jobs or
+		# temporary discovery grants introduced with the new participant.
+		var absent := preload("res://scripts/quest/native_links.gd").validate(core,decoded.payloads,{})
+		if not absent.ok: return absent
+	return decoded
+
+func _read_playable(bytes: PackedByteArray, identity: Dictionary, profile: Dictionary, declared: Dictionary, current: Callable) -> Dictionary:
+	var decoded := _read_payloads(bytes,identity,profile,declared,current)
+	if not decoded.ok: return decoded
+	if not decoded.payloads.get(Bundle.QUEST,{}).get("state",{}).is_empty():
+		return fail("unsupported_reconstruction","base/quest requires quest registration and recovery before play.")
+	return decoded
 
 func _dependencies(profile: Dictionary, payloads: Dictionary) -> Dictionary:
 	var declarations := {}

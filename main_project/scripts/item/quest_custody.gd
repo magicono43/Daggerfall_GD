@@ -11,6 +11,13 @@ func _init(owner: RefCounted) -> void:
 	_owner = weakref(owner)
 	rewards = preload("res://scripts/item/quest_rewards.gd").new(owner)
 
+func native_work() -> Dictionary:
+	var escrow := {}
+	for key in rewards.held:
+		var slot: Dictionary = rewards.held[key]
+		escrow[key] = {"record":slot.record,"input":slot.input}
+	return {"links":links,"handins":pending,"escrow":escrow,"answers":rewards.deliveries}
+
 func retire() -> void:
 	rewards.reset()
 	links.clear()
@@ -32,7 +39,11 @@ func current(record: Dictionary) -> bool:
 	var key: String = a._id_key(record.id)
 	var link: Dictionary = links.get(key,{})
 	if link.is_empty() or not record.state.quest or record!=a._possessions.get(key): return false
-	if link.profile!=record.profile or record.quantity!=1 or record.kind!="book": return false
+	return link.profile==record.profile and valid_protected_book(record)
+
+func valid_protected_book(record: Dictionary) -> bool:
+	var a: RefCounted = _owner.get_ref()
+	if record.quantity!=1 or record.kind!="book" or not record.state.quest: return false
 	var ordinary := record.duplicate(true)
 	ordinary.state.quest = false
 	return a.special_record(ordinary)

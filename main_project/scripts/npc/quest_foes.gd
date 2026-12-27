@@ -15,6 +15,12 @@ var released_bodies := {} # Detached after quest cleanup, until next ordinary vi
 func _init(owner: RefCounted) -> void:
 	_npc = weakref(owner)
 
+func native_bindings() -> Array:
+	var rows := []
+	for key in members:
+		rows.append({"instance":key[0],"place":key[1],"member":key[2],"actor":members[key].actor,"source":members[key].get("source","")})
+	return rows
+
 func retire() -> void:
 	constructing.clear()
 	members.clear()
@@ -96,6 +102,11 @@ func matches(request: Dictionary) -> bool:
 	if bound(actor) or suppressed.has(report.source) or npc._banished.has(actor) or npc._defeated.has(actor) or c.corpses._deaths.has(actor): return false
 	return _inventory_revision(c,resident)==report.custody and npc.placement._pose_versions.get(actor,0)==report.pose and is_instance_valid(body.get("node")) and body.node.get_instance_id()==report.body
 
+static func slot_source(layout: String,slot: Dictionary,archetype: String) -> Dictionary:
+	return {"layout":layout,"placement":slot.get("placement",""),"record":slot.get("record",""),
+		"archetypes":[archetype],"required":true,"support":{"lift":0.35,"depth":2.85},
+		"poses":[{"sole":slot.position,"forward":[0,0,-1]}]}
+
 func place(loc: RefCounted, request: Dictionary, report: Dictionary, spec: Dictionary, actor: String) -> Dictionary:
 	var npc: RefCounted = _npc.get_ref()
 	var c: RefCounted = npc._core.get_ref()
@@ -109,9 +120,7 @@ func place(loc: RefCounted, request: Dictionary, report: Dictionary, spec: Dicti
 	var id := "quest-"+JSON.stringify(key).sha256_text()
 	if not c.quest_enemy_slot(npc,id,true): return {"ok":false}
 	var req := {"session":request.session,"operation":id,"context":"quest-member","slot":id,"archetype":spec.archetype,"layout_ticket":c.world._ticket.duplicate(true)}
-	var source := {"layout":request.layout,"placement":slot.get("placement",""),"record":slot.get("record",""),
-		"archetypes":[spec.archetype],"required":true,"support":{"lift":0.35,"depth":2.85},
-		"poses":[{"sole":slot.position,"forward":[0,0,-1]}]}
+	var source := slot_source(request.layout,slot,spec.archetype)
 	constructing = {"member":request,"request":req,"source":{"ok":true,"record":{"value":source}},"key":key,"report":report}
 	var result: Dictionary = npc.request(c.quests,req)
 	constructing = {}

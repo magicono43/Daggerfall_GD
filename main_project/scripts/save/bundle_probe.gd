@@ -37,7 +37,7 @@ static func inspect_file(path: String, reference: Dictionary) -> Dictionary:
 	file.close()
 	if not directory_reached: return unavailable("The native archive layout is damaged or unsupported. Restore the exact file or delete this slot.")
 	if manifest.is_empty(): return unavailable("The native manifest is unreadable. Restore the committed file or delete this slot.")
-	if manifest.get("native") != Bundle.FORMAT or manifest.get("base_format") != Bundle.VERSION or manifest.get("manifest_schema") != "generation-manifest-v1": return unavailable("This generation requires a compatible native format version.")
+	if manifest.get("native") != Bundle.FORMAT or not Bundle.supported(manifest.get("base_format")) or manifest.get("manifest_schema") != "generation-manifest-v1": return unavailable("This generation requires a compatible native format version.")
 	if manifest.get("identity") != reference.identity: return unavailable("The bundle does not match this committed identity.")
 	if FileAccess.get_sha256(path) != reference.sha256: return unavailable("The committed generation digest changed. Restore that exact file or delete this slot.")
 	return {"available":true,"reason":"Native preflight is required before loading.","preview":"placeholder"}

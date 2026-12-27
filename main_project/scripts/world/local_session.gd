@@ -632,13 +632,17 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if not linked.ok: return linked
 	linked = treasure.validate_links(world,payloads.get("base/item",{}))
 	if not linked.ok: return linked
-	linked = population.validate_links(world,payloads.get("base/npc",{}))
+	linked = population.validate_links(world,payloads.get("base/npc",{}),payloads.get("base/quest",{}).get("state",{}).get("foes",[]))
 	if not linked.ok: return linked
 	if not world.has("scenario"): return {"ok":true}
 	var rules: Dictionary = payloads.get("base/rules",{}).get("owners",{})
 	if world.scenario.get("capability") == "dungeon-doors-native-v1":
 		if rules.get("physical",{}).get("disabled",false) or rules.get("player",{}).get("disabled",false) or payloads.get("base/mechanisms",{}).get("records",{}).is_empty(): return fail("Nonmagical player-combat capability requires LOC state and enabled player combat.")
+		var protected: Dictionary = payloads.get("base/quest",{}).get("state",{}).get("items",{}).get("links",{})
 		for record: Dictionary in payloads.get("base/item",{}).get("possessions",[]):
+			# ITEM validates book contents. QUEST validates the exact role
+			# and protected custody against this same possession.
+			if record.state.quest and record.kind=="book" and protected.has(preload("res://scripts/item/construction_owner.gd")._id_key(record.id)): continue
 			if not preload("res://scripts/item/construction_owner.gd").ordinary_encounter_record(record) and (not payloads.has("base/item-utility") or not _core.get_ref().items.utility.qualified_record(record)): return fail("Unsupported dungeon possession requires its real native owner.")
 		var selected: Dictionary = _core.get_ref().actors.definitions.query("session.scenarios","catalog",world.scenario.key)
 		if not selected.ok: return fail("Required saved door scenario unavailable.")
@@ -667,7 +671,11 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var operation: Dictionary = npc.records.values()[0]
 		var opponent: Dictionary = selected.record.value.requirements.opponents[0]
 		if operation.request.slot != opponent.slot or operation.request.archetype != opponent.archetype: return fail("Encounter slot/archetype differs.")
+		var protected: Dictionary = payloads.get("base/quest",{}).get("state",{}).get("items",{}).get("links",{})
 		for record: Dictionary in payloads.get("base/item",{}).get("possessions",[]):
+			# ITEM validates book contents. QUEST validates the exact role
+			# and protected custody against this same possession.
+			if record.state.quest and record.kind=="book" and protected.has(preload("res://scripts/item/construction_owner.gd")._id_key(record.id)): continue
 			if not preload("res://scripts/item/construction_owner.gd").ordinary_encounter_record(record) and (not payloads.has("base/item-utility") or not _core.get_ref().items.utility.qualified_record(record)): return fail("Unsupported encounter possession requires its real native owner.")
 		return {"ok":true}
 	if rules.get("physical") != {"schema":"physical-native-v2","disabled":true} or rules.get("player") != {"schema":"player-attacks-native-v2","disabled":true}: return fail("Walking-only capability requires current disabled combat owners.")

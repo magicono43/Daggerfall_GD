@@ -246,7 +246,7 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 		if status in ["excluded","disabled"]:
 			if r.status != status or r.actor != "" or r.archetype != "" or r.profile != "" or r.profile_guard != "" or r.slot_index != -1 or r.reason != ("disabled-source" if status == "disabled" else ",".join(s.selection.pending)): return fail("Excluded/disabled source gained an occupant.")
 			continue
-		if r.status not in ["assigned","absent"] or (r.status == "absent" and (s.required or r.reason != "optional-placement-exhausted" or not r.actor.is_empty())) or r.archetype not in e.slot.archetypes: return fail("Required/optional selected source disposition differs.")
+		if r.status not in ["assigned","absent"] or (r.status == "absent" and ((r.reason!="quest-replacement" and (s.required or r.reason!="optional-placement-exhausted")) or not r.actor.is_empty())) or r.archetype not in e.slot.archetypes: return fail("Required/optional selected source disposition differs.")
 		if r.status == "assigned":
 			if not r.reason.is_empty() or r.actor.is_empty() or actors.has(r.actor): return fail("Duplicate or missing actor source ownership.")
 			actors[r.actor] = id
@@ -265,7 +265,7 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 				correlations[key] = r.archetype
 		elif r.profile != "" or r.profile_guard != "" or r.slot_index != -1: return fail("Fixed source acquired a random context.")
 	return {"ok":true}
-func validate_links(world: Dictionary, npc: Dictionary) -> Dictionary:
+func validate_links(world: Dictionary, npc: Dictionary, foes := []) -> Dictionary:
 	if world.get("area",{}).get("kind") in ["exterior","building"] and world.has("traversal"):
 		return _world.get_ref().visit.validate_population(world,npc)
 	if not world.has("population"):
@@ -273,7 +273,17 @@ func validate_links(world: Dictionary, npc: Dictionary) -> Dictionary:
 			if record.get("request",{}).get("context") == "dungeon-rest": return fail("Ambient actor requires a dungeon visit.")
 		return {"ok":true}
 	var linked := {}
+	var replacements := {}
+	for row in foes:
+		if not row is Dictionary or not row.get("source") is String or not row.get("actor") is String: return fail("Invalid QUEST visit source.")
+		var record: Dictionary = npc.get("records",{}).get(npc.get("actors",{}).get(row.actor),{})
+		if record.is_empty() or record.request.context!="quest-member" or record.request.layout_ticket!={"layout":world.layout} or linked.has(row.actor): return fail("Missing quest resident.")
+		linked[row.actor] = true
+		if row.source!="":
+			if replacements.has(row.source): return fail("Duplicate quest replacement.")
+			replacements[row.source] = true
 	for r: Dictionary in world.population.sources.values():
+		if r.reason=="quest-replacement" and not replacements.erase(r.id): return fail("Unbound visit replacement.")
 		if r.status != "assigned": continue
 		if npc.get("banished",{}).has(r.actor):
 			var absence: Dictionary = npc.banished[r.actor]
@@ -297,6 +307,7 @@ func validate_links(world: Dictionary, npc: Dictionary) -> Dictionary:
 		if request.layout_ticket != {"layout":world.layout} or request.archetype not in table or linked.has(record.actor):
 			return fail("Invalid ambient dungeon association.")
 		if npc.actors.has(record.actor): linked[record.actor] = true
+	if not replacements.is_empty(): return fail("Missing replaced source.")
 	if linked.size() != npc.get("actors",{}).size(): return fail("Extra NPC has no visit source.")
 	return {"ok":true}
 func retire() -> void: state.clear(); _entry.clear(); _work.clear(); _batch.clear()

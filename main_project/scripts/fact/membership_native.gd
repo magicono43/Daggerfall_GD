@@ -74,7 +74,7 @@ static func valid(defs: RefCounted, data: Variant, at := -1) -> bool:
 					match row.get("status"):
 						"points":
 							if row.size()!=5 or not N.integer(row.get("points"),1,p.threshold-1): return false
-						"scheduled","due","blocked","retry":
+						"scheduled","due","blocked","retry","active","queued","settled":
 							if not _scheduled(row,p,at,invitations,int(data.invitation)): return false
 						"closed":
 							if row.size()!=5 or row.get("outcome") not in ["success","failure","abandoned","refused"] or (row.outcome!="success" and p.retry>=0): return false

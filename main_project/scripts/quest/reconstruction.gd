@@ -408,27 +408,35 @@ static func _fault(r: RefCounted,q: RefCounted) -> bool:
 	if f.command in ["@quest:give","@quest:deliver","@quest:say","@quest:reveal"] and f.reason!=f.kind: return false
 	return r.ports.compatible_work(f.duplicate(true))
 
-static func _timing(r: RefCounted,q: RefCounted,v: Dictionary) -> bool:
+static func _timing(r: RefCounted,q: RefCounted,v: Dictionary,historical_text := false) -> bool:
 	var model: Dictionary = q.definition.model
-	for id in v.clocks:
+	if not valid_clocks(model,v.clocks,v.activated,r.now()): return false
+	return _periods(r,q,v,model,historical_text)
+
+static func valid_clocks(model: Dictionary,clocks: Dictionary,activated: int,at: int) -> bool:
+	for id in clocks:
 		var spec: Dictionary = model.resources.get(id,{})
-		var c: Variant = v.clocks[id]
+		var c: Variant = clocks[id]
 		if spec.get("kind")!="clock" or not _keys(c,{"status":"","duration":0,"run":0,"due":0,"remaining":0}): return false
 		if c.run<1 or c.duration<1 or c.duration%60000!=0 or c.duration!=spec.get("duration_ms",c.duration): return false
 		if spec.has("low") and (c.duration<spec.low*60000 or c.duration>spec.high*60000): return false
 		if (spec.has("route") or spec.has("destination")) and (c.duration<spec.minimum or (c.duration!=spec.minimum and c.duration%(60000*spec.multiplier)!=0)): return false
 		match c.status:
 			"running":
-				if c.due<=r.now() or c.due-r.now()>c.duration or c.remaining!=0: return false
+				if c.due<=at or c.due-at>c.duration or c.remaining!=0: return false
 			"stopped":
 				if c.due!=0 or c.remaining<=0 or c.remaining>c.duration: return false
 			"expired":
-				if c.due<=v.activated or c.due>r.now() or c.remaining!=0: return false
+				if c.due<=activated or c.due>at or c.remaining!=0: return false
 			_: return false
+	for id in model.resources:
+		if model.resources[id].get("activation",false) and not clocks.has(id): return false
+	return true
+
+static func _periods(r: RefCounted,q: RefCounted,v: Dictionary,model: Dictionary,historical_text: bool) -> bool:
 	var count := 0
 	for id in model.resources:
 		var spec: Dictionary = model.resources[id]
-		if spec.get("activation",false) and not v.clocks.has(id): return false
 		if spec.kind=="every":
 			count += 1
 			var n: Variant = v.periods.get(id)
@@ -449,7 +457,7 @@ static func _timing(r: RefCounted,q: RefCounted,v: Dictionary) -> bool:
 				boundary = maxi(boundary,c.due)
 		if key!=str(boundary)+"/"+pending.task or pending.count<1: return false
 		if pending.count>1+(pending.at-maxi(boundary,v.activated+period))/period: return false
-	if not _earned(r,q.definition,v,r.now()): return false
+	if not _earned(r,q.definition,v,r.now(),historical_text): return false
 	var slots := {}
 	for msg in v.journal:
 		r.Words.objective(model,slots,msg)
@@ -463,7 +471,7 @@ static func _timing(r: RefCounted,q: RefCounted,v: Dictionary) -> bool:
 		if not clue is Dictionary or not clue.get("entry") is Dictionary: return false
 		var msg: Variant = clue.entry.get("message")
 		if model.get("clues",{}).get(msg,{}).get("role")!=role: return false
-		if clue.entry.has("link") or not r.Words.valid_entry(r,q.definition,clue.entry,msg,v.activated,r.now()) or clue.get("entity")!=clue.entry.entities.get(role): return false
+		if clue.entry.has("link") or not r.Words.valid_entry(r,q.definition,clue.entry,msg,v.activated,r.now(),historical_text) or clue.get("entity")!=clue.entry.entities.get(role): return false
 	var end: Dictionary = v.closing
 	if end.is_empty(): return true
 	if not _keys(end,{"operation":"","status":"","source":"","steps":[],"delay":0}) or end.operation.is_empty() or end.status not in ["success","failure","abandoned"]: return false
@@ -482,12 +490,12 @@ static func _timing(r: RefCounted,q: RefCounted,v: Dictionary) -> bool:
 		if q.definition.metadata.format!="dfu" and step!=model.get("endings",{}).get(end.status,{}).get("task"): return false
 	return true
 
-static func _earned(r: RefCounted, source: Dictionary, v: Dictionary, stop: int) -> bool:
+static func _earned(r: RefCounted, source: Dictionary, v: Dictionary, stop: int,historical_text := false) -> bool:
 	if v.earned.size()!=v.journal.size(): return false
 	var previous: int = v.activated
 	var seen := {}
 	for msg in v.journal:
-		if not msg is String or seen.has(msg) or not r.Words.valid_entry(r,source,v.earned.get(msg),msg,previous,stop): return false
+		if not msg is String or seen.has(msg) or not r.Words.valid_entry(r,source,v.earned.get(msg),msg,previous,stop,historical_text): return false
 		var link: Variant = v.earned[msg].get("link")
 		var spec: Dictionary = source.model.get("map_links",{}).get(msg,{})
 		if spec.is_empty():
@@ -509,10 +517,10 @@ static func _facts(r: RefCounted,data: Dictionary,instances: Dictionary,queue: D
 		if not id is int or id<1 or id>data.serial or instances.has(id): return false
 		if not o is Dictionary or not r.valid_faction(o.get("faction")): return false
 		if o.has("guild") and (not r._outcomes.has(id) or not r.guild.compatible(o)): return false
-		if not _keys(o,{"instance":0,"definition":"","status":"","timestamp":0,"message":"","title":"","entries":[],"earned":{},"final_entry":{},"summary":"","journal":[],"giver":"","faction":o.faction,"activated":0,"signature":""}.merged({"guild":{}} if o.has("guild") else {})): return false
+		if not _keys(o,{"instance":0,"definition":"","status":"","timestamp":0,"message":"","title":"","entries":[],"earned":{},"final_entry":{},"summary":"","journal":[],"giver":"","faction":o.faction,"activated":0,"signature":""}.merged({"deadlines":{}} if o.has("deadlines") else {}).merged({"guild":{}} if o.has("guild") else {})): return false
 		if o.instance!=id or o.status not in ["success","failure","abandoned"] or o.activated<0 or o.timestamp<o.activated or o.timestamp>data.timestamp or o.timestamp<last: return false
 		var read: Dictionary = r._resolve(o.definition)
-		if not read.ok or fingerprint(read.value)!=o.signature: return false
+		if not read.ok or fingerprint(read.value)!=o.signature or not valid_clocks(read.value.model,o.get("deadlines",{}),o.activated,o.timestamp): return false
 		var model: Dictionary = read.value.model
 		if model.policy.once:
 			if once.has(o.definition) or not data.history.has(o.definition): return false

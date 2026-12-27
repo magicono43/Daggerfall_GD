@@ -144,7 +144,7 @@ func _entry(q, key: String, branch: String, e: Dictionary) -> Dictionary:
 	var s: Dictionary = q.state
 	var id := JSON.stringify([r._character,s.definition,key,s.closing.get("status","milestone"),branch,e.id])
 	return {"state":"new","op":{"id":id,"session":r.scope,"ticket":r._ticket,"character":r._character,
-		"command":"@quest:reward","instance":s.instance,"definition":s.definition,"entry":e,
+		"command":"@quest:reward","branch":branch,"instance":s.instance,"definition":s.definition,"entry":e,
 		"target":s.reward_targets.get(e.target,"player"),"guild":s.get("guild",{}).get("guild",""),
 		"region":s.origin.get("region","")}}
 
@@ -169,7 +169,16 @@ func _earn(row: Dictionary, result: String) -> void:
 	var id: int = row.op.instance
 	var text := Words.result(r,row,result)
 	if not public_lines.has(id): public_lines[id] = []
-	public_lines[id].append({"text":text,"timestamp":r.now()})
+	# Keep the meaning of the earned Journal line independently of locale
+	# and later spending. Drop the transaction, request and owner receipt.
+	var e: Dictionary = row.op.entry
+	var award := {"branch":row.op.branch,"entry":e.id,"verb":e.verb,"target":row.op.target,"result":result}
+	match e.verb:
+		"gold": award.amount = row.receipt.terms.amount
+		"item": award.merge({"profile":e.profile,"quantity":e.quantity,"material":row.op.material})
+		"standing": award.delta = row.receipt.actual
+		"pay": award.amount = e.price+e.fees if result=="paid" else 0
+	public_lines[id].append({"text":text,"timestamp":r.now(),"award":award})
 	r.journal.revision += 1
 	r.messages.reward(row.op.id,text)
 	# The interrupted branch needs only the entry and its decision.

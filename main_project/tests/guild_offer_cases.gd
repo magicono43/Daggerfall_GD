@@ -77,6 +77,9 @@ func outsider(h,caller) -> void:
 
 func exercise(h,caller) -> void:
 	begin(h,caller)
+	if FileAccess.file_exists(h.sandbox.path_join("pre-job")):
+		await Payload.pre_job(h,possessions())
+		return
 	var m: RefCounted = course.m
 	var row: Dictionary = c.placed_people.live.rows["record-00230"]
 	h.check("observer bound",true,runtime.observe(c.provider,session,self))
@@ -193,6 +196,8 @@ func fill(h, free: int) -> void:
 	a._end(result)
 	h.check("exact coin ballast",true,result.ok and possessions().weight==before.capacity-free)
 
+const Payload = preload("res://tests/quest_payload_cases.gd")
+
 func pick_and_finish(h) -> void:
 	var initial := possessions()
 	h.check("real inventory",true,not initial.is_empty())
@@ -221,6 +226,9 @@ func pick_and_finish(h) -> void:
 	var callback: Callable = decision.resolve
 	var token: String = decision.layer.id
 	h.check("exact choice no activation",true,runtime.social.offers.values()[0].input.definition==CHALK and runtime._serial==0 and not runtime.taken(CHALK))
+	if Payload.enabled(h):
+		var pages: Array = runtime.messages.project(token,"en").pages
+		h.check("pre-offer saving warning",true,pages.back().back()[0].contains("prevents saving"))
 	if h.rendered: await h.capture(h.host,"jobs-decision")
 	if not await timed(h,KEY_Y,"accept","information"): return
 	h.observations.committed = runtime.view(1)
@@ -251,7 +259,20 @@ func pick_and_finish(h) -> void:
 	if not h.result().ok: return
 	var prior := possessions()
 	h.observations.before_rewards = prior
+	var ordinary = runtime.ports
+	if blocked and Payload.enabled(h) and not h.rendered:
+		var port := LostGold.new(c)
+		port.shell = ordinary.shell
+		runtime.ports = port
 	await cross_door(h)
+	if runtime.ports is LostGold:
+		h.check("lost committed tender",true,runtime.ports.dropped and runtime.ports.unsafe and runtime.recovery(1).get("kind")=="uncertain" and possessions().gold==prior.gold+12)
+		if not h.result().ok: return
+		await Payload.stage(h,"committed")
+		var lost_token: Dictionary = runtime.episodes.control(1)
+		h.check("recover once",true,runtime.retry(c.provider,lost_token,"check") and not runtime.retry(c.provider,lost_token,"check"))
+		await h.frames(18)
+		runtime.ports = ordinary
 	if not h.result().ok: return
 	var after := possessions()
 	h.observations.after_rewards = after
@@ -266,6 +287,10 @@ func pick_and_finish(h) -> void:
 	released(h,1)
 	var final := possessions()
 	h.observations.settled = final
+	if blocked and Payload.enabled(h):
+		await Payload.stage(h,"released")
+		if not h.result().ok: return
+		await Payload.refuse(h,"ended")
 	h.check("ammunition unchanged by claim",after.ammunition,final.ammunition)
 	h.check("one dagger",prior.daggers.size()+1,final.daggers.size())
 	var ready: Dictionary = c.items.ammunition.select(session,c.player_actor,c.archery.policy().value)
@@ -310,6 +335,10 @@ func partial(h,prior: Dictionary,after: Dictionary) -> void:
 	if not h.result().ok: return
 	var unit: Dictionary = escrow.held.values()[0].record.duplicate(true)
 	h.check("not spendable",true,not c.items.inspect(session,unit.id).ok and unit.material=="iron" and unit.condition>0)
+	if Payload.enabled(h):
+		await Payload.stage(h,"blue")
+		if not h.result().ok: return
+		await Payload.refuse(h,"owed")
 	var controls := {}
 	owner.present(1,[],controls)
 	var stale: Dictionary = controls.values()[0].token
@@ -413,6 +442,19 @@ func finish(h,id: int) -> void:
 	await cross_door(h)
 	if h.result().ok: released(h,id)
 
+# Fault at the reply boundary only. ITEM has committed the real tender.
+class LostGold extends "res://scripts/quest/execution_ports.gd":
+	var dropped := false
+	var unsafe := false
+	func effect(op: Dictionary, check: bool) -> Dictionary:
+		var reply := super.effect(op,check)
+		if not check and not dropped and op.command=="@quest:reward" and op.entry.verb=="gold" and reply.get("kind")=="committed":
+			dropped = true
+			var c = core.get_ref()
+			unsafe = not c.quests.persistence.collection_boundary(c.gates.session).ok
+			return {}
+		return reply
+
 func cross_door(h) -> void:
 	var w: RefCounted = c.world
 	await _key(h,KEY_2)
@@ -459,6 +501,13 @@ static func install_mod(h) -> bool:
 	var zipped := source.replace("19 gold","17 gold").replace("fixed 15","fixed 17")
 	body.entries.append({"id":"charter","value":Pack.Inputs.from_text("quest",folder).value})
 	var follow := FileAccess.get_file_as_string("res://content/faction_quest/ColdDraft.txt").replace("Quest: ColdDraft","Quest: Copy")
+	if Payload.enabled(h):
+		var sky := FileAccess.get_file_as_string("res://content/faction_quest/SkyLedger.txt")
+		var trip := sky.substr(sky.find("Place road"),sky.find("variable asked")-sky.find("Place road"))
+		var lines := sky.substr(sky.find("Message: 1014"),sky.find("Message: 1020")-sky.find("Message: 1014"))
+		follow = follow.replace("QBN:",lines+"QBN:").replace("objective 1010",trip+"objective 1010")
+		follow = follow.replace("task $entry entry","task $entry entry\noperation @quest:reveal@1 road")
+		follow += "\ntask due deadline\noperation @quest:fail@1\n"
 	body.entries.append({"id":"copy","value":Pack.Inputs.from_text("quest",follow).value})
 	# Same fixed installed content. Change only standing to vary matches,
 	# then add qualifying overlaps without adding distinct definitions.
@@ -481,6 +530,7 @@ static func install_mod(h) -> bool:
 	list.data.targets = {"First":Pack.Inputs.ref(Pack.PACK,"charter"),"Remove":Pack.Inputs.ref(Pack.PACK,"copy")}
 	list.guild_v1 = {"First":{"standing":6}}
 	body.entries.append({"id":"jobs","value":list})
+	if FileAccess.file_exists(h.sandbox.path_join("payload-relabel")): body.entries.reverse()
 	author.write(path,JSON.stringify(body))
 	var zip := author.manifest("night.pack")
 	zip.dependencies = [{"id":"lantern.pack"}]
@@ -507,10 +557,18 @@ static func install_mod(h) -> bool:
 	var replacement: Dictionary = Pack.Inputs.from_text("list","schema: "+Pack.Inputs.Formats.LIST_SCHEMA+"\nWinner,scribes,M,1,1,Whole list").value
 	replacement.data.targets = {"Winner":Pack.Inputs.ref(Pack.PACK,"charter")}
 	var winner := {"data":replacement.data,"guild_v1":{"Winner":rule}}
-	author.write(mods.root.path_join("Overrides/replace-list.json"),JSON.stringify(Mods.envelope(Pack.Inputs.DOMAIN,Pack.ZIP,"patch",[{"id":"overlap","value":winner}])))
-	author.write(mods.root.path_join("Overrides/desk.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,hud,en,guild.quests.empty,add,en,false,false,,false,No manuscripts today.\ntext-catalog-v1,text-token-v1,quest-text,en,"+title+",add,en,false,false,,false,The Sealed Charter\ntext-catalog-v1,text-token-v1,hud,en,reward.post,add,en,false,false,,false,Your silver arrows await you in History.\n")
-	author.write(mods.root.path_join("Overrides/desk.json"),author.patch([{"id":"charter","value":{"data":Pack.Inputs.from_text("quest",source.replace("fixed 15","fixed 19").replace("I'll ask the apprentice to look instead.","I shall find another scribe.")).value.data}}]))
-	return Mods._enable(mods,"lantern.pack") and Mods._enable(mods,"night.pack")
+	var audit := FileAccess.file_exists(h.sandbox.path_join("payload-audit"))
+	var write := func(pathname: String, content: String):
+		if audit:
+			h.payload_layers.folder = path
+			if not pathname.ends_with(".csv"): return
+		if FileAccess.file_exists(h.sandbox.path_join("payload-relabel")):
+			content = content.replace("The Sealed Charter","Another Charter")
+		author.write(pathname,content)
+	write.call(mods.root.path_join("Overrides/replace-list.json"),JSON.stringify(Mods.envelope(Pack.Inputs.DOMAIN,Pack.ZIP,"patch",[{"id":"overlap","value":winner}])))
+	write.call(mods.root.path_join("Overrides/desk.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,hud,en,guild.quests.empty,add,en,false,false,,false,No manuscripts today.\ntext-catalog-v1,text-token-v1,quest-text,en,"+title+",add,en,false,false,,false,The Sealed Charter\ntext-catalog-v1,text-token-v1,hud,en,reward.post,add,en,false,false,,false,Your silver arrows await you in History.\n")
+	write.call(mods.root.path_join("Overrides/desk.json"),author.patch([{"id":"charter","value":{"data":Pack.Inputs.from_text("quest",source.replace("fixed 15","fixed 19").replace("I'll ask the apprentice to look instead.","I shall find another scribe.")).value.data}}]))
+	return Mods._enable(mods,"lantern.pack") and (audit or Mods._enable(mods,"night.pack"))
 
 func open_custom(h, staff := "record-00230") -> bool:
 	var row: Dictionary = c.placed_people.live.rows[staff]
@@ -647,6 +705,11 @@ func mod_play(h,caller) -> void:
 		await h.frames(8)
 		h.check("repeat "+str(id),true,runtime.view(id).get("definition")==NEXT and notifications.size()==id)
 		if not h.result().ok: return
+		if Payload.enabled(h) and id==2:
+			var assigned: Dictionary = runtime.view(id)
+			h.check("new earned discovery and running clock",true,assigned.clocks.due.due>runtime.now() and c.world.discovery.exact(session,assigned.sites.road.site))
+			await Payload.stage(h,"mixed")
+			if not h.result().ok: return
 		await finish(h,id)
 		h.check("latest commit",id,runtime.latest(NEXT).get("instance"))
 		if id==2:
