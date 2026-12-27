@@ -122,6 +122,29 @@ func geography(scope: String) -> Dictionary:
 func presence(scope: String) -> Dictionary:
 	return spatial.context(scope)
 
+## Explicit regional reads leave movement's spatial publication untouched.
+## A building's assigned site takes precedence over its anchor pixel.
+func regional(scope: String, site := "") -> Dictionary:
+	if scope!=_scope or not _source.is_empty(): return fail("Regional assignment unavailable.")
+	var c: RefCounted = _core.get_ref()
+	var region: String
+	if site!="":
+		var places = preload("res://scripts/world/talk_places.gd")
+		if not places.Geo.valid_ref(site): return fail("Invalid site.")
+		var location: Dictionary = places.geography(c.actors.definitions,site)
+		if not location.has("region") or location.get("type",99)>2: return fail("Invalid settlement.")
+		region = location.region
+	else:
+		var view := presence(scope)
+		if not view.ok: return view
+		region = view.region
+		if view.area!="exterior": region = view.site_region
+		elif view.get("town","")!="":
+			var town: Dictionary = preload("res://scripts/world/talk_places.gd").geography(c.actors.definitions,view.town)
+			if not town.has("region"): return fail("Invalid settlement.")
+			region = town.region
+	return c.factions.regional(scope,region)
+
 ## Preview the parent/child relationship using a current LOC binding.
 ## Building traversal is a separate owner operation.
 func containment(scope: String, area: Dictionary, entrance: String) -> Dictionary:

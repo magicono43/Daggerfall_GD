@@ -93,6 +93,15 @@ func _condition(runtime: RefCounted, call: Dictionary, clicked: bool) -> bool:
 		"@quest:latest":
 			return runtime.latest(arg.value).get("status")==call.args[1].value
 		"@quest:clicked","@quest:used","@quest:recovered","@quest:dropped": return clicked
+		"@quest:regional","@quest:transition":
+			var context: Dictionary = runtime.core().factions.regional(runtime.scope,arg.value)
+			if not context.ok or not runtime.ports.supports(call.id) or runtime!=runtime.core().quests:
+				_read_error = "faction_unavailable"
+				return false
+			if call.id=="@quest:transition": return state.political.has(runtime.regional_key(call.args))
+			var live: Dictionary = context.conditions.get(call.args[1].value,{})
+			if live.is_empty(): return call.args[2].value=="inactive"
+			return live.phase==call.args[2].value and live.subject==call.args[3].value
 		"@quest:power","@quest:political":
 			var context: Dictionary = runtime.core().factions.political(runtime.scope,arg.value)
 			if not context.ok or not runtime.ports.supports(call.id) or runtime!=runtime.core().quests:

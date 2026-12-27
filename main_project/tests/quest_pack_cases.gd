@@ -63,6 +63,7 @@ var journal_mod := false
 var work := false
 var standing := false
 var politics := false
+var regional := false
 var updates := ""
 var fixed_id := "fixed"
 var deaths := false
@@ -95,6 +96,8 @@ func runnable(root: String, overlays: bool, sites := false, travel := false, res
 				harbor.value.data.enemies = [Inputs.ref("packs/dfu","faction-201")]
 				added.append(harbor)
 				program = program.replace("packs/dfu#faction-201",subject).replace("declaration","succession")
+			if regional:
+				program = "QuestFormat: 1\nQuest: Observer\nStart: giverless deferred repeat\nQRC:\nQBN:\nvariable informed\ntask response rising\ncondition @quest:regional@1 packs/classic#region-17 persecution active packs/dfu#faction-36\ncondition @quest:transition@1 packs/classic#region-17 plague ongoing none\noperation @quest:set@1 informed"
 			var control := "QuestFormat: 1\nQuest: Control\nStart: required deferred repeat\nQRC:\nQBN:\nPerson sender giver\nClock bell 23:59 activation\ntask bell deadline\noperation @quest:fail@1"
 			for key in ["observer","control"]:
 				added.append({"id":key,"value":Inputs.from_text("quest",program if key=="observer" else control).value})
@@ -222,6 +225,22 @@ func runnable(root: String, overlays: bool, sites := false, travel := false, res
 		installed.append({"id":"gate","value":{"data":Inputs.from_text("quest",gate).value.data}})
 		loose.append({"id":"gate","value":{"data":Inputs.from_text("quest",gate.replace('"capacity":3','"capacity":2')).value.data}})
 	var files := {"story.json":JSON.stringify(night_pack)}
+	if regional:
+		var west := "packs/classic#region-17"
+		var patch_region := {"plague":{"start":100,"guard":false,"recovery":100},
+			"persecution":{"chance":100,"public":false},"crime":{"chance":0},"famine":{"start":0}}
+		if updates.begins_with("mod"):
+			patch_region.plague.merge({"variant":2,"temple":-2,"audience":[west,"packs/classic#region-18"]})
+			patch_region.coven = "packs/dfu#faction-428"
+			patch_region.burnings = {"public":false,"chance":100}
+			var labels := "schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\n"
+			for channel in ["spoken","notice"]:
+				labels += "text-catalog-v1,text-token-v1,hud,en,talk.regional.plague.beginning.2."+channel+",add,en,false,false,first:string:plain,false,The plague has reached {first:string:plain}.\n"
+			write(root.path_join("Overrides/plague.csv"),labels)
+		var config := {"areas":{west:patch_region}}
+		if updates.begins_with("mod"): config.price_news = ["packs/classic#region-00"]
+		zip.content.append("regions.json")
+		files["regions.json"] = JSON.stringify({"domain":Inputs.DOMAIN,"path":"packs/dfu","operation":"patch","entries":[{"id":"province-borders","value":{"regional_v1":config}}]})
 	if journal_mod:
 		_install_journal(root,zip,files)
 	if source.has("clue"):
@@ -336,6 +355,9 @@ func exercise(audit: RefCounted) -> void:
 		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("mod.json")))
 		info.capabilities.append("data.readable-v1")
 		info.content.append("journal.json")
+		info.content.append("regional.json")
+		write(folder.path_join("regional.json"),regional_patch({}))
+		write(c.mods.root.path_join("Overrides/region-period.json"),JSON.stringify({"domain":Inputs.DOMAIN,"path":"packs/dfu","operation":"patch","entries":[{"id":"province-borders","value":{"simulation_v1":{"minutes":43141}}}]}))
 		write(folder.path_join("mod.json"),JSON.stringify(info))
 		write(folder.path_join("journal.json"),_journal_patch({"journal_edit":{"search":"H"}}))
 		write(c.mods.root.path_join("Overrides/ledger.json"),_journal_patch({"journal_edit":{"ink":"ffdf77"}}))
@@ -438,6 +460,10 @@ func exercise(audit: RefCounted) -> void:
 
 func read(kind: String, id: String) -> Dictionary:
 	return Q.read(_registry,_ticket,kind,id)
+
+static func regional_patch(config: Dictionary) -> String:
+	return JSON.stringify({"domain":Inputs.DOMAIN,"path":"packs/dfu","operation":"patch",
+		"entries":[{"id":"province-borders","value":{"regional_v1":config}}]})
 
 func _recover(c: RefCounted, path: String) -> bool:
 	var issues: Array = c.prepared_content.get("issues",[])
@@ -556,6 +582,22 @@ func _recover(c: RefCounted, path: String) -> bool:
 	repair.entries.append({"id":"tower","value":Inputs.from_text("quest",tower).value})
 	repair.entries.append({"id":"repaired","value":Inputs.from_text("quest",good).value})
 	write(path,JSON.stringify(repair))
+	var regional_path := path.get_base_dir().path_join("regional.json")
+	var area := "packs/classic#region-17"
+	var bad_subject := "packs/dfu#faction-419"
+	for spec in [{"areas":{area:{"coven":bad_subject}}},{"roles":{"merchant":"packs/dfu#faction-42"}},
+			{"closures":[{"region":area,"service":"train","kind":"plague","phase":"active"}]},
+			{"areas":{area:{"plague":{"start":101}}}}]:
+		write(regional_path,regional_patch(spec))
+		if not press("Retry"): return false
+		await _audit.wait_route()
+		var problem: Dictionary = c.prepared_content
+		check("unsafe regional winner "+str(spec),true,c.route=="package_recovery" and not c.mods.locked and _registry.content_ticket()<0 and JSON.stringify(problem).contains("regional.json"))
+		if spec.get("areas",{}).get(area,{}).has("coven"):
+			_audit.observations.regional_failure = problem.get("issues",[])
+			check("earlier regional field attribution",true,problem.get("issues",[]).any(func(e):return e.get("target")==bad_subject and e.get("field")=="regional_v1" and e.get("provider",{}).get("provider")=="lantern.pack"))
+		if not _audit.result().ok: return false
+	write(regional_path,regional_patch({"areas":{area:{"coven":"packs/dfu#faction-428"}}}))
 	var installed: String = path.get_base_dir().path_join("journal.json")
 	for bad_policy in [{"week":0},{"battle":101},{"after":["power","diplomacy"]},{"after":["standing","power","standing"]}]:
 		write(installed,JSON.stringify({"domain":Inputs.DOMAIN,"path":"packs/dfu","operation":"patch","entries":[{"id":"province-borders","value":{"simulation_v1":bad_policy}}]}))
@@ -604,6 +646,7 @@ func _overlays() -> void:
 	var branch: Dictionary = _registry.query(Inputs.DOMAIN,PACK,"branch")
 	check("corrected direction and preserved ZIP capacity",true,branch.ok and branch.record.value.politics_v1.capacity==4 and branch.record.value.data.enemies[0].id=="faction-41" and branch.record.fields.politics_v1.provider=="night.pack")
 	var sim: Dictionary = Inputs.Facts.read(_registry,_ticket,"simulation")
+	check("regional retry preserves later loose field",true,sim.ok and sim.rules.policy.minutes==43141 and sim.rules.regional.areas["packs/classic#region-17"].coven=="packs/dfu#faction-428")
 	check("repair preserves later political winner",true,sim.ok and sim.rules.ids.front()==PACK+"#branch" and sim.rules.actors[PACK+"#branch"].immune and read("definition",PACK+"#observer").ok)
 	var work: Dictionary = read("list",PACK+"#work").value
 	_audit.observations.repaired_social = work

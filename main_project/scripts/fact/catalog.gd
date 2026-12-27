@@ -22,6 +22,7 @@ var benefits := {}
 var guilds := {}
 var providers := {}
 var region_sources := {}
+var regional_source := {}
 
 static func read(defs: RefCounted, ticket: int, kind: String, key: Variant = "") -> Dictionary:
 	return defs.point_query(DOMAIN,{"ticket":ticket,"fact":kind,"key":key})
@@ -148,6 +149,7 @@ func build(records: Dictionary, graph: Dictionary, required: Dictionary) -> Arra
 			issues.append(problem)
 	if records.has(borders.KEY) and records[borders.KEY].value.kind=="borders":
 		var record: Dictionary = records[borders.KEY]
+		regional_source = record.fields.get("regional_v1",record.winner)
 		border_source = record.fields.get("data",record.winner)
 		var why := borders.build(record.value.data)
 		if why!="": issues.append(issue(records,borders.KEY,"data","",why))

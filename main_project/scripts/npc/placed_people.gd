@@ -526,6 +526,7 @@ func _substitute(target_ref: Dictionary, next: String, disposition: String, prov
 func _offer(row: Dictionary, action: String, mapping: String) -> Dictionary:
 	var w: RefCounted = _core.get_ref().world
 	var service := {} if generated.has(row.actor) else Access.resolve(live,row)
+	Access.regional(_core.get_ref(),_scope,live,service)
 	var claim: Dictionary = reservations.get(row.actor+"/"+action,{})
 	var dialogue: bool = row.dialogue and not row.flags.get("muted",false) and not row.flags.get("hidden",false)
 	var route := "service" if not service.is_empty() and mapping!="dialogue" else "dialogue"
@@ -551,7 +552,7 @@ func _line(key: String, values := {}) -> String:
 	if shell==null or shell.get_ref()==null or _scope.is_empty(): return ""
 	var locale: String = shell.get_ref().host.controller.providers.presentation.locale
 	var found := preload("res://scripts/data/text_catalog.gd").lookup(_core.get_ref().actors.definitions,"hud","placed."+key,locale)
-	if not found.ok: return ""
+	if not found.ok: return "This service is suspended by quarantine." if key=="quarantine" else ""
 	return preload("res://scripts/save/presentation.gd").literal(found.tokens,values)
 
 func _refusal(reason: String, offer := {}) -> Dictionary:
@@ -647,7 +648,10 @@ func confirm(owner: Object, offer: Dictionary) -> Dictionary:
 	if t.get("actor")!=offer.actor or not current(t) or not move._access(t,true).ok: return _refusal("stale")
 	var row: Dictionary = _by_actor[offer.actor]
 	var policy: Dictionary = move.policy("npc-visible").record.value.placed
-	if t.distance>policy.reach or offer!=_offer(row,offer.action,policy[offer.action]).merged({"selected":offer.selected}): return _refusal("stale")
+	if t.distance>policy.reach: return _refusal("stale")
+	var fresh := _offer(row,offer.action,policy[offer.action])
+	if offer.selected=="service" and fresh.service.get("reason")=="quarantine": return _refusal("quarantine")
+	if offer!=fresh.merged({"selected":offer.selected}): return _refusal("stale")
 	var observing_hall: bool = owner==_core.get_ref().quests and offer.reservation.get("mode")=="observe"
 	if offer.selected=="service" and not offer.service.reason.is_empty() and not observing_hall: return _refusal(offer.service.reason)
 	# Consume before calling the sole effect owner. Neither reopening nor

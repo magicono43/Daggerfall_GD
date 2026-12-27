@@ -763,7 +763,9 @@ func politics(h,course,notice: Dictionary,modded: bool) -> void:
 			h.check("repeat rechecks allowance",true,first.answer==second.get("answer") or not modded and talk.spent==talk.policy.allowance)
 			var rendered := preload("res://scripts/ui/talk_words.gd").display(h.shell,view.transcript[-2].answer,view.locale)
 			h.observations.delivered = [rendered.get("text",""),view.lines]
-			h.check("resolved speech","The fleets of North Harbor sail against Daggerfall." if modded else "It's just dreadful. Daggerfall and Glenpoint are at war!",rendered.get("text"))
+			var expected := "The fleets of North Harbor sail against Daggerfall." if modded else "It's just dreadful. Daggerfall and Glenpoint are at war!"
+			if notice.id.begins_with("regional/"): expected = "The plague has reached Daggerfall." if modded else "Daggerfall is beset by the plague."
+			h.check("resolved speech",expected,rendered.get("text"))
 		await use._press(h,KEY_G)
 		h.check("goodbye after news",true,not talk.busy() and c.gates.gameplay_input() and h.shell.windows.top().is_empty())
 		if hit or not h.result().ok: return

@@ -3,7 +3,7 @@ extends RefCounted
 ## follow in hydrate. A room must resolve the exact saved people before reveal.
 const Talk = preload("res://scripts/npc/talk_native.gd")
 const RECORD := "base/placed"
-const VERSION := "placed-people-v2"
+const VERSION := "placed-people-v3"
 const Policy = preload("res://scripts/data/placed_policy.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const Buildings = preload("res://scripts/world/building_routes.gd")

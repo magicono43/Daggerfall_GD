@@ -376,7 +376,7 @@ static func _fault(r: RefCounted,q: RefCounted) -> bool:
 		if f.operation!=q.operation_id(t.id,cursor.run,cursor.next)+"/read" or cursor.has("retry"): return false
 		if f.ordinal==t.commands.size(): return t.mode=="monitor" and cursor.next==f.ordinal and f.kind=="global_unavailable"
 		if cursor.next!=f.ordinal and not (cursor.next==0 and t.mode in ["rising","continuous","event"]): return false
-		if f.kind=="faction_unavailable": return f.command in ["@quest:standing","@quest:reaction","@quest:power","@quest:political"]
+		if f.kind=="faction_unavailable": return f.command in ["@quest:standing","@quest:reaction","@quest:power","@quest:political","@quest:regional","@quest:transition"]
 		return f.command in ["@quest:has-item","@quest:has-category"] if f.kind=="inventory_unavailable" else f.command=="@quest:when"
 	if f.get("reason") not in ["rejected","uncertain","invalid_clock_start","ending_conflict","circular_wait","consumed","unavailable_child","unavailable_handler","invalid_policy","unavailable_cleanup","unavailable_resource","unavailable_event","unavailable_faction","missing","unavailable"]: return false
 	if not cursor.on or f.kind=="uncertain" and f.command not in ["@quest:give","@quest:deliver","@quest:say","@quest:reveal"]: return false

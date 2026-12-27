@@ -99,6 +99,7 @@ if($Stage.StartsWith('quest-membership')){
     $identity.files['tests/membership_owner_cases.gd']=(Get-FileHash -LiteralPath "$project/tests/membership_owner_cases.gd").Hash
 }
 if($Stage.StartsWith('quest-fact')){
+    $identity.files['tests/controlled_regional_market.gd']=(Get-FileHash -LiteralPath "$project/tests/controlled_regional_market.gd").Hash
     $identity.files['tests/controlled_actor_source.gd']=(Get-FileHash -LiteralPath "$project/tests/controlled_actor_source.gd").Hash
 }
 if($Stage -eq 'quest-messages'){

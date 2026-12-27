@@ -9,9 +9,9 @@ through `b4400318` and [Increment 3, offers and authored dialogue](evidence/IMP-
 through `87c46474` that day. The user accepted [Increment 4 and parent IMP-030](evidence/IMP-030-4-JOURNAL-2026-12-26.md#user-acceptance)
 through `378836e2` on December 26. The user accepted
 [IMP-062 Increment 1, relationships and propagation](evidence/IMP-062-1-RELATIONSHIPS-2026-12-26.md#user-acceptance)
-through `83d8b304` that day. [Increment 2, political updates](handoffs/IMP-062-INCREMENT-2-PROMPT.md)
-is [implemented for review](evidence/IMP-062-2-POLITICS-2026-12-26.md). Increment 3,
-native quest restore (IMP-038), parent IMP-062 and M3 remain open.
+through `83d8b304` and [Increment 2, political updates](evidence/IMP-062-2-POLITICS-2026-12-26.md#user-acceptance)
+through `36366e4a` that day. [Increment 3, regional projection](evidence/IMP-062-3-REGIONS-2026-12-26.md)
+is implemented for user review. Native quest restore (IMP-038), parent IMP-062 and M3 remain open.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance) through `a3c543cf`.**
 IMP-029 now has its listed prerequisites.

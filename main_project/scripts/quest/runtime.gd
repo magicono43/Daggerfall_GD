@@ -384,11 +384,14 @@ static func refused(kind: String) -> Dictionary:
 
 ## One first matching occurrence since activation per declared predicate.
 ## Only this owner writes task facts. A completed predicate is unsubscribed.
+static func regional_key(args: Array) -> String:
+	return "regional|"+args[0].value+"|"+args[1].value+"|"+args[2].value+"|"+args[3].value
+
 func index_politics(q: RefCounted, subscribe: bool) -> void:
 	for task in q.definition.model.tasks:
 		for cmd in task.commands:
-			if cmd.id!="@quest:political": continue
-			var key: String = cmd.args[1].value+"|"+cmd.args[0].value
+			if cmd.id not in ["@quest:political","@quest:transition"]: continue
+			var key: String = regional_key(cmd.args) if cmd.id=="@quest:transition" else cmd.args[1].value+"|"+cmd.args[0].value
 			if subscribe and not q.state.political.has(key):
 				if not _political.has(key): _political[key] = {}
 				_political[key][q.state.instance] = true
@@ -402,6 +405,9 @@ func prepare_politics(owner: Object, packet: Dictionary, events: Array) -> Dicti
 	var matches := {}
 	for event in events:
 		var key: String = event.kind+"|"+event.first
+		if event.kind=="regional":
+			var v: Dictionary = event.detail
+			key = "regional|"+v.region+"|"+v.kind+"|"+v.phase+"|"+v.subject
 		if not _political.has(key) or matches.has(key): continue
 		for id in _political[key]:
 			if not _instances.has(id) or _instances[id].state.political.has(key): return {"ok":false}
@@ -441,6 +447,8 @@ func _resolve(id: String, request := {}) -> Dictionary:
 				var cmd: Dictionary = t.commands[n]
 				if cmd.provider!="@quest" or cmd.version!=1 or (cmd.id not in BUILTIN and not ports.supports(cmd.id)):
 					return refused("unavailable_handler").merged({"definition":d.id,"provider":cmd.provider,"command":cmd.id,"version":cmd.version,"span":d.spans["command:%s:%d"%[t.id,n]]})
+				if cmd.id in ["@quest:regional","@quest:transition"]:
+					if self!=core().quests or not core().factions.regional(scope,cmd.args[0].value).ok: return refused("unavailable_region")
 				if cmd.id in ["@quest:power","@quest:political"]:
 					if self!=core().quests or not core().factions.political(scope,cmd.args[0].value).ok: return refused("unavailable_politics")
 				if cmd.id in ["@quest:standing","@quest:reaction"] and not result.needs.has(cmd.id):

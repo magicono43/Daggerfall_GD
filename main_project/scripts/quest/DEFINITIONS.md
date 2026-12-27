@@ -202,6 +202,26 @@ drops the index. Controlled reconstruction v7 rebuilds outstanding
 subscriptions and refuses forged occurrences. Native SAVE still refuses
 quest state. Succession has no automatic effect on a giver or contract.
 
+The same task modes support regional filters with a stable area, kind,
+phase and exact subject. Use none except for the mapped persecuted temple
+or burning coven. For example, the following rising task needs both a
+current persecution and an observed change to ongoing plague.
+
+```text
+variable informed
+task response rising
+condition @quest:regional@1 packs/classic#region-17 persecution active packs/dfu#faction-36
+condition @quest:transition@1 packs/classic#region-17 plague ongoing none
+operation @quest:set@1 informed
+```
+
+Use beginning, ongoing or ending for famine and plague, active for
+crime, persecution and burnings, or inactive for absence and return to
+inactive. The filter on an end identifies the departing subject.
+Resolve against [final policy](../data/FACTION_QUEST_INPUTS.md#regional-policy).
+The transition predicate uses the same first-match lifetime, independently
+of public visibility, conversations and expiry. No retroactive match.
+
 Native instructions use `condition @quest:when@1 ready and not prior` or
 `operation @quest:say@1 1010`. Only operations can carry the explicit
 `optional` prefix. This records optional intent for the runner and requires

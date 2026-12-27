@@ -366,3 +366,43 @@ ticket, then read authoritative records through `lookup`/`query`. They no longer
 request or copy geography/layout/text/media records for a faction-only query.
 Returned index/child arrays are detached. This introduces no FACT/QUEST state,
 new resolution policy, semantic readiness or extra publication callback.
+
+## Regional policy
+
+Add regional_v1 to the same shared borders record. This is a whole-field
+winner. Omission keeps [the stock joins and values](../fact/regional_policy.gd).
+Resolve aliases and type/area checks on final winners before publication.
+A custom area supplies province, temple and coven keys. An empty coven
+explicitly opts out. Extra provincial actors can share an area, but its
+single province field names the power source. A participating type 7
+requires a mapping even with news disabled. Changing a shared role
+requires three distinct active keys (merchant, thieves, brotherhood).
+Coverage and [source exceptions](../../content/faction_quest/PROVENANCE.md#regional-conditions)
+are explicit. Overrides can activate an excluded region with a valid
+geography record and subjects.
+
+| Field | Meaning |
+| --- | --- |
+| after | Fixed ordered array of diplomacy, conditions, market |
+| roles | Stable key per overridden global role |
+| feedback | threshold 1–1000000, signed high, low, famine, war, thieves, brotherhood steps within ±100 |
+| areas | Stable area to partial override of province, temple, coven or any condition object below |
+| closures | List of exact region, service capability, kind and non-inactive phase. Supported capabilities are train, inn, sell, sell-repair and bank |
+| price_news | Distinct participating region keys for local band changes after a completed daily publication. Default empty |
+
+All five objects take boolean enabled, public and phases, integer variant
+0–255 and audience (distinct participating region keys, empty means
+local). Defaults are enabled and public, start/end only, variant zero,
+local audience. A phase change never repeats a start.
+
+- famine and plague take start 0–100, guard boolean and recovery.
+  Defaults 2, true and computed. Plague also takes signed temple and
+  province steps, default −1.
+- persecution, crime and burnings take chance. Persecution takes
+  temple step and limit (0 disables the ratio test, otherwise 1–100,
+  default 2). Crime takes province step. Burnings take coven step.
+  All steps default to −1, within ±100. A computed chance or recovery
+  is −1. Otherwise give 0–100 inclusive.
+- Use [author examples](../mod/README.md#regional-conditions) and
+  [settlement](../fact/STANDING.md#regional-conditions) for the formulas.
+  This does not grant scripting or arbitrary formula registration.

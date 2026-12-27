@@ -123,6 +123,18 @@ ineligible opportunities or load. After load the fresh stream starts at
 zero for future decisions. Capture persists current assignments only.
 NPC dialogue uses its own existing purpose for response and selection.
 
+### Regional draws
+
+Continue on the same checked candidate after existing wars. For each
+participating area in lexical order use famine, plague, persecution,
+crime, burnings. Inactive long conditions check start then, on success
+and when enabled, guard. Ongoing checks recovery. Other long phases
+consume no draw. Enabled binary families with required subjects check
+once each before the persecution ratio veto. Consume even a 0 or 100.
+No draw for an unused DFU flag byte, deterministic publication variant,
+feedback, read or hydration. [Examples](../../main_project/scripts/fact/STANDING.md#regional-conditions)
+include shared power changes. IMP-037 supplies separate economy decisions.
+
 ## IMP-027 shared name inputs
 
 [DATA-017 consumers](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md) share

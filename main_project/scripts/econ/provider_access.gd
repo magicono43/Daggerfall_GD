@@ -10,6 +10,21 @@ static func guild_staff(room: RefCounted, row: Dictionary) -> Dictionary:
 static func resolve(room: RefCounted, row: Dictionary) -> Dictionary:
 	return _staff(room,row,false)
 
+# Only named capabilities opt in. A restriction is never inferred from news.
+static func regional(core: RefCounted, scope: String, room: RefCounted, offer: Dictionary) -> void:
+	if offer.is_empty() or offer.reason!="" or core.factions.politics.rules.is_empty(): return
+	var closures: Dictionary = core.factions.politics.rules.regional.closures
+	if closures.is_empty(): return
+	if not closures.get(room.region,{}).has(offer.capability): return
+	var location: Dictionary = core.factions.regional(scope,room.region)
+	if not location.ok:
+		if location.get("kind")!="unassigned": offer.reason = "unavailable"
+		return
+	for rule in closures.get(location.region,{}).get(offer.capability,[]):
+		if location.conditions.get(rule.kind,{}).get("phase")==rule.phase:
+			offer.reason = "quarantine"
+			return
+
 static func _staff(room: RefCounted, row: Dictionary, audience: bool) -> Dictionary:
 	var service: Dictionary = row.service
 	if service.is_empty(): return {}

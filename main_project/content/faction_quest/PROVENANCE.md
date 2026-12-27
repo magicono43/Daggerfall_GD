@@ -130,3 +130,26 @@ interpretation of the same MIT DFU source and approved FACT decisions.
 See the [source comparison](../../../design_docs/development/evidence/IMP-062-2-POLITICS-2026-12-26.md#source-comparison)
 for the game-time anchor, filters, deviations and local text inputs.
 Classic assets remain external and subject to their original terms.
+
+## Regional conditions
+
+2026-12-26. The [mapping](../../scripts/fact/regional_policy.gd) joins
+the packaged FACTION.TXT classic aliases and one-based regions to pinned
+DFU 1.1.1 Assets/Scripts/API/MapsFile.cs regionTemples. Same MIT license
+as above. No new resource, classic copy or catalog entry. Of 62 entries,
+44 have a positive-region province. Exclude geography 2–4, 6–8, 10,
+12–15 (15 is raw 16, the river), 24–25 and 27–31. No lookup falls
+back to faction 852, to the Empire, to another region or to an unnamed
+province. Geography 17/18/23 binds province 201/202/207 and temple
+36/84/92. Mara (88) is type 2 in the source, already an active group.
+Other mapped temples are type 9. Building signs are unrelated.
+For the two exact coven ties use the smaller alias explicitly, 421
+over 427 in region 1 and 423 over 428 in 17. An empty coven disables
+burnings. No DFU last partial match.
+
+Under PROJECT-DATA-D01 count distinct regions across the completed
+pass, correcting PlayerEntity.cs lines 2061–2104 where counters are
+local to one faction. Preserve separate crime effects. Keep news
+selection independent from the old flag-value RNG. See the
+[settlement examples](../../scripts/fact/STANDING.md#regional-conditions)
+and [author controls](../../scripts/mod/README.md#regional-conditions).

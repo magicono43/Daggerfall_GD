@@ -296,6 +296,8 @@ static func setup(h, repair := false) -> bool:
 			loose.entries[0].value.talk = {"castle_odds":100}
 			policy.slots[EXTRA_PERSON].castle = true
 			policy.slots[CLERK_OVERRIDE].successors.deputy.merge({"castle":true,"affiliation":{"mode":"exact","id":"packs/lantern.pack#chapter"}})
+	if FileAccess.file_exists(h.sandbox.path_join("regional")):
+		loose.entries[0].value.talk = {"local_news":false,"questions":[5,0,50,0,5,0,0,0],"allowance":2}
 	if FileAccess.file_exists(h.sandbox.path_join("standing")):
 		if FileAccess.file_exists(h.sandbox.path_join("updates")) and FileAccess.get_file_as_string(h.sandbox.path_join("updates")).begins_with("mod"):
 			loose.entries[0].value.talk = {"local_news":false,"questions":[5,0,50,0,5,0,0,0],"allowance":2}
@@ -343,6 +345,12 @@ static func setup(h, repair := false) -> bool:
 		policy.slots[CLERK_OVERRIDE].poses = [[0,9,0],[0,0,0]]
 		policy.slots[EXTRA_PERSON].required = false
 		policy.slots[EXTRA_PERSON].poses = [[0,9,0],[0,0,0]]
+	if h.stage=="town-placed-inn" and FileAccess.file_exists(h.sandbox.path_join("regional")):
+		var west := "packs/classic#region-17"
+		var spec := {"areas":{west:{"plague":{"start":100,"guard":false,"recovery":100}}},
+			"closures":[{"region":west,"service":"train","kind":"plague","phase":"ongoing"}]}
+		var patch := Mods.envelope("faction-quest.inputs","packs/dfu","patch",[{"id":"province-borders","value":{"regional_v1":spec}}])
+		if not Mods._put(mods.root.path_join("Overrides/quarantine.json"),patch): return false
 	if not Mods._put(root.path_join("mod.json"),manifest) or not Mods._put(root.path_join("staff.json"),content): return false
 	if not Mods._put(mods.root.path_join("Overrides/placed.json"),loose): return false
 	return repair or Mods._enable(mods,"inn.staff")
@@ -786,6 +794,63 @@ func _record_guards(h, row: Dictionary) -> void:
 		h.check("refuse incompatible "+field,false,native.save_validate_links(bad).ok)
 	h.check("rejected drafts preserve live target",true,c.placed_people.current(c.interactions.target().target))
 
+func _quarantine(h,row: Dictionary) -> bool:
+	var c: RefCounted = h.core
+	var npc: RefCounted = c.placed_people
+	var f: RefCounted = c.factions
+	var scope: String = c.gates.session
+	var west: String = npc.live.region
+	h.check("assigned room","packs/classic#region-17",west)
+	if not h.result().ok: return false
+	if not _advance(h,f.politics.diplomacy+43200000-c.calendar.committed_ms(scope),"beginning"): return false
+	if not h.rendered and not _bind(h): return false
+	var pending := await _choose(h,row)
+	h.check("plague alone permits training",true,c.world.regional(scope).conditions.plague.phase=="beginning" and pending.get("service",{}).get("reason")=="")
+	if not h.result().ok: return false
+	if h.rendered: await use._press(h,KEY_ESCAPE)
+	if not _advance(h,f.politics.diplomacy+43200000-c.calendar.committed_ms(scope),"quarantine"): return false
+	if not h.rendered:
+		var result: Dictionary = npc.confirm(consumer,pending)
+		h.check("stale submission",true,result.get("denial")=="quarantine" and consumer.stores.is_empty() and not npc.held(row.actor))
+		h.check("no duplicate effect",false,npc.confirm(consumer,pending).ok)
+	if not h.result().ok: return false
+	var before := await _aim(h,row)
+	var info := await _click(h,KEY_3)
+	h.check("info unaffected",true,before.get("actor")==row.actor and info.get("reason","").begins_with("You see "))
+	await _clear_feedback(h)
+	var denied := await _choose(h,row,KEY_4)
+	h.observations.denied = denied
+	h.check("dialogue remains",true,denied.get("dialogue",false) and denied.service.reason=="quarantine")
+	var keeper: Dictionary = npc.live.rows["record-00488"]
+	var unaffected: Dictionary = npc._offer(keeper,"talk","choice").service
+	h.observations.inn_during_closure = unaffected
+	h.check("innkeeper unaffected",true,unaffected.get("capability")=="inn" and unaffected.provider==keeper.actor and unaffected.reason=="")
+	var other := preload("res://scripts/loc/room_population.gd").new()
+	other.region = "packs/classic#region-18"
+	var outside: Dictionary = pending.service.duplicate()
+	preload("res://scripts/econ/provider_access.gd").regional(c,scope,other,outside)
+	h.check("training outside the closure","",outside.reason)
+	if not h.result().ok: return false
+	if h.rendered:
+		await use._press(h,KEY_S)
+		await h.frames(3)
+		var prompt: Dictionary = h.shell.windows.top().get("data",{})
+		h.check("training refusal","This service is suspended by quarantine.",prompt.get("text"))
+		await h.capture(h.host,"quarantine")
+		await use._press(h,KEY_ENTER)
+		await use._press(h,KEY_ESCAPE)
+		h.check("dismissal",true,c.gates.gameplay_input() and not c.conversation.busy())
+		if not _bind(h): return false
+	else:
+		consumer.want = "dialogue"
+		var speech := await _choose(h,row,KEY_4)
+		h.check("explicit dialogue during closure",true,speech.get("selected")=="dialogue" and npc.confirm(consumer,speech).ok and consumer.stores.is_empty())
+		consumer.want = ""
+	if not h.result().ok: return false
+	if not _advance(h,f.politics.diplomacy+43200000-c.calendar.committed_ms(scope),"lifted"): return false
+	h.check("restriction ended","ending",c.world.regional(scope).conditions.plague.phase)
+	return h.result().ok
+
 func _inn(h, terrain) -> void:
 	var w: RefCounted = h.core.world
 	for marker in [Vector2(270,405),Vector2(686,544),Vector2(1070,744),Vector2(1490,810)]:
@@ -808,8 +873,11 @@ func _inn(h, terrain) -> void:
 	await h.frames(6)
 	var npc: RefCounted = h.core.placed_people
 	var room: RefCounted = npc.live
-	if h.stage=="town-placed-inn" and not _bind(h): return
 	var row: Dictionary = room.rows["record-00491"]
+	if h.stage=="town-placed-inn":
+		if FileAccess.file_exists(h.sandbox.path_join("regional")):
+			if not await _quarantine(h,row): return
+		elif not _bind(h): return
 	h.observations.inn = [room.room,room.rule,room.rows.values().map(func(r):return [r.key,r.point,r.faction]),_position(h),npc.people]
 	h.check("factionless person in an inn",true,row.faction==0 and room.rule.type==15 and row.provider)
 	if h.stage=="town-placed-read": h.check("new person uses new bank","Léa d’Or",npc.people[row.actor].name)

@@ -892,6 +892,70 @@ Changing a display name preserves the key. Changing participation, borders
 or schedule can invalidate existing saves. Repair rejected contributors
 before Retry. No executable package hooks or live configuration edits.
 
+### Regional conditions
+
+To test an opt-in quarantine, save the following as Overrides/quarantine.json
+in a disposable profile before startup. Alternatively list that JSON in
+a folder or ZIP manifest with capability `data.faction-quest-inputs-v1`.
+Use only one regional_v1 winner, combining desired fields in that object.
+The example deliberately guarantees a demonstration in region 17.
+
+```json
+{
+  "domain": "faction-quest.inputs",
+  "path": "packs/dfu",
+  "operation": "patch",
+  "entries": [{
+    "id": "province-borders",
+    "value": {
+      "regional_v1": {
+        "areas": {
+          "packs/classic#region-17": {
+            "plague": {"start": 100, "guard": false, "recovery": 100}
+          }
+        },
+        "closures": [{
+          "region": "packs/classic#region-17",
+          "service": "train",
+          "kind": "plague",
+          "phase": "ongoing"
+        }]
+      }
+    }
+  }]
+}
+```
+
+Start a new character. On the first diplomacy pass the plague begins.
+Ask **Any news?** at a local settlement. Training still uses ordinary
+checks until the second pass and resumes on the third. The placed
+trainer in the test inn requires the InnStaff fixture. Changing the rule
+cannot create a trainer, award a lesson or override staffing and hours.
+
+For the tested alternative, add `"coven":"packs/dfu#faction-428"` beside
+plague and add `"variant":2,"temple":-2,"audience":["packs/classic#region-17","packs/classic#region-18"]`
+inside plague. Override the notice and speech with a loose CSV.
+
+```csv
+schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
+text-catalog-v1,text-token-v1,hud,en,talk.regional.plague.beginning.2.spoken,add,en,false,false,first:string:plain,false,The plague has reached {first:string:plain}.
+text-catalog-v1,text-token-v1,hud,en,talk.regional.plague.beginning.2.notice,add,en,false,false,first:string:plain,false,The plague has reached {first:string:plain}.
+```
+
+Use the same key shape for other kinds and phases, including inactive
+for the end. The first placeholder names the source province. Add
+second for the persecuted temple. The service denial uses HUD
+`placed.quarantine` without placeholders. See [policy fields](../data/FACTION_QUEST_INPUTS.md#regional-policy)
+and [quest filters](../quest/DEFINITIONS.md#command-contracts). An
+incompatible locked policy rejects an older character at preflight.
+
+With a daily market installed, add `"price_news":["packs/classic#region-17"]`
+beside closures to post local changes between low, high and normal.
+Use `talk.regional.price.low.0.spoken` and `talk.regional.price.low.0.notice`
+for arrival in Low, with the first placeholder for the province. Change
+low to high or normal for those bands. The stock game has no daily
+market yet.
+
 ### Configure Talk
 
 A data-only package can patch `world.arrivals` at `packs/ph#entrance`

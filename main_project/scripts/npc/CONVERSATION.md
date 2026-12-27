@@ -168,3 +168,21 @@ it. A withdrawal or expiry exposes the next row. A different locale
 changes wording only. Return an empty ID when no posting is eligible.
 No time, RNG, job, discovery, work offer, sign change or conversation
 memory is involved. Physical bulletin activation remains separate.
+
+## Regional condition postings
+
+A typed condition occurrence carries source province, area, previous and
+new phase, optional named subject, boundary and stable occurrence ID.
+Prepare against the same locked policy as the candidate. A public start
+or return to inactive enters both channels once. Only explicit phases
+can add intermediate changes. NPC owns expiry, the area index, wording,
+variant, allowance and suppression. Geographic affiliation is independent
+of an actor's succession audience. Old government rows and current
+conditions have separate lifetimes. Rebuilding from placed v3 does not
+dispatch or refresh any posting. [Localized keys and examples](../mod/README.md#regional-conditions)
+use the same HUD token path as political announcements.
+
+Only listed price_news regions receive band crossings. A completed ECON
+day compares the prior and new exclusive bands, then posts once locally
+on change with kind price, source province, area, boundary and both bands.
+Initial values, partial days, absent pricing and hydration stay silent.

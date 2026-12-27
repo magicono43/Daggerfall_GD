@@ -19,6 +19,8 @@ static func install(h) -> bool:
 	author.standing = FileAccess.file_exists(h.sandbox.path_join("standing"))
 	author.politics = FileAccess.file_exists(h.sandbox.path_join("politics"))
 	if FileAccess.file_exists(h.sandbox.path_join("updates")): author.updates = FileAccess.get_file_as_string(h.sandbox.path_join("updates")).strip_edges()
+	author.regional = FileAccess.file_exists(h.sandbox.path_join("regional"))
+	if author.regional: h.core.regional_market = preload("res://tests/controlled_regional_market.gd")
 	var incompatible := FileAccess.file_exists(h.sandbox.path_join("standing-mismatch"))
 	if incompatible and not author.updates.begins_with("mod"): author.fixed_id = "unrelated"
 	author.deaths = FileAccess.file_exists(h.sandbox.path_join("quest-deaths"))

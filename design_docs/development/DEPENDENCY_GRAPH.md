@@ -67,9 +67,9 @@ through `b4400318` and [Increment 3, offers and authored dialogue](evidence/IMP-
 through `87c46474` that day. The user accepted [Increment 4 and parent IMP-030](evidence/IMP-030-4-JOURNAL-2026-12-26.md#user-acceptance)
 through `378836e2` on December 26. The user accepted
 [IMP-062 Increment 1, relationships and propagation](evidence/IMP-062-1-RELATIONSHIPS-2026-12-26.md#user-acceptance)
-through `83d8b304` that day. [Increment 2, political updates](handoffs/IMP-062-INCREMENT-2-PROMPT.md)
-is [implemented for review](evidence/IMP-062-2-POLITICS-2026-12-26.md). Increment 3,
-native quest restore (IMP-038), parent IMP-062 and M3 remain open.
+through `83d8b304` and [Increment 2, political updates](evidence/IMP-062-2-POLITICS-2026-12-26.md#user-acceptance)
+through `36366e4a` that day. [Increment 3, regional projection](evidence/IMP-062-3-REGIONS-2026-12-26.md)
+is implemented for user review. Native quest restore (IMP-038), parent IMP-062 and M3 remain open.
 
 **IMP-023 complete/user-accepted; IMP-024 Increment-1 handoff prepared, 2026-12-01:** The user accepts Increment 3, parent IMP-023 and its mod review, including delivered repairs; see [parent acceptance](evidence/IMP-023-ACCEPTANCE-2026-12-01.md). Its delivered dependency contribution is closed. IMP-024's listed IMP-002/007/008 prerequisite contributions are delivered and accepted. The [world-presentation assignment](handoffs/IMP-024-INCREMENT-1-PROMPT.md) includes discretion to assess and implement appropriate visual/audio/polish/presentation work within Increment 1. Preparation starts no implementation, runtime checks, exports or agent/chat. Issuing the assignment authorizes that increment and proportionate targeted checks. Later IMP-024 increments, formal settled SAVE-preview agreement, real extension integrations and M2 joint gates remain open. Comprehensive checkpoints and Windows exports remain deferred awaiting specific explicit user authorization. Earlier parent/repair-acceptance-open statements are historical.
 
@@ -395,6 +395,8 @@ qualifications also apply to the audit waves and task cards.
 | [IMP-030 Increment 3](evidence/IMP-030-3-OFFERS-2026-12-26.md#user-acceptance) · accepted | Social jobs, earned entries and follow-ups through `87c46474` feed [journal and restoration](handoffs/IMP-030-INCREMENT-4-PROMPT.md). Joint native quest restore stays with IMP-038. |
 | [IMP-030 Increment 4 and parent](evidence/IMP-030-4-JOURNAL-2026-12-26.md#user-acceptance) · accepted | Journal, notes and supported presentation reconstruction through `378836e2` satisfy the IMP-030 contribution to IMP-031/036/038. Joint native QUEST restore remains with IMP-038. |
 | [IMP-062 Increment 1](evidence/IMP-062-1-RELATIONSHIPS-2026-12-26.md#user-acceptance) · accepted | [TIME](evidence/IMP-014-ACCEPTANCE-2026-11-26.md) and [FACT](evidence/IMP-032-3-BENEFITS-2026-12-26.md#user-acceptance) support [political updates](handoffs/IMP-062-INCREMENT-2-PROMPT.md). IMP-037 still requires the regional projection. |
+| [IMP-062 Increment 2](evidence/IMP-062-2-POLITICS-2026-12-26.md#user-acceptance) · accepted | Committed power, wars, news and quest conditions support [regional projection](handoffs/IMP-062-INCREMENT-3-PROMPT.md). Actual market consumption stays with IMP-037. |
+| [IMP-062 Increment 3](evidence/IMP-062-3-REGIONS-2026-12-26.md) · in review | FACT, TIME and WORLD support the [optional ECON exchange](../../main_project/scripts/time/SCHEDULER.md#regional-exchange). IMP-037 still needs acceptance and live pricing. |
 
 For the M3 trip, IMP-026 means through Increment 2, IMP-035 means the
 required environment and IMP-059 means the playable travel scope. Finish

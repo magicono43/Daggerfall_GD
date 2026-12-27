@@ -104,9 +104,10 @@ static func _indexes(records: Dictionary, resources: Dictionary) -> Dictionary:
 	if not policy.is_empty(): indexes.categories.merge({"weapon":true,"neutral":true})
 	return indexes
 
-func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictionary, participants := {}) -> Array:
+func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictionary, participants := {}, areas := {}) -> Array:
 	var indexes := _indexes(records,resources)
 	indexes.participants = participants
+	indexes.areas = areas
 	var issues := []
 	var rejected := {}
 	for key: String in indexes.quests:

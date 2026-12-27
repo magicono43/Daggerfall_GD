@@ -208,7 +208,7 @@ order. A qualified LAW sentence consumes each multiple without an adjustment.
 Its separate release duration is ordinary elapsed time.
 
 The ordinary local profile requires `base/standing`, schema
-`standing-native-v5`. Capture effective relationship overrides and active
+`standing-native-v6`. Capture effective relationship overrides and active
 wars alongside settled values, social inputs, biography
 reaction, processed multiple and [supported membership facts](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#imp-032-direct-standing).
 Restore never replays changes, awards or visits. Outstanding delivery and
@@ -223,8 +223,8 @@ directional sources. These are detached. A committed
 `political_changed` reports the occurrence, timestamp, actual weekly
 deltas or diplomatic changes and public facts. It is for observation only.
 No automatic reputation, price, reward, legal or combat change follows.
-FACT-008 remains separate. Its future projection must read the prior
-published bands and finish before daily pricing.
+[Regional settlement](#regional-conditions) reads prior published bands
+and finishes before the optional daily ECON delivery.
 
 The [TIME dispatcher](../time/SCHEDULER.md) uses calendar zero and
 `floor(now / interval) + 1`, checked before multiplying. Settlement
@@ -282,3 +282,55 @@ publish to NPC and QUEST and notify observers. The checked facade keeps
 one assigned result until TIME accepts it. A rejected plan exposes no
 rolls. Save the ordinals and current facts under the
 [native contract](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#imp-032-direct-standing).
+
+## Regional conditions
+
+FACT.regional(session, area) returns a detached view with scope, content
+ticket, effective native milliseconds, political revision, policy digest,
+powers, current conditions keyed by kind, wars keyed by reciprocal ID
+and the [ECON publication](../time/SCHEDULER.md#regional-exchange).
+Empty conditions mean inactive. Keep the exact subject on each active
+persecution and burning and on its terminal transition only. The war
+index is rebuilt on diplomatic adoption, manual declaration or peace
+and restore. The projection never publishes war news. WORLD.regional
+uses the current assigned site indoors, settlement when present or
+coverage outdoors, and the requested settlement for a remote query.
+It returns no place identity or discovery. Unassigned, invalid and
+unavailable are distinct. Resolve the index once per content ticket.
+Location updates do no extra political work.
+
+In the same private diplomacy candidate, **after** all battles, use
+lexically sorted stable area keys. For each area snapshot A as distinct
+outgoing ally power sum / 10, then process these checks in order.
+Integer division truncates toward zero. Clamp each write separately to
+1–100. Later checks see earlier writes, including shared temples. Emit
+the total actual regional change per actor separately from weekly deltas.
+
+1. Famine then plague. Inactive checks 2%, then only on success fails
+   a ruler bonus + A guard to begin. Beginning advances to ongoing
+   directly. Ongoing ends on bonus / 5 + A + current power / 5 success.
+   Ending clears next pass. Plague charges the temple and province
+   one on admission and on every beginning and ongoing input, including
+   the move to ending. No charge for clearing. At power 80, bonus 40
+   and A = 3, famine recovery is 27%. Plague starting then continuing
+   leaves 79, 78, 77, 77, with a 26% third-step recovery check.
+2. Persecution checks (temple − province + 5) / 5, then requires temple
+   below twice the province. Success costs the temple one even if already
+   active. At 65 versus 40 this is 6%, while 80 versus 40 cannot qualify.
+3. Active crime costs the province one before checking
+   ((thieves + brotherhood) / 2 − province + 5) / 5. A hit costs another.
+   At 60 and 45 against 40, a continuing wave checks 3% against 39,
+   leaving 38 on a hit. Each newly active or continuing region gives
+   both guilds +1 after the regional pass.
+4. Burnings use the same two charges on the coven. Read the coven
+   before either charge. At 55 against 30 check 6%, leaving 53 for
+   continuing success or 54 when clearing.
+5. Count each participating region once per category. Use yesterday's
+   completed bands if installed. Apply merchant changes at three or
+   more in order High +1, Low −1, any current famine −1, any war +1.
+   Two High give zero. Three or four give +1 once. At 100 with three
+   High and three Low, the result is 99. No automatic service, legal,
+   disease, quest or price consequence.
+
+See [configuration](../data/FACTION_QUEST_INPUTS.md#regional-policy)
+and [native state](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#imp-032-direct-standing).

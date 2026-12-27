@@ -61,6 +61,12 @@ func validate_places(read: RefCounted, layouts: RefCounted) -> Array:
 				regions[area] = found.ok and found.record.value.kind=="region"
 			if not regions[area]:
 				issues.append({"source":Borders.KEY,"target":area,"provider":_facts.border_source,"reason":"Unknown border region."})
+		var regional: Dictionary = _facts.politics.simulation.regional
+		for area in regional.ids+regional.excluded.keys():
+			if regions.get(area,false): continue
+			var found: Dictionary = read.query("geography.inputs",area.get_slice("#",0),area.get_slice("#",1))
+			if not found.ok or found.record.value.kind!="region":
+				issues.append({"source":Borders.KEY,"field":"regional_v1","target":area,"provider":_facts.regional_source,"reason":"Missing regional geography."})
 		_facts.borders.regions = regions
 		for area in read.settlements:
 			for role in ["people","court"]:
@@ -260,6 +266,9 @@ func validate_record(_id: String, record: Dictionary) -> String:
 		if field=="social_v1" and record.kind=="list":
 			var why := Edits.validate_social(record)
 			if why!="": return why
+		elif field=="regional_v1" and record.kind=="borders":
+			var why := preload("res://scripts/fact/regional_policy.gd").invalid(record[field])
+			if why!="": return why
 		elif field=="simulation_v1" and record.kind=="borders":
 			var why := preload("res://scripts/fact/political_policy.gd").check(record[field])
 			if why!="": return why
@@ -434,7 +443,8 @@ func validate_references(resources: Dictionary) -> Array:
 		for id in records:
 			if records[id].value.kind=="borders" and id!=Borders.KEY:
 				checked.issues.append(Facts.issue(records,id,"data",id,"Patch the shared WORLD border record."))
-	checked.issues.append_array(_quests.prepare(records,resources,_shipped_lists,_facts.politics.get("simulation",{}).get("actors",{})))
+	checked.issues.append_array(_quests.prepare(records,resources,_shipped_lists,_facts.politics.get("simulation",{}).get("actors",{}),
+		_facts.politics.get("simulation",{}).get("regional",{}).get("areas",{})))
 	if checked.issues.is_empty(): checked.issues.append_array(Facts.Rules.links(_facts,records,_quests))
 	if checked.issues.is_empty() and resources.has("item.construction:profiles"):
 		var profiles: Dictionary = resources["item.construction:profiles"].records

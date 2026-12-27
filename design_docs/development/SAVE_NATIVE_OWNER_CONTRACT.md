@@ -221,7 +221,7 @@ See [scope and evidence](evidence/PH-21-CROSSING.md).
 
 [IMP-027 Increment 2](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md)
 introduced required `base/placed` with v1. The current local profile
-requires `placed-people-v2` with [regional news](#imp-032-direct-standing).
+requires `placed-people-v3` with [regional news](#imp-032-direct-standing).
 The supported format requires this owner even if no interiors have been
 visited. There is no implicit migration of a missing owner or changed key.
 
@@ -798,7 +798,7 @@ loss of residency or session, as applicable.
 ## IMP-032 direct standing
 
 The ordinary local game requires FACT `base/standing` /
-`standing-native-v5` even with untouched defaults. See
+`standing-native-v6` even with untouched defaults. See
 [FACT ownership and delivery](../../main_project/scripts/fact/STANDING.md).
 Reject an incompatible required key set, malformed values or inconsistent
 CHAR and TIME links in preflight. Do not rerun creation on load. The
@@ -822,6 +822,16 @@ Standing revisions and delivery sequences are scoped to the new session.
 The capture revision covers standing, relationships and government.
 No settled effect list, biography replay or pending reward bundle is stored.
 
+Increment 3 adds the government revision, passive subject powers, sparse
+current conditions with stable phase occurrences and the settled ECON
+publication (empty when absent). Validate the locked regional policy,
+subject mapping, interval, phase, ordinal, coverage, policy and completed
+day with TIME. The press digest includes typed regional postings.
+Rebuild wars by area and exclusive price bands without advancing time.
+The [ECON delivery](../../main_project/scripts/time/SCHEDULER.md#regional-exchange)
+blocks capture during partial work. No pending market restore, replay,
+implicit provider or automatic migration. Native QUEST refusal still applies.
+
 Increment 2 requires `government` with a final simulation fingerprint,
 week and diplomacy ordinals at the saved TIME instant, powers, assigned
 rulers and branch-local serial. Each active war has a start ordinal and
@@ -829,12 +839,12 @@ one phase shared by both sides. Beginning is current-ordinal only.
 Reject foreign roles, inconsistent immutable assignments, duplicated IDs,
 invalid bonuses, stale schedules, invalid war sources and phase conflicts.
 FACT's `press` digest binds just the live ordered NPC rows at capture.
-`base/placed` / `placed-people-v2` stores them once independently of the
+`base/placed` / `placed-people-v3` stores them once independently of the
 visit. Check subjects, IDs, chronology, affected regions, variants,
 expiry and consistency with government before replacing play. Rebuild
 the location index and next expiry on load. Do not post a second time.
 No stream continuation, elapsed-time catch-up, active conversation,
-quest subscription or historical event log. No v4 standing or v1 placed
+quest subscription or historical event log. No v5 standing or v2 placed
 migration. See [political settlement](../../main_project/scripts/fact/STANDING.md#political-settlement).
 Unconfirmed or unacknowledged work retains the existing refusal rules.
 

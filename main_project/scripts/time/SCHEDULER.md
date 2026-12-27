@@ -127,12 +127,13 @@ remain. Diagnostics never invoke a mutator to inspect its result.
 IMP-032 keeps one continuous registration. Its earliest-deadline calculation
 compares the existing minimum and QUEST plan against FACT's scalar next
 deadline. Take the minimum of membership expiry, recruitment, 112-day
-normalization, NPC political news expiry, weekly power and 38-day diplomacy.
+normalization, NPC political news expiry, weekly power, 38-day diplomacy and any bound daily market.
 No deadline requires scanning factions on idle frames.
 The ordinary direct-commit shortcut uses this same
 decision. At equal instants preserve the prior source order, then QUEST,
 then FACT. Within FACT use membership, recruitment and normalization,
-then news expiry, then power, then diplomacy. The last two use the
+then news expiry, power, diplomacy with conditions and the optional
+[market step](#regional-exchange). Political updates use the
 [validated sequence](../data/FACTION_QUEST_INPUTS.md#political-inputs).
 Each due head carries its own phase, exact timestamp, definition ticket,
 graph revision, standing boundary and government revision. Replan after
@@ -259,3 +260,35 @@ The accepted `calendar_inventory.json` is unchanged. The versioned additive
 Controlled entry/owners are labelled. Review uses `tools/review_scheduler.ps1`;
 automated smoke remains separate from human acceptance. Parent IMP-014, M2,
 increment 3, real owners, physical interval integration and full SAVE remain open.
+
+## Regional exchange
+
+FACT completes conditions inside diplomacy. One optional ECON head
+follows all political work, via the same qualified TIME participant.
+The validated order is diplomacy, conditions, market. Weekly drift
+runs only on its own multiples. Budgets, interruption and the ordinary
+shortcut consult the same minimum. No market means no extra deadline.
+
+CORE can supply a session participant script in regional_market before
+entry. [ECON](../econ/regional_exchange.gd) constructs it per session.
+It declares a stable POLICY string. On new entry initial(scope, now,
+ids) returns complete keyed multipliers. Restore instead validates the
+saved policy, exact day, coverage and values, then derives bands. Low
+is below 500 and High above 2000. Both equalities are Normal.
+
+One immutable input per region carries session, at (boundary ms), policy,
+political signature/revision, merchant and province IDs and powers,
+stable area key, previous multiplier and ordered index. ECON stages
+one day and up to 16 assignments per TIME dispatch. assign(request)
+must return the exact request, kind assigned and integer value 250–4000.
+On ambiguity outcome(request) must establish that assignment or an
+explicit unassigned result before retry. release(request) acknowledges
+with the request and kind released. Reconcile lost release replies
+through released(request), returning released or held for that request.
+The participant can use ECON's current pending cursor to reconcile.
+Discard delivery state on acknowledgment, never keep dedup histories.
+Only the final release publishes the complete day. Keep the previous
+publication visible but unready during catch-up. No dependent politics
+or capture during failure. The settled publication is ECON's portion
+of the government envelope. IMP-037 owns the actual pricing participant,
+draws, trade guards, changed quote acceptance and settlement.

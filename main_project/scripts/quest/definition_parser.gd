@@ -495,6 +495,12 @@ func _bind(call: Dictionary) -> void:
 			"place-type":
 				value = number(token)
 				valid = i==1 and value>=0 and value<={"settlement":31,"exterior":31,"building":255,"dungeon":254}.get(call.args[0],-1)
+			"area": valid = _native and _indexes.get("areas",{}).has(token)
+			"condition-kind": valid = token in preload("res://scripts/fact/regional_policy.gd").KINDS
+			"phase": valid = token=="inactive" or token in preload("res://scripts/fact/regional_policy.gd").phases(args[1].value)
+			"subject":
+				if token=="none": value = ""
+				valid = preload("res://scripts/fact/regional_policy.gd").valid_filter(_indexes.get("areas",{}),args[0].value,args[1].value,args[2].value,value)
 			"participant":
 				valid = _native and _indexes.get("participants",{}).has(token)
 			"power":
@@ -643,7 +649,7 @@ func _validate_bindings() -> void:
 			var cmd: Dictionary = task.commands[n]
 			_span = _spans["command:%s:%d"%[task.id,n]]
 			if cmd.id=="@quest:clicked": clicked = cmd.args[0].value
-			if cmd.id in ["@quest:power","@quest:political"] and task.mode not in ["event","rising","continuous"]:
+			if cmd.id in ["@quest:power","@quest:political","@quest:regional","@quest:transition"] and task.mode not in ["event","rising","continuous"]:
 				_error("unsupported",cmd.id,"leading political condition")
 			if cmd.id in ["@quest:standing","@quest:reaction"]:
 				if _model.policy.giver!="required" or task.mode not in ["event","rising","continuous"]: _error("unsupported",cmd.id,"required issuer and leading condition")

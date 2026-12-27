@@ -17,6 +17,7 @@ param(
     [switch]$Standing,
     [switch]$Politics,
     [ValidateSet('stock','mod','ongoing','mod-ongoing')][string]$PoliticalUpdates,
+    [switch]$Regional,
     [switch]$StandingMismatch,
     [ValidateSet('clean','recovery','group')][string]$QuestDeaths='',
     [switch]$QuestKnowledge,
@@ -88,6 +89,10 @@ if($QuestDeaths){Set-Content -LiteralPath (Join-Path $run 'quest-deaths') -Value
 if($Politics){
     New-Item -ItemType File -Path (Join-Path $run 'politics') | Out-Null
 }
+if($Regional){
+    if(!$PoliticalUpdates -and $Focus -ne 'town-placed-inn'){throw 'Regional needs a political writer, reader or the inn.'}
+    New-Item -ItemType File -Path (Join-Path $run 'regional') | Out-Null
+}
 if($PoliticalUpdates){Set-Content -LiteralPath "$run/updates" -Value $PoliticalUpdates}
 if($StandingMismatch){
     if(!$Standing -or $Focus -ne 'town-placed-quest-read'){throw 'Use -StandingMismatch only with -Standing in a fresh occupied reader.'}
@@ -139,6 +144,7 @@ if($Membership){
 }
 if($Standing){$extra+=@('tests/quest_fact_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/title_cases.gd','tests/fixtures/quest/standing.txt')}
 if($Standing -or $Membership){$extra+='tests/quest_politics_cases.gd'}
+if($Regional){$extra+='tests/controlled_regional_market.gd'}
 if($Work -or $QuestSites -or $Focus -like 'town-placed-quest*' -or $Focus -like 'town-fast-quest*'){
     $extra+=@('tests/quest_time_cases.gd','tests/quest_link_cases.gd')
     $extra+=@('tests/quest_execution_cases.gd','tests/quest_play_cases.gd','tests/quest_pack_cases.gd','tests/mod_cases.gd')

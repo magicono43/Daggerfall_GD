@@ -39,6 +39,8 @@ var saves: RefCounted
 var reconstruction: RefCounted
 var completion: RefCounted
 var world: RefCounted # WORLD owns the supported local visit context, not LOC geometry.
+# Optional ECON implementation supplied by composition before entry.
+var regional_market: Script
 var factions: RefCounted
 var quests: RefCounted
 var quest_members: RefCounted

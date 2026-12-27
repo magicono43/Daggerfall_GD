@@ -812,6 +812,8 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 		if h.observations.has("travel_boundary"):
 			var endpoint: int = c.calendar.committed_ms(w._scope)
 			h.observations.travel_endpoint = endpoint
+			var projected: Dictionary = c.factions.regional(w._scope,"packs/classic#region-17")
+			h.check("regional endpoint without remote interactions",true,projected.ok and projected.at==endpoint and c.factions.politics.period==endpoint/(38*86400000) and not c.conversation.busy() and not projected.market.ready)
 			h.check("power advances to actual endpoint",true,c.factions.politics.week==endpoint/(7*86400000) and (endpoint<h.observations.power_boundary)==interrupt)
 			h.check("only crossed boundary applies",true,(endpoint<h.observations.travel_boundary)==interrupt and c.factions.standing(w._scope,"packs/lantern.pack#chapter").value==(-1 if interrupt else 0))
 			var contacts: RefCounted = c.factions.membership.recruitment

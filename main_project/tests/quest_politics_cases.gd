@@ -240,6 +240,87 @@ const Update = F.Politics.Update
 const Clock = F.Clock
 const Timers = preload("res://tests/quest_time_cases.gd")
 const TIE := 12617337600000
+const Market = preload("res://tests/controlled_regional_market.gd")
+const R = F.Politics.Regions
+const REGION := "packs/classic#region-17"
+const OTHER := "packs/classic#region-18"
+
+func regional_vectors(a, info: Dictionary) -> void:
+	var rules: Dictionary = f.politics.rules.regional
+	var row: Dictionary = rules.areas[REGION]
+	a.check("regional joins",true,rules.ids.size()==44 and rules.excluded.size()==18 and row.province==WEST and row.temple==D+"36" and row.coven==D+"423" and rules.areas[OTHER].temple==D+"84" and rules.areas["packs/classic#region-23"].province==FAR)
+	a.check("absent not invalid",true,f.regional(scope,"").kind=="unassigned" and f.regional(scope,"packs/classic#region-15").kind=="unassigned" and f.regional(scope,"missing").kind=="invalid" and not f.regional("stale",REGION).ok)
+	a.check("no invented prices","not_installed",f.regional(scope,REGION).market.kind)
+	var now := Time.get_ticks_usec()
+	for i in 1000: f.regional(scope,REGION)
+	info.read_1000_us = Time.get_ticks_usec()-now
+	var source := Fixed.new([])
+	var graph: RefCounted = f._links.stage()
+	graph.rules = graph.rules.duplicate(true)
+	var spec: Dictionary = graph.rules.simulation.regional
+	spec.ids = [REGION,OTHER]
+	var batch := Update.new(graph,source,{})
+	batch.power = f.politics.power.duplicate()
+	batch.rulers = f.politics.rulers
+	batch.instant = f.politics.diplomacy
+	for area in spec.ids:
+		var config: Dictionary = spec.areas[area].rules
+		for kind in R.Policy.KINDS:
+			if area==OTHER: config[kind].enabled = false
+			elif kind in ["plague","famine"]: config[kind].merge({"start":100,"guard":false,"recovery":100},true)
+			else: config[kind].chance = 100
+	var stages := {}
+	var draws := []
+	var roles: Dictionary = rules.roles
+	for i in 4:
+		if i==2:
+			for kind in ["crime","persecution","burnings"]: spec.areas[REGION].rules[kind].chance = 0
+		var update := R.new()
+		batch.events.clear()
+		var n: int = [5,3,5,3][i]
+		source.values.resize(n)
+		source.values.fill(99)
+		update.settle(batch,stages,{})
+		stages = update.state
+		draws.append(source.bounds.size())
+		var current: Dictionary = stages.get(REGION,{})
+		var phase: String = ["beginning","ongoing","ending","inactive"][i]
+		a.check("both long phases "+phase,true,current.get("plague",{}).get("phase","inactive")==phase and current.get("famine",{}).get("phase","inactive")==phase and not stages.has(OTHER))
+		a.check("exact subject and clearing "+phase,true,current.get("persecution",{}).get("subject","")==(D+"36" if i<2 else "") and current.has("crime")==(i<2) and current.has("burnings")==(i<2))
+		a.check("phase costs "+phase,[[78,23,14],[75,21,12],[73,20,11],[73,20,11]][i],[batch.power[WEST],batch.power[row.temple],batch.power[row.coven]])
+		a.check("eligible public changes "+phase,[5,0,3,2][i],c.conversation.press.prepare(batch.events,graph.rules.simulation).size())
+		batch.instant += 38*Clock.DAY
+	a.check("draws including guarantees",true,draws==[5,8,13,16] and batch.valid and source.values.is_empty())
+	a.check("two separate guild bonuses",[62,47],[batch.power[roles.thieves],batch.power[roles.brotherhood]])
+	for k in ["high","low","war","famine"]:
+		for n in [2,3,4]:
+			var update := R.new()
+			update.batch = batch
+			update.counts[k] = n
+			batch.power[roles.merchant] = 40
+			update.feedback(roles,rules.feedback)
+			a.check(k+" "+str(n),40+(0 if n==2 else rules.feedback[k]),batch.power[roles.merchant])
+	var cap := R.new()
+	cap.batch = batch
+	cap.counts.merge({"high":3,"low":3},true)
+	batch.power[roles.merchant] = 100
+	cap.feedback(roles,rules.feedback)
+	a.check("cap before low",[-1,99],[cap.effects[roles.merchant],batch.power[roles.merchant]])
+	var bands := []
+	for v in [499,500,2000,2001]: bands.append(F.Politics.Exchange.band(v))
+	a.check("exclusive bands",["low","normal","normal","high"],bands)
+	# Feed the same market into two and then three distinct, otherwise neutral areas.
+	var far_region := "packs/classic#region-23"
+	spec.ids.append(far_region)
+	for area in spec.ids:
+		for rule in spec.areas[area].rules.values(): rule.enabled = false
+	var yesterday := {REGION:"high",OTHER:"high",far_region:"normal"}
+	for third in ["normal","high"]:
+		yesterday[far_region] = third
+		batch.power[roles.merchant] = 40
+		var counted := R.new()
+		counted.settle(batch,{},yesterday)
+		a.check("distinct High regions "+third,[2,40] if third=="normal" else [3,41],[counted.counts.high,batch.power[roles.merchant]])
 
 class LostPolitical:
 	extends "res://scripts/magic/timed_calendar.gd"
@@ -317,6 +398,8 @@ func calendar(a,owner,timer) -> void:
 	a.check("stock fixed and generated",true,opening.power==80 and opening.immune and opening.ruler.individual==D+"364" and opening.ruler.name=="King Gothryd" and east.power==50 and not east.immune)
 	if not a.result().ok: return
 	var info: Dictionary = a.observations.updates
+	regional_vectors(a,info)
+	if not a.result().ok: return
 	var start: int = c.calendar.query().timestamp
 	var detached: Dictionary = f.political(scope,WEST)
 	detached.ruler.name = "wrong"
@@ -405,6 +488,11 @@ func calendar(a,owner,timer) -> void:
 	a.check("detached news",true,press.entries.front().id!="wrong")
 	var notices: Array = press.entries.duplicate(true)
 	a.check("posted facts coherent",true,press.valid(notices,s.rules,standing,end))
+	var detached_wars := standing.duplicate(true)
+	detached_wars.politics.wars.erase(F.Links.pair(WEST,EAST))
+	a.check("declaration can outlive manual peace",true,press.valid(notices,s.rules,detached_wars,end))
+	detached_wars.politics.wars[F.Links.pair(WEST,FAR)] = war.merged({"second":FAR},true)
+	a.check("reject reused live war identity",false,press.valid(notices,s.rules,detached_wars,end))
 	for field in ["id","until","regions","second","variant"]:
 		var invalid := notices.duplicate(true)
 		invalid[0][field] = "wrong"
@@ -488,12 +576,53 @@ func _compare(a,timer,info: Dictionary) -> void:
 			c.conversation.press.publish(prior)
 			sim.rulers.clear()
 			a.check("controlled branch",true,sim.restore(saved,graph.rules.simulation,graph.wars))
+		var market := F.Politics.Exchange.new()
+		sim.market = market
+		var ids: Array = sim.rules.regional.ids
+		a.check("controlled ECON",true,market.bind(Market,scope,start,ids,{},false))
+		var provider: RefCounted = market.provider
+		provider.core = weakref(c)
+		if not split: provider.failure = start+38*Clock.DAY
+		var seen := []
+		var observe := func(row): seen.append(row)
+		f.political_changed.connect(observe)
+		timer.peak_us = 0
+		timer.recovery_us = 0
 		var t := Time.get_ticks_usec()
 		for days in [7,7,7,7,7,3] if split else [38]:
-			if not timer._jump(a,days*Clock.DAY): return
+			if not timer._jump(a,days*Clock.DAY,not split): return
 		info["split_us" if split else "long_us"] = Time.get_ticks_usec()-t
+		info["split_max_us" if split else "long_max_us"] = timer.peak_us
+		if not split: info.market_retry_us = timer.recovery_us
+		f.political_changed.disconnect(observe)
+		if not split: a.check("lost market apply and release",true,provider.checks==[true,true] and provider.lost and provider.dropped)
+		a.check("day-major settlement",true,provider.trace.size()==38*ids.size() and provider.held.is_empty() and market.pending.is_empty() and market.day==start/Clock.DAY+38)
+		var ordered := true
+		for index in provider.trace.size():
+			var item: Array = provider.trace[index]
+			if item[0]!=start+(1+index/ids.size())*Clock.DAY or item[2]!=ids[index%ids.size()]: ordered = false
+		a.check("stable region order",true,ordered)
+		var view: Dictionary = f.regional(scope,ids.front())
+		var last: Array = provider.trace[-ids.size()]
+		a.check("yesterday high, today low",true,seen.back().counts.high==3 and seen.back().counts.low==0 and view.market.band=="low" and view.market.ready and last[6]==2001 and last[3]==view.power and last[4]==view.merchant_power and last[5]==view.revision)
+		a.check("quiet days use settled inputs",true,provider.trace[0][5]==saved.revision and provider.trace[ids.size()][5]==saved.revision)
+		results.append([seen.map(func(event): return [event.events,event.regional_deltas]),provider.trace])
 		results.append([sim.capture(),f._links.capture(),c.conversation.press.entries.duplicate(true),c.randomness.snapshot().sources["fact-politics"]])
-	a.check("same chronological outcomes including draws",true,results[0]==results[1])
+	a.check("same chronological outcomes including draws",true,results[0]==results[2] and results[1]==results[3])
+	var settled: Dictionary = sim.capture()
+	for field in ["day","policy","value","coverage"]:
+		var altered := settled.duplicate(true)
+		match field:
+			"day": altered.market.day = -1
+			"policy": altered.market.policy = "other"
+			"value": altered.market.values[REGION] = 4001
+			"coverage": altered.market.values.erase(REGION)
+		a.check("invalid market "+field,false,F.Politics.new().restore(altered,sim.rules,f._links.wars,Market))
+	var quiet := Time.get_ticks_usec()
+	if not timer._jump(a,Clock.DAY): return
+	info.quiet_us = Time.get_ticks_usec()-quiet
+	a.check("next quiet day",true,sim.revision==settled.revision and sim.market.day==settled.market.day+1)
+	sim.market = F.Politics.Exchange.new()
 
 func _growth(a,info: Dictionary) -> void:
 	var links: RefCounted = f._links.stage()
@@ -534,6 +663,32 @@ func _growth(a,info: Dictionary) -> void:
 	info.growth_period_us = Time.get_ticks_usec()-start
 	info.growth_draws = rng.logical_count-prior
 	info.growth_edges = batch.edges
+	var region: Dictionary = rules.regional
+	for i in 64:
+		var actor := "packs/test#participant-"+str(i)
+		var area := "packs/test#province-%02d"%i
+		var config: Dictionary = region.areas[REGION].duplicate(true)
+		config.province = actor
+		config.rules.plague.merge({"start":100,"guard":false},true)
+		config.rules.famine.merge({"start":100,"guard":false},true)
+		region.ids.append(area)
+		region.areas[area] = config
+		region.geography[actor] = area
+	var update := R.new()
+	start = Time.get_ticks_usec()
+	update.settle(batch,{}, {})
+	info.growth_regions_us = Time.get_ticks_usec()-start
+	info.growth_regions = region.ids.size()
+	var press := preload("res://scripts/npc/regional_news.gd").new()
+	start = Time.get_ticks_usec()
+	press.publish(press.prepare(batch.events,rules))
+	info.growth_publish_us = Time.get_ticks_usec()-start
+	info.growth_news = press.entries.size()
+	a.check("regional growth",true,update.state.size()>=64 and press.entries.size()>=128 and press.spoken("packs/test#province-02",batch.instant).size()>=2)
+	start = Time.get_ticks_usec()
+	press.expire(batch.instant+rules.policy.minutes*60000)
+	info.growth_release_us = Time.get_ticks_usec()-start
+	a.check("release all postings",true,press.entries.is_empty() and press.regional.is_empty())
 	var battles := batch.changes.filter(func(change):return change.action=="battle")
 	a.check("shared province in war ID order",true,batch.valid and battles.size()==2 and battles[0].war.id<battles[1].war.id and battles[1].first==WEST)
 
@@ -557,6 +712,114 @@ func state(room) -> Dictionary:
 		"power":f.political(scope,target).power,"period":f.politics.period,"news":c.conversation.press.entries.duplicate(true),
 		"actor":c.placed_people.live.rows[room.CLERK].actor,"signs":c.world._state.location}
 
+func projected() -> Dictionary:
+	var view: Dictionary = c.world.regional(scope)
+	view.erase("session")
+	view.erase("ticket")
+	view.erase("at")
+	return view
+
+func region_writer(h,room) -> void:
+	if not h.result().ok: return
+	for opponent in [EAST,D+"203"]:
+		h.check("shared war "+opponent,true,transition("rival",WEST,opponent).ok and transition("declare",WEST,opponent).ok)
+	if modded: h.check("Harbor war",true,transition("declare",Harbor,WEST).ok)
+	var local := projected()
+	var started := Time.get_ticks_usec()
+	for i in 100: c.world.regional(scope)
+	h.observations.local_100_us = Time.get_ticks_usec()-started
+	var detached := projected()
+	detached.wars.clear()
+	detached.market.clear()
+	h.check("detached local projection",local,projected())
+	h.observations.mapping = local
+	h.check("room assignment",true,local.get("region")==REGION and local.get("wars",{}).size()>=2 and local.market.ready)
+	if not h.result().ok: return
+	var due: int = f.politics.diplomacy
+	if not room._advance(h,due-1-c.calendar.committed_ms(scope),"before-regional"): return
+	var before := count_draws()
+	for i in 120:
+		await h.frames(1)
+		if c.calendar.committed_ms(scope)>=due and not c.calendar.pending(): break
+	var live := projected()
+	h.observations.live = live
+	var prices: Array = c.conversation.press.entries.filter(func(event):return event.kind=="price")
+	h.check("only authored crossings",true,prices.size()==(2 if modded else 0) and (not modded or prices.back().detail=={"region":"packs/classic#region-00","from":"high","phase":"low"}))
+	h.check("ordinary exact regional boundary",true,count_draws()>before and live.market.ready and live.conditions.get("plague",{}).get("phase")=="beginning" and live.wars.size()>=2)
+	h.check("shared passive powers",true,live.conditions.get("persecution",{}).get("subject")==D+"36" and live.temple_power<=22+(0 if modded else 1) and live.coven==D+("428" if modded else "423"))
+	if not h.result().ok or not room._advance(h,due+43200000-c.calendar.committed_ms(scope),"regional-noon"): return
+	var notice := board(h,"posted")
+	h.check("plague notice",true,notice.id==live.conditions.plague.id and notice.text==("The plague has reached Daggerfall." if modded else "Daggerfall is beset by the plague."))
+	for site in ["packs/classic#place-04135","packs/classic#place-05478","packs/classic#place-07592"]:
+		var remote: Dictionary = c.world.regional(scope,site)
+		var posting: Dictionary = c.conversation.notice(scope,site)
+		h.observations[site] = [remote,posting]
+		h.check("site "+site,true,remote.ok and remote.region==posting.region and remote.province=={REGION:WEST,OTHER:EAST,"packs/classic#region-23":FAR}.get(remote.region))
+		h.check("audience "+site,remote.region==REGION or modded and remote.region==OTHER,c.conversation.press.spoken(remote.region,due).has("politics/"+notice.id))
+	var saved: Dictionary = f.politics.capture()
+	for key in ["phase","subject","at","source","id","passive","market"]:
+		var bad := saved.duplicate(true)
+		match key:
+			"passive": bad.powers.erase(D+"36")
+			"market": bad.market.values[REGION] = 0
+			_: bad.conditions[REGION].persecution[key] = "wrong"
+		h.check("preflight rejects "+key,false,F.Politics.new().restore(bad,f.politics.rules,f._links.wars,Market))
+	h.expected.live_region = projected()
+	h.check("unchanged after preflight",true,f.politics.capture()==saved and h.expected.live_region==live)
+	if not h.result().ok or not await h._save("occupied"): return
+	if not room._advance(h,int(notice.until)-c.calendar.committed_ms(scope),"expired-region"): return
+	h.check("expiry leaves current plague",true,board(h,"expired").id=="" and projected().conditions.plague.id==notice.id)
+	h.expected.expired_region = projected()
+	if not h.result().ok or not await h._save("ongoing"): return
+	if not room._advance(h,f.politics.diplomacy-c.calendar.committed_ms(scope),"next-region"): return
+	h.observations.uninterrupted = projected()
+	h.check("uninterrupted ongoing","ongoing",projected().conditions.plague.phase)
+
+func region_reader(h,room,expired: bool) -> void:
+	var expected: Dictionary = h.expected.expired_region if expired else h.expected.live_region
+	var live := projected()
+	h.observations.hydrated = live
+	var prices: Array = c.conversation.press.entries.filter(func(event):return event.kind=="price")
+	# The opening rise expires before the fall. The next day's rise outlasts both.
+	h.check("crossings restored once",true,prices.size()==((1 if expired else 2) if modded else 0) and (not modded or prices.back().detail.phase==("high" if expired else "low")))
+	h.check("no replay or market work",true,F.N.equal_input(expected,live) and count_draws()==0 and f.politics.market.provider.trace.is_empty())
+	if not h.result().ok: return
+	var notice := board(h,"restored")
+	h.check("retained expiry","" if expired else live.conditions.plague.id,notice.id)
+	if not expired:
+		h.check("favorable speaker",true,test.write(A,100).ok and test.write(B,100).ok)
+		if not h.result().ok: return
+		await load("res://tests/talk_cases.gd").new().politics(h,room,notice,modded)
+		h.check("zero political draws",0,count_draws())
+	if not h.result().ok: return
+	var timer := Timers.new()
+	timer._bind(c)
+	var job := timer._start(h,"observer")
+	h.check("no retroactive transition",true,c.quests.view(job).political.is_empty() and not c.quests.view(job).locals.informed)
+	h.check("current obligations block native capture","quest_state",c.saves.capture(c.saves.save_request({})).get("blocker"))
+	if not h.result().ok or not room._advance(h,f.politics.diplomacy-c.calendar.committed_ms(scope),"next-region"): return
+	var next := projected()
+	h.observations.following = next
+	c.quests._tick()
+	h.check("next committed publication and change",true,next.market.ready and next.conditions.plague.phase=="ongoing" and next.market.day==int(next.conditions.plague.at)/Clock.DAY)
+	h.check("matching fact while phase private",true,c.quests.view(job).locals.informed and c.quests.view(job).political.size()==1 and c.quests._political.is_empty())
+	h.check("listener released",true,c.quests.release(c.provider,scope,job) and c.quests._political.is_empty())
+	var late := timer._start(h,"observer")
+	c.quests._tick()
+	h.check("no backfill from current state",true,not c.quests.view(late).locals.informed and c.quests.view(late).political.is_empty())
+	h.check("release unmatched subscription",true,c.quests.release(c.provider,scope,late) and c.quests._political.is_empty())
+	if modded and not expired and h.result().ok:
+		# Both original wars reached ongoing. Closing just one must leave
+		# the other visible without changing the press or rerolling.
+		var remaining: Dictionary = f.relationship(scope,WEST,D+"203").war
+		var news: int = c.conversation.press.revision
+		var draws := count_draws()
+		h.check("peace with one neighbor",true,not remaining.is_empty() and transition("peace",WEST,EAST,"native").get("changed",false))
+		if not h.result().ok: return
+		var after := projected()
+		h.check("other war survives peace",true,after.wars.size()==next.wars.size()-1 and after.wars.get(str(remaining.id))==remaining and after.revision==next.revision+1)
+		h.check("no duplicate war report",true,news==c.conversation.press.revision and draws==count_draws())
+
 func count_draws() -> int:
 	return c.randomness.snapshot().sources["fact-politics"].logical_count
 
@@ -575,6 +838,9 @@ func board(h,label: String) -> Dictionary:
 
 func writer(h,room) -> void:
 	route_setup(h)
+	if FileAccess.file_exists(h.sandbox.path_join("regional")):
+		await region_writer(h,room)
+		return
 	if not h.result().ok: return
 	var prior: Dictionary = state(room)
 	if modded:
@@ -606,6 +872,9 @@ func writer(h,room) -> void:
 
 func reader(h,room) -> void:
 	var ongoing := route_setup(h).ends_with("ongoing")
+	if FileAccess.file_exists(h.sandbox.path_join("regional")):
+		await region_reader(h,room,ongoing)
+		return
 	var prior: Dictionary = h.expected.next_politics if ongoing else h.expected.live_politics
 	var current := state(room)
 	h.observations.reloaded = current

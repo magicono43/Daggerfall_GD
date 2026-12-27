@@ -114,4 +114,8 @@ static func build(catalog, records: Dictionary, stock: bool) -> Array:
 		identity[id] = [row,graph[id].parent,graph[id].province]
 	catalog.politics.simulation = {"policy":policy,"actors":actors,"ids":ids,"passive":passive,"banks":banks.keys(),
 		"signature":Digest.digest_plain([policy,identity,passive,catalog.borders.neighbors])}
+	if issues.is_empty():
+		var sim: Dictionary = catalog.politics.simulation
+		issues.append_array(preload("res://scripts/fact/regional_policy.gd").build(catalog,records,sim,stock))
+		sim.signature = Digest.digest_plain([sim.signature,sim.regional])
 	return issues

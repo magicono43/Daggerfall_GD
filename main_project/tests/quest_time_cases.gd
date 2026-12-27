@@ -9,6 +9,8 @@ var ticket := {}
 var origin := 0
 var ends := []
 var serial := 0
+var peak_us := 0
+var recovery_us := 0
 
 class ClosingOwners:
 	extends "res://tests/quest_execution_cases.gd".LaterOwners
@@ -97,6 +99,7 @@ func _jump(a,ms: int,fault := false,actual := -1) -> bool:
 	var fraction: int = clock.query().fraction
 	var started := Time.get_ticks_usec()
 	var result: Dictionary = c.advance_calendar_request(self,ticket)
+	peak_us = maxi(peak_us,Time.get_ticks_usec()-started)
 	var passes := 1
 	var failures := 0
 	while clock.pending() and passes<300:
@@ -104,7 +107,12 @@ func _jump(a,ms: int,fault := false,actual := -1) -> bool:
 			failures += 1
 			if not fault or failures>2: break
 		var pass_id: Dictionary = clock.scheduler.ticket()
+		var retry: bool = not result.ok
+		var tick := Time.get_ticks_usec()
 		result = clock.continue_pending(self,pass_id)
+		var elapsed := Time.get_ticks_usec()-tick
+		peak_us = maxi(peak_us,elapsed)
+		if retry: recovery_us += elapsed
 		if clock.continue_pending(self,pass_id)!=result:
 			a.check("duplicate pass",result,clock.continue_pending(self,pass_id))
 			return false
@@ -482,7 +490,8 @@ func _interrupt(a) -> void:
 	# The interrupt determines the destination. Declaring the reverse
 	# order would require inserting an earlier owner after its dependent.
 	other.calendar_schedule.after = []
-	a.check("ordered schedule",true,queue.bind([first,other]).ok and queue.order==["boundary-a","magic-timed"])
+	for order in [[first,other],[other,first]]:
+		a.check("ordered schedule "+order[0].calendar_schedule.id,true,queue.bind(order).ok and queue.order==["boundary-a","magic-timed"])
 	if not a.result().ok: return
 	origin = r.now()
 	var active := _start(a,"crossing")

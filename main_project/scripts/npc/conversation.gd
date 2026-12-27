@@ -196,7 +196,8 @@ func _choose(claim: Dictionary, choice: String, _old: String) -> void:
 	if choice=="ok":
 		if not _merchant(claim): close()
 		return
-	var reason: String = claim.service.reason
+	var fresh: Dictionary = people._offer(people._by_actor[claim.actor],claim.action,claim.mapping)
+	var reason: String = fresh.service.reason
 	prompt = shell().show_prompt({"kind":"information","dungeon":true,"hide_hud":true,
 		"text":people._line(reason if reason!="" else "unavailable"),"responses":["ok","cancel"]},_reply)
 	if prompt=="": close()
