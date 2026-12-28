@@ -1,5 +1,13 @@
 # Dungeon music
 
+**IMP-035.** One requester also serves exterior and indoor settings.
+See [weather and local presentation](../time/ENVIRONMENT.md). WORLD
+projects committed location type, building type and faction, or a checked
+castle volume. Court takes priority when supplied. Real court entry
+remains with LAW. During an outdoor weather change retain the playing
+instance and choose from the latest context at its next boundary. On an
+interrupted transition reuse any still-audible matching instance.
+
 The checked Privateer's Hold fixture and native load select dungeon music
 after CORE publishes a playable session and WORLD reports a committed dungeon
 site with live LOC geometry. Other dungeon interiors can use the same requester
@@ -46,8 +54,10 @@ dungeon interiors. A playlist has the following fields in addition to
 
 - `tracks` is an ordered, nonempty list of up to 64 distinct logical media target
   IDs. Targets must resolve to recorded audio or MIDI.
-- `selection` is `classic-dungeon`, `fixed` (one track), or `shuffle` (draw
-  without replacement from a presentation-only bag until it refills).
+- `selection` supports `classic-dungeon`, `fixed` (one track), `shuffle`
+  (draw without replacement until refill), `daily` (first day-seeded draw),
+  `rotation` (day modulo count) and `random` (isolated presentation draw).
+  Days are complete 1,440-minute periods since the classic epoch.
 - `switch_at` is `prompt` (stock) or `boundary` for a distinct playlist. A
   deferred selection uses the latest context when the current score reaches
   its next usable boundary.
@@ -62,7 +72,10 @@ Optional records under `sites` use `kind: "site"`, a published geography
 Only one winning site mapping can refer to a given location. Every record
 requires provenance. A site mapping takes priority over the default playlist.
 
-DATA checks the default after all contributions. If a whole-resource
+The separate [settings](../../content/av/setting_music.json) resource
+holds the additional named pools. Replacing `playlists` leaves these
+settings intact. Give custom playlists distinct IDs across both resources.
+DATA checks the defaults after all contributions. If a whole-resource
 replacement removes it, the diagnostic identifies that replacement's file
 and omission token even after unrelated additions. A later contribution
 can restore the default before publication. Explicit omission rebuilds
@@ -104,7 +117,8 @@ Fixed and stock-selected MIDI use the existing whole-score loop and its
 selection boundary. Recordings and shuffled MIDI use natural endings.
 One worker prepares an isolated MIDI candidate. The current selection takes it
 after join, and shutdown joins outstanding work.
-Settings outside the delivered dungeon context are silent. Title and session
+The site mappings apply to the dungeon interior pool only. Court and castle
+settings have independent priority. Title and session
 retirement stop the outgoing scope immediately.
 
 Pause, focus loss, cinematic windows and covered CORE operations suspend

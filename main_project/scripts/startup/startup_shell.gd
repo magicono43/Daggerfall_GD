@@ -88,6 +88,7 @@ func _ready() -> void:
 	if fixture.is_empty() or fixture.get("fixture") == "launch-audit-v1":
 		launch_flow = preload("res://scripts/startup/launch_sequence.gd").new(self)
 		launch_flow.begin()
+		if not fixture.is_empty(): load("res://tests/startup_media_fixture.gd").configure(controller,fixture)
 		startup_elapsed_usec = Time.get_ticks_usec()-startup_started
 		if not fixture.is_empty(): call_deferred("run_fixture")
 		return
@@ -96,7 +97,9 @@ func _ready() -> void:
 	controller.providers = load(Controller.PROVIDERS).new()
 	create_session(load(SESSION_SCRIPT))
 	if not register_providers(): return
-	controller.start(inputs)
+	if controller.start_settings(inputs).ok:
+		load("res://tests/startup_media_fixture.gd").configure(controller,fixture)
+		controller.start_content()
 	bind_logger()
 	show_route()
 	startup_elapsed_usec = Time.get_ticks_usec()-startup_started
@@ -119,7 +122,7 @@ func finish_play_capture(reason: String) -> void:
 func register_providers() -> bool:
 	# Combined verification retains every ordinary registration; only roots differ.
 	var ordinary_composition: bool = fixture.is_empty() or fixture.get("mode") in ["world-retrieval","corpse-preparation","loot-assignment","enemy-catalog","combat-feedback","physical-settlement","player-attacks","player-attacks_reload","enemy-visuals","enemy-attacks","npc-movement","npc-sensing","enemy-construction","dungeon-assembly","dungeon-assembly_reload","m1-composition","m1-composition_reload","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","ground-review","ground-movement","ground-movement_reload","actor-state","actor-state_reload","item-equipment","save-generation","save-publication","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]
-	if fixture.get("mode") in ["world-presentation","view-composition","m2-entry","m2-persistence"]: ordinary_composition = true
+	if fixture.get("mode") in ["world-presentation","view-composition","m2-entry","m2-persistence","native-library"]: ordinary_composition = true
 	controller.providers.production_m2 = ordinary_composition
 	var scenario_data: RefCounted
 	if ordinary_composition:
@@ -426,6 +429,9 @@ func render() -> void:
 		theme.default_font = controller.providers.presentation.font()
 	session_shell._render_pending = false
 	session_shell.synchronize_startup()
+	if controller.route=="startup_movie":
+		panel.get_parent().get_parent().hide()
+		return
 	var settings_page := controller.menu_entered and controller.route == "optional_setup"
 	if not settings_page: _setup_draft.clear()
 	if controller.route == "main_menu" or not session_shell.quit_phase.is_empty() or (settings_page and session_shell.windows.top().get("window") == "controls"):
@@ -507,11 +513,44 @@ func render() -> void:
 		_setup_button("preferences", open_preferences)
 		_setup_button("translations", open_authoring)
 	if controller.menu_entered:
+		show_startup_video_setting()
 		_creation_setting("start_in_dungeon","Start In Dungeon")
 		_creation_setting("live_advancement","Advance new characters’ skills during play (default is after rest)")
 		_creation_setting("item_lights","Start new characters with five torches and two candles")
 		show_npc_settings()
 		show_fps_setting()
+
+func show_startup_video_setting() -> void:
+	var media: RefCounted = controller.providers.get("media_preferences")
+	if media==null or media.settings==null: return
+	var generation := render_generation
+	var toggle := CheckBox.new()
+	toggle.name = "StartupVideo"
+	var presentation: RefCounted = controller.providers.get("presentation")
+	var locale: String = presentation.locale if presentation != null else "en"
+	var translate := func(key: String, fallback: String) -> String:
+		return preload("res://scripts/save/presentation.gd").text(controller.providers.definitions,locale,"video."+key,fallback,{},"settings")
+	toggle.text = translate.call("startup","Play startup video")
+	toggle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	toggle.button_pressed = media.settings.effective.get("media/startup_video",true)
+	panel.add_child(toggle)
+	var status := Label.new()
+	status.name = "StartupVideoStatus"
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status.hide()
+	panel.add_child(status)
+	toggle.toggled.connect(func(enabled: bool):
+		if generation!=render_generation or not toggle.is_visible_in_tree(): return
+		var checked: Dictionary = media.select_startup_video(enabled)
+		toggle.set_pressed_no_signal(media.settings.effective.get("media/startup_video",true))
+		if checked.get("application")!="accepted" or not checked.get("rejected",[]).is_empty():
+			status.text = translate.call("rejected","The startup video setting could not be changed.")
+		elif not checked.ok: status.text = translate.call("unsaved","The change could not be saved. Retry saving preferences.")
+		else: status.text = translate.call("saved","Startup video setting saved for the next launch.")
+		status.show()
+		await get_tree().process_frame
+		if generation==render_generation and is_instance_valid(status) and status.is_visible_in_tree():
+			panel.get_parent().ensure_control_visible(status))
 
 func _creation_setting(option: String, fallback: String) -> void:
 	var setting := "creation/"+option

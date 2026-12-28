@@ -22,6 +22,7 @@ var _preference_stores: Dictionary = {}
 var _prepared_data := {} # Current validated DATA ticket/input identity, until replacement/commit/disposal.
 var preparation_timings := {} # Latest call only; diagnostic microseconds, no acceptance budget.
 var layouts: RefCounted
+var arrivals: RefCounted
 var production_m2 := false
 var variants: RefCounted
 var geography: RefCounted
@@ -169,7 +170,9 @@ func enable_layout_inputs(required_resource_sources: Array = []) -> Dictionary:
 	var registered := register_content_adapter(candidate,"",[])
 	if registered.ok: layouts = candidate
 	if registered.ok and production_m2:
-		registered = register_content_adapter(preload("res://scripts/data/dungeon_crossings.gd").new(),"",[])
+		arrivals = preload("res://scripts/data/dungeon_crossings.gd").new()
+		arrivals.media = media
+		registered = register_content_adapter(arrivals,"",[])
 		if registered.ok: registered = register_content_adapter(preload("res://scripts/data/origin_policy.gd").new(),"",[])
 		if registered.ok: registered = register_content_adapter(preload("res://scripts/data/terrain_inputs.gd").new(),"",[])
 	return registered
@@ -320,6 +323,7 @@ func enable_media_replacements() -> Dictionary:
 		if spell_icons != null: spell_icons.media = candidate
 		if item_readables != null: item_readables.media = candidate
 		if layouts != null: layouts.media = candidate
+		if arrivals != null: arrivals.media = candidate
 		if media_preferences == null: media_preferences = preload("res://scripts/av/media_preferences.gd").new()
 		media_preferences.media = candidate
 		hud_art = preload("res://scripts/av/hud_art.gd").new()
@@ -353,7 +357,7 @@ func enable_dungeon_music() -> Dictionary:
 
 func enable_classic_media(required_sources: Array) -> bool:
 	# Required sources are an explicit consumer declaration, never directory discovery.
-	# Optional startup videos are not declared here by the normal shell.
+	# Startup and death have separate optional readers after publication.
 	return classic.register_adapter("classic-media-v1",required_sources) and classic.enable_capability("classic-media-v1")
 
 func enable_mod_preferences() -> Dictionary:
@@ -480,8 +484,8 @@ func stage_companions(work: Dictionary, mods: RefCounted, content: Dictionary, i
 		if not fonts.ok:
 			return fonts
 	content.formula_ticket = hooks.ticket
-	if media_preferences != null and media.has_midi_exports():
-		var bank: Dictionary = media_preferences.capture(content.ticket)
+	if media_preferences != null and (media.has_midi_exports() or (media_preferences.settings!=null and not str(media_preferences.settings.effective.get("media/midi_bank","")).is_empty())):
+		var bank: Dictionary = media_preferences.capture(content.ticket,false)
 		if not bank.ok: return {"ok":false,"kind":bank.kind,"source":"midi-bank","reason":bank.reason}
 	if preferences != null:
 		var prepared: Dictionary = preferences.prepare(staging_resources, mods.adapter, mods.root.path_join("settings/mod_preferences"))

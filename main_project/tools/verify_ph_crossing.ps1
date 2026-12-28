@@ -249,7 +249,7 @@ if($Commerce){
 }
 if($Focus -like 'town-placed*'){$extra+=@('tests/fixtures/InnStaff/mod.json','tests/fixtures/InnStaff/staff.json','tests/fixtures/inn_staff_loose.json')}
 if($Focus -like 'town-*'){$extra+=@('tests/talk_mod_cases.gd','tests/talk_cases.gd','tests/placed_cases.gd','tests/civilian_cases.gd','tests/settlement_cases.gd','tests/map_name_cases.gd','tests/map_cases.gd','tests/fast_travel_cases.gd','tests/map_mod_cases.gd','tests/terrain_play_cases.gd','tests/exterior_area_cases.gd')}
-$extra+=@('tests/terrain_cases.gd','tests/geography_source_observation.json')
+$extra+=@('tests/terrain_cases.gd','tests/geography_source_observation.json','tests/startup_media_fixture.gd','tests/climate_cases.gd')
 if($Focus -eq 'origin-ground' -or $Focus -like 'area-ground*'){$extra+='tests/terrain_play_cases.gd'}
 $extra+=@('content/text/hud.csv','content/text/portable_lights.csv','content/text/quick_use.csv','content/text/recovery.csv')
 if($Focus -like 'area-*' -or $Focus -like 'origin-areas*' -or $Focus -in @('outside','origin-changed','origin-view','origin-reload')){

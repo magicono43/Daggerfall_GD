@@ -1,5 +1,11 @@
 # Dungeon ambience
 
+[Environmental layers](../time/ENVIRONMENT.md) share the local mixer.
+The dungeon program still owns its spots. Scenery and environmental
+loops follow the effective cinematic gain. Lighting flashes use the live
+Flashing Effects preference independently of thunder. Weather programs
+default to outdoors. An authored layer must opt into other areas.
+
 Privateer's Hold uses the [dungeon program](../../content/av/dungeon_ambience.json)
 with the [local mixer profiles](../../content/av/local_audio.json). Examples
 include dripping water, a distant door, wind, coins and a roar. These sounds

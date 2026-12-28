@@ -422,6 +422,7 @@ qualifications also apply to the audit waves and task cards.
 | [IMP-036 Increment 2 and parent](evidence/IMP-036-2-OPENING-2026-12-27.md#user-acceptance) · accepted | Both starts through `2335bf4c` use real QUEST activation and IMP-038 restoration. The opening uses the delivered portions of IMP-033/035/058. Their wider obligations remain open. |
 | [IMP-033](evidence/IMP-033-DELIVERY-2026-12-28.md#user-acceptance) · accepted | Casting through `0ecff3dd` satisfies IMP-058's remaining prerequisite. IMP-046 retains paid spell settlement. |
 | [IMP-058](evidence/IMP-058-DELIVERY-2026-12-28.md#user-acceptance) · accepted | Defense and lifetime through `c83a6181` satisfy the remaining prerequisite for [IMP-034](handoffs/IMP-034-REMAINING-WORK-PROMPT.md). |
+| [IMP-034](evidence/IMP-034-WORK-2026-12-28.md#user-acceptance) · accepted | Effect families through `d2ae6b80` supply live exposure consumers for [IMP-035](handoffs/IMP-035-REMAINING-WORK-PROMPT.md). Its formal prerequisites remain IMP-008, IMP-014, IMP-024 and IMP-025. |
 
 For the M3 trip, IMP-026 means through Increment 2, IMP-035 means the
 required environment and IMP-059 means the playable travel scope. Finish

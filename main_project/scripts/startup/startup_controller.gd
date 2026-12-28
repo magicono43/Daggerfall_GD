@@ -19,6 +19,7 @@ var active_source := ""
 var published: Dictionary = {}
 var transition_busy := false
 var menu_entered := false
+var startup_resolved := false
 var warnings: Array[String] = []
 var mods: RefCounted
 var prepared_content: Dictionary = {}
@@ -175,6 +176,7 @@ func checked_selection(checked: Dictionary) -> Dictionary:
 	return check_content()
 
 func continue_to_menu(profile_choice := "") -> Dictionary:
+	if route=="startup_movie": return result.duplicate(true)
 	if route == "main_menu":
 		return result.duplicate(true)
 	if transition_busy:
@@ -252,7 +254,16 @@ func _commit_prepared_content(profile_choice: String) -> Dictionary:
 	logger.mods_established(published.mods)
 	menu_entered = true
 	transition_busy = false
+	if not startup_resolved and settings.effective.get("media/startup_video",false):
+		return set_route("startup_movie",{"ok":true,"configuration_id":content.ticket})
+	startup_resolved = true
 	return set_route("main_menu", {"ok": true, "configuration_id": content.ticket})
+
+func finish_startup_movie() -> bool:
+	if startup_resolved or route!="startup_movie": return false
+	startup_resolved = true
+	set_route("main_menu",{"ok":true,"configuration_id":result.configuration_id})
+	return true
 
 func open_setup() -> Dictionary:
 	return set_route("optional_setup" if menu_entered else "mandatory_setup", {})

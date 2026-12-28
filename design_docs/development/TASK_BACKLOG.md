@@ -31,10 +31,9 @@ control. M3 remains open.
 
 The user [accepted IMP-033](evidence/IMP-033-DELIVERY-2026-12-28.md#user-acceptance)
 through `0ecff3dd` and [IMP-058](evidence/IMP-058-DELIVERY-2026-12-28.md#user-acceptance)
-through `c83a6181` on December 28. Both prerequisites for the
-[consolidated IMP-034 assignment](handoffs/IMP-034-REMAINING-WORK-PROMPT.md) are satisfied.
-See [connected work and targeted evidence](evidence/IMP-034-WORK-2026-12-28.md).
-IMP-034 and M3 acceptance remain open.
+through `c83a6181` on December 28. The user also [accepted IMP-034](evidence/IMP-034-WORK-2026-12-28.md#user-acceptance)
+through `d2ae6b80`. See the [consolidated IMP-035 assignment](handoffs/IMP-035-REMAINING-WORK-PROMPT.md)
+for remaining M3 implementation. M3 acceptance remains open.
 Paid spell settlement stays with IMP-046.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance) through `a3c543cf`.**

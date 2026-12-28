@@ -85,7 +85,7 @@ func _precedes(a: String, b: String, directory: Dictionary) -> bool:
 func active() -> bool:
 	return not operation.is_empty()
 
-func begin(key: String, request: Dictionary, duration: int, fraction: int, reason: String, owner: Object) -> Dictionary:
+func begin(key: String, request: Dictionary, duration: int, fraction: int, reason: String, owner: Object, weather_only := false) -> Dictionary:
 	if active() or _running: return {"ok":false,"kind":"busy","reason":"A retained advance owns TIME."}
 	if not Calendar.integer(budget,1,1000000): return {"ok":false,"kind":"rejected","reason":"Positive bounded work budget required."}
 	var clock: RefCounted = _clock.get_ref()
@@ -94,6 +94,7 @@ func begin(key: String, request: Dictionary, duration: int, fraction: int, reaso
 	_passes.clear()
 	_terminal_passes.clear()
 	operation = {"key":key,"request":request.duplicate(true),"owner":weakref(owner),"serial":_serial,"scope":clock._scope,"start":clock._timestamp,"target":clock._timestamp+duration,"fraction":fraction,"initial_fraction":clock._fraction,"reason":reason,"duration":duration,"scan":0,"candidates":{},"cursors":{},"done":{},"instant_done":[],"instant":-1,"interrupted":false,"failed":false,"uncertain":{},"pass":0,"segment":0,"result":{}}
+	operation.weather_only = weather_only
 	clock._scheduler_hold(true)
 	return process(owner,ticket())
 
@@ -262,6 +263,16 @@ func _process_pass() -> Dictionary:
 			if not deferred.is_empty(): return deferred
 			if _destination_pending(): continue
 			return _result("interrupted")
+		# TIME commits variable weather before all observers of a tied
+		# instant. An earlier weather endpoint consumes one budget unit.
+		var weather_end: int = clock._core.get_ref().climate.next_change(clock._timestamp)
+		if weather_end<due and not operation.interrupted:
+			if weather_end<=clock._timestamp: return _fail("Unsettled weather deadline.")
+			if not clock._scheduler_authorize_segment(operation): return _fail("Weather advance requester expired.")
+			if not active(): return {"ok":false,"kind":"rejected","reason":"Retired operation."}
+			if not clock._scheduler_can_advance(operation.request): return _result("pending-budget")
+			clock._scheduler_segment(operation,weather_end)
+			continue
 		if chosen.is_empty():
 			if due > clock._timestamp:
 				var authorized: bool = clock._scheduler_authorize_segment(operation)
@@ -281,7 +292,7 @@ func _process_pass() -> Dictionary:
 		var next: Dictionary = operation.candidates[chosen]
 		var policy := _policy(chosen)
 		if not policy.is_empty() and policy.mode == "bulk":
-			var bound: int = operation.target
+			var bound := mini(operation.target,weather_end)
 			if operation.interrupted: bound = mini(bound,clock._timestamp)
 			for other: String in order:
 				if other != chosen and operation.candidates.has(other): bound = mini(bound,operation.candidates[other].timestamp-1)

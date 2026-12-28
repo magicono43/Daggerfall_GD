@@ -25,12 +25,12 @@ $identity=[ordered]@{
     files=[ordered]@{}
 }
 $inputs=@(
-    'content/av/dungeon_music.json','scripts/av/dungeon_music.gd','scripts/av/media_preferences.gd',
+    'content/av/dungeon_music.json','content/av/setting_music.json','scripts/av/dungeon_music.gd','scripts/av/media_preferences.gd',
     'scripts/av/music_playback.gd','scripts/data/dungeon_music_policy.gd','scripts/data/classic_access.gd',
     'scripts/data/layout_inputs.gd','scripts/data/layout_placements.gd','scripts/data/media_replacements.gd',
     'scripts/data/native_media.gd','scripts/startup/provider_boundary.gd','scripts/startup/startup_shell.gd',
     'scripts/session/session_shell.gd','scripts/session/session_lifecycle.gd','scripts/session/window_stack.gd','scripts/world/local_session.gd',
-    'scripts/data/definition_registry.gd','tests/ph_music_fixtures.gd','tests/ph_music_costs.gd',
+    'scripts/data/definition_registry.gd','tests/ph_music_fixtures.gd','tests/ph_music_costs.gd','tests/startup_media_fixture.gd',
     'native/media/native_backends.hpp','native/media/godot_values.hpp','native/media/media_windows.cpp',
     'scripts/data/replacement_codec.gd','scripts/data/classic_hmi.gd','scripts/data/decoded_media.gd','tests/m2_entry_cases.gd','tests/mod_cases.gd',
     'tests/ph_dungeon_music_cases.gd','tests/ph_geometry_cases.gd','tests/m2_persistence_cases.gd',

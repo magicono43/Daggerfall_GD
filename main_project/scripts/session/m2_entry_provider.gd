@@ -405,7 +405,9 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 			result = core.placed_people.arrive(_entry.layout,"exterior" if outside else "dungeon")
 		if result.ok: result = shell.prepare_fresh_entry(self,ticket,v.actor.actor,_entry.layout,appearance)
 		if result.ok:
-			result = arrival_lighting(ticket.scope,"exterior",_entry.layout,ticket) if outside else _prepare_lighting(v.lighting,_entry.layout,ticket.scope)
+			if outside: result = arrival_lighting(ticket.scope,"exterior",_entry.layout,ticket)
+			elif not core.climate.establish(ticket.scope,true,ticket): result = unavailable("Required climate schedule is unavailable.")
+			else: result = _prepare_lighting(v.lighting,_entry.layout,ticket.scope)
 		_mark("view")
 		if result.ok and not core.economy.ready(ticket.scope,_fresh_character):
 			result = unavailable("Regional accounts changed during entry.")
@@ -450,12 +452,12 @@ func arrival_lighting(scope: String, kind: String, layout: Dictionary, fresh_tic
 	if scope != lifecycle().snapshot().session or lifecycle().world.native_layout_ticket(layout.request.layout) != layout: return unavailable("Lighting requires the committed destination.")
 	if is_instance_valid(_lighting): _lighting.free()
 	if is_instance_valid(_light): _light.free()
+	if not lifecycle().climate.establish(scope,true,fresh_ticket): return unavailable(_start_text("weather_required","Required outdoor weather is unavailable. Check the area settings."))
 	if kind == "building":
 		var room: Dictionary = lifecycle().world.building_lighting(scope)
 		if room.is_empty(): return unavailable("Committed room lighting unavailable.")
 		return _prepare_lighting(room,layout,scope)
 	if kind == "exterior":
-		if not lifecycle().climate.establish(scope,true,fresh_ticket): return unavailable(_start_text("weather_required","Required outdoor weather is unavailable. Check the area settings."))
 		_lighting = preload("res://scripts/av/exterior_lighting.gd").new()
 		var prepared: Dictionary = _lighting.prepare(lifecycle().actors.definitions,lifecycle().world._assembly().terrain_owner(layout) != null)
 		if not prepared.ok:
@@ -463,8 +465,10 @@ func arrival_lighting(scope: String, kind: String, layout: Dictionary, fresh_tic
 			return prepared
 		var host: Control = _shell.get_ref().host
 		_lighting.camera = _shell.get_ref().view_camera
+		_lighting.classic_sky = preload("res://scripts/av/classic_sky.gd").new(host.controller.providers.classic,host.controller.providers.media)
 		_lighting.apply(lifecycle().climate.view,true)
 		host.add_child(_lighting)
+		if not _water_view(scope,_lighting._environment): return unavailable("The destination water context is unavailable.")
 		var view: Node = host.controller.providers.get("view_composition")
 		if is_instance_valid(view):
 			view.set_procedural_sky(true)
@@ -473,6 +477,25 @@ func arrival_lighting(scope: String, kind: String, layout: Dictionary, fresh_tic
 	var read: Dictionary = lifecycle().actors.definitions.query(Scenario.DOMAIN,"catalog",lifecycle().world._state.scenario.key)
 	if not read.ok: return unavailable("Committed lighting definition unavailable.")
 	return _prepare_lighting(read.record.value.lighting,layout,scope)
+
+func _water_view(scope: String, environment: Environment) -> bool:
+	var overlay := preload("res://scripts/av/immersion.gd").new()
+	overlay.name = "Immersion"
+	_lighting.add_child(overlay)
+	var c: RefCounted = lifecycle()
+	var shell: RefCounted = _shell.get_ref()
+	var area: Dictionary = c.world._state.area
+	if area.kind=="building" and c.climate.policy.windows.has(area.entrance):
+		var window := preload("res://scripts/av/exterior_window.gd").new()
+		window.name = "ExteriorWindow"
+		_lighting.add_child(window)
+		window.bind(c.world,c.climate,shell.host.controller.providers,c.climate.policy.windows[area.entrance])
+	if not overlay.bind(shell.view_camera,c.placement,scope,environment,c.climate.policy.get("water",{})): return false
+	if is_instance_valid(shell.environment_audio):
+		overlay.changed.connect(shell.environment_audio.immersion)
+		shell.environment_audio.immersion(overlay.immersed)
+		shell.environment_audio.refresh(true)
+	return true
 
 func _prepare_lighting(policy: Dictionary, layout: Dictionary, scope: String) -> Dictionary:
 	var shell: RefCounted = _shell.get_ref()
@@ -490,6 +513,7 @@ func _prepare_lighting(policy: Dictionary, layout: Dictionary, scope: String) ->
 		shell.host.add_child(lighting)
 		lighting.bind_view(shell.view)
 		lighting.bind_materials(shell.dungeon_assembly.presentation,shell.utility_presentation)
+		if not _water_view(scope,lighting.get_child(0).environment): return unavailable("The local water context is unavailable.")
 		return {"ok":true}
 	# Existing M2 room fixtures and previously authored inspection overrides.
 	_lighting = Node3D.new(); _lighting.name = "M2Presentation"
@@ -503,6 +527,7 @@ func _prepare_lighting(policy: Dictionary, layout: Dictionary, scope: String) ->
 	_light = OmniLight3D.new(); _light.light_color = Color(1,0.85,0.67)
 	_light.light_energy = policy.energy; _light.omni_range = policy.range
 	shell.view.camera.add_child(_light)
+	if not _water_view(scope,environment.environment): return unavailable("The room water context is unavailable.")
 	return {"ok":true}
 func cancel_preparation(ticket: Dictionary) -> void:
 	if _entry.get("ticket") == ticket: _entry.clear()

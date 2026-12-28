@@ -221,7 +221,12 @@ func ordinary(owner: RefCounted, request: Dictionary) -> Dictionary:
 		# exact interval after those callbacks, including on the no-due fast path.
 		if not _current() or not core.calendar_source_current(request.provider) or not core.calendar_interval_current(request): return _failure("Ordinary scope or eligibility changed during effect preparation.")
 		var due: Dictionary = core.timed_effects.calendar_next_due({"endpoint":_timestamp+scaled.whole,"reason":"eligible-simulation"})
-		if due.kind == "none": return _commit(key,request,scaled.whole,scaled.fraction,"eligible-simulation")
+		if due.kind == "none":
+			# The direct commit already resolves an exact endpoint before
+			# notifying consumers. Only an earlier boundary needs a split.
+			if core.climate.next_change(_timestamp)>=_timestamp+scaled.whole:
+				return _commit(key,request,scaled.whole,scaled.fraction,"eligible-simulation")
+			return scheduler.begin(key,request,scaled.whole,scaled.fraction,"eligible-simulation",owner,true)
 	if not scheduler.bindings.is_empty() and scaled.whole > 0: return scheduler.begin(key,request,scaled.whole,scaled.fraction,"eligible-simulation",owner)
 	return _commit(key,request,scaled.whole,scaled.fraction,"eligible-simulation")
 
@@ -300,6 +305,12 @@ func _scheduled_retry(key: String, request: Dictionary) -> Dictionary:
 		return {"ok":true,"kind":"completed" if metadata[0] == 0 else "interrupted","reason":"","session":_scope,"operation":str(request.interval),"old":retained[3],"new":retained[4],"requested_endpoint":retained[3]+metadata[1],"requested_ms":metadata[1],"actual_ms":retained[4]-retained[3],"remaining_ms":metadata[2],"eligible_ns":retained[0],"fraction":retained[5],"target_fraction":metadata[3],"scheduler_ready":true,"required_due_work":true,"settled":true,"continuation":{"session":_scope,"operation":metadata[4],"pass":metadata[5]},"outstanding":metadata[6],"segment":metadata[7],"planning_remaining":0,"reconciliation_required":false,"tail":"consumed" if metadata[0] == 0 else "discarded"}
 	return _scheduled_receipts[key].result.duplicate(true) if _scheduled_receipts[key].request == request else _failure("Identity reused with changed intent.")
 
+## Preserve delivered controls across a pure weather split. The ordinary
+## gate still blocks new actions, saves and simulation until settlement.
+func weather_split(scope: String, channel: String) -> bool:
+	if scope!=_scope or not scheduler.operation.get("weather_only",false): return false
+	return not _core.get_ref().gates.blocked_except(channel,SETTLEMENT_OWNER,scope)
+
 func _scheduler_hold(acquire: bool) -> void:
 	var core: RefCounted = _core.get_ref()
 	if acquire:
@@ -377,6 +388,7 @@ func _scheduler_segment(operation: Dictionary, endpoint: int) -> void:
 	outcome.make_read_only()
 	_busy = true
 	_notification = outcome
+	_core.get_ref().climate._tick(outcome)
 	committed.emit(outcome)
 	_notification = {}
 	_busy = false
@@ -415,6 +427,7 @@ func _commit(key: String, request: Dictionary, duration: int, fraction: int, rea
 		var outcome := result.duplicate(true)
 		outcome.make_read_only()
 		_notification = outcome
+		_core.get_ref().climate._tick(outcome)
 		committed.emit(outcome)
 		_notification = {}
 	_busy = false

@@ -99,6 +99,8 @@ static func context(key: String, provider: Dictionary, field := "data") -> Dicti
 
 static func _indexes(records: Dictionary, resources: Dictionary) -> Dictionary:
 	var indexes := {"tables":{},"names":{},"quests":{},"items":{},"categories":{},"factions":{}}
+	var entrance: Dictionary = resources.get("world.arrivals:packs/ph",{}).get("records",{}).get("entrance",{})
+	indexes.weather = preload("res://scripts/data/travel_policy.gd").PROFILES.merged(entrance.get("value",{}).get("travel",{}).get("profiles",{}),true)
 	for key: String in records:
 		var value: Dictionary = records[key].value
 		if value.kind == "quest":

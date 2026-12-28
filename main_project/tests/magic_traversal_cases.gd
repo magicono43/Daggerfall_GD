@@ -15,7 +15,8 @@ func install_timed() -> void:
 		if not grants.any(func(r: Dictionary): return r.spell == id): grants.append({"spell":id,"source":"traversal-fixture","protected":false})
 	var template: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/movement_models.json")).entries[1].value
 	var definition: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/movement_spells.json")).entries.filter(func(r: Dictionary): return r.id == "levitation")[0].value
-	template.value.stacking = "independent"; template.value.traversal.speed = 2.0; definition.variants = ["review-flight.default"]; definition.label = "Custom Flight"
+	template.value.stacking = "independent"; template.value.traversal.speed = 2.0; definition.classic = []
+	definition.variants = ["review-flight.default"]; definition.label = "Custom Flight"
 	write(root.path_join("models.json"),JSON.stringify({"domain":"magic.timed","path":"profiles","operation":"add","entries":[{"id":"review-flight","value":template}]}))
 	write(root.path_join("spells.json"),JSON.stringify({"domain":"magic.definitions","path":"catalog","operation":"add","entries":[{"id":"review-flight","value":definition},authored("review-flight-spell","self","magic",[{"effect":"review-flight","variant":"review-flight.default","settings":{"duration":{"base":3,"plus":0,"per_level":1}}}])]}))
 	write(root.path_join("costs.json"),JSON.stringify({"domain":"magic.casting","path":"profiles","operation":"add","entries":[{"id":"review-flight","value":{"schema":"magic-casting-v1","kind":"effect","value":{"school":"thaumaturgy","components":{"duration":{"offset":0,"a":0,"b":1}},"fixed":0},"provenance":{"fixture":"Custom affordable flight"}}}]}))
@@ -25,6 +26,7 @@ func install_timed() -> void:
 	return_model.value.recall.consume = false
 	write(root.path_join("recall.json"),JSON.stringify({"domain":"magic.counter","path":"profiles","operation":"add","entries":[{"id":"review-return","value":return_model}]}))
 	var return_def: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/movement_spells.json")).entries.filter(func(r: Dictionary): return r.id == "recall")[0].value
+	return_def.classic = []
 	return_def.variants = ["review-return.default"]
 	var spell_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(root.path_join("spells.json")))
 	spell_data.entries.append({"id":"review-return","value":return_def})
@@ -68,6 +70,11 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	core.provider = HealthEntry.new(shell); core.provider.laboratory = lab; lab.core = weakref(core)
 	core.health_effects.applied.connect(observe); core.health_effects.resolved.connect(resolved)
 	core.casting.started.connect(started); core.state_changed.connect(entry_state); core.state_changed.connect(hold_native)
+	if stage=="phase-reader":
+		await call("water_reader")
+		if hold: core.gates.release(hold,"casting-test"); hold = 0
+		if core.snapshot().ready: await return_title()
+		return result()
 	start_scenario(); await wait_entry(); await frames(3)
 	check("ordinary production PH enters",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.entry = {"state":core.snapshot(),"message":shell.message}; return result()

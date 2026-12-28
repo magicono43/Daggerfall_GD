@@ -523,7 +523,7 @@ func cleanup_blocked() -> bool:
 func startup_route_changed(route: String) -> bool:
 	if busy() or _blocked or not _state.session.is_empty():
 		return false
-	var phase := "menu" if route == "main_menu" else "setup" if route in ["mandatory_setup", "optional_setup", "package_recovery"] else "startup_recovery"
+	var phase := "menu" if route == "main_menu" else "setup" if route in ["mandatory_setup", "optional_setup", "package_recovery","startup_movie"] else "startup_recovery"
 	_startup_ready = phase == "menu"
 	# Startup synchronization can be delayed while a native course is busy. A
 	# delayed menu projection must not replace the independent late-failure UI.

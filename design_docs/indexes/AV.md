@@ -5,6 +5,10 @@
 Open the feature ID for its full record. Check the [decision log](../design/GAMEPLAY_DECISIONS.md)
 for amendments and cross-references. The IMP identifies the backlog owner.
 
+[IMP-035 · Implementation and focused evidence](../development/evidence/IMP-035-WORK-2026-12-28.md)
+
+[IMP-035 · Remaining atmosphere, ambience, music and cinematics](../development/handoffs/IMP-035-REMAINING-WORK-PROMPT.md)
+
 | Feature | Subject | Decision log | Task or exclusion |
 | --- | --- | --- | --- |
 | [AV-001](../design/systems/AV/AV-001.md) | Model and material presentation | [Decisions](../design/GAMEPLAY_DECISIONS.md#av-001-interview-decisions) | [IMP-024](../development/tasks/IMP-024.md) |

@@ -1,5 +1,17 @@
 # Chronological due work — IMP-014 increment 2
 
+**2026-12-28 · [Weather and daylight](ENVIRONMENT.md).** TIME owns the
+earliest exclusive interval end. It also considers the next local marker
+while a schedule observer is connected. The ordinary fast path may pass
+only before the next required instant. The scheduler caps range work at
+that instant. An earlier split uses one existing work unit. On a tie,
+clock and current weather are committed before notification and due-owner
+delivery. An interrupted advance leaves future boundaries unconsumed.
+Fast Travel supplies the current route leg and a midnight slice limit.
+While travelling, renew interval groups but defer the visual destination
+and lazy daily draw to placement. Clock queries and AV never advance a
+weather source. The derived deadline is rebuilt from the current spans.
+
 **2026-12-24 · [IMP-028 clocks](../quest/EXECUTION.md#committed-time-and-outcomes).**
 The production declaration remains the single built-in `magic-timed` service.
 CORE also binds QUEST to the same session before the first lazy admission.

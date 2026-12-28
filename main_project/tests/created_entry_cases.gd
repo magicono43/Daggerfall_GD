@@ -4,6 +4,8 @@ extends "res://tests/title_cases.gd"
 const Creator = preload("res://tests/creation_identity_ui_cases.gd")
 const Custom = preload("res://scripts/char/custom_career.gd")
 const Gate = preload("res://tests/ph_crossing_mods.gd")
+const Climate = preload("res://tests/climate_course.gd")
+var storm := false
 var gate := ""
 var opening_case := ""
 var reread := false
@@ -121,13 +123,14 @@ func exercise(audit: RefCounted) -> void:
 func prepare_title(audit: RefCounted) -> bool:
 	bind_title(audit)
 	gate = audit.fixture.get("gate","")
+	storm = audit.fixture.get("climate",false)
 	opening_case = audit.fixture.get("opening","")
 	reread = audit.fixture.get("reread",false)
 	expanded = audit.fixture.get("extra_regions",false) or audit.fixture.get("created_mod",false)
 	biography_case = audit.fixture.get("biography_case","")
 	creator.sandbox = sandbox
 	var c: RefCounted = host.controller
-	if stage not in ["created-read","traits-read","created-first","created-return","created-travel","created-changed"]:
+	if stage not in ["created-read","traits-read","created-first","created-return","created-travel","created-market","created-changed"]:
 		if c.route != "mandatory_setup": return false
 		c.settings.effective["startup/show_setup"] = true
 		if biography_case in ["direct","split"]:
@@ -155,6 +158,7 @@ func prepare_title(audit: RefCounted) -> bool:
 		else:
 			if gate != "":
 				if not Gate.install(c.mods,"invalid" if gate=="loose" else gate) or not c.mods.save_profile().ok: return false
+			if storm and not Climate.install(self,c): return false
 			c.select_folder(audit.fixture.classic_source)
 			await audit.wait_route()
 			if gate=="loose":
@@ -174,6 +178,7 @@ func prepare_title(audit: RefCounted) -> bool:
 			await audit.wait_route()
 	check("stock locked publication",true,c.menu_entered and c.providers.definitions.content_ticket() >= 0)
 	if not c.menu_entered: return false
+	if storm: Climate.publication(self,c)
 	if gate != "":
 		var registry: RefCounted = c.providers.definitions
 		var winner: Dictionary = registry.query(Gate.DOMAIN,"packs/ph","entrance").record
@@ -205,6 +210,9 @@ func prepare_title(audit: RefCounted) -> bool:
 	return true
 
 func created_course() -> void:
+	if stage=="created-market":
+		await Climate.reader(self,Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("created-save.json"))).value)
+		return
 	if opening_case=="warning": OpeningCases.deny(self,"@quest:if-away")
 	if biography_case!="":
 		await arkay()
@@ -234,6 +242,7 @@ func created_course() -> void:
 			check("settled terrain idle",true,not window.pending() and window.metrics.size()==1)
 			window.metrics.clear()
 		await creator.image(host,"outside.png")
+		if storm: Climate.inspect_view(self,false,"created_exterior")
 		if not await write_character(): return
 	elif stage == "created-repeat":
 		if not await repeat(): return
@@ -1461,6 +1470,9 @@ func travel_before_entry(doors: RefCounted) -> void:
 		await frames(12)
 		check("village skips city page",true,core.quests.outcome(1).journal.is_empty() and observations.pages.size()==1)
 	if not await travel.towns._settle_streets(doors,"destination"): return
+	if storm:
+		Climate.inspect_view(self,false,"travel_landing")
+		if DisplayServer.get_name()!="headless": await capture(host,"storm-landing")
 	if not await travel._shop(doors): return
 	check("regional interaction before entry",true,w.regional(w._scope).ok and w.visit.unvisited(w._state) and w.visit.dormant.is_empty())
 	var scope: String = w._scope
@@ -1508,6 +1520,15 @@ func travel_before_entry(doors: RefCounted) -> void:
 		check("market releases street delivery and pending receiver",true,not core.casting._flights.has(release.cast) and not core.health_effects._pending.has(release.cast))
 		await frames(8)
 		check("created character interrupts market loiter at committed time",true,await interrupted_wait())
+		if storm:
+			if DisplayServer.get_name()!="headless":
+				var window: Node3D = core.provider._lighting.get_node("ExteriorWindow")
+				doors.aim(window.global_position)
+				await frames(8)
+				var camera: Camera3D = shell.view_camera
+				check("window in market camera",true,camera.is_position_in_frustum(window.global_position) and window._pane.is_visible_in_tree())
+				observations.pane = [window.global_position,camera.global_position,camera.unproject_position(window.global_position)]
+			if not await Climate.wait_inside(self) or not await write_character(): return
 	observations.created_complete = true
 
 func read_character() -> void:
@@ -1587,10 +1608,11 @@ func variant_slot(identity: Dictionary, variant: String) -> Dictionary:
 	entries[quest.path] = Bundle.json_bytes(payload)
 	quest.bytes = str(entries[quest.path].size())
 	quest.sha256 = Bundle.digest(entries[quest.path])
-	var name: String = core.economy.RECORD
+	var name: String = "base/world" if variant=="weather" else core.economy.RECORD
 	var path: String = meta.records[name].path
 	var facts: Dictionary = Plain.new().decode(entries[path]).value
 	match variant:
+		"weather": facts.weather.groups.Coast = "RemovedSky"
 		"legacy":
 			entries.erase(path)
 			meta.records.erase(name)

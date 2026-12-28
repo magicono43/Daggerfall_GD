@@ -13,6 +13,11 @@ var preferences: RefCounted
 var ambience: RefCounted
 var _attempt: Dictionary = {}
 var _held: Dictionary = {}
+var _unfocused := false
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT: _unfocused = true
+	elif what==NOTIFICATION_APPLICATION_FOCUS_IN: _unfocused = false
 var _handoff_keys: Dictionary = {}
 
 func owns_scope(scope: Dictionary) -> bool:
@@ -71,10 +76,11 @@ func request(target: String, scope: Dictionary, current: Callable, skip := "any"
 		if preferred!="authored": skip = preferred
 	var resolved: Dictionary = media.resolve(target,"video")
 	if not resolved.ok: return resolved
-	if resolved.resource.has("classic_source"): return _classic_source(resolved.resource.classic_source,scope,current,float(resolved.resource.aspect),skip)
+	if resolved.resource.has("classic_source"): return _classic_source(resolved.resource.classic_source,scope,current,float(resolved.resource.aspect),skip,ambience_gain)
 	return admit(resolved.resource,scope,current,skip,resolved.provenance,ambience_gain)
 
-func _begin(scope: Dictionary, current: Callable, skip: String) -> Dictionary:
+func _begin(scope: Dictionary, current: Callable, skip: String, gain := 0.0) -> Dictionary:
+	if not is_finite(gain) or gain<0 or gain>1: return Native.failure("invalid_request","Invalid ambience gain.")
 	if not _attempt.is_empty() or not _ending.is_empty(): return Native.failure("busy","This consumer already owns a cinematic attempt or cleanup.")
 	if skip not in ["any","skip","back","none"] or not current.is_valid() or not current.call(scope.duplicate(true)) or scope.get("attempt","").is_empty() or scope.get("operation","").is_empty() or not scope.get("session",null) is String: return Native.failure("stale","Original current attempt/session/operation required.")
 	var opened: Dictionary = windows.open("cinematic",scope.session,{"cursor":"hidden","required_choice":true})
@@ -82,7 +88,7 @@ func _begin(scope: Dictionary, current: Callable, skip: String) -> Dictionary:
 	_attempt = {"scope":scope.duplicate(true),"current":current,"skip":skip,"window":opened.id,"hud":core.gates.acquire(opened.id,scope.session,["hud"]),"native":null,"classic":false,"ready":false,"aspect":1.0,"audio":false,"seconds":0.0}
 	_attempt.preparation_started_msec = Time.get_ticks_msec()
 	_attempt.last_progress_msec = _attempt.preparation_started_msec
-	_attempt.ambience = ambience.acquire(opened.id,scope.session,0.0) if ambience != null else 0
+	_attempt.ambience = ambience.acquire(opened.id,scope.session,gain) if ambience != null else 0
 	_cancelled = false
 	_classic_done = false
 	_classic_failure = ""
@@ -98,12 +104,9 @@ func _begin(scope: Dictionary, current: Callable, skip: String) -> Dictionary:
 	return {"ok":true,"kind":"preparing","scope":scope.duplicate(true)}
 
 func admit(resource: Dictionary, scope: Dictionary, current: Callable, skip := "any", provenance: Dictionary = {}, ambience_gain := 0.0) -> Dictionary:
-	var began := _begin(scope,current,skip)
+	var began := _begin(scope,current,skip,ambience_gain)
 	if not began.ok: return began
 	_attempt.provenance = provenance.duplicate(true)
-	if ambience != null and ambience_gain!=0:
-		ambience.release(_attempt.ambience,_attempt.window)
-		_attempt.ambience = ambience.acquire(_attempt.window,scope.session,ambience_gain)
 	_attempt.native = Native.adapter()
 	if _attempt.native == null:
 		_finish("Failed","Native video extension unavailable.")
@@ -122,9 +125,12 @@ func request_death_classic(access: RefCounted, scope: Dictionary, current: Calla
 	if not current.is_valid() or not current.call(scope.duplicate(true)): return Native.failure("stale","Current CORE death presentation required.")
 	return _classic_source(access.death_video_source(),scope,current,1.6,"any")
 
-func _classic_source(source: Dictionary, scope: Dictionary, current: Callable, aspect: float, skip: String) -> Dictionary:
+func request_startup_classic(access: RefCounted, scope: Dictionary, current: Callable) -> Dictionary:
+	return _classic_source(access.startup_video_source(),scope,current,1.6,"any")
+
+func _classic_source(source: Dictionary, scope: Dictionary, current: Callable, aspect: float, skip: String, gain := 0.0) -> Dictionary:
 	if not source.ok: return source
-	var began := _begin(scope,current,skip)
+	var began := _begin(scope,current,skip,gain)
 	if not began.ok: return began
 	_attempt.classic = true
 	_attempt.aspect = aspect
@@ -390,7 +396,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if _attempt.is_empty(): return
 	get_viewport().set_input_as_handled()
-	if not event.is_pressed() or held or event.is_echo(): return
+	if not event.is_pressed() or held or event.is_echo() or _unfocused: return
 	var eligible: bool = _attempt.skip=="any" or (_attempt.skip=="skip" and event.is_action_pressed("ui_accept")) or (_attempt.skip=="back" and event.is_action_pressed("ui_cancel"))
 	if eligible: _finish("Skipped")
 

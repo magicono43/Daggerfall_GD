@@ -4,6 +4,26 @@
   "operation": "add",
   "entries": [
     {
+      "id": "environment",
+      "value": {
+        "schema": "local-audio-v1",
+        "routing": "listener",
+        "gain": 1.0,
+        "near_metres": 1.0,
+        "far_metres": 24.0,
+        "exponent": 2.0,
+        "muffling": false,
+        "obstructed_gain": 0.35,
+        "cutoff_hz": 1800.0,
+        "response_seconds": 0.15,
+        "max_seconds": 60.0,
+        "priority": 0,
+        "provenance": {
+          "source": "Project-authored AV-010 engineering tuning; metres, seconds, Hz; replaceable through DATA. No gameplay hearing authority."
+        }
+      }
+    },
+    {
       "id": "player-step",
       "value": {
         "schema": "local-audio-v1",

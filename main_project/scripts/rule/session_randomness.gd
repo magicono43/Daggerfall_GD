@@ -35,6 +35,16 @@ func finish_visit(owner: RefCounted, ticket: Dictionary, publish: bool) -> void:
 	_suspended = _candidate.suspended
 	_candidate.clear()
 
+## The candidate source never escapes the synchronous TIME initialization.
+func initial_intervals(owner: RefCounted, ticket: Dictionary) -> bool:
+	if _disposed or _core==null or _candidate.get("mode")!="new": return false
+	var c: RefCounted = _core.get_ref()
+	if c==null or owner!=c.climate or not c.fresh_entry_current(c.provider,ticket) or not c.layout_operation_owns(_candidate.ticket): return false
+	if _candidate.has("intervals_drawn") or not c.world._state.weather.groups.is_empty(): return false
+	var clock: Dictionary = c.calendar.query()
+	_candidate.intervals_drawn = true
+	return owner.start_intervals(c.world._state.weather,clock.timestamp,clock.calendar.season,_candidate.sources.weather)
+
 ## The new game's TIME owner can establish its first local sky under cover.
 func initial_weather(owner: RefCounted, ticket: Dictionary) -> String:
 	if _disposed or _core == null: return ""
@@ -42,7 +52,7 @@ func initial_weather(owner: RefCounted, ticket: Dictionary) -> String:
 	if c == null or owner != c.climate or _candidate.get("mode") != "new": return ""
 	if not c.fresh_entry_current(c.provider,ticket) or not c.layout_operation_owns(_candidate.ticket): return ""
 	if not c.world.visit.unvisited(c.world._state) or not c.world.outdoors() or not c.world.playable(ticket.scope): return ""
-	if not c.world._state.weather.groups.is_empty() or _candidate.has("weather_drawn"): return ""
+	if c.world._state.weather.groups.size()!=c.world._state.weather.intervals.size() or _candidate.has("weather_drawn"): return ""
 	# One synchronous weighted choice. No RNG handle escapes into play.
 	var row: Dictionary = owner.initial_row(ticket)
 	if row.is_empty(): return ""
@@ -115,6 +125,7 @@ func activate(ticket: Dictionary, scope: String, services: Array) -> Dictionary:
 			consumers[id].purposes.append(purpose)
 	_epoch += 1
 	_candidate.erase("weather_drawn")
+	_candidate.erase("intervals_drawn")
 	_active = _candidate
 	_active.scope = scope
 	_candidate = {}

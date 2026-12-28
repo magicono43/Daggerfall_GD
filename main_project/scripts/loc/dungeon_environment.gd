@@ -112,6 +112,18 @@ func qualify(solid_between: Callable) -> Dictionary:
 static func ray(provider: Callable, from: Vector3, to: Vector3) -> Dictionary:
 	return {"ok":true,"found":false} if from == to else provider.call(from,to)
 
+## The committed actor's block class is independent of water depth.
+## Use the same checked bounds without performing wet-column queries.
+func area_use(point: Vector3, use: String) -> bool:
+	if not _qualified or _areas.is_empty(): return false
+	var cell := Vector3i(floori(point.x/CELL),floori(point.y/CELL),floori(point.z/CELL))
+	for entries: Array in [_wide,_cells.get(cell,[])]:
+		for entry: Dictionary in entries:
+			if entry.kind!="area": continue
+			var area: Dictionary = _areas[entry.index]
+			if use in area.uses and contains(area.box,point): return true
+	return false
+
 func query(point: Vector3, solid_between: Callable) -> Dictionary:
 	if not _qualified: return {"ok":false,"kind":"before_readiness","reason":"Environmental geometry has not passed preparation checks."}
 	if not Frame.bounded(point): return {"ok":false,"kind":"unsupported_geometry","reason":"Environmental query exceeds qualified local frame."}

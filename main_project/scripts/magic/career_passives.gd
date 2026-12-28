@@ -63,9 +63,10 @@ func _enter() -> Dictionary:
 	if now < 0: return _owner.get_ref().fail("Career requires the current clock.")
 	_site = c.world.career_site(scope,_holy_interiors)
 	if _site.is_empty():
+		if not c.world._state.is_empty(): return _owner.get_ref().fail("Required actor shelter is unresolved.")
 		# The standalone actor provider has no WORLD membership.
 		_site = {"dungeon":true,"outside":false,"prison":false,"holy":false}
-	_outdoor_hours = c.climate.view.get("hours",[]) if _site.outside else []
+	_outdoor_hours = c.climate.view.get("hours",[])
 	var changed := _reconcile(now)
 	if changed.ok: schedule_after(now)
 	return changed
@@ -86,10 +87,10 @@ func travel_risks() -> Dictionary:
 func refresh_environment() -> Dictionary:
 	return _enter() if not scope.is_empty() else {"ok":true}
 
-func route_context(owner: Object, id: String, hours: Array) -> Dictionary:
+func route_context(owner: Object, id: String, hours: Array, sheltered := false) -> Dictionary:
 	var c: RefCounted = _owner.get_ref()._core.get_ref()
 	if owner!=c.travel or not owner.exposing(scope,id): return {"ok":false}
-	_site = {"outside":true,"holy":false,"dungeon":false,"prison":false}
+	_site = {"outside":true,"holy":false,"dungeon":false,"prison":false,"exposed":not sheltered}
 	_outdoor_hours = hours
 	var now: int = c.calendar.committed_ms(scope)
 	var result := _reconcile(now)
@@ -97,6 +98,9 @@ func route_context(owner: Object, id: String, hours: Array) -> Dictionary:
 	return result
 
 func _environment(now: int) -> Dictionary:
+	var c: RefCounted = _owner.get_ref()._core.get_ref()
+	if c.travel.phase()=="advance" and now%Calendar.DAY==0: _outdoor_hours = c.travel.leg_hours(now)
+	elif not c.travel.active() and c.climate.view.has("hours"): _outdoor_hours = c.climate.view.hours
 	if _outdoor_hours.is_empty(): return exposure(now,_site,_policy)
 	return exposure(now,_site,{"dawn_hour":_outdoor_hours[0],"dusk_hour":_outdoor_hours[1]})
 
@@ -104,7 +108,8 @@ static func exposure(now: int, site: Dictionary, policy: Dictionary) -> Dictiona
 	var hour := (now % Calendar.DAY)/HOUR
 	var day := hour >= int(policy.dawn_hour) and hour < int(policy.dusk_hour)
 	# DFU treats a daylight building as light for regeneration only.
-	return {"sun":day and site.outside and not site.prison,"holy":site.holy,
+	if site.get("prison",false) and not site.has("exposed"): return {"ok":false,"reason":"Custody shelter is unresolved."}
+	return {"sun":day and site.get("exposed",site.outside),"holy":site.holy,
 		"light":day and site.outside,"regen_light":day and not site.dungeon}
 
 func defender_light(actor: String) -> Dictionary:
@@ -122,7 +127,11 @@ func in_light() -> bool:
 	return _environment(c.calendar.committed_ms(scope)).light
 
 static func magery(traits: Dictionary, env: Dictionary, policy: Dictionary) -> int:
-	var mode: int = traits.light_powered if not env.light else traits.darkness_powered if env.sun else 0
+	# An authored opening can admit sunlight indoors. Both independent
+	# disadvantages can then apply. Use the strongest capacity restriction.
+	var indoor: int = traits.light_powered if not env.light else 0
+	var sunlight: int = traits.darkness_powered if env.sun else 0
+	var mode := 1 if indoor==1 or sunlight==1 else maxi(indoor,sunlight)
 	return 100 if mode == 1 else int(policy.reduced_percent) if mode == 2 else 0
 
 func _reconcile(now: int) -> Dictionary:
@@ -141,9 +150,10 @@ func _reconcile(now: int) -> Dictionary:
 func schedule_after(now: int) -> void:
 	revision += 1
 	var delay := Calendar.MAX
-	if _traits.regeneration or (_traits.sun and _site.outside and not _site.prison) or (_traits.holy and _site.holy):
+	if _traits.regeneration or (_traits.sun and _site.get("exposed",_site.outside)) or (_traits.holy and _site.holy):
 		delay = _period - now % _period
-	if _site.outside and (_traits.light_powered or _traits.darkness_powered):
+	if (_site.outside and _traits.light_powered) or (_site.get("exposed",_site.outside) and _traits.darkness_powered):
+		delay = mini(delay,Calendar.DAY-now%Calendar.DAY)
 		for hour in ([_policy.dawn_hour,_policy.dusk_hour] if _outdoor_hours.is_empty() else _outdoor_hours.slice(0,2)):
 			var until := int(hour)*HOUR - now % Calendar.DAY
 			delay = mini(delay,until if until > 0 else until+Calendar.DAY)

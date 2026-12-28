@@ -1,6 +1,7 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('basic','native','phase-native','lethal','invalid-breath','recall','expiry')][string]$Stage='basic',
+    [ValidateSet('basic','native','phase-native','phase-reader','lethal','invalid-breath','recall','expiry')][string]$Stage='basic',
+    [string]$ReadRun,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=240
@@ -9,6 +10,14 @@ $ErrorActionPreference='Stop'
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.runs/magic-water-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
+if($Stage -eq 'phase-reader'){
+    if(!$ReadRun){throw 'Supply the phase-native root with -ReadRun.'}
+    $writer=Get-Content -LiteralPath "$ReadRun/phase-native-result.json" -Raw | ConvertFrom-Json
+    if(!$writer.ok -or $writer.stage -ne 'phase-native'){throw 'Expected a successful water writer.'}
+    New-Item -ItemType Directory -Path "$run/user" | Out-Null
+    Copy-Item -Recurse -LiteralPath "$ReadRun/user/saves" -Destination "$run/user/saves"
+    Copy-Item -LiteralPath "$ReadRun/water-native.json" -Destination "$run/water-native.json"
+}
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{};classic_sources=[ordered]@{}}
 foreach($source in @('SPOP.RCI','ART_PAL.COL','FONT0003.FNT','SPBK00I0.IMG','ICON00I0.IMG','MASK04I0.IMG','SPELLS.STD','MAGIC.DEF','DAGGER.SND','FIRE00C6.CIF','FRST00C6.CIF','POIS00C6.CIF','SHOK00C6.CIF','MJIC00C6.CIF')){
     $sourcePath=Join-Path $ClassicSource $source
@@ -17,7 +26,7 @@ foreach($source in @('SPOP.RCI','ART_PAL.COL','FONT0003.FNT','SPBK00I0.IMG','ICO
 $cases=@('magic_water','magic_traversal','magic_timed','magic_health','magic_casting','magic_selection','ph_character_sheet','replacement_fixture','ph_status','ph_geometry','m2_persistence','m2_entry','text','mod')
 $inputs=@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})
 foreach($case in $cases){$casePath=Join-Path $project ('tests/'+$case+$(if($case -eq 'replacement_fixture'){'.gd'}else{'_cases.gd'}));$inputs+=Get-Item -LiteralPath $casePath}
-$inputs+=@(Get-Item $PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")
+$inputs+=@(Get-Item $PSCommandPath,"$project/project.godot","$project/tests/startup_media_fixture.gd","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")
 foreach($entry in $inputs){$identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash}
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
 $courses=@($Stage)

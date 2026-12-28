@@ -261,8 +261,11 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if not clock is String or not clock.is_valid_int() or area.is_empty(): return fail("Environmental magery requires the saved time and site.")
 	var config: Dictionary = a.definitions.query("magic.definitions","catalog","career-passives")
 	if not config.ok: return config
-	var site := preload("res://scripts/world/local_session.gd").exposure(area)
-	var penalty := Passives.magery(traits,Passives.exposure(int(clock),site,config.record.value),config.record.value)
+	var context: Dictionary = a._core.get_ref().world.saved_exposure(payloads,int(clock))
+	if context.is_empty(): return fail("Saved exposure context unavailable.")
+	var env := Passives.exposure(int(clock),context.site,{"dawn_hour":context.hours[0],"dusk_hour":context.hours[1]})
+	if not env.get("ok",true): return fail("Unresolved custody exposure.")
+	var penalty := Passives.magery(traits,env,config.record.value)
 	if penalty == 0: return {"ok":true}
 	var staged := _stage(payload,true)
 	if not staged.ok: return staged

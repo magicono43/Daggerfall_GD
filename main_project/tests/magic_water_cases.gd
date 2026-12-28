@@ -1,6 +1,9 @@
 extends "res://tests/magic_traversal_cases.gd"
 ## Authored flooded PH chamber, published through normal LOC DATA. Real
 ## geometry, paid spells, MOVE motor, activity intake and native reconstruction.
+func entry_state(previous: Dictionary, current: Dictionary, reason: String) -> void:
+	if reason!="scope retiring": super.entry_state(previous,current,reason)
+
 func key(code: Key, pressed: bool) -> void:
 	var event := InputEventKey.new(); event.physical_keycode = code; event.keycode = code; event.pressed = pressed
 	if code in [KEY_SHIFT,KEY_CTRL,KEY_ALT]: event.location = KEY_LOCATION_LEFT
@@ -31,6 +34,14 @@ func install_timed() -> void:
 	var scenario: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(scenario_path))
 	scenario.entries[0].value.magic.grants.append({"spell":"review-water-breathing-spell","source":"water-fixture","protected":false})
 	write(scenario_path,JSON.stringify(scenario))
+	# A weather schedule is active behind the dungeon. It only drives
+	# the authored sound layer. The flooded room retains its own light.
+	var policy := {"weather":{"Woodlands":{}},"intervals":{"Woodlands":{"Thunder":[0.00125,0.00125]}},
+		"layers":{"distant":{"area":"dungeon","condition":"storm","sounds":[350],"gain":0.15}},
+		"water":{"blend":0,"fog":0.21,"attenuation":0.46}}
+	for season in ["spring","summer","fall","winter"]: policy.weather.Woodlands[season] = {"Thunder":1}
+	var patch := {"domain":"world.arrivals","path":"packs/ph","operation":"patch","entries":[{"id":"entrance","value":{"travel":policy}}]}
+	write(host.controller.mods.root.path_join("Overrides/water-weather.json"),JSON.stringify(patch))
 	if stage in ["lethal","invalid-breath"]:
 		var package_path := root.path_join("mod.json")
 		var package: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(package_path))
@@ -43,6 +54,12 @@ func movement_checks() -> void:
 	var actor: String = core.player_actor
 	var water: Dictionary = core.placement.traversal_water_context()
 	observations.initial_water = water
+	var view: Node = core.provider._lighting.get_node("Immersion")
+	check("covered entry established immersed eye",true,view.immersed and view._camera.environment==view._overlay and view._overlay.fog_enabled)
+	check("indoor storm and water override",true,core.climate.view.profile=="Thunder" and is_equal_approx(view._overlay.fog_density,0.21) and shell.environment_audio.live.has("distant") and not shell.environment_audio.live.has("rain"))
+	var initial_end: int = core.climate.deadline
+	var samples: int = view.samples
+	check("unchanged eye reuses depth",true,view.refresh() and view.samples==samples)
 	check("real LOC flooded chamber resolves",true,water.ok and water.swimming and water.submerged)
 	if not water.ok or not water.swimming: return
 	check("real swim motor commits",true,step_motion().ok)
@@ -58,6 +75,8 @@ func movement_checks() -> void:
 		check("drowning is not an active completed processing tree",{},core.actors._actors[actor].record.lethal.events)
 		return
 	check("submerged consumption advances",true,step_motion(80).ok)
+	check("committed weather advances under water",true,core.climate.deadline>initial_end and view.immersed)
+	if stage=="basic" and DisplayServer.get_name()!="headless": await shot("storm-immersed")
 	var reserve: int = core.actors._actors[actor].record.breath.reserve
 	check("DFU cadence consumes actual reserve",initial-1,reserve)
 	var phase: int = core.actors._actors[actor].record.activity.breath.decrement_usec
@@ -106,7 +125,15 @@ func movement_checks() -> void:
 	await cast_checked("starter-water-breathing")
 	await cast_checked("starter-levitation")
 	check("levitation still observes actual underwater breathing",true,step_motion().ok and core.placement.traversal_water_context().submerged)
+	var ascent_start: Vector3 = core.placement.frame_position()
+	var epoch: int = shell.action_input._epoch
+	var deadline: int = core.climate.deadline
 	key(KEY_SPACE,true); check("actual ascent leaves water",true,step_motion(30).ok); key(KEY_SPACE,false)
+	observations.ascent = [ascent_start,core.placement.frame_position(),epoch,shell.action_input._epoch,deadline,core.climate.deadline,view.samples]
+	check("weather splits preserve continuous ascent",true,core.climate.deadline>deadline and epoch==shell.action_input._epoch)
+	check("committed ascent clears immersion",true,view.refresh() and not view.immersed)
+	await frames(2)
+	check("ascent restores current local atmosphere",true,view._camera.environment==null and core.climate.view.profile=="Thunder")
 	check("physical breathing point is now in air",false,core.placement.traversal_water_context().submerged)
 	reserve = core.actors._actors[core.player_actor].record.breath.reserve
 	clear_traversal("water-breathing")
@@ -141,6 +168,9 @@ func water_recall() -> void:
 	check("arrival retains current breath",breath,core.actors._actors[core.player_actor].record.breath)
 
 func water_native(phase_only := false) -> void:
+	var map_ready: Dictionary = core.automap.ensure()
+	check("current automap visit prepared for native capture",true,map_ready.ok)
+	if not map_ready.ok: return
 	var actor: String = core.player_actor
 	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 	var breath: Dictionary = core.actors._actors[actor].record.breath.duplicate(true)
@@ -149,6 +179,8 @@ func water_native(phase_only := false) -> void:
 	var slot := await save_named("Underwater active protection")
 	check("actual underwater save commits",true,not slot.is_empty())
 	if slot.is_empty(): observations.save_failure = {"message":shell.message,"state":core.snapshot()}; return
+	if phase_only:
+		write(sandbox.path_join("water-native.json"),JSON.stringify({"slot":slot,"reserve":breath.reserve,"phase":phase,"end":core.climate.deadline,"timestamp":core.calendar.query().timestamp}))
 	if shell.save_picker.active(): shell.save_picker.back()
 	if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
 	_native_origin = core.snapshot().session; _pause_native = true
@@ -158,10 +190,29 @@ func water_native(phase_only := false) -> void:
 	check("restore does not refill protected reserve",preload("res://scripts/save/bounded_json.gd").normalize(breath),core.actors._actors[actor].record.breath)
 	check("restore rebuilds current magical sources without activation",effects.states.get(actor,{}).size(),core.timed_effects._states.get(actor,{}).size())
 	check("restore preserves real swimming mode","swimming",core.placement.snapshot().physical.mode)
+	var restored: Node = core.provider._lighting.get_node("Immersion")
+	check("underwater restore ready before simulation",true,restored.immersed and restored._camera.environment==restored._overlay)
 	if phase_only:
 		check("unprotected native phase restores exactly",phase,core.actors._actors[actor].record.activity.breath.get("decrement_usec",0))
 		check("restored ordinary breath interval advances",true,step_motion(70).ok)
 		check("restored phase reaches exactly the next decrement",int(breath.reserve)-1,core.actors._actors[actor].record.breath.reserve)
+
+func water_reader() -> void:
+	var expected: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join("water-native.json")))
+	_pause_native = true
+	_native_origin = ""
+	await load_slot(expected.slot)
+	check("cold underwater session",true,core.snapshot().ready)
+	if not core.snapshot().ready:
+		observations.failure = shell.message
+		return
+	var view: Node = core.provider._lighting.get_node("Immersion")
+	var record: Dictionary = core.actors._actors[core.player_actor].record
+	check("cold cover includes immersion",true,view.immersed and view._camera.environment==view._overlay and view._overlay.fog_enabled)
+	check("cold exact breath and phase",true,expected.reserve==record.breath.reserve and expected.phase==record.activity.breath.decrement_usec)
+	check("cold exact clock and weather",true,core.calendar.query().timestamp==expected.timestamp and core.climate.deadline==expected.end)
+	check("cold continued swim",true,step_motion(70).ok)
+	check("one decrement after cold swim",int(expected.reserve)-1,core.actors._actors[core.player_actor].record.breath.reserve)
 
 func advance_to_due(timestamp: int) -> bool:
 	for index in 120:

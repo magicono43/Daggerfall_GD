@@ -52,6 +52,21 @@ func _water_point(position: Vector3, excluded: Array[RID]) -> Dictionary:
 		return assembly.movement_water(_state.ticket,Frame.FRAME,position,excluded)
 	return assembly.spatial_context(_state.ticket,Frame.FRAME,position,excluded)
 
+## Stable view sample, independent of the breathing margin and camera sway.
+func immersed_view(scope: String) -> Dictionary:
+	if scope!=_actor_scope or not is_instance_valid(_actor): return {"ok":false}
+	var ground := _water_policy("move.ground")
+	var swim := _water_policy("move.traversal")
+	if not ground.ok or not swim.ok: return {"ok":false}
+	var surface: Dictionary = ground.value.surface
+	var eye: float = surface.crouched_eye if _state.physical.posture=="crouched" else surface.standing_eye
+	if _state.physical.mode=="swimming": eye = swim.value.swim_eye
+	var point: Vector3 = _actor.position+Vector3.UP*(eye-_shape.shape.height*0.5)
+	var excluded: Array[RID] = [_actor.get_rid()]
+	var result := _water_point(point,excluded)
+	if not result.ok: return result
+	return {"ok":true,"immersed":not result.water.is_empty() and result.water.get("mode")!="surface-only" and point.y<result.water.surface}
+
 ## Current physical breathing point, never cosmetic eye/bob. LOC proves wet
 ## columns against intervening solid geometry before MOVE may consume them.
 func traversal_water_context(breath_only := false) -> Dictionary:

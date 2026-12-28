@@ -1,5 +1,5 @@
 extends Node
-## AV-011 requester for committed dungeon visits. No gameplay or SAVE state.
+## AV-011 requester for committed music settings. No gameplay or SAVE state.
 const Policy = preload("res://scripts/data/dungeon_music_policy.gd")
 const CHANNEL := "dungeon-music"
 const MAX_VOICES := 3
@@ -10,6 +10,8 @@ var _preferences: RefCounted
 var _playback: Node
 var _session := ""
 var _site := ""
+var _context := {}
+const Calendar = preload("res://scripts/time/calendar.gd")
 var _policy := {}
 var _seed := {}
 var _needs_context := false
@@ -39,6 +41,10 @@ func bind(core: RefCounted, assembly: Node, layouts: RefCounted, registry: RefCo
 	core.gates.changed.connect(_update_pause)
 	core.retiring.connect(retire)
 	assembly.geometry_committed.connect(_geometry_changed)
+	core.world.context_changed.connect(_geometry_changed)
+	core.world.music_area_changed.connect(_geometry_changed.bind({}))
+	core.world.boundary_changed.connect(func(_old, _new): _geometry_changed({}))
+	core.climate.environment_changed.connect(_geometry_changed.bind({}))
 	preferences.music_mix_changed.connect(_update_mix)
 	playback.boundary.connect(_boundary)
 	playback.preparation_changed.connect(_queue_refresh)
@@ -82,12 +88,15 @@ func _refresh() -> void:
 	if _core.busy() or not state.ready: return
 	if _needs_context:
 		_needs_context = false
-		var site: String = _core.world.music_site(state.session)
-		if site.is_empty():
+		var context: Dictionary = _core.world.music_context(state.session)
+		if context.is_empty():
+			if not _core.world._source.is_empty():
+				_needs_context = true
+				return
 			retire(_session)
 			return
-		if state.session != _session or site != _site:
-			_bind_context(state.session,site)
+		if state.session != _session or context != _context:
+			_bind_context(state.session,context.site,context)
 	_apply_pause()
 	if _paused: return
 	if not _pending.is_empty():
@@ -111,21 +120,26 @@ func _refresh() -> void:
 	_needs_track = false
 	_select()
 
-func _bind_context(session: String, site: String) -> void:
+func _bind_context(session: String, site: String, context := {"kind":"dungeon"}) -> void:
 	if _session != session: retire(_session)
-	_cancel_preparation()
-	var incoming: Dictionary = _registry.point_query(Policy.DOMAIN,{"site":site})
+	var incoming: Dictionary = _registry.point_query(Policy.DOMAIN,{"site":site,"setting":Policy.setting(context)})
+	var same: bool = incoming.ok and incoming.playlist==_policy.get("playlist")
+	var at_boundary := _needs_track and _waiting_track.is_empty() and _pending.is_empty()
+	var outdoor: bool = _context.get("kind")=="exterior" and context.kind=="exterior" and Policy.outdoor_setting(_context.type)==Policy.outdoor_setting(context.type)
+	_context = context
+	if not same: _cancel_preparation()
 	var audible_playlist: String = _live.get(_active,{}).get("playlist","")
-	var prompt: bool = incoming.get("profile",{}).get("switch_at","prompt") == "prompt"
+	var prompt: bool = incoming.get("profile",{}).get("switch_at","prompt") == "prompt" and not outdoor
 	_session = session
 	_site = site
 	_policy = incoming
+	if same and (not _pending.is_empty() or not _waiting_track.is_empty()): return
 	_seed.clear()
 	_issue.clear()
 	_pending_failure.clear()
 	_recovery_target = ""
 	# Same-playlist location changes affect the next choice only.
-	_needs_track = _active.is_empty() or (audible_playlist != incoming.get("playlist") and prompt)
+	_needs_track = at_boundary or _active.is_empty() or (audible_playlist != incoming.get("playlist") and prompt)
 
 static func classic_index(seed: int, count: int) -> int:
 	return (((seed*1103515245+12345) >> 16) & 0x7fff) % count
@@ -144,6 +158,15 @@ func _select() -> void:
 	var profile: Dictionary = _policy.profile
 	var index := 0
 	match profile.selection:
+		"daily","rotation":
+			var classic := Calendar.to_classic(_core.calendar.committed_ms(_session))
+			if not classic.ok:
+				_recover(classic,"")
+				return
+			var days: int = classic.minute/1440
+			index = days%profile.tracks.size() if profile.selection=="rotation" else classic_index(days,profile.tracks.size())
+		"random":
+			index = _random.randi_range(0,profile.tracks.size()-1)
 		"classic-dungeon":
 			if _seed.is_empty():
 				var compatible: Variant = _policy.binding.get("seed")
@@ -179,7 +202,7 @@ func _play(track: String) -> Dictionary:
 		return {"ok":true}
 	_attempt += 1
 	var scope := {"session":_session,"operation":CHANNEL,"attempt":"dungeon-score-%d" % _attempt,"channel":CHANNEL}
-	var loop_midi: bool = _policy.profile.selection in ["classic-dungeon","fixed"]
+	var loop_midi: bool = _policy.profile.selection in ["classic-dungeon","fixed","daily","rotation"]
 	var checked: Dictionary = _playback.request_music(track,scope,loop_midi)
 	if checked.ok:
 		if checked.get("pending",false): _pending = {"track":track,"scope":scope}
@@ -247,7 +270,7 @@ func _diagnose(failure: Dictionary, track: String, recovery := false) -> void:
 	var issue := {"track":track,"kind":failure.get("kind","playback_failed"),"reason":failure.get("reason","Music playback failed.")}
 	if recovery: _issue.recovery = issue
 	else: _issue = issue
-	_core.diagnostic.emit("Optional dungeon music at %s (%s, %s): %s" % [_site,track,issue.kind,issue.reason])
+	_core.diagnostic.emit("Optional music at %s (%s, %s): %s" % [_site,track,issue.kind,issue.reason])
 
 func _boundary(result: Dictionary) -> void:
 	if result.scope.session != _session or result.scope.get("channel") != CHANNEL or not _live.has(result.id): return
@@ -285,6 +308,7 @@ func retire(session: String) -> void:
 	_cancel_preparation()
 	_session = ""
 	_site = ""
+	_context = {}
 	_active = ""
 	_policy.clear()
 	_seed.clear()

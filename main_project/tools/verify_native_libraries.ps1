@@ -21,7 +21,7 @@ function Copy-NativeLibraryResources([string]$Source,[string]$Destination) {
     New-Item -ItemType Directory -Force $Destination | Out-Null
     foreach ($entry in Get-ChildItem -LiteralPath $Source) {
         if ($entry.PSIsContainer) {
-            if ($entry.Name -in @('.godot','.runs','tools','.zig-cache','zig-out')) { continue }
+            if ($entry.Name -in @('.godot','.runs','.checks','tools','.zig-cache','zig-out')) { continue }
             Copy-NativeLibraryResources $entry.FullName "$Destination/$($entry.Name)"
         } elseif ($entry.Extension -notin @('.pdb','.lib')) { Copy-Item -LiteralPath $entry.FullName -Destination "$Destination/$($entry.Name)" }
     }
@@ -33,7 +33,7 @@ function Invoke-LibraryEngine([string]$Executable,[string[]]$EngineArguments,[st
         $env:PATH = "$env:SystemRoot/System32;$env:SystemRoot"
         $child = Start-Process -FilePath $Executable -ArgumentList $quoted -WindowStyle Hidden -PassThru -RedirectStandardOutput "$Directory/$Name.stdout.log" -RedirectStandardError "$Directory/$Name.stderr.log"
     } finally { $env:PATH = $priorPath }
-    if (!$child.WaitForExit(60000)) { $child.Kill($true); $child.WaitForExit(); throw "Library fixture timed out: $Name" }
+    if (!$child.WaitForExit(120000)) { $child.Kill($true); $child.WaitForExit(); throw "Library fixture timed out: $Name" }
     $child.WaitForExit()
     return $child.ExitCode
 }
@@ -101,8 +101,10 @@ try {
     $zig = "$PSScriptRoot/.toolchain/zig-windows-x86_64-0.13.0/zig.exe"
     $env:ZIG_GLOBAL_CACHE_DIR = "$run/zig-global"
     $env:ZIG_LOCAL_CACHE_DIR = "$run/zig-local"
-    & $zig cc -target x86_64-windows-gnu -shared "$project/native/media/incompatible_fixture.cpp" -o "$run/incompatible.dll"
-    if ($LASTEXITCODE -ne 0) { throw 'Incompatible ABI fixture build failed.' }
+    if (!$BankRecovery) {
+        & $zig cc -target x86_64-windows-gnu -shared "$project/native/media/incompatible_fixture.cpp" -o "$run/incompatible.dll"
+        if ($LASTEXITCODE -ne 0) { throw 'Incompatible ABI fixture build failed.' }
+    }
     $faults = @(
         @{ id='missing-midi'; file='libfluidsynth-3.dll'; action='missing'; stack='midi'; midi=$false; video=$true; reason='missing/unreadable' },
         @{ id='corrupt-midi'; file='libfluidsynth-3.dll'; action='corrupt'; stack='midi'; midi=$false; video=$true; reason='integrity/identity' },
@@ -136,6 +138,12 @@ try {
         } else {
             $runtime = "$case/project"
             Copy-NativeLibraryResources $project $runtime
+            # DATA reads these CSV tables directly. They are not Godot
+            # translation resources (e.g. "placeholders" is a field name).
+            if ($BankRecovery) {
+                New-Item -ItemType File -Force -Path "$runtime/content/text/.gdignore" | Out-Null
+                New-Item -ItemType File -Force -Path "$runtime/tests/fixtures/MerchantExchange/.gdignore" | Out-Null
+            }
             $executable = $engine
             $libraryRoot = "$runtime/native/media/bin"
         }

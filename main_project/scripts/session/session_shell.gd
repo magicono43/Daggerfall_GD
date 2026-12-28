@@ -30,6 +30,7 @@ var _startup_route := ""
 var _synchronizing_startup := false
 var music_playback: Node
 var dungeon_music: Node
+var environment_audio: Node
 var video_playback: Control
 var creation_cinematics := preload("res://scripts/session/creation_cinematics.gd").new()
 var ambience_requests := preload("res://scripts/av/ambience_requests.gd").new()
@@ -476,6 +477,8 @@ func _exterior_arrival(scope: String) -> bool:
 	if not is_instance_valid(lighting) or not lighting.has_method("apply"): return false
 	if not _prepare_gameplay_view().ok: return false
 	lighting.apply(core.climate.view,true)
+	if not lighting.get_node("Immersion").snap(): return false
+	environment_audio.refresh(true)
 	core.civilians.arrival(scope)
 	interaction_targets.synchronize()
 	corpse_visuals.synchronize()
@@ -957,6 +960,18 @@ func _prepare_combat_media(scope: String) -> void:
 
 var death_view: ColorRect
 var _death_movie_ticket: Dictionary = {}
+const STARTUP_MOVIE := {"session":"","operation":"startup","attempt":"startup-1"}
+
+func _startup_current(scope: Dictionary) -> bool:
+	return scope==STARTUP_MOVIE and host.controller.route=="startup_movie" and not host.controller.startup_resolved
+
+func _startup_finished() -> void:
+	if not host.controller.finish_startup_movie(): return
+	# An absent source finishes synchronously inside the current render.
+	# Publish readiness here since nested render requests are coalesced.
+	if _synchronizing_startup and core.startup_route_changed(host.controller.route):
+		_startup_route = host.controller.route
+	else: schedule_render()
 var _stock_provider_composed := false
 
 func progress_exhaustion() -> void:
@@ -1655,11 +1670,15 @@ func synchronize_startup() -> void:
 		var scenery_audio := preload("res://scripts/av/dungeon_scenery_audio.gd").new()
 		scenery_audio.name = "DungeonSceneryAudio"
 		local_audio.add_child(scenery_audio)
-		scenery_audio.bind(local_audio,dungeon_assembly)
+		scenery_audio.bind(local_audio,dungeon_assembly,ambience_requests)
 		var ambience := preload("res://scripts/av/dungeon_ambience.gd").new()
 		ambience.name = "DungeonAmbience"
 		local_audio.add_child(ambience)
 		ambience.bind(local_audio,dungeon_assembly,ambience_requests)
+		environment_audio = preload("res://scripts/av/environment_audio.gd").new()
+		environment_audio.name = "EnvironmentAudio"
+		local_audio.add_child(environment_audio)
+		environment_audio.bind(local_audio,ambience_requests)
 		placement = preload("res://scripts/move/placement_authority.gd").new()
 		placement.core = core
 		placement.assembly = dungeon_assembly
@@ -1732,6 +1751,9 @@ func synchronize_startup() -> void:
 			if creation_view != null: creation_view.observe_release(event))
 		core.retiring.connect(video_playback.retire_scope)
 		video_playback.terminal.connect(func(result: Dictionary):
+			if result.get("scope",{})==STARTUP_MOVIE:
+				_startup_finished()
+				return
 			if not _death_movie_ticket.is_empty() and result.get("scope",{}).get("operation") == _death_movie_ticket.id:
 				var original := _death_movie_ticket
 				_death_movie_ticket = {}
@@ -1751,6 +1773,11 @@ func synchronize_startup() -> void:
 		_synchronizing_startup = true
 		if core.startup_route_changed(host.controller.route):
 			_startup_route = host.controller.route
+			if _startup_route=="startup_movie":
+				if not is_instance_valid(video_playback): _startup_finished()
+				else:
+					var started: Dictionary = video_playback.request_startup_classic(host.controller.providers.classic,STARTUP_MOVIE,_startup_current)
+					if not started.ok and not video_playback.owns_scope(STARTUP_MOVIE): _startup_finished()
 		_synchronizing_startup = false
 
 func open_creation() -> Dictionary:
@@ -2607,6 +2634,7 @@ func render_settings(top: Dictionary) -> void:
 		schedule_render())
 	var banks: RefCounted = host.controller.providers.get("media_preferences")
 	if banks != null:
+		host.show_startup_video_setting()
 		var intro := CheckButton.new()
 		intro.text = "Character creation introductory videos"
 		intro.button_pressed = host.controller.settings.effective.get("media/creation_videos",true)

@@ -160,6 +160,9 @@ func _publish(resolved: Dictionary, notify: bool, shift: Dictionary, cause: Stri
 		if not w.residency.commit_frame(_route,_view): return _recover("Terrain frame unavailable.")
 	if not notify or previous.is_empty(): return
 	var published := _view
+	if previous.pixel!=published.pixel:
+		w._core.get_ref().climate._crossed(previous.pixel,published.pixel)
+		if not is_same(published,_view): return
 	# On an unpopulated floor only a pixel/region or layout change can
 	# change the geographic context. Keep ordinary pose updates cheap.
 	var change := {}
@@ -252,9 +255,15 @@ func synchronize(placement: Node3D, movement: Dictionary = {}) -> void:
 	if not changed and delta == Vector3.ZERO: return
 	_pose = pose
 	_serial = serial
+	if c.climate.policy.get("zones",{}).has(_view.layout) and pose-translation!=_local_pose:
+		if not c.timed_effects.career.refresh_environment().ok: return _recover("Exposure unavailable.")
 	if _view.area != "exterior" and delta == Vector3.ZERO:
 		var previous := _local_pose
 		_local_pose = pose-translation
+		if _view.area=="dungeon" and previous!=_local_pose:
+			var loc: Node = w._assembly()
+			if loc.castle_at(w._ticket,pose)!=loc.castle_at(w._ticket,previous+translation):
+				w.music_area_changed.emit()
 		if not c.quests.sites.rooms.is_empty() and previous!=_local_pose:
 			_transition += 1
 			_context_delivery = {"session":w._scope,"transition":_transition,"cause":"movement","entrance":"",

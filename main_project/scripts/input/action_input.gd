@@ -93,7 +93,7 @@ func _context_key() -> String:
 	# holds and observe releases. Focus, menu and replacement still invalidate.
 	var admitted: bool = core.gates.gameplay_input()
 	if not admitted and core.gates.ready and core.gates.safe and not core.gates.session.is_empty():
-		admitted = not core.gates.blocked_except("input","world-stream",core.gates.session)
+		admitted = not core.gates.blocked_except("input","world-stream",core.gates.session) or core.calendar.weather_split(core.gates.session,"input")
 	return "%s:%d:%s" % [core.gates.session, windows.context_generation, admitted]
 
 func _state_changed(_old: Dictionary, _new: Dictionary, _reason: String) -> void:

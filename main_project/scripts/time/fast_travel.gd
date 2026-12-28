@@ -125,12 +125,18 @@ func _build(selection: RefCounted, options: Dictionary) -> Dictionary:
 		"equipment":gear.revision,"capabilities":traits,
 		"site":site,"route":route,"orders":orders,"price":price,"risks":risks,"pools":policy.recovery if options.cautious else []}
 
+func leg_hours(timestamp: int) -> Array:
+	if phase()!="advance" or not _work.has("index"): return []
+	var leg: Dictionary = _work.route.segments[_work.index]
+	return _hours(timestamp,leg.region,_core.get_ref().climate.policy)
+
 func _hours(timestamp: int, region: String, policy: Dictionary) -> Array:
 	var calendar: RefCounted = _core.get_ref().calendar
 	return Policy.hours(policy,region,Calendar.context(timestamp,calendar._policy).season)
 
 func _sunlight(route: Dictionary, start: int, policy: Dictionary) -> bool:
 	for leg: Dictionary in route.segments:
+		if leg.get("sheltered",false): continue
 		var at: int = start+leg.offset_ms
 		var end: int = at+leg.minutes*60000
 		while at<end:
@@ -285,7 +291,7 @@ func _advance() -> void:
 		var end: int = _work.start+leg.offset_ms+leg.minutes*60000
 		var duration := mini(end-now,Calendar.DAY-now%Calendar.DAY)
 		var hours := _hours(now,leg.region,c.climate.policy)
-		if duration<=0 or not c.timed_effects.career.route_context(self,_work.id,hours).ok: return _fail("exposure")
+		if duration<=0 or not c.timed_effects.career.route_context(self,_work.id,hours,leg.get("sheltered",false)).ok: return _fail("exposure")
 		_work.segment = {"session":_work.session,"owner":ID,"operation":_work.id+"-"+str(_work.elapsed),
 			"context":"overland","reason":"travel","duration_ms":duration,"start":now,"endpoint":now+duration}
 	if _work.result.is_empty():

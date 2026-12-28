@@ -128,11 +128,12 @@ var _mappings: Dictionary = {}
 var _kinds: Dictionary = {}
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item-spell.inputs","item.construction"],
-		"reference_projection":{"item-spell.inputs":"kinds","item.construction":"selected_values"},
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item-spell.inputs","item.construction","world.arrivals"],
+		"reference_projection":{"item-spell.inputs":"kinds","item.construction":"selected_values","world.arrivals":"selected_values"},
 		"operations":["add","replace","patch"],"required_resources":[BASE_PATH],"capabilities":["data."+VERSION]}
 
 func reference_targets(_domain: String, _resources: Dictionary) -> Array:
+	if _domain=="world.arrivals": return ["packs/ph#entrance"]
 	return ["profiles#policy"]+Facts.Rules.Benefits.PIECES.map(func(key):return "profiles#"+key)
 
 func validate_resource_path(path: String) -> String:

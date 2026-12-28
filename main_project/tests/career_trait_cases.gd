@@ -139,6 +139,8 @@ func restored() -> bool:
 	# Controlled inputs to the already-decoded, owner-local join only. The
 	# actual WORLD and TIME payloads remain untouched.
 	linked["base/world"].area.kind = "exterior"
+	linked["base/world"].layout = core.climate._host
+	linked["base/world"].geography = {"pixel":core.climate._pixel.duplicate()}
 	check("daylight maximum independent of live dungeon",true,native.save_validate_links(linked).ok)
 	linked["base/time"].timestamp = str(now-now%86400000+18*3600000)
 	check("saved dusk restores penalty",false,native.save_validate_links(linked).ok)

@@ -185,6 +185,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage=="town-fast-invalid":
 		var policy: Dictionary = host.controller.providers.definitions.point_query("world.arrivals",{"op":"travel","host":"packs/ph#exterior"})
 		check("valid winners preserved",true,policy.ok and policy.policy.inn==9 and policy.policy.foot==200)
+		check("only broken weather art omitted",true,policy.ok and policy.policy.atmosphere=={"Sunny":{"stars":false}})
 		var locked: RefCounted = host.controller.providers.definitions
 		var published: int = locked.content_ticket()
 		check("active publication refuses staging","locked",locked.prepare(host.controller.mods,false).get("kind"))
@@ -570,7 +571,7 @@ func _cross(intent: String, success := true) -> bool:
 		var audio: Node = shell.local_audio
 		check("current music site","" if outside else core.world._state.location,core.world.music_site(core.gates.session))
 		if is_instance_valid(shell.dungeon_music):
-			check("actual music context",core.world.music_site(core.gates.session),shell.dungeon_music._site)
+			check("actual music context",core.world.music_context(core.gates.session),shell.dungeon_music._context)
 		check("no indoor ambience outdoors",not outside,audio.get_node("DungeonAmbience").is_processing())
 		check("scenery audio belongs to current layout",{} if outside else core.world._ticket,audio.get_node("DungeonSceneryAudio")._ticket)
 		if outside:

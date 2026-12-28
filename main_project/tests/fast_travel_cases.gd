@@ -93,6 +93,12 @@ static func install(h) -> bool:
 		"content":["roads.json","garden.json","messages.json"]}
 	var rules := {"foot":200,"inn":7,"wait":850,"recovery":["health","fatigue"],"weather":{"Woodlands":{"winter":{"Snow":1}}}}
 	var style := {"trip_keys":{"begin":KEY_G},"translations":{"default":{"warning":LOCAL_WARNING}}}
+	if h.stage=="town-fast-invalid":
+		# A required panorama fails after a different provider edited the
+		# same host. Recovery must leave both providers' valid patches.
+		config.content.append("bad-art.json")
+		var bad := {"atmosphere":{"Rain":{"image":{"provider":"roads","key":"absent"}}}}
+		if not Mods._put(root.path_join("bad-art.json"),_policy(bad)): return false
 	if not Mods._put(root.path_join("mod.json"),config): return false
 	if not Mods._put(root.path_join("roads.json"),_policy(rules)): return false
 	if not Mods._put(root.path_join("garden.json"),_marker(407)): return false
@@ -100,6 +106,7 @@ static func install(h) -> bool:
 	var overrides: String = mods.root.path_join("Overrides")
 	if not Mods._put(overrides.path_join("night.json"),_policy({"inn":9})): return false
 	if h.stage=="town-fast-invalid":
+		if not Mods._put(overrides.path_join("z-sky.json"),_policy({"atmosphere":{"Sunny":{"stars":false}}})): return false
 		if not Mods._put(overrides.path_join("z-bad-rate.json"),_policy({"foot":-2})): return false
 		if not Mods._put(overrides.path_join("z-bad-site.json"),_policy({"closed":["packs/classic#place-99999"]})): return false
 		if not Mods._put(overrides.path_join("z-bad-street.json"),_marker(999)): return false
@@ -117,6 +124,7 @@ func _path(x: int,y: int,options := WALK) -> Dictionary:
 	return Route.calculate({"id":"a","pixel":Vector2i.ZERO},{"id":"b","pixel":Vector2i(x,y)},options,Policy.STOCK,_grid,1)
 
 func routes(h) -> void:
+	preload("res://tests/climate_cases.gd").run(h)
 	registry = h.host.controller.providers.definitions
 	var policy: Dictionary = registry.point_query("world.arrivals",{"op":"travel","host":"packs/ph#exterior"})
 	h.check("host policy ready",true,policy.ok)
@@ -873,6 +881,19 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 	if not h.result().ok: return
 	await map.capture(h,"arrival")
 	if not await towns._settle_streets(h,"arrival_street"): return
+	if h.stage=="town-fast-writer":
+		var lamps := []
+		for connection in c.climate.lamps_changed.get_connections():
+			var fixture: Object = connection.callable.get_object()
+			if fixture is OmniLight3D: lamps.append(fixture)
+		h.observations.city_lamps = [lamps.size(),c.climate.view.minute,c.climate.view.city_lights]
+		h.check("real street lights match arrival",true,not lamps.is_empty() and lamps.all(func(l): return l.visible==c.climate.view.city_lights))
+		var sky: RefCounted = c.provider._lighting.classic_sky
+		var before_uploads: int = sky.uploads
+		var t0 := Time.get_ticks_usec()
+		for repeat in 120: c.provider._lighting.apply(c.climate.view,false)
+		h.observations.environment_idle = [Time.get_ticks_usec()-t0,before_uploads,sky.uploads,OS.get_static_memory_usage(),h.shell.local_audio.voices.size(),h.shell.dungeon_music.projection()]
+		h.check("unchanged sky no uploads",true,before_uploads>0 and before_uploads==sky.uploads)
 	if clue:
 		const Setup = preload("res://tests/quest_execution_cases.gd")
 		var site := Setup.PACK+"words"
@@ -913,6 +934,24 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 			var link: Dictionary = job.unit.doors[id].link.exterior
 			h.observations.doors[id] = [job.unit.root.global_position+link.position-w.spatial.translation,link.normal]
 	if h.stage in ["town-fast-writer","town-fast-mod"]: await h._save("outside")
+	if h.stage=="town-fast-writer":
+		var markers := []
+		var observe := func(name_: String, at: int): markers.append([name_,at%86400000])
+		c.climate.schedule_crossed.connect(observe)
+		var already: bool = c.climate.view.city_lights
+		for step in 480:
+			if c.climate.view.city_lights: break
+			if not h.shell.advance_calendar(1.0/60): break
+		c.climate.schedule_crossed.disconnect(observe)
+		var count := 0
+		for connection in c.climate.lamps_changed.get_connections():
+			var fixture: Object = connection.callable.get_object()
+			if fixture is OmniLight3D and fixture.visible: count += 1
+		h.observations.lamps_on = [count,markers,c.climate.view.minute]
+		h.check("street lamps illuminated by five",true,count>0 and c.climate.view.city_lights)
+		if not already: h.check("exact city marker",[["city_lights_on",61200000]],markers)
+		await map.capture(h,"lamps_on")
+		if h.rendered: await preload("res://tests/climate_cases.gd").retarget(h)
 	if clue and h.result().ok: await _rapid(h)
 
 func _rapid(h) -> void:

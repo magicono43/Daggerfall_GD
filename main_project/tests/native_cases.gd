@@ -627,7 +627,7 @@ func present_clip(shell: Control, video: Control, clip: Dictionary) -> void:
 	var attempt := scope("present-"+clip.id)
 	var before := outcomes.size()
 	var first_marker: int = 0 # The consumer resets its bounded diagnostic trace per attempt.
-	check(clip.id+" production committed video request",true,video.request("asset.native."+clip.id,attempt,current).ok)
+	check(clip.id+" production committed video request",true,video.request(clip.get("target","asset.native."+clip.id),attempt,current).ok)
 	var deadline := Time.get_ticks_msec()+14000
 	var capture := false
 	while outcomes.size()==before and Time.get_ticks_msec()<deadline:

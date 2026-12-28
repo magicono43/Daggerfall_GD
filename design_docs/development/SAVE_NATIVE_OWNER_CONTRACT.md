@@ -510,15 +510,27 @@ separate. Later conversation, quest, combat and legal joins stay open.
 [IMP-059](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md) extends the routed scenario. WORLD holds
 `weather` with schema `daily-weather-v1`, current integer calendar day,
 positive revision, a dictionary from resolved group to sky for that day
-and the applicable `id` (or `m2-interior` under shelter). TIME selects
-a missing group when required. Replace the dictionary on date change,
-preserve all still-current groups across doors and discard it with the
-session. The saved day must match `base/time`. Validate supported skies,
+and the applicable `id` (or `m2-interior` indoors). TIME selects
+a missing daily group when required. At midnight discard expired
+daily groups. Preserve still-current selections across doors and discard
+them with the session. The saved day must match `base/time`. Validate supported skies,
 group references and the current exterior pixel's resolved group and sky
 before hydration. The isolated authored room still uses explicit static
 weather. A routed save cannot substitute static weather or repair a
 missing exterior draw by rolling again. Restore reconstructs the current
 player's fare binding, lighting and exposure under cover.
+
+[IMP-035](evidence/IMP-035-WORK-2026-12-28.md) adds `intervals`, an empty
+dictionary for stock daily weather. Each variable group stores exactly
+`[start_ms, end_ms, profile]` alongside the ID in `groups`. TIME requires
+one span per configured variable group and checks
+`start_ms <= timestamp < end_ms`, active profile compatibility, known IDs
+and the exterior or building's resolved group. A new character initializes
+variable spans once, even from an indoor start. SAVE restores all active
+spans under suspension. The next unresolved selection uses the current
+odds and duration ranges. A changed weather patch and its provenance do
+not change the durable placed-door identity. Keep the complete contributor
+and winner metadata in DATA. No history, elapsed replay or migration.
 
 The settled capture joins the existing TIME timestamp and fraction,
 random states, CHAR pools and progression, MAGIC effects, ITEM custody,

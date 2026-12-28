@@ -37,6 +37,7 @@ signal region_changed(previous: String, current: String)
 signal origin_shifted(change: Dictionary)
 signal boundary_changed(previous: Dictionary, current: Dictionary)
 signal context_changed(change: Dictionary)
+signal music_area_changed
 signal scope_changed(reaction: Dictionary)
 signal discovery_entry(offer: Dictionary)
 
@@ -107,15 +108,44 @@ func career_site(scope: String, holy_interiors: Dictionary) -> Dictionary:
 	var current: Dictionary = _source.get("state",_state)
 	if current.is_empty(): return {}
 	var result := exposure(current.area)
+	if result.get("prison",false) and not result.has("exposed"): return {}
+	var climate: RefCounted = _core.get_ref().climate
+	var zones: Array = climate.policy.get("zones",{}).get(current.layout,[])
+	if not zones.is_empty():
+		var position: Vector3 = _core.get_ref().placement.frame_position()-spatial.translation
+		result.exposed = exposed_at(result.get("exposed",result.outside),position,zones)
 	if not result.outside and holy_interiors.has(current.location): result.holy = true
 	return result
+
+static func exposed_at(outside: bool, position: Vector3, zones: Array) -> bool:
+	for zone: Dictionary in zones:
+		var low := Vector3(zone.min[0],zone.min[1],zone.min[2])
+		var high := Vector3(zone.max[0],zone.max[1],zone.max[2])
+		if position.x>=low.x and position.y>=low.y and position.z>=low.z and position.x<high.x and position.y<high.y and position.z<high.z: return zone.exposed
+	return outside
+
+func saved_exposure(payloads: Dictionary, now: int) -> Dictionary:
+	var world: Dictionary = payloads.get("base/world",{})
+	var site := exposure(world.area)
+	var schedule: Dictionary = _core.get_ref().climate.saved_schedule(world,now)
+	if schedule.is_empty():
+		if world.area.kind!="dungeon" or world.has("traversal") or site.get("prison",false): return {}
+		return {"site":site,"hours":[6,18]}
+	if not schedule.zones.is_empty():
+		var point: Variant = payloads.get("base/movement",{}).get("player",{}).get("position")
+		var offset: Variant = world.get("spatial",{}).get("translation",[0,0,0])
+		if not Context.finite_vector(point,Routes.Frame.MAX_LOCAL_METRES) or not Context.finite_vector(offset,Routes.Frame.MAX_ORIGIN_METRES): return {}
+		site.exposed = exposed_at(site.get("exposed",site.outside),Context.unpack(point)-Context.unpack(offset),schedule.zones)
+	return {"site":site,"hours":schedule.hours}
 
 static func exposure(area: Dictionary) -> Dictionary:
 	# The local visit provider currently publishes dungeon and exterior only.
 	# A temple or the Fighters Trainer faction must come from building facts.
 	var kind: String = area.get("kind","")
 	var holy: bool = kind == "building" and (area.get("building_type") == "temple" or area.get("faction") == 849)
-	return {"outside":kind == "exterior","dungeon":kind == "dungeon","holy":holy,"prison":area.get("prison",false)}
+	var site := {"outside":kind == "exterior","dungeon":kind == "dungeon","holy":holy,"prison":area.get("prison",false)}
+	if area.get("sheltered") is bool: site.exposed = not area.sheltered
+	return site
 
 func routes() -> RefCounted:
 	return Routes.new(_assembly().registry)
@@ -277,6 +307,34 @@ func automap_context(scope: String) -> Dictionary:
 	return {"ok":true,"context":{"site":_state.location,"layout":_state.layout,"visit":_state.visit.id}}
 
 ## Presentation identity only. The caller also requires CORE playable readiness.
+## Separate from the dungeon-only ambience eligibility check below.
+func music_context(scope: String) -> Dictionary:
+	if scope!=_scope or _state.is_empty() or not _source.is_empty() or geometry(scope).is_empty(): return {}
+	var area: Dictionary = _state.area
+	var c: RefCounted = _core.get_ref()
+	var context := {"kind":area.kind,"site":_state.location,"type":-1}
+	if area.kind=="dungeon":
+		context.castle = _assembly().castle_at(_ticket,c.placement.frame_position())
+	elif area.kind=="building":
+		var town := Buildings.site(_assembly().registry,area.host,_state.location,area.placement)
+		var room := Buildings.Areas.building_policy(town,area.placement,area.building)
+		if not room.has("access"): return {}
+		context.type = int(room.access.type)
+		context["faction"] = int(area.faction)
+	elif area.kind=="exterior":
+		var frame := presence(scope)
+		if not frame.ok or c.climate.view.is_empty(): return {}
+		context.site = frame.town
+		if context.site.is_empty() and not frame.ambience.is_empty(): context.site = frame.ambience.front()
+		if context.site.is_empty() and spatial._route.get("pixel")==frame.pixel: context.site = spatial._route.site
+		if not context.site.is_empty():
+			var location := preload("res://scripts/world/talk_places.gd").geography(c.actors.definitions,context.site)
+			context.type = int(location.get("type",-1))
+		else: context.site = _state.layout
+		context["daylight"] = c.climate.view.daylight
+		context["weather"] = c.climate.view.profile
+	return context
+
 func music_site(scope: String) -> String:
 	if scope != _scope or _state.get("area",{}).get("kind") != "dungeon": return ""
 	return _state.location if not geometry(scope).is_empty() else ""

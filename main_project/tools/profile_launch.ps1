@@ -1,12 +1,13 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','quest-messages','quest-owner','quest-rewards','quest-execute','quest-fact','quest-fact-growth','quest-membership','quest-membership-growth','quest-membership-repair','quest-time','quest-pack','quest-repair','title','title-write','title-read','title-mod','created-outside','created-first','created-return','created-travel','created-failure','created-changed','created-smoke','created-polish','created-fit','created-write','created-read','created-repeat','created-mod','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
+    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','quest-messages','quest-owner','quest-rewards','quest-execute','quest-fact','quest-fact-growth','quest-membership','quest-membership-growth','quest-membership-repair','quest-time','quest-pack','quest-repair','title','title-write','title-read','title-mod','created-outside','created-first','created-return','created-travel','created-market','created-failure','created-changed','created-smoke','created-polish','created-fit','created-write','created-read','created-repeat','created-mod','startup-clip','startup-disabled','death-clip','media-marker','startup-missing','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300,
     [switch]$CapturePerformance,
     [switch]$CountInputs,
     [switch]$ExtraRegions,
+    [switch]$Climate,
     [switch]$VerboseEngine,
     [string]$TitleSeed,
     [ValidateSet('timeout','overdue','meeting','city','active','terminal','warning','early','decline','pack','changed')][string]$Opening,
@@ -32,6 +33,9 @@ if($CapturePerformance){
 $run=Join-Path $project ('tests/.runs/launch-audit-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
+foreach($file in @('tests/startup_media_fixture.gd','tests/lethal_event_cases.gd','tests/climate_course.gd','tests/environment_media_cases.gd','tests/native_cases.gd')){
+    $identity.files[$file]=(Get-FileHash -LiteralPath "$project/$file").Hash
+}
 $identity.files['tests/stock_composition.gd']=(Get-FileHash -LiteralPath "$project/tests/stock_composition.gd").Hash
 if($Stage.StartsWith('created') -or $Stage.StartsWith('traits-')){
     $identity.files['tests/opening_cases.gd']=(Get-FileHash -LiteralPath "$project/tests/opening_cases.gd").Hash
@@ -64,11 +68,11 @@ if($Stage.StartsWith('title')){
         }
     }
 }
-if($Stage -in 'title-read','created-read','traits-read','created-first','created-return','created-travel','created-changed'){
+if($Stage -in 'title-read','created-read','traits-read','created-first','created-return','created-travel','created-market','created-changed'){
     if(!$TitleSeed){throw 'Supply the exact title writer root with -TitleSeed.'}
     $members=@('title-save.json','user/settings','user/saves')
     if(Test-Path -LiteralPath (Join-Path $TitleSeed 'title-controls.json')){ $members+='title-controls.json' }
-    if($Stage -in 'created-read','traits-read','created-first','created-return','created-travel','created-changed'){
+    if($Stage -in 'created-read','traits-read','created-first','created-return','created-travel','created-market','created-changed'){
         $members=@('created-save.json','user/settings','user/saves')
         $fixtureFiles = if($Stage -eq 'created-read'){
             'Mods/Origin/mod.json','Mods/Origin/regions.json','Mods/Origin/starting.json','Mods/Bank.zip','Overrides/area.json','Overrides/bank.csv','Overrides/later.json','Overrides/spell.json'
@@ -78,7 +82,7 @@ if($Stage -in 'title-read','created-read','traits-read','created-first','created
             }
         }elseif($Stage -ne 'traits-read'){
             'Mods/WoodlandGate/mod.json','Mods/WoodlandGate/layout.json','Mods/WoodlandGate/arrival.json'
-            'Overrides/powers.json'
+            'Overrides/powers.json','Overrides/climate.json','Mods/Coast/mod.json','Mods/Coast/coast.json','Mods/Harbor.zip'
             if($Stage -ne 'created-changed'){'Overrides/landing.json'}
         }
         $fixtureFiles = @($fixtureFiles | ForEach-Object { "user/$_" })
@@ -86,7 +90,7 @@ if($Stage -in 'title-read','created-read','traits-read','created-first','created
             if(Test-Path -LiteralPath "$TitleSeed/$relative" -PathType Leaf){ $members+=$relative }
         }
     }
-    if($Stage -in 'created-read','traits-read','created-first','created-return','created-travel','created-changed' -and !(Test-Path -LiteralPath "$TitleSeed/user/saves")){
+    if($Stage -in 'created-read','traits-read','created-first','created-return','created-travel','created-market','created-changed' -and !(Test-Path -LiteralPath "$TitleSeed/user/saves")){
         # A completed writer keeps the disposable profile in its verified
         # archive. Restore the profile and the creator fixture's data files only.
         $seed=Assert-RunArtifactPath $TitleSeed
@@ -111,6 +115,20 @@ if($Stage -in 'title-read','created-read','traits-read','created-first','created
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
         Copy-Item -Recurse -LiteralPath (Join-Path $TitleSeed $relative) -Destination $destination
     }
+}
+if($Stage -eq 'startup-disabled'){
+    if(!$TitleSeed){throw 'Supply the startup-clip root with -TitleSeed.'}
+    New-Item -ItemType Directory -Force -Path "$run/user" | Out-Null
+    Copy-Item -Recurse -LiteralPath "$TitleSeed/user/settings" -Destination "$run/user/settings"
+}
+if($Stage -eq 'created-market'){
+    $climateFile=Join-Path $run 'user/Overrides/climate.json'
+    $policy=Get-Content -LiteralPath $climateFile -Raw | ConvertFrom-Json -AsHashtable
+    $travel=$policy.entries[0].value.travel
+    $travel.intervals=@{ Coast=@{ Squall=@(3,4); Rain=@(6,6) } }
+    $travel.weather=@{ Coast=@{ winter=@{ Rain=1 } } }
+    $travel.windows=@{ 'rmb-00000-0010-record-00498-16'=@{offset=@(0,0.66,0.035);size=@(0.5,0.28);framed=$true;optional_image=@{provider='absent';key='sky'}} }
+    $policy | ConvertTo-Json -Depth 14 | Set-Content -LiteralPath $climateFile
 }
 if($Stage -eq 'created-outside' -and !$Opening -and !$Gate){
     $powers='tests/fixtures/created_powers.json'
@@ -205,11 +223,12 @@ try {
         if($Gate){$fixture.gate=$Gate}
         if($Opening){$fixture.opening=$Opening}
         if($Stage -eq 'created-read' -and (Test-Path -LiteralPath "$TitleSeed/created-read-result.json")){$fixture.reread=$true}
-        if($Stage -in 'created-first','created-return','created-travel','created-changed'){
+        if($Stage -in 'created-first','created-return','created-travel','created-market','created-changed'){
             if(Test-Path -LiteralPath "$run/user/Mods/WoodlandGate/mod.json"){
                 $fixture.gate=if(Test-Path -LiteralPath "$run/user/Overrides/landing.json"){'loose'}else{'installed'}
             }
         }
+        if($Climate -or $Stage -eq 'created-market' -or (Test-Path -LiteralPath "$run/user/Overrides/climate.json")){ $fixture.climate=$true }
         if($Biography){$fixture.biography_case=$Biography}
         if($Stage -eq 'capture'){$fixture.play_control=$true}
         if($Stage -eq 'setup' -and !$CapturePerformance){$fixture.quest_reads=$true}

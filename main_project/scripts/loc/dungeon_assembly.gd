@@ -1562,6 +1562,10 @@ func spatial_context(ticket: Dictionary, frame: String, position: Vector3, exclu
 	result.events = []
 	return result
 
+func castle_at(ticket: Dictionary, point: Vector3) -> bool:
+	if _environment==null or _environment._areas.is_empty() or _committed.get("ticket")!=ticket: return false
+	return _environment.area_use(point-layout_offset(ticket),"castle")
+
 func environment_projection(ticket: Dictionary) -> Dictionary:
 	var current := readiness(ticket)
 	if not current.ok: return current

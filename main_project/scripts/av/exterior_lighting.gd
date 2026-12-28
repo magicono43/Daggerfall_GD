@@ -4,9 +4,12 @@ extends Node3D
 var _profile: Dictionary
 var _sun: DirectionalLight3D
 var _sky: ProceduralSkyMaterial
+var classic_sky: RefCounted
+var _target := []
 var _environment: Environment
 var _blend: Tween
 var _precipitation: GPUParticles3D
+var _showers := {}
 var _fall := ""
 var camera: Camera3D
 const Data = preload("res://scripts/data/world_presentation.gd")
@@ -61,42 +64,74 @@ const WEATHER := {"Sunny":[1.0,1.0],"Cloudy":[0.81,1.15],"Overcast":[0.61,1.5],
 	"Fog":[0.63,3.6],"Rain":[0.55,1.9],"Snow":[0.79,2.1],"Thunder":[0.39,2.2]}
 
 func apply(state: Dictionary, covered: bool) -> void:
-	_weather(state.weather,covered)
+	var effect: String = state.get("profile",state.weather)
+	var settings: Dictionary = state.get("atmosphere",{})
+	var seconds := 0.0 if covered else float(settings.get("blend",0.5))
+	var target := [state.minute,state.hours,state.get("category"),state.get("season"),effect,settings,state.get("day")]
+	if not covered and _target==target: return
+	_target = target
+	if settings.get("fog",0.0)>0.0: _environment.fog_enabled = true
+	_weather(effect,seconds)
 	var hour := float(state.minute)/60.0
 	var dawn := float(state.hours[0])
 	var dusk := float(state.hours[1])
 	var arc := clampf((hour-dawn)/(dusk-dawn),0,1)
 	var day := sin(PI*arc)
-	var clouds: Array = WEATHER[state.weather]
+	var clouds: Array = WEATHER[effect]
 	var brightness: float = (0.17+0.83*sqrt(day))*clouds[0]
 	var sky := _rgb(_profile.sky).lerp(Color("697487"),1.0-float(clouds[0]))
 	var horizon := _rgb(_profile.horizon).lerp(Color("ee9974"),(1.0-day)*0.6)
+	var fog_color := horizon*brightness
+	if classic_sky!=null:
+		if classic_sky.update(self,state,settings,seconds):
+			_environment.sky.sky_material = classic_sky.material
+			fog_color = classic_sky.current.horizon
+		else:
+			_environment.sky.sky_material = _sky
+			push_warning("Classic sky unavailable. Using the exterior palette.")
 	var values := [[_sky,"sky_top_color",sky*brightness],[_sky,"sky_horizon_color",horizon*brightness],
 		[_sky,"ground_horizon_color",horizon*brightness],[_sky,"ground_bottom_color",_rgb(_profile.ground)*brightness],
 		[_environment,"ambient_light_energy",_profile.ambient_energy*brightness],
-		[_environment,"fog_light_color",horizon*brightness],[_environment,"fog_density",_profile.mist*clouds[1]],
+		[_environment,"fog_light_color",fog_color],[_environment,"fog_density",settings.get("fog",_profile.mist*clouds[1])],
 		[_sun,"light_energy",_profile.sun_energy*day*clouds[0]],
 		[_sun,"rotation_degrees",Vector3(_profile.sun_degrees[0]*day,_profile.sun_degrees[1]+(arc-0.5)*160.0,0)]]
 	if _blend!=null: _blend.kill()
-	if not covered: _blend = create_tween().set_parallel()
+	if seconds>0: _blend = create_tween().set_parallel()
 	for row in values:
-		if covered: row[0].set(row[1],row[2])
-		else: _blend.tween_property(row[0],row[1],row[2],0.5)
+		if seconds==0: row[0].set(row[1],row[2])
+		else: _blend.tween_property(row[0],row[1],row[2],seconds)
 
-## One visual-only, bounded shower. It belongs to this exterior, never
-## follows the camera indoors and has no bearing on MAGIC exposure.
-func _weather(sky: String, covered: bool) -> void:
+## At most one emitter per kind, even if a new front interrupts a fade.
+## Retarget in place so individual drops and flakes retain their phase.
+func _weather(sky: String, seconds: float) -> void:
 	if DisplayServer.get_name()=="headless" or not is_instance_valid(camera):
 		set_process(false)
 		return
 	var next := "snow" if sky=="Snow" else ("rain" if sky in ["Rain","Thunder"] else "")
-	if next==_fall and not covered: return
-	if is_instance_valid(_precipitation):
-		_precipitation.free()
-		_precipitation = null
+	if next==_fall and seconds>0: return
 	_fall = next
-	set_process(not next.is_empty())
-	if next.is_empty(): return
+	if next!="" and not _showers.has(next):
+		_showers[next] = _shower(next,seconds==0)
+	_precipitation = null if next=="" else _showers[next].node
+	for kind: String in _showers.keys():
+		var shower: Dictionary = _showers[kind]
+		var alpha: float = shower.opacity if kind==next else 0.0
+		if shower.tween!=null: shower.tween.kill()
+		if seconds==0:
+			shower.material.albedo_color.a = alpha
+			if alpha==0: _remove_shower(kind)
+		else:
+			shower.tween = create_tween()
+			shower.tween.tween_property(shower.material,"albedo_color:a",alpha,seconds)
+			if alpha==0: shower.tween.tween_callback(_remove_shower.bind(kind))
+	set_process(not _showers.is_empty())
+
+func _remove_shower(kind: String) -> void:
+	_showers[kind].node.free()
+	_showers.erase(kind)
+	if _showers.is_empty(): set_process(false)
+
+func _shower(next: String, covered: bool) -> Dictionary:
 	var flakes := next=="snow"
 	var particles := GPUParticles3D.new()
 	particles.amount = 768 if flakes else 1152
@@ -123,10 +158,14 @@ func _weather(sky: String, covered: bool) -> void:
 	quad.material = material
 	particles.draw_pass_1 = quad
 	particles.position = camera.global_position+Vector3.UP*4.0
-	_precipitation = particles
 	add_child(particles)
+	var opacity := material.albedo_color.a
+	if not covered: material.albedo_color.a = 0
+	return {"node":particles,"material":material,"opacity":opacity,"tween":null}
 
 func _process(_delta: float) -> void:
-	if is_instance_valid(_precipitation) and is_instance_valid(camera):
-		_precipitation.position = camera.global_position+Vector3.UP*4.0
-	else: set_process(false)
+	if not is_instance_valid(camera):
+		set_process(false)
+		return
+	var point := camera.global_position+Vector3.UP*4.0
+	for kind: String in _showers: _showers[kind].node.position = point

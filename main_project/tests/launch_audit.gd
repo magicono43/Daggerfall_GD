@@ -184,6 +184,15 @@ func check_play_capture() -> void:
 	check("sanitized",true,not raw.contains(fixture.sandbox) and not raw.contains(":/") and not raw.contains("keycode") and not raw.contains("session"))
 	check("real draws, host ticks and completed marker",true,report.windows.frames > 10 and report.windows.markers.size() == 2 and report.windows.markers[0].complete and report.metrics.has("main/physics/host/update/elapsed") and report.metrics.has("main/draw/frame/interval/elapsed"))
 
+func captured(id: String) -> Dictionary:
+	var actor: Dictionary = load("res://tests/actor_state_cases.gd").new().captured(id)
+	actor.skills.erase("added-skill")
+	return actor
+
+func capture(shell: Control, name: String) -> void:
+	await RenderingServer.frame_post_draw
+	shell.get_viewport().get_texture().get_image().save_png(fixture.sandbox.path_join(name+".png"))
+
 func run(h: Control, context: Dictionary) -> Dictionary:
 	host = h
 	fixture = context
@@ -233,6 +242,107 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 	await wait_route()
 	check("required providers load",false,flow._failed)
 	if flow._failed: return result()
+	if fixture.stage=="media-marker":
+		var marker_case: RefCounted = load("res://tests/environment_media_cases.gd").new()
+		await marker_case.exercise(h,self)
+		checks.append_array(marker_case.checks)
+		return result()
+	if fixture.stage=="death-clip":
+		c.select_folder(fixture.classic_source)
+		await wait_route()
+		check("committed title before death",true,c.route=="main_menu")
+		if c.route!="main_menu": return result()
+		var course: RefCounted = load("res://tests/lethal_event_cases.gd").new()
+		course.suite = self
+		course.core = h.session_shell.core
+		course.actors = course.core.actors
+		course.prevention.randomness = course.core.randomness
+		course.prevention.ready = true
+		course.prevention.sources = []
+		observations.movie = await course.real_movie(h)
+		return result()
+	if fixture.stage=="startup-missing":
+		check("unready setup has not consumed launch",true,not c.startup_resolved and not c.menu_entered)
+		c.setup_requested = true
+		c.select_folder(fixture.classic_source)
+		await wait_route()
+		check("prepared route before missing source",true,c.route=="optional_setup" and c.prepared_content.ok)
+		if c.route!="optional_setup": return result()
+		c._commit_prepared_content("run")
+		check("first title still owed","startup_movie",c.route)
+		# Redirect only the optional source lookup after successful validation.
+		var access: RefCounted = c.providers.classic
+		var active: String = access._active_source
+		access._active_source = fixture.sandbox
+		h.session_shell.synchronize_startup()
+		access._active_source = active
+		for tick in 60:
+			await host.get_tree().process_frame
+			if h.session_shell.core.snapshot().application=="menu": break
+		check("missing source satisfies first title once",true,c.startup_resolved and c.route=="main_menu" and h.session_shell.core.snapshot().application=="menu" and not c.finish_startup_movie())
+		check("missing source opens no window",true,h.session_shell.windows.top().is_empty() and h.session_shell.video_playback.measurements.terminals==0)
+		return result()
+	if fixture.stage=="startup-disabled":
+		check("persisted startup preference",false,c.settings.effective["media/startup_video"])
+		check("direct menu without movie",true,c.route=="main_menu" and c.startup_resolved and h.session_shell.video_playback.measurements.terminals==0)
+		return result()
+	if fixture.stage=="startup-clip":
+		var shell: RefCounted = h.session_shell
+		var video: Control = shell.video_playback
+		check("startup default enabled",true,c.settings.effective["media/startup_video"])
+		var held := InputEventKey.new()
+		held.keycode = KEY_ENTER
+		held.pressed = true
+		video._input(held)
+		c.select_folder(fixture.classic_source)
+		await wait_route()
+		check("title waits for original movie",true,c.route=="startup_movie" and video.owns_scope(shell.STARTUP_MOVIE) and shell.core.snapshot().application!="menu")
+		if c.route!="startup_movie": return result()
+		video._input(held)
+		held.pressed = false
+		video._input(held)
+		check("held Continue did not skip",true,video.owns_scope(shell.STARTUP_MOVIE))
+		for frame in 300:
+			if video.measurements.frames>1: break
+			await host.get_tree().process_frame
+		check("classic startup frame presented",true,video.measurements.frames>0)
+		if DisplayServer.get_name()!="headless":
+			await RenderingServer.frame_post_draw
+			host.get_viewport().get_texture().get_image().save_png(fixture.sandbox.path_join("startup.png"))
+		profile_key(KEY_F10)
+		for frame in 120:
+			await host.get_tree().process_frame
+			if shell.core.snapshot().application=="menu": break
+		check("single cleaned title handoff",true,c.startup_resolved and c.route=="main_menu" and shell.core.snapshot().application=="menu" and video.measurements.terminals==1 and shell.windows.top().is_empty())
+		check("late finish ignored",false,c.finish_startup_movie())
+		observations.startup = video.measurements.duplicate(true)
+		var title: RefCounted = load("res://tests/title_cases.gd").new()
+		title.bind_title(self)
+		if not title.select_control("Settings / Setup"): return result()
+		await title.settle()
+		var toggle: CheckBox = host.panel.get_node_or_null("StartupVideo")
+		check("stock startup setting",true,is_instance_valid(toggle) and toggle.button_pressed)
+		if not is_instance_valid(toggle): return result()
+		var owner: RefCounted = c.providers.media_preferences
+		check("invalid preference rejected",false,owner.select_startup_video(1).ok)
+		var settings: RefCounted = c.settings
+		settings.adapter.faults.settings_stage = true
+		toggle.grab_focus()
+		toggle.button_pressed = false
+		await title.settle()
+		check("live change before failed persistence",true,not settings.effective["media/startup_video"] and settings.value(settings.persisted,"media/startup_video"))
+		var feedback: Label = host.panel.get_node("StartupVideoStatus")
+		check("visible unsaved feedback",true,feedback.is_visible_in_tree() and feedback.text.contains("could not be saved"))
+		settings.adapter.faults.erase("settings_stage")
+		toggle.button_pressed = true
+		toggle.button_pressed = false
+		await title.settle()
+		check("independent startup choice",true,not settings.value(settings.persisted,"media/startup_video") and settings.effective["media/creation_videos"] and video.measurements.terminals==1)
+		if DisplayServer.get_name()!="headless": await title.capture(host,"startup-setting")
+		if title.select_control("Continue"):
+			await title.settle()
+			check("return without replay",true,c.route=="main_menu" and video.measurements.terminals==1)
+		return result()
 	if fixture.stage.begins_with("quest-"):
 		var script := "quest_owner_cases" if fixture.stage == "quest-owner" else "quest_pack_cases"
 		if fixture.stage=="quest-messages": script = "locale_font_cases"

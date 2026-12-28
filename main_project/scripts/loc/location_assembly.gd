@@ -239,6 +239,18 @@ func _placed_flats(block: Dictionary, p: Dictionary, placed: Node3D, area: Dicti
 		var t: Dictionary = r.get("texture",{})
 		var actor: bool = r.type == "person"
 		if not actor and not t.is_empty():
+			if area.kind=="exterior" and t.archive==210 and core!=null:
+				var lamp := OmniLight3D.new()
+				lamp.position = _record_pose(r,block,p).origin+Vector3.UP*1.6
+				lamp.light_color = Color("ffbf77")
+				lamp.light_energy = 2.0
+				lamp.omni_range = 7.0
+				lamp.distance_fade_enabled = true
+				lamp.distance_fade_begin = 45.0
+				lamp.distance_fade_length = 6.5
+				lamp.visible = core.climate.view.get("city_lights",false)
+				core.climate.lamps_changed.connect(lamp.set_visible)
+				placed.add_child(lamp)
 			if t.archive == 199:
 				if t.record in [15,16,19]: return _result("provider_pending","Required encounter or treasure marker "+r.id)
 				continue

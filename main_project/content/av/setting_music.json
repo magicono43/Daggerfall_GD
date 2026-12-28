@@ -1,0 +1,177 @@
+{
+  "domain": "av.dungeon-music",
+  "path": "settings",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "sunny",
+      "value": {
+        "schema": "dungeon-music-v1", "kind": "playlist",
+        "tracks": ["song.gday___d","song.swimming","song.gsunny2","song.sunnyday","song.02","song.03","song.22"],
+        "selection": "daily", "switch_at": "prompt",
+        "blend_seconds": 0.6, "fallback": null,
+        "provenance": {"pool":"DFU 1.1.1 SongManager logical MIDI.BSA identifiers, MIT reference. Media from selected installation."}
+      }
+    },
+    {
+      "id": "cloudy",
+      "value": {
+        "schema": "dungeon-music-v1", "kind": "playlist",
+        "tracks": ["song.gday___d","song.swimming","song.gsunny2","song.sunnyday","song.02","song.03","song.22","song.29","song.12"],
+        "selection": "daily", "switch_at": "prompt",
+        "blend_seconds": 0.6, "fallback": null,
+        "provenance": {"pool":"DFU 1.1.1 SongManager logical MIDI.BSA identifiers, MIT reference. Media from selected installation."}
+      }
+    },
+    {
+      "id": "overcast",
+      "value": {
+        "schema": "dungeon-music-v1", "kind": "playlist",
+        "tracks": ["song.29","song.12","song.13","song.gpalac","song.overcast"],
+        "selection": "daily", "switch_at": "prompt",
+        "blend_seconds": 0.6, "fallback": null,
+        "provenance": {"pool":"DFU 1.1.1 SongManager logical MIDI.BSA identifiers, MIT reference. Media from selected installation."}
+      }
+    },
+    {
+      "id": "rain",
+      "value": {
+        "schema": "dungeon-music-v1", "kind": "playlist",
+        "tracks": ["song.overlong","song.raining","song.08"],
+        "selection": "daily", "switch_at": "prompt",
+        "blend_seconds": 0.6, "fallback": null,
+        "provenance": {"pool":"DFU 1.1.1 SongManager logical MIDI.BSA identifiers, MIT reference. Media from selected installation."}
+      }
+    },
+    {
+      "id": "snow",
+      "value": {
+        "schema": "dungeon-music-v1", "kind": "playlist",
+        "tracks": ["song.20","song.gsnow__b","song.oversnow","song.snowing"],
+        "selection": "daily", "switch_at": "prompt",
+        "blend_seconds": 0.6, "fallback": null,
+        "provenance": {"pool":"DFU 1.1.1 SongManager logical MIDI.BSA identifiers, MIT reference. Media from selected installation."}
+      }
+    },
+    {
+      "id": "night",
+      "value": {
+        "schema": "dungeon-music-v1", "kind": "playlist",
+        "tracks": ["song.10","song.11","song.gcurse","song.geerie","song.gruins","song.18","song.21"],
+        "selection": "daily", "switch_at": "prompt",
+        "blend_seconds": 0.6, "fallback": null,
+        "provenance": {"pool":"DFU 1.1.1 SongManager logical MIDI.BSA identifiers, MIT reference. Media from selected installation."}
+      }
+    },
+    {
+      "id": "tavern",
+      "value": {
+        "schema": "dungeon-music-v1", "kind": "playlist",
+        "tracks": ["song.square_2","song.tavern","song.folk1","song.folk2","song.folk3"],
+        "selection": "rotation", "switch_at": "prompt",
+        "blend_seconds": 0.6, "fallback": null,
+        "provenance": {"pool":"DFU 1.1.1 SongManager logical MIDI.BSA identifiers, MIT reference. Media from selected installation."}
+      }
+    },
+    {
+      "id": "shop",
+      "value": {
+        "schema": "dungeon-music-v1", "kind": "playlist",
+        "tracks": ["song.gshop"],
+        "selection": "daily", "switch_at": "prompt",
+        "blend_seconds": 0.6, "fallback": null,
+        "provenance": {"pool":"DFU 1.1.1 SongManager logical MIDI.BSA identifiers, MIT reference. Media from selected installation."}
+      }
+    },
+    {
+      "id": "mages",
+      "value": {
+        "schema": "dungeon-music-v1", "kind": "playlist",
+        "tracks": ["song.gmage_3","song.magic_2"],
+        "selection": "random", "switch_at": "prompt",
+        "blend_seconds": 0.6, "fallback": null,
+        "provenance": {"pool":"DFU 1.1.1 SongManager logical MIDI.BSA identifiers, MIT reference. Media from selected installation."}
+      }
+    },
+    {
+      "id": "interior",
+      "value": {
+        "schema": "dungeon-music-v1", "kind": "playlist",
+        "tracks": ["song.23"],
+        "selection": "daily", "switch_at": "prompt",
+        "blend_seconds": 0.6, "fallback": null,
+        "provenance": {"pool":"DFU 1.1.1 SongManager logical MIDI.BSA identifiers, MIT reference. Media from selected installation."}
+      }
+    },
+    {
+      "id": "knight",
+      "value": {
+        "schema": "dungeon-music-v1", "kind": "playlist",
+        "tracks": ["song.17"],
+        "selection": "daily", "switch_at": "prompt",
+        "blend_seconds": 0.6, "fallback": null,
+        "provenance": {"pool":"DFU 1.1.1 SongManager logical MIDI.BSA identifiers, MIT reference. Media from selected installation."}
+      }
+    },
+    {
+      "id": "palace",
+      "value": {
+        "schema": "dungeon-music-v1", "kind": "playlist",
+        "tracks": ["song.06"],
+        "selection": "daily", "switch_at": "prompt",
+        "blend_seconds": 0.6, "fallback": null,
+        "provenance": {"pool":"DFU 1.1.1 SongManager logical MIDI.BSA identifiers, MIT reference. Media from selected installation."}
+      }
+    },
+    {
+      "id": "castle",
+      "value": {
+        "schema": "dungeon-music-v1", "kind": "playlist",
+        "tracks": ["song.gpalac"],
+        "selection": "daily", "switch_at": "prompt",
+        "blend_seconds": 0.6, "fallback": null,
+        "provenance": {"pool":"DFU 1.1.1 SongManager logical MIDI.BSA identifiers, MIT reference. Media from selected installation."}
+      }
+    },
+    {
+      "id": "court",
+      "value": {
+        "schema": "dungeon-music-v1", "kind": "playlist",
+        "tracks": ["song.11"],
+        "selection": "daily", "switch_at": "prompt",
+        "blend_seconds": 0.6, "fallback": null,
+        "provenance": {"pool":"DFU 1.1.1 SongManager logical MIDI.BSA identifiers, MIT reference. Media from selected installation."}
+      }
+    },
+    {
+      "id": "temple-good",
+      "value": {
+        "schema": "dungeon-music-v1", "kind": "playlist",
+        "tracks": ["song.ggood"],
+        "selection": "daily", "switch_at": "prompt",
+        "blend_seconds": 0.6, "fallback": null,
+        "provenance": {"pool":"DFU 1.1.1 SongManager logical MIDI.BSA identifiers, MIT reference. Media from selected installation."}
+      }
+    },
+    {
+      "id": "temple-neutral",
+      "value": {
+        "schema": "dungeon-music-v1", "kind": "playlist",
+        "tracks": ["song.gneut"],
+        "selection": "daily", "switch_at": "prompt",
+        "blend_seconds": 0.6, "fallback": null,
+        "provenance": {"pool":"DFU 1.1.1 SongManager logical MIDI.BSA identifiers, MIT reference. Media from selected installation."}
+      }
+    },
+    {
+      "id": "temple-bad",
+      "value": {
+        "schema": "dungeon-music-v1", "kind": "playlist",
+        "tracks": ["song.gbad"],
+        "selection": "daily", "switch_at": "prompt",
+        "blend_seconds": 0.6, "fallback": null,
+        "provenance": {"pool":"DFU 1.1.1 SongManager logical MIDI.BSA identifiers, MIT reference. Media from selected installation."}
+      }
+    }
+  ]
+}

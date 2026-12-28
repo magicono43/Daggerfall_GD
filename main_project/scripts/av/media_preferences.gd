@@ -16,6 +16,7 @@ func declare_settings(owner: RefCounted) -> void:
 	owner.declare(SETTING,"",TYPE_STRING,"live",valid_reference)
 	owner.declare(SKIP_SETTING,"authored",TYPE_STRING,"live",func(value: String): return value in ["authored","any","skip","back"])
 	owner.declare("media/creation_videos",true,TYPE_BOOL,"live")
+	owner.declare("media/startup_video",true,TYPE_BOOL,"live")
 	owner.declare(MUSIC_VOLUME,70.0,TYPE_FLOAT,"live",valid_music_volume)
 	owner.declare(MUSIC_MUTE,false,TYPE_BOOL,"live")
 
@@ -87,6 +88,10 @@ func skip_message(result: Dictionary) -> String:
 	if result.get("application", "") != "accepted" or not result.get("rejected", []).is_empty():
 		return "Cinematic skip preference rejected; previous policy retained."
 	return "Cinematic skip preference saved." if result.ok else "Cinematic skip preference applied, not saved; Retry Save."
+
+func select_startup_video(enabled: Variant) -> Dictionary:
+	if settings==null or not enabled is bool: return {"ok":false,"application":"rejected"}
+	return settings.apply({"media/startup_video":enabled},func(values: Dictionary): return values.size()==1 and values.get("media/startup_video") is bool)
 
 func select_creation_videos(enabled: bool) -> Dictionary:
 	return settings.apply({"media/creation_videos":enabled},func(values: Dictionary): return values.size() == 1 and values.get("media/creation_videos") is bool)

@@ -1,5 +1,16 @@
 # Native playback — IMP-008 increment 3
 
+**IMP-035** uses the same consumer for the optional first-title
+`ANIM0001.VID` and post-teardown `ANIM0012.VID`. The startup controller
+resolves the step once after content commitment, including disabled,
+missing and failed cases. The setting affects the next launch. CORE
+retains the death continuation through menu recovery. Both original
+sources use 1.6 display aspect and fresh digital skip. Each cinematic
+owns one scoped ambience request, including classic source references.
+Release occurs after worker and audio cleanup, before the terminal.
+An explicit invalid bank is a content error. Default-bank admission is
+deferred to MIDI preparation so recordings remain independent.
+
 IMP-015 increment 4 adds an optional creation sequence through this same consumer,
 using ordered logical targets `creation.intro.0..2`. The baseline supplies bounded
 classic VID source receipts; replacements use the existing native profiles.

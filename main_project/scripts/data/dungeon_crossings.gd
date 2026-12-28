@@ -23,6 +23,7 @@ var _registry: WeakRef
 var _bounds := []
 const Travel = preload("res://scripts/data/travel_policy.gd")
 var _travel := {}
+var media: RefCounted
 const Civilians = preload("res://scripts/data/civilian_policy.gd")
 var _civilians := {}
 const Talk = preload("res://scripts/data/talk_policy.gd")
@@ -177,6 +178,9 @@ func reference_targets(domain: String, resources: Dictionary) -> Array:
 		for topic: Dictionary in v.get("talk",{}).get("topics",{}).values():
 			if domain==Geo.DOMAIN and topic.has("region"): targets[topic.region] = true
 			if domain==Factions.DOMAIN and topic.has("faction"): targets[topic.faction] = true
+		if domain=="media.assets":
+			for image: Dictionary in Travel.images(v.get("travel",{})).values():
+				targets["exports/"+image.provider+"#"+image.key] = true
 		if domain in ["media.assets","readables.works"]: continue
 		if domain==Factions.DOMAIN:
 			for id in recipes.get("temples",{}).values(): targets[Factions.BASE_PATH+"#faction-"+str(int(id))] = true
@@ -386,6 +390,14 @@ func validate_references(resources: Dictionary) -> Array:
 			if indoor_defaults.has(v.exterior) and indoor_defaults[v.exterior]!=v.placed:
 				issues.append(_issue(row,"placed","Conflicting room policies.",v.exterior))
 			indoor_defaults[v.exterior] = v.placed
+		var images := Travel.images(v.get("travel",{}))
+		for path: String in images:
+			var art: Dictionary = images[path]
+			var resource: Dictionary = resources.get("media.assets:exports/"+art.provider,{}).get("records",{}).get(art.key,{})
+			var size: Dictionary = media.candidate_image_extent(_ticket,art.key,resource) if media!=null else {"ok":false}
+			if not size.ok or size.width!=1024 or size.height!=220:
+				var parent := path.get_basename()
+				issues.append(_issue(row,parent if row.fields.has(parent) else "travel","A 1024 by 220 sky panorama is required.",art.provider+"/"+art.key))
 		var targets := Travel.references(v.get("travel",{}))
 		for key: String in targets:
 			if _value(resources,Geo.DOMAIN,key).get("kind")!=targets[key]:

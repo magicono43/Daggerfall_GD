@@ -367,7 +367,7 @@ func real_movie(shell: Control) -> Dictionary:
 	check("original movie handoff pending","presentation",core.snapshot().phase)
 	Input.parse_input_event(held.duplicate())
 	await shell.get_tree().process_frame
-	check("initial held input cannot skip movie",[],terminals)
+	check("initial held input cannot skip movie",[],terminals.duplicate())
 	# The original movie opens on black. Review a later source frame as well as
 	# decoder admission; this clock is AV presentation time, never gameplay time.
 	deadline = Time.get_ticks_msec()+8000

@@ -274,6 +274,15 @@ func video_source(file: String) -> Dictionary:
 		return {"ok":false,"kind":"source_unavailable","reason":"An active, explicitly declared VID source is required."}
 	return _active[file.to_upper()].video_source()
 
+func startup_video_source() -> Dictionary:
+	if not ready(): return {"ok":false,"kind":"before_readiness"}
+	var reader := MediaReader.new("classic-vid-v1")
+	var checked: Dictionary = reader.initialize(_active_source.path_join("ANIM0001.VID"))
+	if not checked.ok: return checked
+	var source: Dictionary = reader.video_source()
+	reader.close()
+	return source
+
 func death_video_source() -> Dictionary:
 	# CORE-008 explicitly consumes this optional original after teardown. It is
 	# not a required startup manifest entry and cannot make missing videos block
@@ -596,6 +605,43 @@ func creation_source(file: String) -> Dictionary:
 	stream.close()
 	if bytes.size() != length: return {"ok":false,"reason":"Incomplete creation source read: "+file}
 	return {"ok":true,"bytes":bytes,"source":_active_source.path_join(file),"sha256":ActorFormats.sha256(bytes)}
+
+
+## DFU SkyFile. Two records of 32 indexed frames share 32 RGB palettes.
+## Return only the requested halves. AV owns texture lifetime and flipping.
+func sky_frame(archive: int, frame: int, night: bool) -> Dictionary:
+	var missing := {"ok":false,"kind":"sky_unavailable","archive":archive}
+	if not ready() or archive<0 or archive>=32 or frame<0 or frame>=32: return missing
+	var path := "SKY%02d.DAT"%archive
+	var height := 220
+	var palette: PackedByteArray
+	var pixels: PackedByteArray
+	if night:
+		path = "NITE%02dI0.IMG"%[3,1,2,0][archive/8]
+		height = 219
+		var colors := FileAccess.open(_active_source.path_join("NIGHTSKY.COL"),FileAccess.READ)
+		if colors==null or colors.get_length()!=776: return missing
+		colors.seek(8)
+		palette = colors.get_buffer(768)
+	var stream := FileAccess.open(_active_source.path_join(path),FileAccess.READ)
+	if stream==null: return missing
+	var count := 512*height
+	if night:
+		if stream.get_length()!=count: return missing
+		pixels = stream.get_buffer(count)
+		if pixels.size()!=count: return missing
+		for y in height: pixels[512*y+511] = pixels[512*y+510]
+	else:
+		if stream.get_length()!=549120+64*count: return missing
+		stream.seek(776*frame+8)
+		palette = stream.get_buffer(768)
+		for side in 2:
+			stream.seek(549120+count*(side*32+frame))
+			pixels.append_array(stream.get_buffer(count))
+	if palette.size()!=768 or pixels.size()!=count*(1 if night else 2): return missing
+	var i := int(pixels[pixels.size()-512])*3
+	return {"ok":true,"pixels":pixels,"palette":palette,"height":height,
+		"horizon":Color8(palette[i],palette[i+1],palette[i+2]),"source":path}
 
 func presentation_palette() -> Dictionary:
 	# Separate post-color capability; never changes an image's decode palette.

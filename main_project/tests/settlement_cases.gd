@@ -989,9 +989,15 @@ func _trip(h, interact, side: String, greeting := true) -> bool:
 	h.check("released "+side,true,w.playable(w._scope) and h.core.gates.gameplay_input())
 	if h.rendered:
 		h.observations[side+"_audio"] = {"submissions":audio.submissions-submissions,"voices":audio.voices.keys()}
-		h.check("static passage has no action-door cue "+side,submissions,audio.submissions)
+		var ambient := 0
+		for source: String in audio.voices:
+			if source.begins_with("environment:") and audio.voices[source].serial>serial: ambient += 1
+		h.check("static passage has no action-door cue "+side,submissions+ambient,audio.submissions)
 		h.check("live audio camera and no old voices "+side,true,audio.listener==h.shell.view_camera and audio.voices.values().all(func(v): return v.serial>serial))
-		h.check("no PH music or dungeon ambience "+side,true,w.music_site(w._scope).is_empty() and (not is_instance_valid(h.shell.dungeon_music) or h.shell.dungeon_music._site.is_empty()) and not audio.get_node("DungeonAmbience").is_processing() and audio.get_node("DungeonSceneryAudio")._ticket.is_empty())
+		h.check("no PH music or dungeon ambience "+side,true,w.music_site(w._scope).is_empty() and not audio.get_node("DungeonAmbience").is_processing() and audio.get_node("DungeonSceneryAudio")._ticket.is_empty())
+		if is_instance_valid(h.shell.dungeon_music):
+			var current: Dictionary = w.music_context(w._scope)
+			h.check("committed music context "+side,current,h.shell.dungeon_music._context)
 	return h.result().ok
 
 
@@ -1234,6 +1240,7 @@ static func recover(h) -> bool:
 			pending.merge({"z-table.json":["Invalid Talk table","entrance"],"z-order.json":["Unsupported regional direction","entrance"],"z-link.json":["Missing Talk region","talk.topics.packs/night.streets#bad"]})
 	if h.stage=="town-fast-invalid":
 		pending = {"z-bad-rate.json":["Invalid travel rate foot","entrance"],
+			"bad-art.json":["sky panorama is required","travel.atmosphere.Rain"],
 			"z-bad-site.json":["Missing travel location","travel.closed"],
 			"z-bad-street.json":["Arrival outside the fitted street approach","markers"]}
 	h.observations.rejected = []

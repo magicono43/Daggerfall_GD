@@ -918,6 +918,18 @@ func _inn(h, terrain) -> void:
 	var room: RefCounted = npc.live
 	var row: Dictionary = room.rows["record-00491"]
 	if h.stage=="town-placed-inn":
+		var music: Node = h.shell.dungeon_music
+		var time_data := preload("res://scripts/time/calendar.gd").to_classic(h.core.calendar.query().timestamp)
+		var days: int = time_data.minute/1440
+		h.check("actual tavern context","tavern",music.projection().playlist)
+		if music.projection().playlist!="tavern": return
+		var pool: Array = music._policy.profile.tracks
+		var track: String = pool[days%pool.size()]
+		for i in 360:
+			if music.projection().track==track or not music.projection().issue.is_empty(): break
+			await h.frames(1)
+		h.observations.tavern_music = music.projection()
+		h.check("audible tavern rotation",track,music.projection().track)
 		if FileAccess.file_exists(h.sandbox.path_join("regional")):
 			if not await _quarantine(h,row): return
 		elif not _bind(h): return
@@ -948,6 +960,9 @@ func _inn(h, terrain) -> void:
 	h.aim(link.exit.position)
 	await h.frames(5)
 	await _trip(h,use,"exterior")
+	if h.stage=="town-placed-inn":
+		await h.frames(4)
+		h.check("left tavern music",false,h.shell.dungeon_music.projection().playlist=="tavern")
 
 func _measure_fixture(move: RefCounted, record: String) -> Array:
 	var times := []

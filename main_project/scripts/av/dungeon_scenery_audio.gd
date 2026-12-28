@@ -14,7 +14,15 @@ var _playing := {}
 var _until_sample := 0.0
 var diagnostics := {} # Unavailable clips in the current immutable activation.
 
-func bind(audio: Node3D, loc: Node) -> void:
+var _mix: RefCounted
+
+func _apply_mix() -> void:
+	if _mix!=null:
+		for id: String in _playing: playback.set_gain(id,_mix.effective(_scope))
+
+func bind(audio: Node3D, loc: Node, mix: RefCounted = null) -> void:
+	_mix = mix
+	if _mix!=null: _mix.changed.connect(_apply_mix)
 	playback = audio
 	assembly = loc
 	assembly.geometry_committed.connect(activate)
@@ -119,6 +127,7 @@ func _sample(position: Vector3, measure_work := false, observation: Variant = nu
 		var result: Dictionary = playback.play_background_loop(_scope,id,source.sound,source.profile_id,source.position+assembly.layout_offset(_ticket))
 		if result.ok:
 			_playing[id] = true
+			if _mix!=null: playback.set_gain(id,_mix.effective(_scope))
 		elif result.kind not in ["audio-budget-omitted","retired-source","stale-source"]:
 			diagnostics[source.clip_key] = {"kind":result.kind,"selector":source.selector,"source":id}
 	return visited

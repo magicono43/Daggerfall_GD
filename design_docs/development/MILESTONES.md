@@ -657,11 +657,10 @@ The accepted opening uses the delivered spell, effect and weather
 services. The user [accepted IMP-033](evidence/IMP-033-DELIVERY-2026-12-28.md#user-acceptance)
 through `0ecff3dd` and [IMP-058](evidence/IMP-058-DELIVERY-2026-12-28.md#user-acceptance)
 through `c83a6181` on December 28. The Burgley checks cover targeted
-casting and equipped effects. The [IMP-034 targeted routes](evidence/IMP-034-WORK-2026-12-28.md)
-add multi-power G use, a separate interruption and controlled rare items.
-[IMP-034](handoffs/IMP-034-REMAINING-WORK-PROMPT.md),
-[IMP-035](tasks/IMP-035.md) and the combined
-scenarios below retain their own gates.
+casting and equipped effects. The user [accepted IMP-034](evidence/IMP-034-WORK-2026-12-28.md#user-acceptance)
+through `d2ae6b80` on December 28. Its targeted routes add multi-power G use,
+a separate interruption and controlled rare items. [IMP-035](handoffs/IMP-035-REMAINING-WORK-PROMPT.md)
+and the combined scenarios below retain their own gates.
 
 **Playable locations and maps.** Use a created character in ordinary play.
 Leave PH, walk to a real stock settlement, inspect a building, enter and

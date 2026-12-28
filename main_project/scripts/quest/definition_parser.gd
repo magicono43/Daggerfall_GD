@@ -522,7 +522,7 @@ func _bind(call: Dictionary) -> void:
 		var value: Variant = token
 		var valid := true
 		match kind:
-			"sky": valid = token in preload("res://scripts/data/travel_policy.gd").SKIES
+			"sky": valid = preload("res://scripts/data/travel_policy.gd").identifier(token)
 			"caster": valid = token in ["player-learned","player-item"]
 			"filter": valid = token in ["spell","effects"]
 			"identifiers":
@@ -778,6 +778,8 @@ func _validate_actions() -> void:
 					if place.get("kind") not in ["settlement","exterior"]:
 						_error("wrong_kind",task.id,"outdoor settlement or exterior",detail)
 					elif cmd.id=="@quest:weather":
+						if not _indexes.get("weather",preload("res://scripts/data/travel_policy.gd").PROFILES).has(args[1].value):
+							_error("missing",args[1].value,"published weather profile",detail)
 						if task.mode not in ["event","rising","continuous"]:
 							_error("unsupported",task.id,"leading weather condition",detail)
 					else:
