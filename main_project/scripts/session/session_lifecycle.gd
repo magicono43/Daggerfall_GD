@@ -767,7 +767,13 @@ func complete_cleanup(value: Dictionary, result: Dictionary) -> bool:
 			if _operation.has("native_original"):
 				_operation.failure_cause = _operation.get("failure_kind","")
 				_operation.failure_kind = "cleanup_failed"
-			_finish("Failed", result.get("reason", "Cleanup failed."), true)
+			var reason: String = result.get("reason","Cleanup failed.")
+			if _cleanup.purpose=="failure" and _operation.intent.get("selection",{}).has("creation"):
+				# The attempt ends now. Only its draft may return to Overview
+				# once cleanup succeeds, without a second terminal delivery.
+				_cleanup.creator = creation.token()
+				reason = _operation.get("entry_failure",reason)
+			_finish("Failed",reason,true)
 		return true
 	var work := _cleanup.duplicate(true)
 	_cleanup.clear()
@@ -779,7 +785,7 @@ func complete_cleanup(value: Dictionary, result: Dictionary) -> bool:
 	gates.hud_bound = false
 	_commit({"session": "", "status": "absent", "ready": false, "baseline_ready": false}, "scope safely ended", "session_ended" if not old.is_empty() else "", {"session": old, "reason": last_intent.get("mode", "failure")})
 	if work.purpose == "failure" or not busy():
-		var creator: bool = busy() and _operation.intent.get("selection",{}).has("creation") and not creation.token().is_empty()
+		var creator: bool = not creation.token().is_empty() and (work.get("creator")==creation.token() or (busy() and _operation.intent.get("selection",{}).has("creation")))
 		_commit({"application": "menu" if creator else "recovery", "phase": "failed"}, "Safe cleanup complete. Retry, Main Menu or Quit.")
 		if busy():
 			_finish("Failed", _operation.get("entry_failure","Initialization failed; incomplete session cleaned."))
@@ -967,8 +973,11 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		return false
 	if result.get("ok",false) and _operation.has("placement_ticket"):
 		if not is_instance_valid(placement) or not placement.placement_ready(_operation.placement_ticket,_state.session):
-			diagnostic.emit("Required MOVE placement is unresolved; initialization remains gated.")
-			return false
+			if _operation.intent.get("selection",{}).has("creation"):
+				result = {"ok":false,"reason":"Starting position changed. Retry Begin Game."}
+			else:
+				diagnostic.emit("Required MOVE placement is unresolved; initialization remains gated.")
+				return false
 	var checked := validate_bindings(result.get("services", []))
 	if not result.get("ok", false) or not checked.ok:
 		if _operation.intent.get("selection",{}).has("creation"):
@@ -1169,6 +1178,14 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	if _operation.has("native_original"):
 		_operation.native_runtime_ready = true
 		return true
+	if _operation.intent.get("selection",{}).has("creation"):
+		# Increment 2 inserts the immediate opening queue before this release.
+		var pose: Dictionary = placement.snapshot()
+		if not world.playable(value.scope) or not pose.has("shape") or not placement.prepared_capsule_current(pose,pose.shape) or not provider.created_view_ready(value.scope,pose) or not economy.ready(value.scope,world._state.knowledge.discovery.character) or not world.regional(value.scope).ok:
+			_operation.entry_failure = "The starting position or region changed during loading."
+			_commit({"ready":false,"phase":"replacement"},_operation.entry_failure)
+			_cleanup_scope(_state.session,"failure")
+			return true
 	items._fresh_inventory.clear() # Its only consumer was this covered initialization.
 	_fresh_enemy_ticket.clear()
 	_fresh_enemy_declaration.clear()

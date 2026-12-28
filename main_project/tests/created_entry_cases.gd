@@ -3,6 +3,8 @@ extends "res://tests/title_cases.gd"
 ## hardware events and the explicitly selected failure boundary are controlled.
 const Creator = preload("res://tests/creation_identity_ui_cases.gd")
 const Custom = preload("res://scripts/char/custom_career.gd")
+const Gate = preload("res://tests/ph_crossing_mods.gd")
+var gate := ""
 var creator := Creator.new()
 var view: RefCounted
 var outcomes := []
@@ -115,11 +117,12 @@ func exercise(audit: RefCounted) -> void:
 
 func prepare_title(audit: RefCounted) -> bool:
 	bind_title(audit)
+	gate = audit.fixture.get("gate","")
 	expanded = audit.fixture.get("extra_regions",false) or audit.fixture.get("created_mod",false)
 	biography_case = audit.fixture.get("biography_case","")
 	creator.sandbox = sandbox
 	var c: RefCounted = host.controller
-	if stage not in ["created-read","traits-read"]:
+	if stage not in ["created-read","traits-read","created-first","created-return","created-travel","created-changed"]:
 		if c.route != "mandatory_setup": return false
 		c.settings.effective["startup/show_setup"] = true
 		if biography_case in ["direct","split"]:
@@ -145,8 +148,16 @@ func prepare_title(audit: RefCounted) -> bool:
 		if stage == "created-mod":
 			if not await install(audit): return false
 		else:
+			if gate != "":
+				if not Gate.install(c.mods,"invalid" if gate=="loose" else gate) or not c.mods.save_profile().ok: return false
 			c.select_folder(audit.fixture.classic_source)
 			await audit.wait_route()
+			if gate=="loose":
+				var issues: Array = c.prepared_content.get("issues",[])
+				observations.rejected = issues
+				check("bad return blocks publication",true,c.route=="package_recovery" and c.providers.definitions.content_ticket()==-1 and issues.any(func(i): return i.get("record")=="arrival" and i.get("provider",{}).get("provider")==Gate.ID))
+				if not Gate.install(c.mods,gate) or not select_control("Retry"): return false
+				await audit.wait_route()
 		if c.route != "optional_setup": observations.issues = c.prepared_content.get("issues",[])
 		check("source ready","optional_setup",c.route)
 		if c.route != "optional_setup": return false
@@ -158,9 +169,19 @@ func prepare_title(audit: RefCounted) -> bool:
 			await audit.wait_route()
 	check("stock locked publication",true,c.menu_entered and c.providers.definitions.content_ticket() >= 0)
 	if not c.menu_entered: return false
+	if gate != "":
+		var registry: RefCounted = c.providers.definitions
+		var winner: Dictionary = registry.query(Gate.DOMAIN,"packs/ph","entrance").record
+		check("locked gate",true,c.mods.locked and registry.preparation_gate().kind=="locked")
+		check("named installed door",true,winner.fields.doorway.provider==Gate.ID and winner.value.doorway=="woodland-gate" and winner.value.arrival=="woodland-return")
+		check("offset field winner","@loose" if gate=="loose" else Gate.ID,winner.fields.outside_offset.provider)
 	await settle()
 	core.terminal.connect(func(r: Dictionary):
 		ready_at = Time.get_ticks_usec()
+		if r.kind == "Succeeded" and core.snapshot().ready:
+			observations.ready_clock = core.calendar.query()
+			observations.ready_memory = OS.get_static_memory_usage()
+			observations.ready_weather = core.world._state.weather.duplicate(true)
 		outcomes.append(r.duplicate(true)))
 	core.saves.terminal.connect(func(r: Dictionary): terminals.append(r.duplicate(true)))
 	c.settings.effective["media/creation_videos"] = stage in ["created-read","created-clips"]
@@ -181,10 +202,33 @@ func created_course() -> void:
 	if biography_case!="":
 		await arkay()
 		return
+	if stage in ["created-first","created-return","created-travel","created-changed"]:
+		await exterior_reader()
+		return
 	if stage == "created-read":
+		if not await toggle_start(true): return
 		await read_character()
 		return
-	if stage == "created-repeat":
+	if stage == "created-failure":
+		if not await outside_failure(): return
+	elif stage == "created-outside":
+		visible_course = true
+		if not await preferences() or not await build("list") or not await submit_game(): return
+		var window: RefCounted = core.world.residency._window
+		if gate=="installed":
+			window.metrics = {"initial":window._slots.size()}
+			for i in 600:
+				if not window.pending(): break
+				await frames(1)
+			observations.neighbors = window.metrics.duplicate()
+			window.metrics = {"slots":window._slots.size()}
+			await frames(12)
+			observations.idle = window.metrics.duplicate()
+			check("settled terrain idle",true,not window.pending() and window.metrics.size()==1)
+			window.metrics.clear()
+		await creator.image(host,"outside.png")
+		if not await write_character(): return
+	elif stage == "created-repeat":
 		if not await repeat(): return
 	elif stage == "created-exit":
 		if not await build("list") or not await submit_game() or not await passage(): return
@@ -251,7 +295,46 @@ func arkay() -> void:
 	check("retire political state",true,f._links.graph.is_empty() and f._values.is_empty() and f._pending.is_empty())
 	observations.created_complete = true
 
+func grant_table() -> bool:
+	var mage := [0,35,1,86,7]
+	var hybrid := [7,41,35]
+	var spells := [mage,hybrid,[7,1,35],mage,[86,1,0,35],[41,1],[35]]
+	var weapons := [116,119,119,116,124,116,116,114,119,116,116,120,115,130,127,126,118,120,120,120]
+	var table: Dictionary = core.actors.definitions.query("session.scenarios","catalog",GRANTS).record.value
+	var input := expected.duplicate(true)
+	var player := preload("res://scripts/char/created_player.gd").capture(input)
+	var bad := table.duplicate(true)
+	bad["class-00"].spells.append("missing-spell")
+	check("required unknown spell fails",false,core.provider.plan_grants(input,player,bad).ok)
+	var obligations: Array = input.draft.selections.biography.intent.obligations
+	input.draft.retained["ignored-biography"] = obligations.duplicate(true)
+	input.draft.selections.biography.intent.obligations = []
+	for n in weapons.size():
+		player.career = "class-%02d"%n if n<18 else "custom"
+		if n>=18:
+			player.choices.custom_career = {"tiers":{"primary":["running"],"major":["mysticism" if n==18 else "climbing"],"minor":["destruction"]}}
+		var known: Array = spells[n] if n<7 else (hybrid if n==18 else [])
+		var wanted := [["dfu-item-"+str(weapons[n]),"steel" if n in [0,3,7,12,14] else "iron",1]]
+		if n==13: wanted.append_array([["dfu-item-127","steel",1],["dfu-item-131","",24]])
+		for use_lights in [false,true]:
+			input.start.item_lights = use_lights
+			var plan: Dictionary = core.provider.plan_grants(input,player,table)
+			if not plan.ok: return false
+			var gear := []
+			var supplies := {}
+			for grant in plan.kit.entries:
+				if grant.has("slot"): supplies[grant.slot] = grant.profile
+				elif grant.has("material") or grant.profile=="dfu-item-131": gear.append([grant.profile,grant.get("material",""),grant.quantity])
+				else: supplies[grant.profile] = supplies.get(grant.profile,0)+1
+			var clothing := {"shirt":"dfu-item-206","pants":"dfu-item-190"}
+			if use_lights: clothing.merge({"dfu-item-247":5,"dfu-item-253":2})
+			check("equipment %d lights %s"%[n,use_lights],wanted,gear)
+			check("supplies %d lights %s"%[n,use_lights],true,supplies==clothing and plan.kit.coins[0].quantity==100 and plan.kit.supplies[0].profile=="starter-spellbook")
+			check("resolved spells %d lights %s"%[n,use_lights],known.map(func(i):return "classic-spell-%03d"%i),plan.grants.map(func(g):return g.spell))
+	return true
+
 func history_keys() -> bool:
+	if not grant_table(): return false
 	await tap(KEY_N)
 	var sheet: Control = shell.character_view
 	if not sheet.active(): return false
@@ -370,9 +453,16 @@ func build(branch: String, career := "class-00", race := "breton", gender := "fe
 	return true
 
 func submit_game(retry := false) -> bool:
+	var before_saves := terminals.size()
 	var ok: Button = view._buttons.get("retry") if retry else creator.overview_button(view)
 	check("visible final control",true,is_instance_valid(ok) and ok.is_visible_in_tree() and not ok.disabled)
 	if not is_instance_valid(ok) or not ok.is_visible_in_tree() or ok.disabled: return false
+	var gaps := {"previous":Time.get_ticks_usec(),"max":0}
+	var frame := func():
+		var now := Time.get_ticks_usec()
+		gaps.max = maxi(gaps.max,now-gaps.previous)
+		gaps.previous = now
+	host.get_tree().process_frame.connect(frame)
 	if visible_course:
 		var field: LineEdit = view._editors["summary/name"]
 		field.text = "Mirielle Ash"
@@ -380,15 +470,20 @@ func submit_game(retry := false) -> bool:
 		await creator.image(host,"overview.png")
 		var old := expected.duplicate(true)
 		submitted_at = Time.get_ticks_usec()
+		gaps.previous = submitted_at
+		gaps.max = 0
 		ok.pressed.emit()
 		check("OK commits last field edit",true,core.busy() and core.last_intent.selection.creation.draft.selections.name == "Mirielle Ash")
 		check("earlier revision retired",false,core.creation.submit(core,old).get("ok",false))
 		if core.busy(): expected = core.last_intent.selection.creation
 	else:
 		submitted_at = Time.get_ticks_usec()
+		gaps.previous = submitted_at
+		gaps.max = 0
 		ok.pressed.emit()
 	check("overview OK admitted",true,core.busy())
 	if not core.busy():
+		host.get_tree().process_frame.disconnect(frame)
 		observations.creator_error = view.notice
 		observations.outcomes = outcomes
 		return false
@@ -406,15 +501,28 @@ func submit_game(retry := false) -> bool:
 	check("changed pending input refused","invalid",core.request(tampered).kind)
 	check("admitted draft cannot change","submitted",core.creation.edit("name",core.creation.token(),"Changed").kind)
 	check("entry gated",true,not core.gates.simulation() and not core.snapshot().ready)
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		observations.draw_phase = core.snapshot().phase
+		if not expected.start.in_dungeon:
+			check("first exterior draw covered",true,core.busy() and not core.snapshot().ready and not core.gates.gameplay_input() and core.gates.blocked("save"))
+		host.get_viewport().get_texture().get_image().save_png(sandbox.path_join(stage+"-entering.png"))
 	await wait_entry()
 	if core.snapshot().ready and DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
-	measured.append({"ready_us":ready_at-submitted_at,"playable_frame_us":Time.get_ticks_usec()-submitted_at,"stages":core.provider.timings.stages.duplicate(true)})
+	host.get_tree().process_frame.disconnect(frame)
+	measured.append({"largest_gap_us":gaps.max,"ready_us":ready_at-submitted_at,"playable_frame_us":Time.get_ticks_usec()-submitted_at,"stages":core.provider.timings.stages.duplicate(true)})
 	observations.measurements = measured
 	observations.submit_us = ready_at-submitted_at
 	observations.timings = core.provider.timings
 	observations.outcomes = outcomes
 	check("created entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return false
+	var instant: int = preload("res://scripts/time/calendar.gd").from_classic(523530).timestamp
+	var now: Dictionary = core.calendar.query()
+	check("exact opening instant",true,observations.ready_clock.timestamp==instant and observations.ready_clock.fraction==0 and core.calendar._fresh_origin==instant)
+	check("no first-frame catch-up",true,now.timestamp>=instant and now.timestamp-instant<60000)
+	check("no entry save",before_saves,terminals.size())
+	check("standing region agrees",core.world.presence(core.gates.session).region,core.world.regional(core.gates.session).region)
 	await settle()
 	var actor: Dictionary = core.actors.projection(core.snapshot().session,"player").record
 	var s: Dictionary = expected.draft.selections
@@ -436,7 +544,11 @@ func submit_game(retry := false) -> bool:
 	check("final skill adjustments once",true,actor.skills == expected.draft.validated.skills.provenance.evaluation.final)
 	check("attribute reallocation",true,actor.attributes == expected.draft.validated.attributes.provenance.evaluation.final)
 	check("mode",mode,actor.progression.policy.mode)
-	check("real opening",true,shell.placement.snapshot().position.distance_to(Vector3(12.75,0.91,-41.8)) < 0.08)
+	if expected.start.in_dungeon:
+		check("real opening",true,shell.placement.snapshot().position.distance_to(Vector3(12.75,0.91,-41.8)) < 0.08 and -shell.view_camera.global_basis.z.dot(Vector3.FORWARD)>0.999)
+		check("lazy indoor climate",{},core.world._state.weather.groups)
+	else:
+		if not doorstep(): return false
 	check("confirmed race and sex",true,actor.identity.race == s.race and actor.identity.gender == s.gender)
 	check("reflexes",s.reflexes,actor.identity.reflexes)
 	check("created service",true,core.player_actor == "player" and shell.vitals_view.actor == "player" and core.physical.available() and core.player_combat.available())
@@ -446,6 +558,25 @@ func submit_game(retry := false) -> bool:
 	check("delivery release",true,core.creation.token().is_empty() and core.creation._requests.is_empty() and core.last_intent.is_empty() and core.provider._entry.is_empty() and core.actors._fresh_receipts.is_empty() and core.items._fresh_inventory.is_empty())
 	return accounts() and grants(actor)
 
+
+func doorstep() -> bool:
+	var w: RefCounted = core.world
+	var scope: String = core.snapshot().session
+	var pose: Dictionary = shell.placement.snapshot()
+	var geo: Dictionary = w.presence(scope)
+	var door: Dictionary = shell.dungeon_assembly.traversal_binding(w._ticket,geo.doorway)
+	check("real exterior",true,w.outdoors() and w.visit.unvisited(w._state) and door.ok)
+	if not door.ok: return false
+	var heading: Vector3 = -shell.view_camera.global_basis.z
+	var distance: float = (pose.position-door.position).dot(door.normal)
+	observations.doorstep = [geo.site,geo.pixel,door.doorway,door.route.version,pose.position,heading,distance]
+	check("published entrance",true,geo.site=="packs/classic#place-04310" and geo.pixel==[109,158] and door.route.exterior=="packs/ph#exterior" and door.placement=="placement-00000" and door.record=="record-00000" and door.plane==17)
+	check("effective doorway","main-entrance" if gate=="" else "woodland-gate",geo.doorway)
+	var offset: float = {"":0.4,"installed":0.8,"loose":1.2}[gate]
+	check("standing and facing out",true,absf(distance-offset)<0.002 and heading.dot(door.normal)>0.9999 and pose.forward.dot(door.normal)>0.9999 and w.playable(scope))
+	check("unvisited",true,w.visit.dormant.is_empty() and w.population.state.is_empty() and w.treasure.records.is_empty() and core.automap.memory.state.maps.is_empty() and w._state.visit.reset_eligible_ms==0 and not w._state.visit.reset_due_after_departure)
+	check("one active climate",true,w._state.weather.groups.size()==1 and core.climate.view.weather==w._state.weather.id and core.climate.view.daylight and is_instance_valid(core.provider._lighting))
+	return true
 
 func press_creation(id: String) -> bool:
 	var ok := await creator.press(host,view,id)
@@ -475,26 +606,52 @@ func preferences() -> bool:
 	if not select_control("Settings / Setup"): return false
 	await settle()
 	var settings: RefCounted = host.controller.settings
-	for option in ["live_advancement","item_lights"]:
+	for option in ["live_advancement","item_lights","start_in_dungeon"]:
+		var default_on: bool = option=="start_in_dungeon"
 		var button_: CheckBox = host.panel.find_child("Creation_"+option,true,false)
 		if button_ == null: return false
 		var path: String = "creation/"+option
-		check("default off "+option,false,button_.button_pressed)
+		check("default "+option,default_on,button_.button_pressed)
+		if default_on:
+			button_.grab_focus()
+			host.panel.get_parent().ensure_control_visible(button_)
+			await settle()
+			await creator.image(host,"default-start.png")
 		var validator: Callable = settings.schema[path].validate
 		settings.schema[path].validate = func(_v): return false
-		button_.button_pressed = true
-		check("rejected "+option,true,not button_.button_pressed and not settings.effective[path])
+		button_.button_pressed = not default_on
+		check("rejected "+option,true,button_.button_pressed==default_on and settings.effective[path]==default_on)
 		settings.schema[path].validate = validator
 		settings.adapter.faults.settings_publish = true
-		button_.button_pressed = true
-		check("failed saving retains application "+option,true,button_.button_pressed and settings.effective[path] and not settings.value(settings.persisted,path))
+		button_.button_pressed = not default_on
+		check("failed saving retains application "+option,true,button_.button_pressed!=default_on and settings.effective[path]!=default_on and settings.value(settings.persisted,path)==default_on)
+		if default_on:
+			await settle()
+			await creator.image(host,"unsaved-start.png")
 		settings.adapter.faults.clear()
 		if not select_control("Retry saving preferences"): return false
 		await settle()
 		button_ = host.panel.find_child("Creation_"+option,true,false)
-		check("retry persistence "+option,true,settings.value(settings.persisted,path) and button_.button_pressed)
+		check("retry persistence "+option,true,settings.value(settings.persisted,path)!=default_on and button_.button_pressed!=default_on)
 		host.panel.get_parent().ensure_control_visible(button_)
 		await settle()
+	var start: CheckBox = host.panel.find_child("Creation_start_in_dungeon",true,false)
+	if start == null: return false
+	check_setting(start)
+	start.grab_focus()
+	host.panel.get_parent().ensure_control_visible(start)
+	await settle()
+	await mouse_click(start)
+	check("mouse enables dungeon",true,start.button_pressed and start.has_focus())
+	if stage == "created-outside":
+		joy(JOY_BUTTON_A,true)
+		joy(JOY_BUTTON_A,true)
+		await settle()
+		joy(JOY_BUTTON_A,false)
+		await settle()
+		check("controller outdoor start",false,settings.value(settings.persisted,"creation/start_in_dungeon"))
+	await settle()
+	check_start_status(start)
 	await creator.image(host,"new-character-settings.png")
 	if not select_control("Cancel"): return false
 	await settle()
@@ -532,6 +689,10 @@ func grants(actor: Dictionary) -> bool:
 		check("custom equipment restrictions",true,"forbidden_weaponry/axe" in core.actors.equipment_projection(core.snapshot().session,"player").restrictions)
 		if not (s.custom.tiers.primary+s.custom.tiers.major).any(func(id): return id in ["destruction","alteration","restoration","mysticism","illusion","thaumaturgy"]): known = []
 	check("exact ordered spells",known,knowledge())
+	if modified and career=="class-00":
+		check_lake_walker()
+	var progress: Dictionary = actor.progression
+	check("post-biography progression baseline",true,progress.current_sum==progress.s0 and progress.actual_level==1 and progress.earned_target==1 and progress.pending.is_empty())
 	check("practice starts at zero",true,actor.progression.practice.values().all(func(n): return n == 0))
 	var gold := 0
 	var shirt := "dfu-item-206" if s.gender == "female" else "dfu-item-165"
@@ -734,21 +895,250 @@ func write_character() -> bool:
 	for owner in ["actor","world","movement","time","item","economy"]:
 		check("settled "+owner,true,saved[owner].ok)
 		if not saved[owner].ok: return false
+	if stage in ["created-outside","created-first"]:
+		var world: Dictionary = saved.world.payload
+		for fault in (["dormant","treasure","population","version","reset","serial"] if stage=="created-outside" else ["removed","unearned"]):
+			var changed := world.duplicate(true)
+			match fault:
+				"removed": changed.erase("dormant")
+				"unearned": changed.traversal.serial = 0
+				"serial": changed.traversal.serial = 1
+				"version": changed.traversal.version = "wrong"
+				"reset": changed.visit.reset_due_after_departure = true
+				_: changed[fault] = {}
+			check("WORLD refuses "+fault,false,core.world.save_validate(changed).ok)
 	var invalid: Dictionary = saved.actor.payload.duplicate(true)
 	check("current CHAR payload accepted",true,core.actors.persistence.save_validate(invalid).ok)
 	invalid.records.player.record.choices.origin.portrait_set = "fake"
 	check("wrong portrait set rejected",false,core.actors.persistence.save_validate(invalid).ok)
-	if not modified:
+	if not modified and not expected.is_empty() and expected.draft.selections.class_method == "custom":
 		invalid = saved.actor.payload.duplicate(true)
 		invalid.records.player.record.choices.custom_career.hit_points_per_level += 1
 		check("unmatched custom career fingerprint rejected","incompatible_character",core.actors.persistence.save_validate(invalid).get("kind"))
-	var funded := variant_slot(identity,"funded")
-	if funded.is_empty(): return false
+	var funded := {}
+	if stage in ["created-write","created-mod"]:
+		funded = variant_slot(identity,"funded")
+		if funded.is_empty(): return false
 	write(sandbox.path_join("created-save.json"),Bundle.json_bytes({"identity":identity,"funded":funded,"state":saved,"spells":knowledge()}).get_string_from_utf8())
+	var retire_at := Time.get_ticks_usec()
 	await return_title()
 	await settle()
+	observations.release_us = Time.get_ticks_usec()-retire_at
+	observations.release_memory = OS.get_static_memory_usage()
+	check("world and presentation retired",true,core.world._scope=="" and core.world.residency._window==null and core.climate.view.is_empty() and not is_instance_valid(core.provider._lighting))
 	if not title("saved return","new_game"): return false
+	if stage=="created-first" and gate=="":
+		character_ids.append(identity.character)
+		mode = "live-ranked-v1"
+		lights = true
+		if not await build("list","class-13"): return false
+		check("next New Game inside",true,expected.start.in_dungeon)
+		return await submit_game()
 	return select_control("Quit")
+
+func check_lake_walker() -> void:
+	var book: Dictionary = core.magic.browse(core.gates.session,"player")
+	check("learned loose spell name",true,book.ok and book.entries.any(func(entry): return entry.spell=="classic-spell-001" and entry.name=="Lake Walker"))
+
+func check_start_status(control: CheckBox) -> void:
+	var message: Label = host.panel.get_child(control.get_index()+1)
+	var viewport: Rect2 = host.panel.get_parent().get_global_rect()
+	check("setting and feedback in view",true,control.has_focus() and viewport.encloses(control.get_global_rect()) and message.is_visible_in_tree() and viewport.encloses(message.get_global_rect()))
+
+func check_setting(control: CheckBox) -> void:
+	check("start label","Begin in the cave" if modified else "Start In Dungeon",control.text)
+	check("start help","Begin inside Privateer's Hold" if modified else "Start new game inside the first dungeon",control.tooltip_text)
+
+func toggle_start(expected_inside: bool) -> bool:
+	if not select_control("Settings / Setup"): return false
+	await settle()
+	var button_: CheckBox = host.panel.find_child("Creation_start_in_dungeon",true,false)
+	if button_ == null: return false
+	check_setting(button_)
+	check("persisted start on relaunch",expected_inside,button_.button_pressed)
+	button_.grab_focus()
+	host.panel.get_parent().ensure_control_visible(button_)
+	await settle()
+	await tap(KEY_SPACE)
+	await settle()
+	check_start_status(button_)
+	await creator.image(host,"relaunch-setting.png")
+	check("keyboard toggle retains focus",true,button_.has_focus() and button_.button_pressed != expected_inside)
+	check("new choice persisted",not expected_inside,host.controller.settings.value(host.controller.settings.persisted,"creation/start_in_dungeon"))
+	if not select_control("Cancel"): return false
+	await settle()
+	return true
+
+func exterior_reader() -> void:
+	var saved: Dictionary = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("created-save.json"))).value
+	var departed := stage == "created-return"
+	if not await toggle_start(departed): return
+	var hold: int = core.gates.acquire("created-observe","",["simulation","input"])
+	var start := Time.get_ticks_usec()
+	await load_slot(saved.identity)
+	observations.load_us = Time.get_ticks_usec()-start
+	observations.outcomes = outcomes
+	if stage=="created-changed":
+		var catalog: RefCounted = core.saves.publication_catalog()
+		var source: Dictionary = catalog.selected(saved.identity).reference
+		check("changed landing denied before allocation",true,outcomes.back().kind=="Failed" and outcomes.back().get("failure_kind")=="invalid_local_world" and not core.snapshot().ready and core.world._scope=="" and core.provider._entry.is_empty())
+		check("original slot preserved",source.sha256,FileAccess.get_sha256(catalog.root.path_join(source.file)))
+		core.gates.release(hold,"created-observe")
+		observations.created_complete = true
+		return
+	check("native exterior ready",true,core.snapshot().ready)
+	if not core.snapshot().ready: return
+	shell.pause()
+	shell.render()
+	var actual := snapshot()
+	for owner in ["actor","world","movement","time","item","economy"]:
+		check("same saved "+owner,true,actual[owner].ok and Equal.equal_input(actual[owner].payload,saved.state[owner].payload))
+	check("same character",saved.identity.character,core.saves.current_character())
+	check("same spellbook",saved.spells,knowledge())
+	check("no replay",true,core.creation.token().is_empty() and core.provider._entry.is_empty() and observations.clips.is_empty() and core.items._fresh_inventory.is_empty())
+	if not departed and not doorstep(): return
+	if not accounts(): return
+	core.gates.release(hold,"created-observe")
+	if not select_control("Resume"): return
+	await settle()
+	var doors := preload("res://tests/ph_crossing_cases.gd").new()
+	doors.host = host
+	doors.shell = shell
+	doors.core = core
+	doors.sandbox = sandbox
+	doors.stage = stage
+	doors.observations = observations
+	doors.doorway = core.world._state.traversal.doorway
+	if stage == "created-travel":
+		core.world.crossing.finished.connect(doors._finished)
+		core.world.crossing.observer = doors._mark
+		host.get_tree().process_frame.connect(doors._sample_frame)
+		await travel_before_entry(doors)
+		host.get_tree().process_frame.disconnect(doors._sample_frame)
+		core.world.crossing.observer = Callable()
+		core.world.crossing.finished.disconnect(doors._finished)
+		checks.append_array(doors.checks)
+		return
+	if not departed and gate=="":
+		if not await use_exterior_services(): return
+	if not await enter_from_outside(doors,departed): return
+	if not departed:
+		if not await write_character(): return
+	else:
+		await return_title()
+		await settle()
+	observations.created_complete = true
+
+func use_exterior_services() -> bool:
+	await tap(KEY_B)
+	check("outdoor inventory",true,shell.inventory_view.active() and not possessions().is_empty())
+	if not shell.inventory_view.active(): return false
+	shell.inventory_view.close()
+	await settle()
+	var scope: String = core.gates.session
+	await shell.quicksave()
+	var target: Dictionary = core.saves.quick_target()
+	check("quick save before visiting",true,target.ok)
+	if not target.ok or shell.quickload().kind!="pending": return false
+	await wait_entry()
+	confirm_discard()
+	await wait_entry()
+	shell.render()
+	await settle()
+	check("unvisited quick load",true,core.snapshot().ready and core.gates.session!=scope and doorstep())
+	if not core.snapshot().ready: return false
+	scope = core.gates.session
+	var book: Dictionary = core.magic.browse(scope,"player")
+	for entry: Dictionary in book.get("entries",[]):
+		if entry.spell!="classic-spell-001": continue
+		var choice: Dictionary = core.magic.capture(scope,"player",entry.id)
+		if not choice.ok or not core.casting.ready(core.magic,choice.intent).ok: return false
+		var attempt: Dictionary = core.casting.attempt(core.provider,{"session":scope,"actor":"player","ready":core.casting.ready_context(scope,"player"),"origin":"coordinator","sequence":1})
+		observations.cast = attempt
+		check("granted Buoyancy cast",true,attempt.ok)
+		for i in 100:
+			await frames(1)
+			if core.casting.crossing_ready(): break
+		return attempt.ok and core.casting.crossing_ready()
+	return false
+
+func enter_from_outside(doors: RefCounted, departed: bool) -> bool:
+	var w: RefCounted = core.world
+	var events := []
+	w.crossing.finished.connect(func(r: Dictionary): events.append(r))
+	var sky: Dictionary = w._state.weather.groups.duplicate()
+	var original: String = w._state.visit.id
+	check("source matches history",departed,w._state.visit.reset_due_after_departure and not w.visit.dormant.is_empty())
+	for direction in (["enter"] if departed else ["enter","exit"]):
+		if direction=="exit" and not await doors._approach(): return false
+		var seen: bool = await doors._aim_door()
+		check("actual entrance target "+direction,true,seen)
+		if not seen: return false
+		if direction=="enter": await creator.image(host,"door.png")
+		if direction=="enter" and not departed and gate=="":
+			var source := possessions().duplicate(true)
+			var streams: Dictionary = core.randomness.snapshot().sources
+			w.visit.faults.after_assignment = true
+			await doors.activate_door()
+			for tick in 1200:
+				if not events.is_empty() or (tick>15 and not w.crossing.busy()): break
+				await frames(1)
+			w.visit.faults.clear()
+			observations.refusal = events.duplicate(true)
+			check("late visit failure rolls back",true,events.size()==1 and not events.back().ok and w.outdoors() and w.visit.settled_outside(w) and w._state.visit.id==original and source==possessions() and core.randomness.snapshot().sources==streams)
+			await frames(5)
+			if not await doors._aim_door(): return false
+		var count := events.size()
+		await doors.activate_door()
+		for tick in 1200:
+			if events.size()>count or (tick>15 and not w.crossing.busy()): break
+			await host.get_tree().process_frame
+		observations.passage = events
+		check("one successful "+direction,true,events.size()==count+1 and events.back().ok)
+		if events.size()!=count+1 or not events.back().ok: return false
+		await frames(4)
+		check("same day climate",sky,w._state.weather.groups)
+		if direction=="enter":
+			check("ordinary start",true,not w.outdoors() and w._state.visit.id!=original and w._state.traversal.serial==(2 if departed else 1) and not w.population.state.is_empty() and not w.treasure.records.is_empty() and w.visit.dormant.is_empty() and core.automap.current(core.gates.session))
+		else:
+			check("real departure",true,w.outdoors() and w._state.visit.reset_due_after_departure and w.visit.dormant.visit==w._state.visit.id)
+	return true
+
+func travel_before_entry(doors: RefCounted) -> void:
+	doors.check("unvisited source",true,core.world.outdoors() and core.world.visit.unvisited(core.world._state))
+
+	var travel := preload("res://tests/fast_travel_cases.gd").new()
+	var w: RefCounted = core.world
+	if not await travel.map._open(doors,KEY_M,"world"): return
+	var menu: Control = shell.place_map
+	menu.select_place(travel.AWAY,"picker")
+	await frames(3)
+	observations.destination = menu.dialog
+	if menu.dialog.get("kind") != "preview" or not menu.dialog.token.ok: return
+	await travel.map.press(doors,KEY_S)
+	await travel.map.press(doors,KEY_N)
+	await travel.map.press(doors,KEY_B)
+	for i in 1200:
+		if not core.travel.active() or core.travel.failed(): break
+		await frames(1)
+	observations.travel = [core.travel.projection(),w.presence(w._scope)]
+	if w.presence(w._scope).town != travel.AWAY: return
+	if not await travel.towns._settle_streets(doors,"destination"): return
+	if not await travel._shop(doors): return
+	check("regional interaction before entry",true,w.regional(w._scope).ok and w.visit.unvisited(w._state) and w.visit.dormant.is_empty())
+	var scope: String = w._scope
+	var memory: Dictionary = core.automap.memory.state.duplicate(true)
+	await shell.quicksave()
+	if not core.saves.quick_target().ok or shell.quickload().kind!="pending": return
+	await wait_entry()
+	confirm_discard()
+	await wait_entry()
+	shell.render()
+	await settle()
+	observations.travel_load = outcomes.back()
+	check("unvisited after travelled reload",true,core.snapshot().ready and w._scope!=scope and w.presence(w._scope).town==travel.AWAY and w.visit.settled_outside(w))
+	check("only earned room exploration",true,not memory.maps.is_empty() and Equal.equal_input(memory,core.automap.memory.state))
+	observations.created_complete = true
 
 func read_character() -> void:
 	var decoded: Dictionary = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("created-save.json")))
@@ -773,6 +1163,7 @@ func read_character() -> void:
 	check("same character",saved.identity.character,core.saves.current_character())
 	check("same spellbook",saved.spells,knowledge())
 	check("no creator, intro or grants",true,core.creation.token().is_empty() and core.provider._entry.is_empty() and observations.clips.is_empty() and core.items._fresh_inventory.is_empty())
+	if modified: check_lake_walker()
 	if not await check_restore(saved,hold): return
 	character_ids.append(saved.identity.character)
 	await return_title()
@@ -780,6 +1171,7 @@ func read_character() -> void:
 	settings.effective["media/creation_videos"] = false
 	mode = "live-ranked-v1"; lights = true
 	if not await build("questionnaire"): return
+	check("next character follows changed preference",false,expected.start.in_dungeon)
 	if not await submit_game(): return
 	observations.created_complete = true
 
@@ -794,6 +1186,13 @@ func variant_slot(identity: Dictionary, variant: String) -> Dictionary:
 	meta.identity = target.identity
 	meta.metadata.slot_name = target.slot_name
 	if meta.preview.state == "present": meta.preview.identity = target.identity
+	# Each controlled copy has its own generation, including QUEST's envelope.
+	var quest: Dictionary = meta.records[Bundle.QUEST]
+	var payload: Dictionary = Plain.new().decode(entries[quest.path]).value
+	payload.identity = target.identity
+	entries[quest.path] = Bundle.json_bytes(payload)
+	quest.bytes = str(entries[quest.path].size())
+	quest.sha256 = Bundle.digest(entries[quest.path])
 	var name: String = core.economy.RECORD
 	var path: String = meta.records[name].path
 	var facts: Dictionary = Plain.new().decode(entries[path]).value
@@ -905,6 +1304,8 @@ func install(audit: RefCounted) -> bool:
 	for key in words:
 		var value: String = words[key]
 		labels.append(row("detail."+key,"en",value,"replace","en","",false,false,false,"character"))
+	labels.append(row("creation.start_in_dungeon","en","Begin in the cave","add","en","",false,false,false,"settings"))
+	labels.append(row("creation.start_in_dungeon_info","en","Begin inside Privateer's Hold","add","en","",false,false,false,"settings"))
 	archive(root.path_join("Mods/Bank.zip"),{"mod.json":JSON.stringify(wording),"bank.csv":csv(labels)})
 	write(root.path_join("Overrides/bank.csv"),csv([row("detail.empty","en","No deposits","replace","en","",false,false,false,"character")]))
 	write(root.path_join("Overrides/area.json"),JSON.stringify({"domain":geo.DOMAIN,"path":"packs/classic","operation":"patch","entries":[{"id":"region-17","value":{"data":{"name":"Coastal","map_text":{"en":{"name":"High Coast"}}}}}]}))
@@ -959,6 +1360,99 @@ func modified_content(c: RefCounted) -> void:
 	check("loose spell edits survive baseline correction",true,spell.fields.data.provider == "@loose" and spell.value.data.name == "Lake Walker" and spell.value.data.element == 4)
 	var converted: Dictionary = registry.point_query("magic.definitions",{"op":"spell","id":"classic-spell-001"})
 	check("loose spell converts without stock correction",true,converted.ok and converted.spell.name == "Lake Walker" and not converted.spell.provenance.input.has("correction"))
+
+class DoorstepFaults extends "res://scripts/session/m2_entry_provider.gd":
+	var obstruction := true
+	var old_window: RefCounted
+	var old_lease := {}
+	var refuse_cleanup := true
+	func _prepare_outside(ticket: Dictionary, shell: RefCounted) -> Dictionary:
+		var win: RefCounted = lifecycle().world.residency._window
+		if obstruction:
+			old_window = win
+			win._admission = func(lease: Dictionary):
+				old_lease = lease
+				return true
+		var result := await super._prepare_outside(ticket,shell)
+		if not result.ok or not obstruction: return result
+		obstruction = false
+		var body := StaticBody3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(4,4,4)
+		var shape := CollisionShape3D.new()
+		shape.shape = box
+		body.add_child(shape)
+		body.position = shell.dungeon_assembly.marker_candidate(_entry.layout,_entry.route).position
+		shell.dungeon_assembly.area_root(_entry.layout).add_child(body)
+		body.force_update_transform()
+		await shell.host.get_tree().physics_frame
+		return result
+	func cleanup(ticket: Dictionary, scope: String) -> Dictionary:
+		if not scope.is_empty() and refuse_cleanup:
+			refuse_cleanup = false
+			return unavailable("Controlled cleanup interruption.")
+		return super.cleanup(ticket,scope)
+
+class WeatherFault extends "res://scripts/time/exterior_climate.gd":
+	var refuse := true
+	var guarded := false
+	func establish(scope: String, changed := true, fresh_ticket := {}) -> bool:
+		if refuse and not fresh_ticket.is_empty():
+			refuse = false
+			return false
+		var c: RefCounted = _core.get_ref()
+		var sealed: bool = not c.randomness.source(scope,self,"weather").ok and c.randomness.initial_weather(c.provider,fresh_ticket)==""
+		var ok := super.establish(scope,changed,fresh_ticket)
+		guarded = sealed and ok and c.randomness.initial_weather(self,fresh_ticket)=="" and not c.gates.gameplay_input() and c.gates.blocked("save") and not c.gates.simulation()
+		return ok
+
+func outside_failure() -> bool:
+	var e := probe()
+	e.deny = true
+	var provider := DoorstepFaults.new(shell)
+	provider.creation_video = core.provider.creation_video
+	provider.cancel_creation_video = core.provider.cancel_creation_video
+	core.provider = provider
+	core.retiring.disconnect(core.climate.retire)
+	core.climate = WeatherFault.new(core)
+	core.retiring.connect(core.climate.retire)
+	if not await build("list"): return false
+	var old: Dictionary = expected
+	var settings: RefCounted = host.controller.settings
+	check("choice applied at overview",true,settings.apply({"creation/start_in_dungeon":false},func(v): return v=={"creation/start_in_dungeon":false}).ok and not settings.effective["creation/start_in_dungeon"])
+	check("cached preview cannot submit","settings",core.creation.submit(core,old).kind)
+	if not action("begin"): return false
+	expected = core.last_intent.selection.creation
+	var ticket: Dictionary = core.ticket()
+	check("new preview keeps clothing",true,expected.id!=old.id and expected.start.shirt_dye==old.start.shirt_dye and not expected.start.in_dungeon)
+	check("choice changed after admission",true,settings.apply({"creation/start_in_dungeon":true},func(v): return v=={"creation/start_in_dungeon":true}).ok and settings.effective["creation/start_in_dungeon"])
+	provider._resume_created(ticket)
+	for i in 300:
+		if core.cleanup_blocked() or not core.busy(): break
+		await host.get_tree().process_frame
+	check("failed cleanup covered",true,core.cleanup_blocked() and not core.gates.simulation() and not core.snapshot().ready)
+	await settle()
+	if not select_control("Retry Cleanup"): return false
+	await settle()
+	observations.obstructed = [outcomes.duplicate(true),view.notice,view._buttons.keys(),core.snapshot()]
+	check("blocked placement precedes allocation",[],e.reservations)
+	check("obstructed landing failed",true,outcomes.back().kind=="Failed" and view.notice.contains("blocked"))
+	check("retired terrain response",true,not provider.old_lease.is_empty() and not provider.old_window.complete(provider.old_lease,{"ok":false}) and provider.old_window._slots.is_empty())
+	await creator.image(host,"obstructed.png")
+	for notice in ["Regional account setup failed.","Required outdoor weather"]:
+		if not view._buttons.has("retry"): return false
+		view._buttons.retry.pressed.emit()
+		provider._resume_created(ticket)
+		check("immutable retry",true,core.last_intent.selection.creation==expected)
+		await wait_entry()
+		await settle()
+		check("owned failure "+notice,true,outcomes.back().kind=="Failed" and view.notice.contains(notice) and not core.snapshot().ready)
+		check("partial world retired",true,core.world._scope.is_empty() and e._facts.is_empty() and core.actors._actors.is_empty() and core.world.residency._window==null and core.provider._entry.is_empty())
+	if not await submit_game(true): return false
+	check("only initial TIME draw allowed under cover",true,core.climate.guarded and not core.randomness._active.has("weather_drawn"))
+	check("one reservation per admitted landing",["1","2","3"],e.reservations)
+	check("one success",1,outcomes.filter(func(r):return r.kind=="Succeeded").size())
+	return true
 
 class DenyOnce extends "res://scripts/session/m2_entry_provider.gd":
 	var late := true

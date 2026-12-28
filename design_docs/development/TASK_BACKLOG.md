@@ -20,10 +20,13 @@ through `bf64aff9` on December 27 and [Increment 2, rewards](evidence/IMP-031-2-
 through `b5dbaced` that day. The user accepted [Increment 3, cross-owner actions, and parent IMP-031](evidence/IMP-031-3-ACTIONS-2026-12-27.md#user-acceptance)
 through `d75cd726` on December 27. The user accepted [IMP-038 Increment 1, payloads](evidence/IMP-038-1-PAYLOADS-2026-12-27.md#user-acceptance)
 through `326fe0e6` and [Increment 2, references](evidence/IMP-038-2-REFERENCES-2026-12-27.md#user-acceptance)
-through `e24dcac2` that day. [Increment 3, recovery and UI](handoffs/IMP-038-INCREMENT-3-PROMPT.md)
-has [playable recovery evidence](evidence/IMP-038-3-RECOVERY-2026-12-27.md)
-for user review. Unsupported custody and unsafe interactions remain blocked.
-IMP-038, IMP-036 and M3 remain open.
+through `e24dcac2` that day. The user accepted
+[Increment 3, recovery and UI, and parent IMP-038](evidence/IMP-038-3-RECOVERY-2026-12-27.md#user-acceptance)
+through `426e6c3b` on December 27. Unsupported custody and unsafe interactions
+remain blocked. The user selected [IMP-036 Increment 1, both starting locations](handoffs/IMP-036-INCREMENT-1-PROMPT.md)
+as the next playable slice. [Both starts](evidence/IMP-036-1-STARTS-2026-12-27.md)
+are implemented for review. Increment 2 adds the opening quests before
+release. Increment 1, parent IMP-036 and M3 still await acceptance.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance) through `a3c543cf`.**
 IMP-029 now has its listed prerequisites.

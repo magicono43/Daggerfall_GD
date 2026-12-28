@@ -62,6 +62,25 @@ the stock source receipt. The shared raw catalog remains unchanged for
 native ITEM compatibility. The [delivery record](evidence/PH-22-CREATED-ENTRY-2026-12-21.md)
 gives the input digest and provider checks.
 
+## Playable starting locations
+
+**2026-12-27.** The user chose [IMP-036 Increment 1](handoffs/IMP-036-INCREMENT-1-PROMPT.md)
+to finish world setup and make both approved starts playable. New Game
+defaults to the deep cave. Capture the saved outside option at submission.
+An exterior start begins at the actual entrance without having traversed
+the dungeon. The [delivery sequence](tasks/IMP-036.md#delivery-sequence)
+permits control on both paths before the opening quests arrive in
+Increment 2. Keep the final queue and adaptation below unchanged.
+
+[Implemented starts and grant review](evidence/IMP-036-1-STARTS-2026-12-27.md) use the
+positive `creation/start_in_dungeon` preference. Uncheck it to start at
+the published entrance. An unvisited exterior uses the normal discovery,
+standing, accounts and daily sky. No starting dungeon population, map or
+departure is generated. Native continuation restores these facts without
+dispatching opening content. The insertion point in
+[CORE](../../main_project/scripts/session/session_lifecycle.gd) follows
+the native completion branch and precedes fresh success.
+
 ## Opening trace
 
 StartNewCharacter initializes accounts/houses, regional data and weather, then starts _TUTOR__ before _BRISIEN. The source releases pause before those starts; the approved target retains entry gating through immediate presentations.
@@ -77,6 +96,10 @@ Approved deterministic immediate queue: tutorial accept/decline, main-story open
 Preserve the storm/Emperor mission context but replace claims that the player is currently sealed inside the cave with an explicit already-outside version. Keep general controls, equipment, spell and save guidance using effective binding labels. Replace the throne/lever and escape-door instructions with context-appropriate exterior orientation. Show travel guidance without requiring a dungeon-exit event. Preserve later city-entry trigger behavior. Exact replacement wording remains authoring work subject to this approved content policy.
 
 ## M3 initialization gap
+
+**2026-12-27 update.** The user [accepted the shared initializer](evidence/IMP-037-1-ACCOUNTS-2026-12-26.md#user-acceptance).
+Use it on both routes and verify failure and clean retry. The original
+requirement follows.
 
 Deliver an independently verified early account/property initialization increment under IMP-037's ECON ownership, shared by IMP-036. It produces the native initial account/property projection and no new deeds, possessions or entitlements by implication. IMP-045 later adds full account instruments, lending and deadline behavior against that projection. Compare source SetupAccounts/SetupHouses and approved ECON starting defaults before fixing the fixture values.
 

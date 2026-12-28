@@ -13,6 +13,17 @@ var _registry: RefCounted
 func _init(registry: RefCounted) -> void:
 	_registry = registry
 
+## Stable publication address. Doorway and arrival names belong to the winner.
+func opening(site: String, dungeon: String) -> Dictionary:
+	var matches := []
+	for route: Dictionary in for_layout(dungeon,"dungeon"):
+		if route.id == "packs/ph#entrance" and route.site == site and route.dungeon == dungeon:
+			matches.append(route)
+	if matches.size() == 1:
+		var found := resolve(site,matches.front().doorway,"exit")
+		if found.ok and found.route == matches.front(): return found
+	return {"ok":false,"reason":"Restore the paired Privateer's Hold entrance and return route."}
+
 func resolve(site: String, doorway: String, intent: String) -> Dictionary:
 	if intent not in ["exit","enter"]: return {"ok":false,"reason":"Explicit traversal direction required."}
 	var result: Dictionary = _registry.point_query(DOMAIN,{"site":site,"doorway":doorway})

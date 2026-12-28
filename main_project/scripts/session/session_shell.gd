@@ -1381,7 +1381,10 @@ func route_controls(event: InputEvent) -> bool:
 		if not host.close_editor(): options()
 	elif action == "ui_confirm":
 		var focused := host.get_viewport().gui_get_focus_owner()
-		if focused is Button and not focused.disabled: focused.pressed.emit()
+		if focused is Button and not focused.disabled:
+			# A signal alone skips BaseButton's toggle and its live consumer.
+			if focused is CheckBox: focused.button_pressed = not focused.button_pressed
+			if is_instance_valid(focused): focused.pressed.emit()
 		elif windows.top().get("window") == "inventory-quantity" and inventory_view != null and inventory_view.has_method("confirm_quantity"): inventory_view.confirm_quantity()
 	return true
 

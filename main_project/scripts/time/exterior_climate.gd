@@ -107,7 +107,22 @@ static func select(row: Dictionary, source: RefCounted) -> String:
 		if n<0: return id
 	return ""
 
-func establish(scope: String, changed := true) -> bool:
+func current_outside(scope: String) -> bool:
+	var c: RefCounted = _core.get_ref()
+	var w: RefCounted = c.world
+	if w._scope!=scope or not w.outdoors() or _host!=w._state.layout or _ticket!=c.actors.definitions.content_ticket(): return false
+	var saved: Dictionary = w._state.weather
+	return not view.is_empty() and view.region==_sample.region and view.day==saved.day and view.weather==saved.id and saved.groups.get(view.group)==saved.id and _pixel==w.spatial.point().pixel
+
+# A synchronous initial request can only draw the committed tile's own row.
+func initial_row(ticket: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var w: RefCounted = c.world
+	if w._scope!=ticket.scope or not view.is_empty() or _host!=w._state.layout or _ticket!=c.actors.definitions.content_ticket(): return {}
+	if not _sample.get("ok",false) or _pixel!=w.spatial.point().pixel or not policy.groups.has(_sample.category): return {}
+	return policy.weather[policy.groups[_sample.category]][c.calendar.query().calendar.season]
+
+func establish(scope: String, changed := true, fresh_ticket := {}) -> bool:
 	var c: RefCounted = _core.get_ref()
 	var w: RefCounted = c.world
 	if scope!=w._scope or not w.outdoors(): return false
@@ -129,9 +144,13 @@ func establish(scope: String, changed := true) -> bool:
 	var group: String = policy.groups[_sample.category]
 	var season: String = clock.calendar.season
 	if not saved.groups.has(group):
-		var rng: Dictionary = c.randomness.source(scope,self,"weather")
-		if not rng.ok: return false
-		var sky := select(policy.weather[group][season],rng.source)
+		var sky := ""
+		if not fresh_ticket.is_empty():
+			sky = c.randomness.initial_weather(self,fresh_ticket)
+		else:
+			var rng: Dictionary = c.randomness.source(scope,self,"weather")
+			if not rng.ok: return false
+			sky = select(policy.weather[group][season],rng.source)
 		if sky.is_empty(): return false
 		saved.groups[group] = sky
 		saved.revision += 1

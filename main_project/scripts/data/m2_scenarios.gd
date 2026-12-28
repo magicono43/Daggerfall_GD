@@ -52,7 +52,9 @@ static func created_site(v: Dictionary) -> Dictionary:
 	site["actor"] = {"actor":"player","level":1}
 	return site
 
-static func created_identity(record: Dictionary) -> Dictionary:
+const EXTERIOR_START := "ph-created-exterior-v1"
+
+static func created_identity(record: Dictionary, inside := true) -> Dictionary:
 	if record.identity.record != ENTRY_KEY: return {}
 	var values := created_site(record.value)
 	var sources := {}
@@ -60,12 +62,12 @@ static func created_identity(record: Dictionary) -> Dictionary:
 		sources[key] = record.fields.get(key,{})
 	values.erase("label")
 	values.erase("provenance")
-	return {"capability":"dungeon-doors-native-v1","key":ENTRY_KEY,"start":"ph-created-interior-v1",
+	return {"capability":"dungeon-doors-native-v1","key":ENTRY_KEY,"start":"ph-created-interior-v1" if inside else EXTERIOR_START,
 		"definition":preload("res://scripts/data/variant_resolution.gd").digest(values),
 		"origin":preload("res://scripts/save/native_vectors.gd").encode({"identity":record.identity,"fields":sources})}
 
 static func matches(record: Dictionary, saved: Dictionary) -> bool:
-	if saved.has("start"): return saved == created_identity(record)
+	if saved.has("start"): return saved == created_identity(record,saved.start != EXTERIOR_START)
 	return saved == native_identity(record,saved.get("outfit",""))
 
 static func captured_actor(v: Dictionary) -> Dictionary:

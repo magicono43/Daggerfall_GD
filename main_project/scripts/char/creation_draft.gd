@@ -21,10 +21,19 @@ var _options := {}
 var _attire := {} # Assigned once per draft/gender, through edits and cancellation.
 var _failed := ""
 
-func configure_entry(settings: Dictionary, navigation: RefCounted) -> void:
+var _preferences: WeakRef
+
+func configure_entry(settings: Dictionary, navigation: RefCounted, preferences: RefCounted = null) -> void:
+	_preferences = weakref(preferences) if preferences != null else null
 	_route = weakref(navigation)
 	_options = {"mode":"live-ranked-v1" if settings.get("creation/live_advancement",false) else "vanilla-ranked-v1",
 		"item_lights":settings.get("creation/item_lights",false)}
+
+# Cached Overview previews are revocable until admission. Retry keeps the seal.
+func _start_choice() -> Variant:
+	if _preferences == null: return true
+	var owner: RefCounted = _preferences.get_ref()
+	return owner.effective.get("creation/start_in_dungeon",true) if owner != null else null
 
 func _release_submission() -> void:
 	_captures.clear()
@@ -271,6 +280,12 @@ func capture(expected: Dictionary, required: Array, route_receipt: Dictionary) -
 		if not current(expected): return failure("stale", "Creation changed during final validation.")
 	if not errors.is_empty(): return {"ok":false,"kind":"incomplete","reason":"Creation is incomplete.","sections":errors}
 	var key := "%s/%d" % [_draft.id,_draft.revision]
+	var inside: Variant = true
+	if not _admitted.has(_draft.id):
+		inside = _start_choice()
+		if not inside is bool: return failure("settings","Check the starting location in Settings / Setup.")
+		if _captures.has(key) and _captures[key].get("start",{}).get("in_dungeon",inside) != inside:
+			_release_submission()
 	if not _captures.has(key):
 		_submission_serial += 1
 		var captured_draft := projection()
@@ -285,7 +300,7 @@ func capture(expected: Dictionary, required: Array, route_receipt: Dictionary) -
 					_captures.erase(key)
 					return attire
 				_attire[gender] = attire.selection
-			_captures[key]["start"] = external_value(_options.merged(_attire[gender]))
+			_captures[key]["start"] = external_value(_options.merged(_attire[gender]).merged({"in_dungeon":inside}))
 		_capture_ids[_captures[key].id] = key
 	elif not same_value(_captures[key].draft.validated,external_value(current_validations)):
 		return failure("identity","The validated character has changed. Recheck the overview.")
@@ -302,6 +317,8 @@ func submit(core: RefCounted, capture_value: Dictionary) -> Dictionary:
 	if not _admitted.has(draft_id) and (_draft.is_empty() or _draft.id != draft_id): return failure("stale","The creation draft has retired.")
 	# CORE retains this exact request and owns busy, consent, cancellation, failure
 	# and once-only admission. No actor/grant initialization is done by this owner.
+	if not _admitted.has(draft_id) and capture_value.has("start") and not same_value(capture_value.start.get("in_dungeon"),_start_choice()):
+		return failure("settings","Starting location changed. Recheck the overview.")
 	if not _requests.has(capture_value.id): _requests[capture_value.id] = {"id":capture_value.id,"mode":"new","origin":core.snapshot().session,"selection":{"creation":capture_value.duplicate(true)}}
 	# Seal before invoking CORE: reentrant requests cannot switch the capture.
 	_admitted[draft_id] = capture_value.id
@@ -346,5 +363,6 @@ func dispose() -> void:
 	discard()
 	_bindings.clear()
 	_route = null
+	_preferences = null
 	_options.clear()
 	_content = -1

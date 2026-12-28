@@ -51,7 +51,9 @@ func plan(owner: RefCounted, departed: Dictionary, keep_drop: bool) -> Dictionar
 	var c: RefCounted = a._core.get_ref()
 	if owner != c.world.visit or not settled(): return a.fail("Finish ITEM delivery before changing dungeon visits.")
 	var targets := {}
-	for actor: String in departed.actors:
+	if not departed.get("actors") is Dictionary and (not departed.is_empty() or not c.world.visit.unvisited(c.world._source.get("state",{}))):
+		return a.fail("Missing departed dungeon custody.")
+	for actor: String in departed.get("actors",{}):
 		var r: Dictionary = departed.actors[actor]
 		targets[actor] = "npc"
 		if not r.corpse.is_empty(): targets[r.corpse] = "npc"

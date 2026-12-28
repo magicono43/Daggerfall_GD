@@ -35,8 +35,22 @@ func finish_visit(owner: RefCounted, ticket: Dictionary, publish: bool) -> void:
 	_suspended = _candidate.suspended
 	_candidate.clear()
 
+## The new game's TIME owner can establish its first local sky under cover.
+func initial_weather(owner: RefCounted, ticket: Dictionary) -> String:
+	if _disposed or _core == null: return ""
+	var c: RefCounted = _core.get_ref()
+	if c == null or owner != c.climate or _candidate.get("mode") != "new": return ""
+	if not c.fresh_entry_current(c.provider,ticket) or not c.layout_operation_owns(_candidate.ticket): return ""
+	if not c.world.visit.unvisited(c.world._state) or not c.world.outdoors() or not c.world.playable(ticket.scope): return ""
+	if not c.world._state.weather.groups.is_empty() or _candidate.has("weather_drawn"): return ""
+	# One synchronous weighted choice. No RNG handle escapes into play.
+	var row: Dictionary = owner.initial_row(ticket)
+	if row.is_empty(): return ""
+	_candidate.weather_drawn = true
+	return preload("res://scripts/time/exterior_climate.gd").select(row,_candidate.sources.weather)
+
 ## Same candidate npc-generation stream, guarded on every draw by CORE's exact
-## initialization operation. Activation retains all draws; no reseeding occurs.
+## initialization operation. Activation retains all draws without reseeding.
 func initialization_source(ticket: Dictionary, scope: String, consumer: Object, permit: Callable, purpose := "npc-generation") -> Dictionary:
 	if _core == null or _core.get_ref() == null or _disposed or _candidate.get("ticket",{}) != ticket or not _candidate.has("sources") or not is_instance_valid(consumer) or not permit.is_valid() or not permit.call(): return {"ok":false,"error":"stale_initialization_source"}
 	var core: RefCounted = _core.get_ref()
@@ -100,6 +114,7 @@ func activate(ticket: Dictionary, scope: String, services: Array) -> Dictionary:
 				return {"ok": false, "reason": "Unknown or duplicate random purpose."}
 			consumers[id].purposes.append(purpose)
 	_epoch += 1
+	_candidate.erase("weather_drawn")
 	_active = _candidate
 	_active.scope = scope
 	_candidate = {}

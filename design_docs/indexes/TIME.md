@@ -5,6 +5,8 @@
 Open the feature ID for its full record. Check the [decision log](../design/GAMEPLAY_DECISIONS.md)
 for amendments and cross-references. The IMP identifies the backlog owner.
 
+[IMP-036 Increment 1 · Opening clock and initial weather](../development/evidence/IMP-036-1-STARTS-2026-12-27.md#construction-lifetime-and-restore)
+
 | Feature | Subject | Decision log | Task or exclusion |
 | --- | --- | --- | --- |
 | [TIME-001](../design/systems/TIME/TIME-001.md) | Calendar and classic time conversion | [Decisions](../design/GAMEPLAY_DECISIONS.md#time-001-interview-decisions) | [IMP-014](../development/tasks/IMP-014.md) |

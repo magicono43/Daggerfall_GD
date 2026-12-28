@@ -85,7 +85,7 @@ static func select(w: RefCounted, t: Dictionary) -> Dictionary:
 
 static func validate(registry: RefCounted, payload: Dictionary) -> Dictionary:
 	var c: Dictionary = payload.area
-	if c.size() != 13 or not payload.has_all(["traversal","spatial","scenario","dormant"]) or not payload.get("access") is Dictionary or not Routes.N.integer(payload.access.get("revision"),1,9007199254740991): return failed("Incomplete occupied building.")
+	if c.size() != 13 or not payload.has_all(["traversal","spatial","scenario"]) or (not payload.has("dormant") and not preload("res://scripts/world/dungeon_visit.gd").unvisited(payload)) or not payload.get("access") is Dictionary or not Routes.N.integer(payload.access.get("revision"),1,9007199254740991): return failed("Incomplete occupied building.")
 	for field: String in ["host","parent_site","layout","placement","building","instance","entrance","return_id","version","visit"]:
 		if not c.get(field) is String or c[field].is_empty(): return failed("Missing occupied building "+field)
 	var read: Dictionary = registry.point_query(Routes.DOMAIN,{"op":"area","host":c.host,"site":payload.location,"placement":c.placement})
@@ -103,7 +103,7 @@ static func validate(registry: RefCounted, payload: Dictionary) -> Dictionary:
 	return failed("Changed matched building exit.")
 
 static func settled(w: RefCounted) -> bool:
-	return w._core.get_ref().items.visit_custody.settled() and w.piles._work.is_empty() and w.visit.dormant.get("visit") == w._state.visit.id and w._state.visit.reset_due_after_departure and w.population._entry.is_empty() and w.treasure._entry.is_empty()
+	return w._core.get_ref().items.visit_custody.settled() and w.piles._work.is_empty() and w.visit.settled_outside(w) and w.population._entry.is_empty() and w.treasure._entry.is_empty()
 
 static func verify_destination(w: RefCounted, scope: String) -> Dictionary:
 	if not settled(w): return failed("Finish outstanding possession or visit work.")

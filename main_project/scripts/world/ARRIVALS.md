@@ -339,6 +339,24 @@ interrupted by that timer.
 
 ## Publication and release
 
+**[Starting outside PH](../../../design_docs/development/evidence/IMP-036-1-STARTS-2026-12-27.md).**
+CORE can prepare the unique published `packs/ph#entrance` pair for a
+fresh character. This uses the exterior door marker, active geometry,
+authored outward offset and heading. LOC, terrain residency and MOVE
+qualify the actual standing capsule and WORLD commits that spatial point.
+The exterior presence has traversal serial zero, origin
+`ph-created-exterior-v1`, no departed visit, dormant NPCs, reset deadline
+or dungeon map. It emits no exit. It can host piles and ordinary travel
+and building transitions. Its ID scopes exterior custody until entry.
+
+An actual targeted hit still drives the first dungeon crossing through
+the linked ordinary Start. Source checks accept this empty disposition
+only for that versioned presence. A failed assignment rolls back to the
+source and preserves the existing exact-retry obligations. Successful
+entry publishes a generated visit with serial one. From then on, normal
+departure, dormant custody, retention and return rules apply, including
+the requirement for departed data on every visited exterior save.
+
 * CORE owns suspension, input, SAVE and music holds until terminal delivery.
   Other holds retain their own tokens. UI clears held edges and interpolation.
   Black is drawn before preparation. Loading and the reveal do not accrue

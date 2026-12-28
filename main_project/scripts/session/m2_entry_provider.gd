@@ -38,6 +38,12 @@ func quest_transfer(owner: RefCounted, op: Dictionary) -> Dictionary:
 func fresh_active() -> bool: return not _m2_scope.is_empty() and _m2_scope == lifecycle().snapshot().session
 func _current(ticket: Dictionary, phase: String) -> bool:
 	return lifecycle().provider == self and lifecycle().ticket() == ticket and lifecycle().snapshot().phase == phase
+func _start_text(key: String, fallback: String) -> String:
+	var shell: RefCounted = _shell.get_ref()
+	var presentation: RefCounted = shell.host.controller.providers.get("presentation")
+	var locale: String = presentation.locale if presentation != null else "en"
+	return preload("res://scripts/save/presentation.gd").text(lifecycle().actors.definitions,locale,"creation."+key,fallback,{},"settings")
+
 func _prepare_created(ticket: Dictionary, intent: Dictionary) -> Dictionary:
 	var core := lifecycle()
 	if intent.mode != "new" or not core.creation.authentic(intent,core.actors.definitions):
@@ -47,25 +53,45 @@ func _prepare_created(ticket: Dictionary, intent: Dictionary) -> Dictionary:
 	var table: Dictionary = core.actors.definitions.query(Scenario.DOMAIN,"catalog",Scenario.Grants.KEY)
 	if not site.ok or not table.ok: return unavailable("Privateer's Hold or the starting grants are unavailable.")
 	var v := Scenario.created_site(site.record.value)
+	var entrance := {}
+	if not selected.start.in_dungeon:
+		if not v.requirements.get("population",false):
+			return unavailable(_start_text("visit_required","Restore the starting dungeon's population profile."))
+		var found: Dictionary = core.world.routes().opening(v.location,v.layout)
+		if not found.ok: return unavailable(_start_text("entrance_required",found.reason))
+		entrance = found.route
+		var travel: Dictionary = core.actors.definitions.point_query("world.arrivals",{"op":"travel","host":entrance.exterior})
+		var climate: Dictionary = core.actors.definitions.point_query("geography.inputs",{"op":"travel","pixel":[int(entrance.pixel[0]),int(entrance.pixel[1])]})
+		if not travel.ok or not climate.ok or not travel.policy.groups.has(climate.category):
+			return unavailable(_start_text("climate_required","Privateer's Hold needs a supported outdoor climate."))
 	var player := preload("res://scripts/char/created_player.gd").capture(selected)
 	var started := Time.get_ticks_usec()
-	var plan := preload("res://scripts/item/starting_inventory.gd").prepare(core.items,selected,player,table.record.value)
+	var plan := plan_grants(selected,player,table.record.value)
 	if not plan.ok: return plan
-	var spells := []
-	var custom: Dictionary = player.choices.custom_career
-	if custom.is_empty() or (custom.tiers.primary+custom.tiers.major).any(func(skill: String): return skill in table.record.value.magic_skills):
-		for id: String in table.record.value[player.career].spells:
-			var read: Dictionary = core.magic.definition(id)
-			if not read.ok: return unavailable("Required starting spell unavailable: "+id+". "+str(read.get("reason","")))
-			spells.append({"spell":id,"protected":false,"source":"ph-created-grants"})
 	if not _current(ticket,"preflight"): return unavailable("Entry operation changed.")
 	_entry = {"ticket":ticket.duplicate(true),"scenario":v,"route":v.route,"started":started,
-		"player":player,"kit":plan.kit,"grants":spells,"identity":Scenario.created_identity(site.record),"awaiting_intro":true}
+		"player":player,"kit":plan.kit,"grants":plan.grants,"identity":Scenario.created_identity(site.record,selected.start.in_dungeon),"awaiting_intro":true}
+	if not entrance.is_empty():
+		_entry.entrance = entrance
+		_entry.route = entrance.arrival
 	timings = {"started_usec":started,"stages":{}}
 	_mark("created_plan")
 	if creation_video.is_valid(): return creation_video.call(ticket,intent,_resume_created)
 	_resume_created(ticket)
 	return {"pending":true}
+
+func plan_grants(selected: Dictionary, player: Dictionary, table: Dictionary) -> Dictionary:
+	var core := lifecycle()
+	var plan := preload("res://scripts/item/starting_inventory.gd").prepare(core.items,selected,player,table)
+	if not plan.ok: return plan
+	var spells := []
+	var custom: Dictionary = player.choices.custom_career
+	if custom.is_empty() or (custom.tiers.primary+custom.tiers.major).any(func(skill: String): return skill in table.magic_skills):
+		for id: String in table[player.career].spells:
+			var read: Dictionary = core.magic.definition(id)
+			if not read.ok: return unavailable("Required starting spell unavailable: "+id+". "+str(read.get("reason","")))
+			spells.append({"spell":id,"protected":false,"source":"ph-created-grants"})
+	return {"ok":true,"kit":plan.kit,"grants":spells}
 
 func _resume_created(ticket: Dictionary) -> void:
 	if not _current(ticket,"preflight") or _entry.get("ticket") != ticket or not _entry.get("awaiting_intro",false): return
@@ -91,6 +117,13 @@ func prepare(ticket: Dictionary, intent: Dictionary) -> Dictionary:
 func _prepare_m2(ticket: Dictionary) -> void:
 	if not _current(ticket,"preflight") or _entry.get("ticket") != ticket: return
 	var shell: RefCounted = _shell.get_ref()
+	if _entry.has("entrance") and DisplayServer.get_name() != "headless":
+		# Exterior staging can finish synchronously. Present CORE's loading
+		# cover and service Cancel before building the terrain and collision.
+		await RenderingServer.frame_post_draw
+		if _entry.get("ticket") != ticket or not _current(ticket,"preflight"): return
+		await shell.host.get_tree().process_frame
+		if _entry.get("ticket") != ticket or not _current(ticket,"preflight"): return
 	var v: Dictionary = _entry.scenario
 	if _entry.has("player"):
 		var core := lifecycle()
@@ -100,6 +133,11 @@ func _prepare_m2(ticket: Dictionary) -> void:
 	var ui: Dictionary = shell.validate_native_ui()
 	if not ui.ok: lifecycle().complete_preflight(ticket,ui); return
 	var request := {"id":ticket.id,"requester":"CORE-m2-entry","session":ticket.scope,"core_ticket":ticket.duplicate(true),"content_ticket":lifecycle().actors.definitions.content_ticket(),"preparation":"authored-dungeon-entry-v1","layout":v.layout,"arrival":{"route":_entry.route,"kind":"opening" if _entry.route == v.route else "general","doorway":""}}
+	if _entry.has("entrance"):
+		request.layout = _entry.entrance.exterior
+		request.area = {"kind":"exterior"}
+		request.arrival = {"kind":"doorway","route":_entry.route,"doorway":_entry.entrance.doorway}
+		request.preparation = "fresh-exterior-v1"
 	var result: Dictionary = shell.dungeon_assembly.begin(request)
 	var layout: Dictionary = result.get("ticket",{})
 	_mark("layout_begin")
@@ -113,11 +151,14 @@ func _prepare_m2(ticket: Dictionary) -> void:
 		lifecycle().complete_preflight(ticket,result); return
 	_entry.layout = result.ticket.duplicate(true)
 	_mark("collision")
-	result = prepare_visit(_entry.layout,v,_mark)
+	if _entry.has("entrance"):
+		result = _check_entrance(shell)
+	else:
+		result = prepare_visit(_entry.layout,v,_mark)
 	if not result.ok:
 		lifecycle().complete_preflight(ticket,result); return
-	var appearance: RefCounted = result.appearance
-	for opponent: Dictionary in v.requirements.opponents:
+	var appearance: RefCounted = result.get("appearance")
+	for opponent: Dictionary in ([] if _entry.has("entrance") else v.requirements.opponents):
 		var slot: Dictionary = lifecycle().actors.definitions.query("npc.archetypes","catalog",opponent.slot)
 		var archetype: Dictionary = lifecycle().actors.definitions.query("npc.archetypes","catalog",opponent.archetype)
 		if not slot.ok or not archetype.ok or not shell.dungeon_assembly.binding(_entry.layout,slot.record.value.placement,slot.record.value.record).get("ok",false):
@@ -128,13 +169,43 @@ func _prepare_m2(ticket: Dictionary) -> void:
 	# Required early context comes from declared inputs, never a rendered mesh.
 	_mark("appearance")
 	if _profile_entry and appearance != null: timings.preflight_images = appearance.decodes
-	var input: Dictionary = shell.dungeon_assembly.layouts.location_inputs(shell.dungeon_assembly.registry,v.layout)
+	var input: Dictionary = shell.dungeon_assembly.layouts.location_inputs(shell.dungeon_assembly.registry,request.layout)
+	if input.ok and input.data.location != v.location: input = unavailable("The starting layout belongs to a different site.")
 	if not input.ok:
 		lifecycle().complete_preflight(ticket,input); return
 	_entry.definition = Hash.digest(input.data)
-	_entry.layout_inputs = input.data.duplicate(true)
+	if _entry.has("player") and not lifecycle().creation.authentic(lifecycle().last_intent,lifecycle().actors.definitions):
+		lifecycle().complete_preflight(ticket,unavailable("The character or content changed during loading.")); return
 	timings.merge({"preparation_usec":Time.get_ticks_usec()-int(_entry.started),"layout_serial":layout.serial,"content":request.content_ticket})
 	lifecycle().complete_preflight(ticket,{"ok":true,"scenario":v.duplicate(true),"layout":_entry.layout.duplicate(true),"appearance":appearance})
+
+func _check_entrance(shell: RefCounted) -> Dictionary:
+	var loc: Node = shell.dungeon_assembly
+	var route: Dictionary = _entry.entrance
+	var binding: Dictionary = loc.traversal_binding(_entry.layout,route.doorway)
+	var candidate: Dictionary = loc.marker_candidate(_entry.layout,route.arrival)
+	if not binding.ok or binding.route != route or not candidate.ok or candidate.doorway != route.doorway or candidate.forward != binding.normal:
+		return unavailable(_start_text("entrance_changed","Restore the matching entrance and return markers."))
+	if not preload("res://scripts/world/arrival_routes.gd").geography(route,candidate.position).ok:
+		return unavailable("The entrance is outside the supported floor.")
+	return {"ok":true,"candidate":candidate}
+
+func _prepare_outside(ticket: Dictionary, shell: RefCounted) -> Dictionary:
+	var core := lifecycle()
+	var result := _check_entrance(shell)
+	if not result.ok: return result
+	var point: Vector3 = result.candidate.position
+	var generation: int = core.world.spatial.generation()
+	var areas: RefCounted = core.world.residency
+	if _profile_entry and areas._window != null:
+		areas._window.metrics = {"initial":areas._window._slots.size()}
+	var deadline := Time.get_ticks_msec()+preload("res://scripts/world/exterior_residency.gd").TIMEOUT_MS
+	while _current(ticket,"initializing") and areas == core.world.residency and generation == core.world.spatial.generation():
+		if Time.get_ticks_msec() >= deadline: return unavailable(_start_text("terrain_timeout","Starting terrain took too long to load. Please retry."))
+		result = areas.destination(point,5.0)
+		if not result.ok or not result.pending: return result
+		await shell.host.get_tree().physics_frame
+	return unavailable("Starting terrain assignment changed.")
 
 ## Identical LOC/ITEM/NPC/AV qualification on a gated fresh entry and on
 ## a return. This read grants no actor, inventory, magic or visit authority.
@@ -199,6 +270,30 @@ func magic_effect_outcome(event: Dictionary) -> Dictionary:
 	return encounter.magic_effect_outcome(event) if encounter != null else super.magic_effect_outcome(event)
 func release_magic_effect_outcome(event: Dictionary) -> Dictionary:
 	return encounter.release_magic_effect_outcome(event) if encounter != null else super.release_magic_effect_outcome(event)
+
+func _initialize_visit_actors(core: RefCounted, ticket: Dictionary, v: Dictionary) -> Dictionary:
+	var result := {"ok":true}
+	var population: bool = v.requirements.get("population",false)
+	var slots := []
+	if population:
+		result = core.world.population.begin(self,ticket,v.actor.actor)
+		_mark("population_begin")
+		if not result.ok: return result
+		slots = result.slots
+	else:
+		for opponent: Dictionary in v.requirements.opponents: slots.append(opponent.slot)
+	var requester := visit_requester(slots,population)
+	result = core.initialize_enemy_entry(self,ticket,[requester],v.actor.actor)
+	_mark("enemies_begin")
+	if result.ok and population: result = core.world.population.initialize(self,ticket)
+	_mark("enemies_ready")
+	if result.ok and not population:
+		for opponent: Dictionary in v.requirements.opponents:
+			result = core.enemies.request(self,{"session":ticket.scope,"operation":"authored-"+Hash.digest(opponent),"context":"m2-opening","slot":opponent.slot,"archetype":opponent.archetype,"layout_ticket":_entry.layout.duplicate(true)})
+			if not result.get("activated",false): break
+	if result.ok: _inventory_services.append(requester)
+	return result
+
 func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 	if not _current(ticket,"initializing"): return
 	var core := lifecycle()
@@ -207,6 +302,7 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 		if not learned.ok: core.complete_readiness(ticket,learned); return
 	var shell: RefCounted = _shell.get_ref()
 	var v: Dictionary = _entry.scenario
+	var outside := _entry.has("entrance")
 	var result: Dictionary = shell.dungeon_assembly.activate(_entry.layout)
 	_mark("activation")
 	if result.ok:
@@ -218,22 +314,43 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 		# label across both layouts, independent of opening and return markers.
 		var status: Dictionary = core.actors.definitions.query("ui.status","profiles","default")
 		var site_label: String = status.record.value.locations.get(v.location,{}).get("name",v.label) if status.ok else v.label
-		state.knowledge.label = site_label if _entry.route == v.route else site_label+" — geometry review / "+str(_entry.route)
+		state.knowledge.label = site_label if outside or _entry.route == v.route else site_label+" — geometry review / "+str(_entry.route)
+		if outside:
+			var r: Dictionary = _entry.entrance
+			state.schema = core.world.FRESH_EXTERIOR
+			state.area = {"kind":"exterior"}
+			state.layout = r.exterior
+			state.visit.id = "outside-"+r.version
+			state["traversal"] = {"version":r.version,"doorway":r.doorway,"dungeon":r.dungeon,"exterior":r.exterior,"serial":0}
 		result = core.world.initialize_fresh(self,ticket,state,_entry.layout)
+		if result.ok and outside:
+			result = await _prepare_outside(ticket,shell)
+			if not _current(ticket,"initializing"): return
+			if _profile_entry and core.world.residency._window != null:
+				timings.terrain_entry = core.world.residency._window.metrics.duplicate()
+				core.world.residency._window.metrics.clear()
+			_mark("terrain")
 		_mark("world")
 	if result.ok:
 		var candidate: Dictionary = shell.dungeon_assembly.marker_candidate(_entry.layout,_entry.route)
 		var physical := {"intent":"doorway","mode":"standing","transport":"foot","effects":[],"fall_history":{},"velocity":Vector3.ZERO,"posture":"standing"}
 		var checked: Dictionary = shell.placement.validate(candidate,physical)
-		result = shell.placement.commit(candidate,checked,core.world.entry_access) if checked.kind in ["exact","corrected"] else {"ok":false,"reason":"M2 capsule placement failed: "+str(checked.get("reason",checked.kind)),"placement":checked.duplicate(true)}
+		if checked.kind not in ["exact","corrected"]:
+			result = unavailable(_start_text("blocked","Starting position is blocked. Check the location and retry."))
+			result.placement = checked.duplicate(true)
+		elif outside and not preload("res://scripts/world/arrival_routes.gd").geography(_entry.entrance,checked.position).ok:
+			result = unavailable("The entrance landing left its floor.")
+		else:
+			result = shell.placement.commit(candidate,checked,core.world.entry_access)
 		if result.get("placement_committed",false):
 			var frame: Dictionary = core.world.spatial.initialize(ticket.scope)
 			if not frame.ok: result = frame
 		_mark("placement")
 	if result.get("placement_committed",false):
 		# No yield or early return before the matching join, including failures.
-		core.automap.begin_fresh_index(self,ticket,_entry.layout)
-		_mark("map_begin")
+		if not outside:
+			core.automap.begin_fresh_index(self,ticket,_entry.layout)
+			_mark("map_begin")
 		motion = preload("res://scripts/session/native_local_motion.gd").new(core,shell)
 		result = motion.bind(ticket.scope,v.actor.actor)
 		if result.ok: result = shell.ground.bind(ticket.scope,v.actor.actor,motion,motion.traits,motion)
@@ -266,23 +383,9 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 			result = core.economy.initialize(self,ticket,_fresh_character)
 			_mark("economy")
 		if result.ok and v.requirements.has("combat") and (not v.requirements.opponents.is_empty() or v.requirements.get("population",false)):
-			var slots := []
-			for opponent: Dictionary in v.requirements.opponents: slots.append(opponent.slot)
-			if v.requirements.get("population",false):
-				result = core.world.population.begin(self,ticket,v.actor.actor)
-				_mark("population_begin")
-				if result.ok: slots = result.slots
-			var requester := visit_requester(slots,v.requirements.get("population",false))
-			if result.ok: result = core.initialize_enemy_entry(self,ticket,[requester],v.actor.actor)
-			_mark("enemies_begin")
-			if result.ok and v.requirements.get("population",false): result = core.world.population.initialize(self,ticket)
-			_mark("enemies_ready")
-			if result.ok and not v.requirements.get("population",false):
-				for opponent: Dictionary in v.requirements.opponents:
-					result = core.enemies.request(self,{"session":ticket.scope,"operation":"authored-"+Hash.digest(opponent),"context":"m2-opening","slot":opponent.slot,"archetype":opponent.archetype,"layout_ticket":_entry.layout.duplicate(true)})
-					if not result.get("activated",false): break
+			# Keep player combat and custody services live even before a visit.
+			if not outside: result = _initialize_visit_actors(core,ticket,v)
 			if result.ok:
-				_inventory_services.append(requester)
 				var inventory_service: Dictionary = core.items.fresh_enemy_service(self,ticket)
 				if inventory_service.ok: _inventory_services.append(inventory_service.service)
 				encounter = preload("res://scripts/session/m2_encounter_facts.gd").new(core,shell)
@@ -292,20 +395,23 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 		if result.ok and v.requirements.has("combat") and v.requirements.opponents.is_empty() and not v.requirements.get("population",false):
 			_inventory_services.append(door_combat_service(v.actor.actor,v.requirements.combat))
 			_inventory_services.append(core.actors.physical_prevention_service())
-		if result.ok:
+		if result.ok and not outside:
 			result = core.world.treasure.initialize(self,ticket)
 			_mark("treasure")
 			if result.ok and not core.world.treasure.records.is_empty(): _inventory_services.append({"role":"dungeon-treasure","owner":"WORLD","lifetime":"session","required":true,"ready":true,"provider":core.world,"item_contexts":core.world.treasure.contexts()})
 		if result.ok: result = shell.prepare_fresh_entry(self,ticket,v.actor.actor,_entry.layout,appearance)
-		if result.ok: result = _prepare_lighting(v.lighting,_entry.layout,ticket.scope)
+		if result.ok:
+			result = arrival_lighting(ticket.scope,"exterior",_entry.layout,ticket) if outside else _prepare_lighting(v.lighting,_entry.layout,ticket.scope)
 		_mark("view")
 		if result.ok and not core.economy.ready(ticket.scope,_fresh_character):
 			result = unavailable("Regional accounts changed during entry.")
-		core.automap.finish_fresh_index(self,ticket,result.ok)
-		_mark("map_join")
+		if not outside:
+			core.automap.finish_fresh_index(self,ticket,result.ok)
+			_mark("map_join")
 		if result.ok and not core.world.playable(ticket.scope):
 			result = {"ok":false,"reason":"Required opening collision or placement changed."}
 		if result.ok:
+			if outside: core.world.crossing.restored_outside()
 			_m2_scope = ticket.scope
 			var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()
 			if mechanisms != null and not mechanisms.empty():
@@ -322,11 +428,20 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 		if _profile_entry: timings.initialization_failure = result.duplicate(true)
 		var reason := str(result.get("reason",""))
 		if not _entry.has("player"): reason = str(result.get("kind","Required fresh readiness failed."))+": "+reason
-		elif reason.is_empty(): reason = "The starting dungeon could not be prepared."
+		elif reason.is_empty(): reason = "The starting location could not be prepared."
 		_entry.clear()
 		core.complete_readiness(ticket,{"ok":false,"reason":reason})
 
-func arrival_lighting(scope: String, kind: String, layout: Dictionary) -> Dictionary:
+func created_view_ready(scope: String, pose: Dictionary) -> bool:
+	var shell: RefCounted = _shell.get_ref()
+	var w: RefCounted = lifecycle().world
+	if scope != _m2_scope or shell == null or not is_instance_valid(shell.view_camera) or -shell.view_camera.global_basis.z.dot(pose.forward) < 0.9999: return false
+	if w.outdoors():
+		if not is_instance_valid(_lighting) or not w.visit.unvisited(w._state): return false
+		if not lifecycle().climate.current_outside(scope): return false
+	return true
+
+func arrival_lighting(scope: String, kind: String, layout: Dictionary, fresh_ticket := {}) -> Dictionary:
 	if scope != lifecycle().snapshot().session or lifecycle().world.native_layout_ticket(layout.request.layout) != layout: return unavailable("Lighting requires the committed destination.")
 	if is_instance_valid(_lighting): _lighting.free()
 	if is_instance_valid(_light): _light.free()
@@ -335,7 +450,7 @@ func arrival_lighting(scope: String, kind: String, layout: Dictionary) -> Dictio
 		if room.is_empty(): return unavailable("Committed room lighting unavailable.")
 		return _prepare_lighting(room,layout,scope)
 	if kind == "exterior":
-		if not lifecycle().climate.establish(scope): return unavailable("Required outdoor weather is unavailable.")
+		if not lifecycle().climate.establish(scope,true,fresh_ticket): return unavailable(_start_text("weather_required","Required outdoor weather is unavailable. Check the area settings."))
 		_lighting = preload("res://scripts/av/exterior_lighting.gd").new()
 		var prepared: Dictionary = _lighting.prepare(lifecycle().actors.definitions,lifecycle().world._assembly().terrain_owner(layout) != null)
 		if not prepared.ok:
@@ -388,7 +503,7 @@ func cancel_preparation(ticket: Dictionary) -> void:
 	if _entry.get("ticket") == ticket: _entry.clear()
 	super.cancel_preparation(ticket)
 func cleanup(ticket: Dictionary, scope: String) -> Dictionary:
-	if scope == _m2_scope and not scope.is_empty():
+	if not scope.is_empty() and (scope == _m2_scope or _m2_scope.is_empty()):
 		if is_instance_valid(_lighting): _lighting.free()
 		if is_instance_valid(_light): _light.free()
 		_m2_scope = ""

@@ -5,6 +5,7 @@ const Buildings = preload("res://scripts/world/building_routes.gd")
 const Context = preload("res://scripts/save/native_context.gd")
 const Routes = preload("res://scripts/world/arrival_routes.gd")
 const VERSION := "world-local-native-v1"
+const FRESH_EXTERIOR := "world-fresh-exterior-v1"
 const FRESH_DUNGEON := "world-dungeon-visit-v1"
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
@@ -83,6 +84,7 @@ func initialize_fresh(owner: Object, ticket: Dictionary, state: Dictionary, geom
 	if not ready.get("collision_ready",false) or geometry_ticket.request.layout != state.layout or not core.layout_operation_owns(geometry_ticket.request.core_ticket): return fail("Matching operation-owned LOC geometry required.")
 	_scope = ticket.scope
 	_state = state.duplicate(true)
+	if _state.schema == FRESH_EXTERIOR: _state.schema = VERSION
 	_ticket = geometry_ticket.duplicate(true)
 	return residency.configure(_ticket,spatial.generation())
 
@@ -430,7 +432,7 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 func validate_presence(scope: String) -> Dictionary:
 	if scope != _scope or _state.is_empty() or geometry(scope).is_empty(): return fail("No current presence.")
 	var current := _state.duplicate(true)
-	current["treasure"] = treasure.snapshot()
+	if not treasure.records.is_empty(): current["treasure"] = treasure.snapshot()
 	if not population.state.is_empty(): current["population"] = population.state.duplicate(true)
 	if not visit.dormant.is_empty(): current["dormant"] = visit.dormant.duplicate(true)
 	if spatial.active():
@@ -486,18 +488,25 @@ func _validate_spatial(payload: Dictionary, dungeon: bool) -> Dictionary:
 	if not coverage.ok or saved.get("region") != coverage.region: return fail("Political coverage changed.")
 	return {"ok":true}
 
-func _validate_traversal(payload: Dictionary, dungeon: bool) -> Dictionary:
+func _validate_traversal(payload: Dictionary, dungeon: bool, fresh := false) -> Dictionary:
 	var t: Variant = payload.get("traversal")
-	if not t is Dictionary or t.size() != 5+int(t.has("site")) or not t.get("doorway") is String or not N.integer(t.get("serial"),int(dungeon),9007199254740990) or not payload.get("geography") is Dictionary or not payload.get("scenario") is Dictionary: return fail("Complete crossing, visit and geographic identity required.")
+	if not t is Dictionary or t.size() != 5+int(t.has("site")) or not t.get("doorway") is String or not N.integer(t.get("serial"),int(dungeon),9007199254740990) or (not fresh and not payload.get("geography") is Dictionary) or not payload.get("scenario") is Dictionary: return fail("Complete crossing, visit and geographic identity required.")
 	var match_route: Dictionary = routes().saved(payload)
-	if not match_route.ok or match_route.source != payload.area.get("host",payload.layout) or payload.visit.get("reset_due_after_departure") == dungeon: return fail("Required return route or reset eligibility changed.")
+	if not match_route.ok or match_route.source != payload.area.get("host",payload.layout) or payload.visit.get("reset_due_after_departure") != (not dungeon and not visit.unvisited(payload)): return fail("Required return route or reset eligibility changed.")
 	var r: Dictionary = match_route.route
 	var host: Dictionary = routes().home(r)
 	if not host.ok or (r.site if dungeon else host.route.site) != payload.area.get("parent_site",payload.location):
 		return fail("Required dungeon or terrain anchor changed.")
-	if t.has("site") and (t.serial < 1 or payload.visit.id != "visit-"+str(int(t.serial))+"-"+Hash.digest([r.site,r.dungeon]).left(16)):
+	var generated: bool = t.has("site") or (payload.scenario.get("start")==preload("res://scripts/data/m2_scenarios.gd").EXTERIOR_START and not visit.unvisited(payload))
+	if generated and (t.serial < 1 or payload.visit.id != "visit-"+str(int(t.serial))+"-"+Hash.digest([r.site,r.dungeon]).left(16)):
 		return fail("Generated visit belongs to another dungeon.")
 	if t.get("dungeon") != r.dungeon or t.get("exterior") != r.exterior or t.get("version") != r.version: return fail("Required door, landing or retention definition changed.")
+	if visit.unvisited(payload):
+		if dungeon or t.has("site") or r.id != "packs/ph#entrance" or payload.visit.id != "outside-"+r.version or (not fresh and not payload.has("spatial")):
+			return fail("Invalid initial exterior presence.")
+		if fresh: return visit.validate(payload)
+	elif payload.visit.id.begins_with("outside-"):
+		return fail("Unbound initial exterior presence.")
 	if dungeon:
 		if payload.has("dormant") or not N.equal_input(payload.geography,Routes.geography(r,Vector3.ZERO,"dungeon")): return fail("Invalid returned dungeon presence.")
 	else:
@@ -508,7 +517,7 @@ func _validate_traversal(payload: Dictionary, dungeon: bool) -> Dictionary:
 		if not dormant.ok: return dormant
 	return {"ok":true}
 
-func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
+func _validate_context(payload: Dictionary, fresh: bool) -> Dictionary:
 	var dungeon: bool = payload.get("area") == {"kind":"dungeon"}
 	var optional := 0
 	for key in ["fixtures","piles","treasure","population","scenario","traversal","dormant","geography","routes","spatial"]:
@@ -517,8 +526,12 @@ func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 		for field in payload:
 			if not field is String or not Plain.plain(payload[field]): return fail("Invalid native WORLD field "+str(field))
 		return fail("Local WORLD payload exceeds native limits.")
-	if payload.size() != 12+optional or payload.get("schema") != (FRESH_DUNGEON if fresh_dungeon else VERSION) or (fresh_dungeon and not dungeon): return fail("Complete bounded local WORLD profile required.")
+	var doorstep := fresh and not dungeon
+	var schema := FRESH_EXTERIOR if doorstep else (FRESH_DUNGEON if fresh else VERSION)
+	if payload.size() != 12+optional or payload.get("schema") != schema: return fail("Complete bounded local WORLD profile required.")
 	if not payload.get("location") is String or not payload.get("layout") is String or not payload.get("visit") is Dictionary or not payload.get("area") is Dictionary: return fail("Stable visit and site required.")
+	if doorstep and (payload.area != {"kind":"exterior"} or not payload.get("scenario") is Dictionary or not payload.get("traversal") is Dictionary or not visit.unvisited(payload) or optional != 2):
+		return fail("Expected the new character's unvisited entrance.")
 	var building: bool = payload.area.get("kind") == "building"
 	if building:
 		var child := Buildings.validate(_assembly().registry,payload)
@@ -527,12 +540,12 @@ func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 	var saved_visit: Dictionary = payload.visit
 	if saved_visit.size() != 4 or not saved_visit.get("id") is String or saved_visit.id.is_empty() or not N.integer(saved_visit.get("entered_ms"),0,9007199254740991) or typeof(saved_visit.get("reset_due_after_departure")) != TYPE_BOOL or not N.integer(saved_visit.get("reset_eligible_ms"),0,9007199254740991): return fail("Original visit and reset eligibility required.")
 	if dungeon and (saved_visit.reset_due_after_departure or saved_visit.reset_eligible_ms != 0): return fail("An active dungeon cannot retain a pending reset.")
-	if payload.has("traversal") and not dungeon and saved_visit.reset_eligible_ms < saved_visit.entered_ms: return fail("Departure precedes this visit.")
+	if payload.has("traversal") and not dungeon and saved_visit.reset_due_after_departure and saved_visit.reset_eligible_ms < saved_visit.entered_ms: return fail("Departure precedes this visit.")
 	if payload.has("spatial"):
 		var spatial_check := _validate_spatial(payload,dungeon)
 		if not spatial_check.ok: return spatial_check
 	if payload.has("traversal"):
-		var crossing_check := _validate_traversal(payload,dungeon)
+		var crossing_check := _validate_traversal(payload,dungeon,doorstep)
 		if not crossing_check.ok: return crossing_check
 	elif payload.has("dormant") or (payload.has("geography") and not payload.has("spatial")) or (not dungeon and payload.has("scenario")): return fail("Unbound exterior continuation.")
 	if payload.has("routes") and not payload.has("scenario"): return fail("Unexpected route declaration.")
@@ -548,6 +561,8 @@ func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 		var core: RefCounted = _core.get_ref()
 		var key: Variant = payload.get("scenario",{}).get("key")
 		if key not in [scenarios.KEY,scenarios.MELEE_KEY,scenarios.ENTRY_KEY]: return fail("Unsupported saved scenario capability.")
+		if payload.scenario.get("start")==scenarios.EXTERIOR_START and not payload.has("traversal"):
+			return fail("The initial exterior requires its entrance identity.")
 		var selected: Dictionary = core.actors.definitions.query(scenarios.DOMAIN,"catalog",key)
 		var original: String = payload.get("traversal",{}).get("dungeon",payload.layout)
 		var opening := original
@@ -558,7 +573,7 @@ func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 			opening = home.route.dungeon
 			home_site = home.route.site
 		if not selected.ok or not scenarios.matches(selected.record,payload.scenario) or opening != selected.record.value.layout or home_site != selected.record.value.location: return fail("Required saved walking scenario identity/capability, outfit or content changed.")
-		if not fresh_dungeon and payload.get("routes",{}) != _route_versions(original): return fail("Saved route set changed. Restore the original content.")
+		if not fresh and payload.get("routes",{}) != _route_versions(original): return fail("Saved route set changed. Restore the original content.")
 	for field in ["layout","location","definition"]:
 		if not payload.get(field) is String or payload[field].is_empty(): return fail("Stable local WORLD identity required: "+field)
 	for field in ["area","visit","weather","access","ownership","knowledge"]:
@@ -567,7 +582,9 @@ func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 	if building and payload.weather.get("id") != "m2-interior": return fail("Occupied building must be indoors.")
 	var weather: Dictionary = payload.weather
 	if weather.get("schema")=="daily-weather-v1":
-		if not _core.get_ref().climate.valid(weather,payload.area.kind): return fail("Invalid daily weather.")
+		if doorstep:
+			if weather != _core.get_ref().climate.initial(saved_visit.entered_ms): return fail("Invalid initial weather clock.")
+		elif not _core.get_ref().climate.valid(weather,payload.area.kind): return fail("Invalid daily weather.")
 	elif payload.has("scenario"): return fail("A routed session requires current daily weather.")
 	elif weather.size() != 4 or weather.get("schema") != "local-static-weather-v1" or not weather.get("id") is String or weather.id.is_empty() or not weather.get("provenance") is Dictionary or weather.provenance.is_empty() or not N.integer(weather.get("revision"),1,9007199254740991): return fail("Explicit saved static authored weather context required.")
 	var access: Dictionary = payload.access
@@ -576,14 +593,14 @@ func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 	if ownership.size() != 2 or not N.integer(ownership.get("revision"),1,9007199254740991) or ownership.get("claims") != []: return fail("Ownership claims need their real native provider.")
 	var knowledge: Dictionary = payload.knowledge
 	if knowledge.size() != 3 + int(knowledge.has("bookmarks")) + int(knowledge.has("discovery")) or typeof(knowledge.get("discovered")) != TYPE_BOOL or not knowledge.get("label") is String or knowledge.label.length() > 1024 or (not knowledge.discovered and not knowledge.label.is_empty()): return fail("Explicit discovery state required.")
-	if fresh_dungeon and (knowledge.has("discovery") or knowledge.get("map_records") != []): return fail("Fresh discovery requires a newly allocated character.")
+	if fresh and (knowledge.has("discovery") or knowledge.get("map_records") != []): return fail("Fresh discovery requires a newly allocated character.")
 	var assembly := _assembly()
 	if not is_instance_valid(assembly) or assembly.layouts == null or assembly.registry == null: return fail("Actual LOC/DATA input owners required.")
 	var reading := preload("res://scripts/world/readables.gd").validate(assembly.registry,knowledge)
 	if not reading.ok: return reading
 	var input: Dictionary = assembly.layouts.location_inputs(assembly.registry,payload.layout)
 	if not input.ok or input.data.location != payload.location or Hash.digest(input.data) != payload.definition: return fail("Saved layout/location or resolved input definition changed.")
-	if not fresh_dungeon:
+	if not fresh and not visit.unvisited(payload):
 		var population_check: Dictionary = population.validate(payload.get("population",{}),payload)
 		if not population_check.ok: return population_check
 		var source_check: Dictionary = treasure.validate(payload.get("treasure",{}),payload)
@@ -637,7 +654,11 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if not world.has("scenario"): return {"ok":true}
 	var rules: Dictionary = payloads.get("base/rules",{}).get("owners",{})
 	if world.scenario.get("capability") == "dungeon-doors-native-v1":
-		if rules.get("physical",{}).get("disabled",false) or rules.get("player",{}).get("disabled",false) or payloads.get("base/mechanisms",{}).get("records",{}).is_empty(): return fail("Nonmagical player-combat capability requires LOC state and enabled player combat.")
+		var loc: Dictionary = payloads.get("base/mechanisms",{})
+		var first: bool = visit.unvisited(world)
+		if first and (world.visit.entered_ms > int(payloads.get("base/time",{}).get("timestamp",-1)) or not loc.get("unvisited",false) or payloads.get("base/item",{}).get("native",{}).get("requesters",{}).values().has("npc")):
+			return fail("Initial exterior clock, mechanisms or custody disagree.")
+		if rules.get("physical",{}).get("disabled",false) or rules.get("player",{}).get("disabled",false) or (not first and loc.get("records",{}).is_empty()): return fail("Nonmagical player-combat capability requires LOC state and enabled player combat.")
 		var protected: Dictionary = payloads.get("base/quest",{}).get("state",{}).get("items",{}).get("links",{})
 		for record: Dictionary in payloads.get("base/item",{}).get("possessions",[]):
 			# ITEM validates book contents. QUEST validates the exact role

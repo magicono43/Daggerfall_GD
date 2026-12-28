@@ -79,7 +79,7 @@ lifetime and verification rules below, including implicit requests.
 | implicit v1 cleanup members, item, site | NPC + ITEM + WORLD • W | Ended ownership, scoped releases, retain failed cleanup only • Recovery |
 | implicit v1 site objective on ordinary journey | TIME + WORLD + MOVE • E | Player travel terms, calendar, actual endpoint, interruption • Sky |
 | implicit v1 message, journal, map, recovery, HUD | UI + AV • P | Read-only projection and scoped input to QUEST • Text |
-| implicit v1 capture and restore | SAVE + QUEST • Q | Native refusal with quest state, controlled reconstruction only • Recovery |
+| implicit v1 capture and restore | SAVE + QUEST • Q | [Native quest facts](EXECUTION.md#native-quest-facts), linked restoration and eligible continuation • Recovery |
 | unavailable training / free price | CHAR, IMP-046 | Choose, check actual time, fatigue, practice, cooldown, deadlines, retry and waiver |
 | unavailable crime / legal standing | LAW, IMP-043/044 | Require jurisdiction, attribution and confirmed consequences |
 | unavailable general attack, encounter or lock write | combat, encounter, lock owners | Require target, ownership, interruption and retry tests |
@@ -122,11 +122,11 @@ A row without a supported provider has no dispatch, retry or SAVE data.
   Technical rejection permits Retry. Unknown outcome requires Check against
   the original WORLD answer. Consume the answer after correlation.
 
-Native SAVE refuses affected work and ended quest state. Controlled
-`quest-execution-9` requires compatible bindings, exact current progress
-and no unsafe in-flight owner work. No row implies native resume before
-IMP-038. The evidence names identify focused examples, not exhaustive
-per-command qualification. Any unexercised success, refusal or interruption
+[IMP-038](../../../design_docs/development/evidence/IMP-038-3-RECOVERY-2026-12-27.md#user-acceptance)
+supports native continuation of active and ended quests within the
+[owner boundaries](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#imp-029-quest-refusal).
+Controlled `quest-execution-9` remains a separate same-session check.
+The evidence names identify focused examples. Any unexercised success, refusal or interruption
 remains open at the relevant owner and comprehensive IMP-031 checkpoint.
 
 ## Evidence key

@@ -78,10 +78,13 @@ through `bf64aff9` on December 27 and [Increment 2, rewards](evidence/IMP-031-2-
 through `b5dbaced` that day. The user accepted [Increment 3, cross-owner actions, and parent IMP-031](evidence/IMP-031-3-ACTIONS-2026-12-27.md#user-acceptance)
 through `d75cd726` on December 27. The user accepted [IMP-038 Increment 1, payloads](evidence/IMP-038-1-PAYLOADS-2026-12-27.md#user-acceptance)
 through `326fe0e6` and [Increment 2, references](evidence/IMP-038-2-REFERENCES-2026-12-27.md#user-acceptance)
-through `e24dcac2` that day. [Increment 3, recovery and UI](handoffs/IMP-038-INCREMENT-3-PROMPT.md)
-has [playable recovery evidence](evidence/IMP-038-3-RECOVERY-2026-12-27.md)
-for user review. Unsupported custody and unsafe interactions remain blocked.
-IMP-038, IMP-036 and M3 remain open.
+through `e24dcac2` that day. The user accepted
+[Increment 3, recovery and UI, and parent IMP-038](evidence/IMP-038-3-RECOVERY-2026-12-27.md#user-acceptance)
+through `426e6c3b` on December 27. Unsupported custody and unsafe interactions
+remain blocked. The user selected [IMP-036 Increment 1, both starting locations](handoffs/IMP-036-INCREMENT-1-PROMPT.md)
+as the next playable slice. [Both starts](evidence/IMP-036-1-STARTS-2026-12-27.md)
+are implemented for review. Increment 2 adds the opening quests before
+release. Increment 1, parent IMP-036 and M3 still await acceptance.
 
 **IMP-023 complete/user-accepted; IMP-024 Increment-1 handoff prepared, 2026-12-01:** The user accepts Increment 3, parent IMP-023 and its mod review, including delivered repairs; see [parent acceptance](evidence/IMP-023-ACCEPTANCE-2026-12-01.md). Its delivered dependency contribution is closed. IMP-024's listed IMP-002/007/008 prerequisite contributions are delivered and accepted. The [world-presentation assignment](handoffs/IMP-024-INCREMENT-1-PROMPT.md) includes discretion to assess and implement appropriate visual/audio/polish/presentation work within Increment 1. Preparation starts no implementation, runtime checks, exports or agent/chat. Issuing the assignment authorizes that increment and proportionate targeted checks. Later IMP-024 increments, formal settled SAVE-preview agreement, real extension integrations and M2 joint gates remain open. Comprehensive checkpoints and Windows exports remain deferred awaiting specific explicit user authorization. Earlier parent/repair-acceptance-open statements are historical.
 
@@ -412,7 +415,9 @@ qualifications also apply to the audit waves and task cards.
 | [IMP-037 Increment 4 and parent](evidence/IMP-037-4-SETTLEMENT-2026-12-27.md#user-acceptance) · accepted | Settlement through `b1376b30` satisfies the last [IMP-031 prerequisite](tasks/IMP-031.md#prerequisites-and-proposed-integration). Guild offers come first. Rewards and cross-owner actions follow. |
 | [IMP-031 Increment 3 and parent](evidence/IMP-031-3-ACTIONS-2026-12-27.md#user-acceptance) · accepted | Cross-owner actions through `d75cd726` satisfy the last [IMP-038 prerequisite](tasks/IMP-038.md#prerequisites-and-proposed-integration). [Payloads](handoffs/IMP-038-INCREMENT-1-PROMPT.md) precede relinking and recovery. |
 | [IMP-038 Increment 1](evidence/IMP-038-1-PAYLOADS-2026-12-27.md#user-acceptance) · accepted | The native payloads through `326fe0e6` supply the owner records for reference validation and reconstruction. |
-| [IMP-038 Increment 2](evidence/IMP-038-2-REFERENCES-2026-12-27.md#user-acceptance) · accepted | Linked replacement under CORE suspension through `e24dcac2` supplies [Increment 3, recovery and UI](handoffs/IMP-038-INCREMENT-3-PROMPT.md). [Playable restoration](evidence/IMP-038-3-RECOVERY-2026-12-27.md) awaits review. |
+| [IMP-038 Increment 2](evidence/IMP-038-2-REFERENCES-2026-12-27.md#user-acceptance) · accepted | Linked replacement under CORE suspension through `e24dcac2` supplies [Increment 3, recovery and UI](handoffs/IMP-038-INCREMENT-3-PROMPT.md). |
+| [IMP-038 Increment 3 and parent](evidence/IMP-038-3-RECOVERY-2026-12-27.md#user-acceptance) · accepted | Playable quest and world restoration through `426e6c3b` supplies the native continuation path for [IMP-036](tasks/IMP-036.md#delivery-sequence). |
+| [IMP-036 Increment 1, both starting locations](handoffs/IMP-036-INCREMENT-1-PROMPT.md) | [The two starts](evidence/IMP-036-1-STARTS-2026-12-27.md) use the delivered spell, effect and local climate services. The remaining IMP-033/035/058 work and full opening gates stay open. |
 
 For the M3 trip, IMP-026 means through Increment 2, IMP-035 means the
 required environment and IMP-059 means the playable travel scope. Finish

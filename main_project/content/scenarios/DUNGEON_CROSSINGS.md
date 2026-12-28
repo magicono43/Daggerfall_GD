@@ -161,6 +161,24 @@ policy rectangles. Preserve any marker edits in the same override.
 
 ## Change the landing and abandoned drops
 
+New Game with **Start In Dungeon** off uses the same published
+`world.arrivals` / `packs/ph#entrance` as a real exit. Keep this address,
+site, both layouts, guarded planes and paired return consistent. Door
+names can change together. The stock outward distance is 0.40 m.
+[WoodlandGate](../../tests/ph_crossing_mods.gd) renames both sides and
+sets 0.80 m. Its loose landing patch wins at 1.20 m. Missing pairs block
+publication. Changed required route versions block reload. Restore the
+matching inputs and restart to recover a slot. No spawn callback or
+readiness override is provided.
+
+For a text pack, add English keys `creation.start_in_dungeon` and
+`creation.start_in_dungeon_info` in the `settings` collection, then supply
+translations. The setting itself remains the profile boolean
+`creation/start_in_dungeon`. Starting gear and spells come from
+`session.scenarios` / `catalog#privateers-hold-grants`. Patch a complete
+career row and use existing validated item and spell definitions. A later
+gold patch cannot repair a broken career reference.
+
 An installed mod declares capability `data.dungeon-crossing-v1` and lists
 its JSON contribution in the manifest's `content` array. For example,
 put these files in a new package under the active storage root's `Mods/`

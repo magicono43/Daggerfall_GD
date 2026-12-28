@@ -18,12 +18,18 @@ focused. It opens race selection. Choose a class, finish the biography,
 enter a name, select a face, spend your points and choose reflexes.
 On Overview, make any final edits and press **OK**. The video switch there
 controls the optional introduction. Skip a clip with a fresh key press.
-After loading, you can play in the opening cave of Privateer's Hold.
+By default you begin in the deep cave of Privateer's Hold. To begin
+outside, uncheck **Start In Dungeon** in **Settings / Setup** before
+New Game. You'll face away from the entrance. Turn around and activate
+the door to enter, or walk away, travel or save without visiting PH.
 If a required step fails, check the message. Retry uses the same character.
 Restart lets you change earlier choices. Exit creation returns to the title.
 
-Before New Game, **Settings / Setup** offers two optional choices. Both
-start off. Enable skill advancement during play to use live progression.
+**Start In Dungeon** defaults on for new and older profiles. Overview
+uses the effective value at submission. Retry keeps that choice, including
+after a failed save of the preference. Reload keeps your saved location.
+
+Two other settings start off. Enable skill advancement during play to use live progression.
 Leave it off for the normal checks after rest. The lighting option adds
 five torches and two candles to starting gear. Applied settings survive
 Cancel. Use **Retry saving preferences** if writing fails. The choices
@@ -35,8 +41,9 @@ to change pages and press **E** to return. Use **B** for inventory and
 Pause → Save to keep your progress. Return to Title and Quit. On a later launch
 choose **Load Game**, select your character and slot, then confirm. The
 picker starts unselected. A saved character keeps their own progression,
-equipment and spells. The main quest, tutorial, regional politics,
-account and property setup, and wider weather are still pending.
+equipment and spells. Both starts initialize regional standing, empty
+accounts and no property. Time and previously selected weather continue
+on load. The main quest opening and tutorial are pending.
 
 Controls, device selection, language, mods, translation, NPC and FPS options
 remain in Settings / Setup. Change the active content profile in pre-menu

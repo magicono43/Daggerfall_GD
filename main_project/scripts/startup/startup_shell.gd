@@ -507,6 +507,7 @@ func render() -> void:
 		_setup_button("preferences", open_preferences)
 		_setup_button("translations", open_authoring)
 	if controller.menu_entered:
+		_creation_setting("start_in_dungeon","Start In Dungeon")
 		_creation_setting("live_advancement","Advance new characters’ skills during play (default is after rest)")
 		_creation_setting("item_lights","Start new characters with five torches and two candles")
 		show_npc_settings()
@@ -522,6 +523,17 @@ func _creation_setting(option: String, fallback: String) -> void:
 	var translate := func(key: String, value: String) -> String:
 		return preload("res://scripts/save/presentation.gd").text(controller.providers.definitions,locale,"creation."+key,value,{},"settings")
 	toggle.text = translate.call(option,fallback)
+	if option == "start_in_dungeon":
+		toggle.tooltip_text = translate.call("start_in_dungeon_info","Start new game inside the first dungeon")
+		toggle.accessibility_description = toggle.tooltip_text
+		for color_name in ["font_color","font_focus_color","font_hover_color","font_pressed_color","font_hover_pressed_color"]:
+			toggle.add_theme_color_override(color_name,Color(0,0.8,0))
+		var focus := StyleBoxFlat.new()
+		focus.draw_center = false
+		focus.set_border_width_all(1)
+		focus.border_color = Color(0,0.8,0)
+		toggle.add_theme_stylebox_override("focus",focus)
+		toggle.custom_minimum_size.y = 32
 	toggle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	toggle.button_pressed = controller.settings.effective.get(setting,false)
 	panel.add_child(toggle)
@@ -537,7 +549,11 @@ func _creation_setting(option: String, fallback: String) -> void:
 			status.text = translate.call("rejected","New character setting rejected.")
 		elif not result.ok: status.text = translate.call("unsaved","Setting applied for new characters. Choose Retry saving preferences to save it.")
 		else: status.text = translate.call("saved","Setting saved for new characters.")
-		status.show())
+		status.show()
+		# Let the VBox size the newly visible (possibly wrapped) feedback.
+		await get_tree().process_frame
+		if generation == render_generation and is_instance_valid(status) and status.is_visible_in_tree():
+			panel.get_parent().ensure_control_visible(status))
 
 func show_fps_setting(context_current := Callable()) -> void:
 	var toggle := CheckBox.new()

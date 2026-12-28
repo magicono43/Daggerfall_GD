@@ -15,6 +15,16 @@ func core() -> RefCounted: return _core.get_ref()
 func ticket() -> Dictionary: return _pending.get("ticket",{}).duplicate()
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"visit_unavailable","reason":reason}
 
+## The exterior presence anchors ground drops and building visits until
+## the first real dungeon entry. No departed dungeon or pending reset exists.
+static func unvisited(state: Dictionary) -> bool:
+	return state.get("scenario") is Dictionary and state.get("traversal") is Dictionary and state.scenario.get("start") == preload("res://scripts/data/m2_scenarios.gd").EXTERIOR_START and state.get("traversal",{}).get("serial") == 0
+
+func settled_outside(w: RefCounted) -> bool:
+	if unvisited(w._state):
+		return not w._state.visit.reset_due_after_departure and dormant.is_empty() and w.population.state.is_empty() and w.treasure.records.is_empty()
+	return dormant.get("visit") == w._state.visit.id and w._state.visit.reset_due_after_departure
+
 func preflight(operation: Dictionary, target_kind: String) -> Dictionary:
 	var c := core()
 	var w: RefCounted = c.world
@@ -39,7 +49,7 @@ func preflight(operation: Dictionary, target_kind: String) -> Dictionary:
 		var protected: Dictionary = c.items.visit_custody.plan(self,work.disposition,true)
 		if not protected.ok: return protected
 	else:
-		if not w._state.visit.reset_due_after_departure or dormant.get("visit") != work.visit or not c.enemies._residents.is_empty() or not c.enemies._operations.is_empty(): return fail("Return requires the original pending dungeon visit.")
+		if not settled_outside(w) or not c.enemies._residents.is_empty() or not c.enemies._operations.is_empty(): return fail("Return requires the original pending dungeon visit.")
 	_pending = work
 	return {"ok":true}
 
@@ -163,7 +173,7 @@ func continue_return(owner: Object, operation: Dictionary) -> Dictionary:
 	var c := core()
 	var w: RefCounted = c.world
 	if owner != w.crossing or ticket() != operation or not _pending.get("reset",{}).has("candidate") or not c.visit_entry_current(c.provider,operation): return fail("Obsolete visit continuation.")
-	if not w.outdoors() or w._state.visit.id != _pending.visit or not w._state.visit.reset_due_after_departure: return fail("Departure changed.")
+	if not w.outdoors() or w._state.visit.id != _pending.visit or not settled_outside(w): return fail("Source visit changed.")
 	if not _resume_reset(operation): return fail("Visit custody changed.")
 	var reset: Dictionary = _pending.reset
 	var loc: Node = c.placement.assembly.mechanism_owner()
@@ -334,6 +344,10 @@ func dormant_context(value: Dictionary) -> bool:
 	return false
 
 func validate(w: Dictionary) -> Dictionary:
+	if unvisited(w):
+		if w.has("dormant") or w.has("population") or w.has("treasure") or w.visit.reset_due_after_departure or w.visit.reset_eligible_ms != 0:
+			return fail("Unvisited dungeon cannot have departed state.")
+		return {"ok":true}
 	var d: Variant = w.get("dormant")
 	if not w.has("traversal") or w.get("area",{}).get("kind") not in ["exterior","building"] or w.get("visit",{}).get("reset_due_after_departure") != true or not d is Dictionary or d.size() != 3 or d.get("schema") != VERSION or not d.get("visit") is String or d.visit != w.visit.get("id") or not d.get("actors") is Dictionary: return fail("Missing departed visit disposition.")
 	var claims := {}
@@ -353,7 +367,9 @@ func validate(w: Dictionary) -> Dictionary:
 	return {"ok":true}
 
 func validate_population(w: Dictionary, npc: Dictionary) -> Dictionary:
-	if not validate(w).ok or npc.get("actors") != {} or npc.get("records") != {} or npc.get("banished") != {} or npc.get("defeated") != {} or not w.has("population"): return fail("Outside residency cannot carry a live dungeon population.")
+	if not validate(w).ok or npc.get("actors") != {} or npc.get("records") != {} or npc.get("banished") != {} or npc.get("defeated") != {}: return fail("Outside residency cannot carry a live dungeon population.")
+	if unvisited(w): return {"ok":true}
+	if not w.has("population"): return fail("Missing departed population.")
 	var remaining: Dictionary = w.dormant.actors.duplicate()
 	for s: Dictionary in w.population.sources.values():
 		if s.status != "assigned": continue

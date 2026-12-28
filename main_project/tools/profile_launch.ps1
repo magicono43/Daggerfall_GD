@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','quest-messages','quest-owner','quest-rewards','quest-execute','quest-fact','quest-fact-growth','quest-membership','quest-membership-growth','quest-membership-repair','quest-time','quest-pack','quest-repair','title','title-write','title-read','title-mod','created-smoke','created-polish','created-fit','created-write','created-read','created-repeat','created-mod','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
+    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','quest-messages','quest-owner','quest-rewards','quest-execute','quest-fact','quest-fact-growth','quest-membership','quest-membership-growth','quest-membership-repair','quest-time','quest-pack','quest-repair','title','title-write','title-read','title-mod','created-outside','created-first','created-return','created-travel','created-failure','created-changed','created-smoke','created-polish','created-fit','created-write','created-read','created-repeat','created-mod','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300,
@@ -9,12 +9,14 @@ param(
     [switch]$ExtraRegions,
     [switch]$VerboseEngine,
     [string]$TitleSeed,
+    [ValidateSet('installed','loose')][string]$Gate,
     [ValidateSet('arkay','direct','split')][string]$Biography,
     [ValidateSet('Summary','Detailed','Full')][string]$OutputLevel='Summary'
 )
 # The first two timing launches preserve the original setup and direct-menu pair.
 # Two fresh processes then isolate each route with the opposite cache state.
 $ErrorActionPreference='Stop'
+if($Gate -and $Stage -ne 'created-outside'){throw 'Use -Gate with created-outside.'}
 if($Biography -and $Stage -ne 'created-write'){throw 'Use -Biography with -Stage created-write.'}
 if($ExtraRegions -and ($Stage -ne 'created-write' -or $Biography)){throw 'Use -ExtraRegions with the ordinary created-write course.'}
 if($CountInputs -and $Stage -ne 'stock'){throw 'Use -CountInputs with -Stage stock for a separate diagnostic run.'}
@@ -31,6 +33,9 @@ New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $identity.files['tests/stock_composition.gd']=(Get-FileHash -LiteralPath "$project/tests/stock_composition.gd").Hash
 if($Stage.StartsWith('created') -or $Stage.StartsWith('traits-')){
+    foreach($path in @('tests/ph_crossing_mods.gd','tests/ph_crossing_cases.gd','tests/ph_movement_cases.gd','tests/ph_lift_cases.gd','tests/fast_travel_cases.gd','tests/placed_cases.gd','tests/map_cases.gd','tests/settlement_cases.gd')){
+        $identity.files[$path]=(Get-FileHash -LiteralPath "$project/$path").Hash
+    }
     if($Stage -eq 'created-polish'){
         $identity.files['tests/presentation_polish_cases.gd']=(Get-FileHash -LiteralPath "$project/tests/presentation_polish_cases.gd").Hash
     }
@@ -39,11 +44,6 @@ if($Stage.StartsWith('created') -or $Stage.StartsWith('traits-')){
     }
     if($Stage.StartsWith('traits-')){
         foreach($path in @('tests/career_trait_cases.gd','tests/career_trait_rules.gd','tests/catalog_projection_faults.gd')){
-            $identity.files[$path]=(Get-FileHash -LiteralPath "$project/$path").Hash
-        }
-    }
-    if($Stage -eq 'created-exit' -or $Stage.StartsWith('traits-')){
-        foreach($path in @('tests/ph_crossing_cases.gd','tests/ph_movement_cases.gd','tests/ph_lift_cases.gd')){
             $identity.files[$path]=(Get-FileHash -LiteralPath "$project/$path").Hash
         }
     }
@@ -61,17 +61,17 @@ if($Stage.StartsWith('title')){
         }
     }
 }
-if($Stage -in 'title-read','created-read','traits-read'){
+if($Stage -in 'title-read','created-read','traits-read','created-first','created-return','created-travel','created-changed'){
     if(!$TitleSeed){throw 'Supply the exact title writer root with -TitleSeed.'}
     $members=@('title-save.json','user/settings','user/saves')
     if(Test-Path -LiteralPath (Join-Path $TitleSeed 'title-controls.json')){ $members+='title-controls.json' }
-    if($Stage -in 'created-read','traits-read'){
+    if($Stage -in 'created-read','traits-read','created-first','created-return','created-travel','created-changed'){
         $members=@('created-save.json','user/settings','user/saves')
         foreach($directory in @('Mods','Overrides')){
             if(Test-Path -LiteralPath "$TitleSeed/user/$directory"){ $members+="user/$directory" }
         }
     }
-    if($Stage -in 'created-read','traits-read' -and !(Test-Path -LiteralPath "$TitleSeed/user/saves")){
+    if($Stage -in 'created-read','traits-read','created-first','created-return','created-travel','created-changed' -and !(Test-Path -LiteralPath "$TitleSeed/user/saves")){
         # A completed writer keeps the disposable profile in its verified
         # archive. Restore the profile and the creator fixture's data files only.
         $seed=Assert-RunArtifactPath $TitleSeed
@@ -84,7 +84,9 @@ if($Stage -in 'title-read','created-read','traits-read'){
             foreach($entry in $zip.Entries){
                 $profileFile=$entry.FullName -cmatch '^user/(settings|saves)/[a-zA-Z0-9][a-zA-Z0-9_.-]*$'
                 $creatorFile=$Stage -eq 'created-read' -and $entry.FullName -cmatch '^user/(Mods/(Origin/(mod|regions|starting)\.json|Bank\.zip)|Overrides/(area\.json|bank\.csv|later\.json|spell\.json))$'
-                if(!$profileFile -and !$creatorFile){continue}
+                $gateFile=$Stage -in 'created-first','created-return','created-travel','created-changed' -and $entry.FullName -cmatch '^user/(Mods/WoodlandGate/(mod|layout|arrival)\.json|Overrides/landing\.json)$'
+                if(!$profileFile -and !$creatorFile -and !$gateFile){continue}
+                if($Stage -eq 'created-changed' -and $entry.FullName -ceq 'user/Overrides/landing.json'){continue}
                 $destination=Join-Path $run $entry.FullName
                 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
                 [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,$destination)
@@ -182,6 +184,12 @@ try {
         if($Stage -eq 'created-mod' -or ($Stage -eq 'created-read' -and (Test-Path -LiteralPath "$TitleSeed/created-mod-result.json"))){$fixture.created_mod=$true}
         $fixturePath=Join-Path $run ($course+'-fixture.json')
         if($ExtraRegions -or ($Stage -eq 'created-read' -and (Test-Path -LiteralPath "$TitleSeed/created-write-fixture.json") -and (Get-Content "$TitleSeed/created-write-fixture.json" -Raw | ConvertFrom-Json).extra_regions)){ $fixture.extra_regions=$true }
+        if($Gate){$fixture.gate=$Gate}
+        if($Stage -in 'created-first','created-return','created-travel','created-changed'){
+            if(Test-Path -LiteralPath "$run/user/Mods/WoodlandGate/mod.json"){
+                $fixture.gate=if(Test-Path -LiteralPath "$run/user/Overrides/landing.json"){'loose'}else{'installed'}
+            }
+        }
         if($Biography){$fixture.biography_case=$Biography}
         if($Stage -eq 'capture'){$fixture.play_control=$true}
         if($Stage -eq 'setup' -and !$CapturePerformance){$fixture.quest_reads=$true}

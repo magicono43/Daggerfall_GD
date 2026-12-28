@@ -162,7 +162,7 @@ func _dormant(scope: String) -> bool:
 
 func advance(delta: float) -> void:
 	var c: RefCounted = _core.get_ref()
-	if memory.state.active.is_empty() and _dormant(_scope): return
+	if memory.state.active.is_empty() and (_dormant(_scope) or c.world.outdoors()): return
 	if not c.snapshot().ready or c.busy() or c._save_capture:
 		_cancel_scan()
 		return
@@ -676,7 +676,10 @@ func save_validate(p: Dictionary) -> Dictionary:
 	return checked
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var p: Dictionary = payloads.get("base/automap",{}); var w: Dictionary = payloads.get("base/world",{})
-	if p.get("disabled",false): return {"ok":w.get("area",{}).get("kind") != "dungeon" and not w.has("traversal")}
+	var first := preload("res://scripts/world/dungeon_visit.gd").unvisited(w)
+	if p.get("disabled",false):
+		if first: return {"ok":w.area.kind == "exterior"}
+		return {"ok":w.get("area",{}).get("kind") != "dungeon" and not w.has("traversal")}
 	if p.get("owner") != w.get("knowledge",{}).get("discovery",{}).get("character"): return fail("WORLD and LOC require the same save character.")
 	p = Memory.scoped(p)
 	if w.get("area",{}).get("kind") in ["exterior","building"] and w.has("traversal"):
@@ -684,6 +687,11 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		if w.area.kind == "building":
 			active = {"site":w.location,"layout":w.layout,"visit":w.area.visit,"interior":w.area.instance}
 			if p.maps.get(Memory.address(active),{}).get("visit") != w.area.visit: return fail("Missing current placed interior map.")
+		if first:
+			if p.character != payloads.get("base/character",{}).get("player") or p.active != active or not p.recency.is_empty(): return fail("Invalid exterior map identity.")
+			for known: Dictionary in p.maps.values():
+				if known.interior.is_empty(): return fail("Unvisited dungeon cannot have map memory.")
+			return {"ok":true}
 		var site := Memory.address({"site":w.traversal.get("site",w.area.get("parent_site",w.location)),"layout":w.traversal.dungeon})
 		var m: Dictionary = p.get("maps",{}).get(site,{})
 		var resolved := profile()

@@ -982,7 +982,7 @@ func _facts() -> Dictionary:
 		"visit":w._state.visit.duplicate(true),"area":w._state.area.kind,"layout":w._state.layout,
 		"route":w._state.get("traversal",{}).duplicate(true),"dormant":w.visit.dormant.size(),
 		"geography":w.geography(scope),"residents":core.enemies.placement._bodies.size(),
-		"population":w.population.state.sources.keys(),"loot":w.treasure.records.keys(),
+		"population":[] if w.visit.unvisited(w._state) else w.population.state.sources.keys(),"loot":w.treasure.records.keys(),
 		"piles":w.piles.records.keys(),"current":actor.current.duplicate(true),"notes":map.get("notes",{}).size(),
 		"highlights":map.get("highlights",{}).size(),"equipment":core.interactions._context.inventory.duplicate(true)}
 	if case_mode == "town-world":

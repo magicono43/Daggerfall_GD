@@ -87,12 +87,15 @@ through `bf64aff9` on December 27 and [Increment 2, rewards](evidence/IMP-031-2-
 through `b5dbaced` that day. The user accepted [Increment 3, cross-owner actions, and parent IMP-031](evidence/IMP-031-3-ACTIONS-2026-12-27.md#user-acceptance)
 through `d75cd726` on December 27. The user accepted [IMP-038 Increment 1, payloads](evidence/IMP-038-1-PAYLOADS-2026-12-27.md#user-acceptance)
 through `326fe0e6` and [Increment 2, references](evidence/IMP-038-2-REFERENCES-2026-12-27.md#user-acceptance)
-through `e24dcac2` that day. [Increment 3, recovery and UI](handoffs/IMP-038-INCREMENT-3-PROMPT.md)
-has [playable recovery evidence](evidence/IMP-038-3-RECOVERY-2026-12-27.md)
-for user review. Unsupported custody and unsafe interactions remain blocked.
-IMP-038, IMP-036 and M3 remain open.
-Complete the remaining [climate and light](tasks/IMP-035.md) work in M3.
-Keep the quest, faction, spell, [opening](tasks/IMP-036.md) and restore
+through `e24dcac2` that day. The user accepted
+[Increment 3, recovery and UI, and parent IMP-038](evidence/IMP-038-3-RECOVERY-2026-12-27.md#user-acceptance)
+through `426e6c3b` on December 27. Unsupported custody and unsafe interactions
+remain blocked. The user selected [IMP-036 Increment 1, both starting locations](handoffs/IMP-036-INCREMENT-1-PROMPT.md)
+as the next playable slice. [Both starts](evidence/IMP-036-1-STARTS-2026-12-27.md)
+are implemented for review. Increment 2 adds the opening quests before
+release. Increment 1, parent IMP-036 and M3 still await acceptance.
+Keep the remaining [environment](tasks/IMP-035.md), spell, effect,
+[opening](tasks/IMP-036.md#delivery-sequence) and joint integration
 obligations in M3. [M4](MILESTONES.md#m4) retains the wider
 travel integrations. CORE-009 and DEV-007 retain their existing deferrals.
 Comprehensive checkpoints and Windows exports require explicit authorization.

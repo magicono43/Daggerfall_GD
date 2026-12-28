@@ -153,7 +153,7 @@ func open(provider: RefCounted = null) -> Dictionary:
 	if not checked.ok: return checked
 	checked = navigation.bind(owner,read.record)
 	if not checked.ok: return checked
-	owner.configure_entry(shell.host.controller.settings.effective,navigation)
+	owner.configure_entry(shell.host.controller.settings.effective,navigation,shell.host.controller.settings)
 	checked = navigation.start()
 	if not checked.ok: return checked
 	if inputs.has_method("initialize_draft"):

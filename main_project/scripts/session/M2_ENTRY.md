@@ -1,5 +1,28 @@
 # Privateer's Hold entry after PH-22
 
+**[IMP-036 Increment 1](../../../design_docs/development/evidence/IMP-036-1-STARTS-2026-12-27.md).**
+The creator samples live advancement and supplies on open. At final
+submission it reads the effective Start In Dungeon setting. A changed
+choice invalidates an unsubmitted preview without changing attire.
+Submission seals the reviewed character and route through intro callbacks
+and Retry Begin Game. Cancellation releases admission. Failure keeps the
+single immutable submission until success, restart or exit. A failed
+cleanup retains the draft token until safe return to Overview.
+
+Preflight qualifies grants and the selected layout. Both paths use one
+CHAR allocation, discovery, starting ITEM, MAGIC, ECON and FACT bindings.
+The default cave prepares the opening, population, authored treasure,
+automap and local lighting. The [exterior path](../world/ARRIVALS.md#publication-and-release)
+builds only the selected entrance's host, collision and terrain. It binds
+the same player and interaction services with no staged dungeon actors.
+TIME resolves the actual tile's group under cover. RULE permits one weighted
+draw against the pending new-session source only for this TIME owner and
+ticket. Normal draws still require their existing authority.
+
+CORE verifies the committed capsule, camera, regional and account bindings
+and exterior sky before release. Increment 2 must run the immediate queue
+here on fresh creation only. Neither start activates an opening quest yet.
+
 **IMP-037 Increment 1.** Both the creator and the authored scenario use
 [ECON accounts](../econ/accounts.gd). During gated initialization CHAR
 reserves a durable ID. The actual operation holds the sole retry result
@@ -9,7 +32,7 @@ that same ID. After MAGIC and starting ITEM succeed the provider attests
 `accounts_current` and calls `economy.initialize(self,ticket,character)`.
 The complete candidate installs once before population and reveal.
 A stale provider, wrong ID, missing DATA or absent grant proof fails closed.
-Every result joins the automap worker. Entry failure uses covered cleanup,
+Every started automap worker is joined. Entry failure uses covered cleanup,
 then the creator retries the retained submission under a new operation.
 CORE retirement releases the regional facts even if provider cleanup stalls.
 
@@ -27,7 +50,7 @@ On the [current title](../startup/README.md#after-continue), Load Game
 continues a compatible native character. New Game → Overview → OK admits
 one CHAR submission to CORE. A separate `privateers-hold-grants` record
 supplies grants. Only the site, local services and entry preparation are
-shared with the PH fixture. The landing resolves `new-game-opening` →
+shared with the PH fixture. The cave landing resolves `new-game-opening` →
 `opening` → `placement-00001/record-00216` through the prepared layout
 and actual capsule. North is the approved DFU baseline. No ordinary door
 or exterior fallback is substituted. The opening clock, map, AI, audio,

@@ -820,6 +820,24 @@ deposits keep their original ownership.
 
 ## World continuation (IMP-026 Increment 4)
 
+**[IMP-036 pre-visit exterior](evidence/IMP-036-1-STARTS-2026-12-27.md).** Native WORLD
+retains the created scenario origin `ph-created-exterior-v1`, effective
+`packs/ph#entrance` traversal identity at serial zero, the version-bound
+`outside-` presence ID and initial clock. This ID scopes current outdoor
+custody and building access. It denotes no previous visit. Require
+outside or a linked building, actual spatial and political coverage,
+compatible route set and landing, matching climate and discovery.
+Forbid dormant disposition, treasure, population, dungeon exploration,
+departure/reset debt and orphan NPC custody. LOC persists
+`mechanisms-native-v2` with `unvisited: true` and only an applicable room.
+A visited dungeon can never use that absence proof.
+
+First real entry advances the serial and switches to the existing generated
+visit ID and live owner joins. Subsequent exits require real dormant facts.
+Keep `ph-created-interior-v1` and its existing serial-zero departure rules.
+No migration, preference substitution, regrant or startup dispatch. Restore
+uses the saved physical pose and direction, even after travel.
+
 Keep `base/world` and `base/automap` required. WORLD keeps map-only
 facts in the character's original discovery records. Missing starting
 keys, independently earned sites and placed names may be retained when

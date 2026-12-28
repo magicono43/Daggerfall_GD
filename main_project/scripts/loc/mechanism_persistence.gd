@@ -1,5 +1,7 @@
 extends RefCounted
 ## Persistent SAVE participant; delegates writes to the current LOC incarnation.
+const Visit = preload("res://scripts/world/dungeon_visit.gd")
+const UNVISITED := {"schema":"mechanisms-native-v2","unvisited":true}
 const Data = preload("res://scripts/data/mechanisms.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
@@ -39,8 +41,12 @@ func save_revision(_scope: String) -> String:
 	return str(owner.revision)+"/"+str(owner.motion_provider.revision if owner.motion_provider != null else 0)
 func save_capture(request: Dictionary) -> Dictionary:
 	var a: Node = _assembly.get_ref(); var owner: Node = a.mechanism_owner()
-	if a.core._save_capture and not a.core.gates.simulation() and request.get("session") == _departed_scope and not _departed.is_empty() and _outside(_departed_scope):
-		var payload := _departed.duplicate(true)
+	var scope: String = request.get("session","")
+	if a.core._save_capture and not a.core.gates.simulation() and _outside(scope):
+		var first := Visit.unvisited(a.core.world._state)
+		if first and not _departed.is_empty(): return fail("Unvisited dungeon has mechanism state.")
+		if not first and (scope != _departed_scope or _departed.is_empty()): return fail("Missing departed mechanism state.")
+		var payload := UNVISITED.duplicate() if first else _departed.duplicate(true)
 		if owner != null and owner.automatic_room:
 			var ready: Dictionary = owner.save_status()
 			if not ready.ok: return fail(ready.reason)
@@ -70,6 +76,7 @@ func save_validate(payload: Dictionary) -> Dictionary:
 	if payload.has("room"):
 		if not _room_valid(payload.room): return fail("Invalid current room door state.")
 		payload = _dungeon(payload)
+	if payload == UNVISITED: return {"ok":true}
 	if prepared_definition == payload.get("definition") and prepared_input == Hash.digest(payload) and prepared_content == _assembly.get_ref().registry.content_ticket(): return {"ok":true}
 	prepared_geometry = {}; prepared_definition = ""
 	if not preload("res://scripts/save/bounded_json.gd").plain(payload):
@@ -239,6 +246,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var child: Dictionary = world.get("area",{})
 	if state.has("room"):
 		if child.get("kind") != "building" or child.get("visit") != state.room.visit or child.get("layout") != state.room.layout: return fail("Saved room mechanism visit differs.")
+	if Visit.unvisited(world): return {"ok":_dungeon(state) == UNVISITED}
 	if world.get("traversal",{}).get("dungeon",world.get("layout")) != state.get("layout") or world.get("visit",{}).get("id") != state.get("visit"): return fail("Saved WORLD/LOC layout or visit differs.")
 	if world.get("scenario",{}).get("capability") == "dungeon-doors-native-v1" and state.get("records",{}).is_empty() and not world.get("traversal",{}).has("site"): return fail("Door capability requires actual door state.")
 	return {"ok":true}
@@ -254,10 +262,13 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			if packet.payload.has("room"):
 				var restored: Dictionary = room.hydrate(self,packet)
 				if not restored.ok: return restored
-			_departed = _dungeon(packet.payload).duplicate(true)
-			_departed_scope = packet.ticket.scope
+			if not Visit.unvisited(a.core.world._state):
+				_departed = _dungeon(packet.payload).duplicate(true)
+				_departed_scope = packet.ticket.scope
 			return {"ok":true,"request":packet,"identities":[]}
 		prepared_geometry.clear(); prepared_definition = ""; prepared_input = ""; _source_meshes.clear(); _mesh_content = -1
+		if Visit.unvisited(a.core.world._state):
+			return {"ok":true,"request":packet,"linked":_departed.is_empty() and _dungeon(packet.payload) == UNVISITED}
 		return {"ok":true,"request":packet,"linked":_departed_scope == packet.ticket.scope and _departed == _dungeon(packet.payload)}
 	var owner: Node = a.mechanism_owner()
 	if owner == null: return fail("Required reconstructed mechanism geometry absent.")

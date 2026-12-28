@@ -6,6 +6,8 @@ Open the feature ID for its full record. Check the [decision log](../design/GAME
 for amendments and cross-references. The IMP identifies the backlog owner.
 See also the separate [CORE approvals](../design/GAMEPLAY_DECISIONS.md#complete-specification-approval-records).
 
+[IMP-036 delivery sequence](../development/tasks/IMP-036.md#delivery-sequence) · [Both starts and grant evidence](../development/evidence/IMP-036-1-STARTS-2026-12-27.md) · [Both starting locations assignment](../development/handoffs/IMP-036-INCREMENT-1-PROMPT.md) · [Startup content and grants](../development/STARTUP_CONTENT_REVIEW.md)
+
 | Feature | Subject | Decision log | Task or exclusion |
 | --- | --- | --- | --- |
 | [CORE-001](../design/systems/CORE/CORE-001.md) | Persistent storage mode | [Decisions](../design/GAMEPLAY_DECISIONS.md#core-001-interview-decisions) | [IMP-001](../development/tasks/IMP-001.md) |

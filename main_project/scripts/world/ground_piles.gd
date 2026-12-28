@@ -286,6 +286,7 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 		if not world.has("traversal") and r.has("dropped_at_ms"):
 			if not r.has("exterior") or r.layout != world.get("layout"): return fail("Standalone outdoor placement required.")
 			outside = true
+		if not outside and preload("res://scripts/world/dungeon_visit.gd").unvisited(world): return fail("Unvisited dungeon cannot own ground drops.")
 		if outside and not core().items.outdoor.timestamp(r.get("dropped_at_ms")): return fail("Outdoor drop requires its exact original game timestamp.")
 		if not outside and r.has("dropped_at_ms"): return fail("Only exterior drops have an outdoor timestamp.")
 		if r.size() != 6+int(r.has("appearance"))+int(outside)+int(outside and r.has("exterior")) or r.get("id") != id or not id.begins_with("pile-") or not IDs.valid(id.trim_prefix("pile-")) or id.trim_prefix("pile-").length() > str(int(value.serial)).length() or (id.trim_prefix("pile-").length() == str(int(value.serial)).length() and id.trim_prefix("pile-") > str(int(value.serial))) or (not outside and r.get("layout") != traversal.get("dungeon",world.get("layout"))) or r.get("visit") != world.get("visit",{}).get("id"): return fail("Stable pile identity and original visit required.")
