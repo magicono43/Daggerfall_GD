@@ -24,11 +24,16 @@ func install(h) -> bool:
 	if h.stage == "quick-loose":
 		for row: Dictionary in rows:
 			row.value.require_identification = false
+			if row.id == "regular-014":
+				row.value.use_schedule = "shared-release"
+				row.value.powers = [
+					{"trigger":"used","spell":"classic-spell-004","cost":10},
+					{"trigger":"used","spell":"classic-spell-004","cost":2,"added":true}]
 			if row.id == "regular-013":
 				row.value.use_schedule = "shared-release"
 				row.value.events = {"breaks":{"attribute":"luck","amount":9,"minutes":6}}
 				row.value.powers = [
-					{"trigger":"used","spell":"classic-spell-004","cost":7,"added":true,"charges":{"maximum":3,"debit":1,"minutes":0}},
+					{"trigger":"used","spell":"trial-lamp","cost":7,"added":true,"charges":{"maximum":3,"debit":1,"minutes":0}},
 					{"trigger":"used","spell":"classic-spell-034","cost":10},
 					{"trigger":"used","spell":"classic-spell-034","cost":3,"added":true}]
 		if not Files._put(mods.root.path_join("Overrides/allowed.json"),Files.envelope("item.loot","catalog","patch",rows)): return false
@@ -38,12 +43,22 @@ func _dependent(mods: RefCounted) -> bool:
 	var zip := ZIPPacker.new()
 	var name := "relic.grants"
 	var manifest := {"manifest_version":1,"id":name,"name":"Favors","version":"1.0.0","dependencies":[{"id":PACKAGE,"version":"1.0.0"}],"capabilities":["data.loot-v1","data.magic-definitions-v1"],"content":["mask.json","forms.json"]}
-	var mask := Files.envelope("item.loot","catalog","patch",[{"id":"artifact-masque","value":{"powers":[{"trigger":"masque","divisor":4}]}}])
+	var mask := Files.envelope("item.loot","catalog","patch",[
+		{"id":"artifact-masque","value":{"powers":[{"trigger":"masque","divisor":4}]}},
+		{"id":"artifact-skull","value":{"powers":[{"trigger":"skull","cost":100,"range":4}]}}])
 	var forms := Files.envelope("magic.definitions","catalog","patch",[
 		{"id":"vampire","value":{"compatible":["wereboar"]}},
-		{"id":"wereboar","value":{"compatible":["vampire"],"form_abilities":["classic-spell-003"]}}])
+		{"id":"wereboar","value":{"compatible":["vampire","moon-wolf"],"form_abilities":["classic-spell-003"]}}])
+	var wolf: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/transformations.json")).entries.filter(func(e): return e.id=="werewolf")[0].value
+	wolf.compatible = ["wereboar"]
+	wolf.priority = 40
+	var lamp: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/utility_spells.json")).entries.filter(func(e): return e.id=="starter-light")[0].value
+	lamp.name = "Trial Lamp"
+	lamp.effects[0].settings.duration.base = 8
+	var extra := Files.envelope("magic.definitions","catalog","add",[{"id":"moon-wolf","value":wolf},{"id":"trial-lamp","value":lamp}])
+	manifest.content.append("extra.json")
 	if zip.open(mods.root.path_join("Mods/Favors.zip"))!=OK: return false
-	var data := {"mod.json":manifest,"mask.json":mask,"forms.json":forms}
+	var data := {"mod.json":manifest,"mask.json":mask,"forms.json":forms,"extra.json":extra}
 	for file: String in data:
 		if zip.start_file(file)!=OK or zip.write_file(JSON.stringify(data[file]).to_utf8_buffer())!=OK or zip.close_file()!=OK: return false
 	return zip.close()==OK and Files._enable(mods,name)

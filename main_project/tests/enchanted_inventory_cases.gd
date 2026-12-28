@@ -626,6 +626,15 @@ func _wabbajack(h: RefCounted) -> bool:
 		if old.record.current.health<=2: continue
 		var deficit: int = old.derived.limits.health-old.record.current.health
 		index += 1
+		# Controlled admission through the real mark owner. A transform
+		# must keep this mark saveable, including its original expiry.
+		var trap: Dictionary = c.magic.definition("starter-soul-trap")
+		var marks: RefCounted = c.object_spells.souls
+		var old_mark := {}
+		if origin=="dungeon-rat" and marks.eligible(target,c.object_spells.model("soul-trap").value).eligible:
+			var admission: Dictionary = marks.admit({"caster":c.player_actor,"selection":{"spell":"starter-soul-trap","entry":"trial-soul","fingerprint":trap.fingerprint},"power":{"level":1},"cast":"trial-mark"},trap.spell.effects[0],target,"trial-mark",0)
+			if _error(h,"Admit before form change",admission): return false
+			old_mark = marks._marks[target].values()[0].duplicate(true)
 		var first := _contact(h,target,index,1)
 		if _error(h,"Wabbajack delivery",first): return false
 		var strike: Dictionary = first.component.outcomes.strike
@@ -637,12 +646,23 @@ func _wabbajack(h: RefCounted) -> bool:
 		h.check("Same encounter",target,c.enemies._residents[resident.request.operation].actor)
 		h.check("Deficit then primary once",maxi(0,live.derived.limits.health-deficit-1),live.record.current.health)
 		h.check("No added cost",0,strike.cost)
+		h.check("retained mark exercised on the transformed target",true,not old_mark.is_empty())
+		if not old_mark.is_empty():
+			var changed: Dictionary = marks._marks[target][old_mark.id]
+			h.check("different form resolves its own soul",c.object_spells.model("soul-trap").value.options.souls.get(resident.archetype.body),changed.soul)
+			h.check("form keeps original mark order, chance and phase",old_mark.merged({"soul":changed.soul,"soul_signature":changed.soul_signature},true),changed)
+			var claim := {"schema":c.object_spells.persistence.VERSION,"serial":c.object_spells._serial,"prepared":{},"soul_serial":marks._serial,"marks":marks._marks.duplicate(true)}
+			var links := {"base/object-spells":claim,"base/character":{"player":c.player_actor,"records":c.actors._actors},"base/time":{"timestamp":str(c.calendar.query().timestamp)},"base/npc":{"records":c.enemies._residents,"actors":c.enemies._actors}}
+			h.check("form and current soul pass native link validation",true,c.object_spells.persistence.save_validate_links(links).ok)
+			claim.marks[target][old_mark.id] = old_mark
+			h.check("old soul cannot replace the new body link",false,c.object_spells.persistence.save_validate_links(links).ok)
 		if live.record.current.health<2: continue
 		index += 1
 		var again := _contact(h,target,index,1)
 		if _error(h,"Repeated Wabbajack",again): return false
 		h.check("No second transformation","already-transformed",again.component.outcomes.strike.kind)
-		return await _actual_attack(h,target)
+		if not await _actual_attack(h,target): return false
+		return await _protected_razor(h)
 	h.check("Living transformed actor",true,false)
 	return false
 
@@ -686,6 +706,46 @@ func _actual_attack(h: RefCounted, target: String) -> bool:
 	h.check("real Dp reduces target HP",int(hit[0].health.before)-int(hit[0].loss),hit[0].at_contact)
 	h.check("loss persists after contact",true,c.actors.vital_projection(scope,target).current.health<=hit[0].at_contact and hit[0].at_contact<starting_hp)
 	return true
+
+func _protected_razor(h: RefCounted) -> bool:
+	var inv: RefCounted = h.shell.inventory_view
+	if _error(h,"Open protected Razor",h.shell.open_inventory()): return false
+	await h.frames(2)
+	inv.set_mode("equip")
+	await h.frames(2)
+	if _error(h,"Equip Razor against Shield",inv.activate(inv._capture(record("artifact-razor"),inv.context,"right-hand"))): return false
+	inv.close()
+	await h.frames(3)
+	# Control just the starting Shield and D0. The real save, protection
+	# and two health intakes must still be resolved in order.
+	var timed: RefCounted = c.timed_effects
+	var target := ""
+	for candidate: String in c.enemies.sensory_roster(scope):
+		if c.enemies._residents[c.enemies._actors[candidate]].request.archetype=="dungeon-rat" and c.actors.vital_projection(scope,candidate).current.health>2 and timed._states.get(candidate,{}).is_empty():
+			target = candidate
+			break
+	if target=="": return false
+	var hp: int = c.actors.vital_projection(scope,target).current.health
+	var model: Dictionary = timed.model("shield").value
+	timed._serial += 1
+	var id := "timed-"+str(timed._serial)
+	var row := {"id":id,"order":timed._serial,"caster":target,"spell":"enemy-shield","component":0,"effect":"shield","variant":"shield.default","source":"controlled-shield","power":100,"percentage":100,"origin":{"kind":"spell","bundle":"shield-test","level":1},"model":model,"signature":preload("res://scripts/data/variant_resolution.gd").digest_plain(model),"expires_ms":c.calendar.query().timestamp+60000,"expires_fraction":0,"shield":{"starting":100,"remaining":100}}
+	if _error(h,"Set up protected target",timed._publish(target,{id:row},"controlled-shield")): return false
+	for i in 10:
+		var previous: int = record("artifact-razor").condition
+		var remaining: int = timed._states[target][id].shield.remaining
+		var result := _contact(h,target,100+i,1)
+		if _error(h,"Protected strike",result): return false
+		var strike: Dictionary = result.component.outcomes.strike
+		var cost: int = 0 if strike.kind=="resisted" else hp
+		var wear: int = result.component.outcomes.wear.results[0].applied
+		h.check("ordinary and accepted wear persist through Shield",previous-wear-cost,record("artifact-razor").condition)
+		h.check("both distinct damage intakes reach Shield",remaining-1-cost,timed._states[target][id].shield.remaining)
+		h.check("Shield keeps victim alive",hp,c.actors.vital_projection(scope,target).current.health)
+		if cost>0:
+			h.check("accepted lethal attempt paid once",true,strike.kind=="razor" and strike.cost==hp and strike.vital.applied==0 and not result.component.death)
+			return true
+	return false
 
 func _npc(h: RefCounted) -> bool:
 	var archer := ""

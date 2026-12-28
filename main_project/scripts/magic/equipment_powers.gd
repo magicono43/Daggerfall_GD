@@ -247,7 +247,11 @@ func native_links(payloads: Dictionary) -> bool:
 	var actors: Dictionary = items.get("native",{}).get("equipment",{}).get("actors",{})
 	var sources := {}
 	for record: Dictionary in items.get("possessions",[]):
-		if not record.state.equipped or not record.state.enchanted: continue
+		if not record.state.enchanted: continue
+		if not record.state.resources.is_empty() and record.state.resources.keys().any(func(k): return k.begins_with("ready-day-")):
+			var charged: Dictionary = owner.profile(record.state.provenance.enchantment)
+			if not charged.ok or not owner.Resources.valid_at(charged,record.state.resources,int(payloads["base/time"].timestamp)): return false
+		if not record.state.equipped: continue
 		if not owner.validate(record) or record.state.resources.has("held-power") or record.condition <= 0: return false
 		var key: String = owner.items().collections._key(record.id)
 		var profile: Dictionary = owner.profile(record.state.provenance.enchantment)

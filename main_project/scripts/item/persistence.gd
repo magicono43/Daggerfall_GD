@@ -250,6 +250,12 @@ func _source_context(scope: String) -> Dictionary:
 			result[context.custody+":"+context.id] = value
 	return {"ok":true,"value":result}
 
+## A spent unit can still back a live entitlement or contribution.
+## Check its branch counter without requiring a surviving possession.
+func issued(payloads: Dictionary, id: Dictionary, category: String) -> bool:
+	var counters: Dictionary = payloads.get("base/item",{}).get("counters",{})
+	return IDs.valid(counters.get(category),true) and _id(id,category,counters)
+
 func _id(id: Variant, category: String, counters: Dictionary) -> bool:
 	if not id is Dictionary or id.size() != 2 or id.get("category") not in (["item","stack"] if category.is_empty() else [category]) or not IDs.valid(id.get("number")): return false
 	var high: String = counters[id.category]

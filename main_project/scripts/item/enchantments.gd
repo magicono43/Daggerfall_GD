@@ -169,8 +169,8 @@ func _describe(record: Dictionary, used_only := false) -> Dictionary:
 			lines.append(Labels[entry.trigger]+(" - "+entry.label if entry.has("label") else ""))
 	return {"ok":true,"applicable":true,"name":label,"info":"\n".join(lines),"details":lines.slice(1),"power":record.state.provenance.enchantment}
 
-func can_use(record: Dictionary) -> bool:
-	if not validate(record) or items().utility.expired(record): return false
+func can_use(record: Dictionary, at_ms := -1) -> bool:
+	if not validate(record) or items().utility.expired(record,at_ms): return false
 	var p := profile(record.state.provenance.enchantment)
 	if p.require_identification and not record.state.knowledge.identity: return false
 	return not p.used.is_empty() or p.powers[0].trigger in Data.DIRECT
@@ -281,8 +281,8 @@ func validate_selection(s: Dictionary) -> Dictionary:
 	if not spell.ok or spell.spell != s.settings or spell.fingerprint != s.fingerprint: return fail()
 	return {"ok":true}
 
-func selection_matches(s: Dictionary, record: Dictionary, inventory: Dictionary) -> bool:
-	return record.get("id") == s.source.id and record.revision == s.entry_revision and record.custody.get("container") == inventory and record.condition > 0 and record.condition >= s.source.cost and can_use(record) and s.source.power == record.state.provenance.power
+func selection_matches(s: Dictionary, record: Dictionary, inventory: Dictionary, at_ms := -1) -> bool:
+	return record.get("id") == s.source.id and record.revision == s.entry_revision and record.custody.get("container") == inventory and record.condition > 0 and record.condition >= s.source.cost and can_use(record,at_ms) and s.source.power == record.state.provenance.power
 
 func payload_current(payload: Dictionary) -> bool:
 	return not _payload.is_empty() and _payload == payload

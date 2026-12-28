@@ -37,7 +37,9 @@ condition. Activation does not buy spell knowledge, recast or practice.
 ```
 
 Retain the required classic slots in order. Insert additional Used entries
-with `added: true` up to ten total powers. Declare the schedule only for
+with `added: true` up to ten total powers. An added member can name an
+executable classic input or an authored `spell` in `magic.definitions:catalog`.
+Use a distinct ID for a new spell. Declare the schedule only for
 multiple Used entries. Interactive pickers, Recall and door preparation
 are outside this group contract. Require identification per profile with
 `require_identification: true`. Omission permits deliberate unknown use.
@@ -103,8 +105,11 @@ a fixed item pool for each of the nine implemented artifacts. To place
 one, use its `fixed-*` pool in a declared stage. Keep the correct classic
 source, base, material and trigger together. Never add one to an ordinary
 regular-magic draw. Variants can select a different validated Masque
-divisor, Oghma point count, Mace duration, Rose or Skull condition cost,
-or Wabbajack monster pool. Keep the full single-element powers array.
+divisor, Oghma point count, Mace duration, Rose or Skull condition cost
+and range, or Wabbajack monster pool. Rose and Skull accept an optional
+`range` of 1–1,000 whole metres on the power. An enemy must be strictly
+closer than that distance (default 12). Placement has its own limits.
+Keep the full single-element powers array.
 New execution semantics require an owner adapter. Content alone cannot
 register arbitrary callbacks.
 
@@ -114,7 +119,10 @@ priorities. The highest active priority supplies appearance and form-only
 grants. A source in `abilities` lasts through reversion. A source in
 `form_abilities` lasts only during that form. Shared condition spells
 use one protected entitlement and preserve learned copies. Lycanthropes
-require Morph Self. Keep the supplied head/background pair together.
+require Morph Self. Only one beast may be entered. Adding a higher
+priority dormant condition preserves the current beast's reversion.
+Priority picks the next entry. The 24-hour cooldown is shared until
+the last lycanthrope is cured. Keep the supplied head/background pair together.
 Only `sun` and `holy` are supported hazard keys. `suppress` can explicitly
 override birth swimming, climbing, weapon or defense traits. This interface
 provides no infection or clan acquisition route. See the installed package

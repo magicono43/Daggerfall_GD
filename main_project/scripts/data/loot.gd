@@ -56,7 +56,7 @@ static func ids(v: Variant, empty := false) -> bool:
 		seen[id] = true
 	return true
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item.construction","item.capacity-tender","item-spell.inputs","item.equipment","npc.archetypes"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item.construction","item.capacity-tender","item-spell.inputs","item.equipment","npc.archetypes","magic.definitions"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Loot uses catalog."
 func bundled_contributions() -> Array:
 	var contributions := []

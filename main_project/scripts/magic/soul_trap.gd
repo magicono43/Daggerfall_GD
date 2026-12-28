@@ -71,6 +71,29 @@ func admit(payload: Dictionary, entry: Dictionary, target: String, _operation: S
 	var r := {"id":"soul-mark-"+str(_serial),"order":_serial,"target":target,"caster":payload.caster,"spell":payload.selection.spell,"spell_signature":payload.selection.fingerprint,"entry_id":payload.selection.entry,"component":component,"source":source,"effect":entry.effect,"signature":Hash.digest(profile),"level":int(payload.power.level),"chance":Math.chance(entry.settings.chance,int(payload.power.level)),"expiry":expiry,"bundle":payload.cast,"soul":soul_id,"soul_signature":Hash.digest(soul.record.value)}
 	records[r.id] = r; _marks[target] = records; _revision += 1
 	return {"ok":true,"kind":"applied","actual":1}
+## A Wabbajack change preserves each claim's caster, chance and deadline.
+## Require a supported replacement soul for every live claim before MOVE
+## changes shape. The same slot never becomes a fresh exposure or roll.
+func prepare_form(actor: String, archetype: Dictionary, body: Dictionary) -> Dictionary:
+	if not _marks.has(actor): return {"ok":true}
+	var rows: Dictionary = _marks[actor].duplicate(true)
+	for mark: Dictionary in rows.values():
+		var read: Dictionary = _owner.get_ref().model(mark.effect)
+		if not read.ok or Hash.digest(read.value)!=mark.signature: return {"ok":false}
+		var options: Dictionary = read.value.options
+		if archetype.policy!="monster" or body.group not in options.groups or not options.souls.has(archetype.body): return {"ok":false}
+		mark.soul = options.souls[archetype.body]
+		var soul: Dictionary = core().magic.definitions.query("magic.objects","profiles",mark.soul)
+		if not soul.ok or soul.record.value.kind!="soul": return {"ok":false}
+		mark.soul_signature = Hash.digest(soul.record.value)
+	return {"ok":true,"marks":rows}
+
+func publish_form(owner: RefCounted, actor: String, plan: Dictionary) -> void:
+	assert(owner==core().enemies and owner._busy)
+	if plan.has("marks"):
+		_marks[actor] = plan.marks
+		_revision += 1
+
 func next_due() -> int:
 	if int(_due_cache.revision) == _revision: return int(_due_cache.timestamp)
 	var due: int = Calendar.MAX

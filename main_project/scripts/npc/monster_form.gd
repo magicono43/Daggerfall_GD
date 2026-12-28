@@ -60,6 +60,9 @@ static func _change(c: RefCounted, resident: Dictionary, state: Dictionary) -> D
 	if not assigned.ok: return assigned
 	var next: Dictionary = c.actors.prepare_form(npc,scope,actor,work.form,work.stats.assignment)
 	if not next.ok: return {"ok":true,"kind":"incompatible-form-state","detail":next}
+	var souls: RefCounted = c.object_spells.souls
+	var marks: Dictionary = souls.prepare_form(actor,v,shape.record.value)
+	if not marks.ok: return {"ok":true,"kind":"incompatible-soul","form":work.form}
 	var placed: Dictionary = npc.placement.change_form(npc,actor,shape.record.value,movement.record.value.surface)
 	if not placed.ok: return {"ok":true,"kind":"incompatible-placement","form":work.form,"detail":placed}
 	# Invalidate old body and template caches. Form-specific windups end.
@@ -77,6 +80,7 @@ static func _change(c: RefCounted, resident: Dictionary, state: Dictionary) -> D
 	resident.assignment = work.stats.assignment
 	resident.body = shape.record.value
 	c.actors.publish_form(npc,actor,next.entry)
+	souls.publish_form(npc,actor,marks)
 	npc._visual_revision += 1
 	resident.available = true
 	return {"ok":true,"kind":"transformed","changed":true,"form":work.form,"deficit":next.deficit,"lethal":next.lethal,"cost":0}

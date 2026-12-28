@@ -36,6 +36,14 @@ static func valid(p: Dictionary, resources: Dictionary) -> bool:
 static func is_resource(key: String) -> bool:
 	return key.begins_with("charges-") or key.begins_with("ready-")
 
+## Native link validation follows the ordinary record/shape check. A
+## completed debit can only have been made at or before the saved clock.
+static func valid_at(p: Dictionary, resources: Dictionary, now: int) -> bool:
+	for i in p.powers.size():
+		if not p.powers[i].has("charges"): continue
+		if deadline(resources,i)-now>int(p.powers[i].charges.minutes)*60000: return false
+	return true
+
 static func available(record: Dictionary, power: Dictionary, i: int, now: int) -> bool:
 	if not power.has("charges"): return true
 	var r: Dictionary = record.state.resources

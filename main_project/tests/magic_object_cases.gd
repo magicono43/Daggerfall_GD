@@ -475,6 +475,8 @@ func item_objects() -> void:
 	check("TIME resumes expiry before that attack's contact marker",true,resumed.ok)
 	if not resumed.ok: observations.expiry_retry = resumed
 	check("actual TIME expires the created possession",false,core.items._possessions.has(key))
+	check("outgoing time cannot expire an earlier saved weapon",false,core.items.utility.expired(item,int(item.state.expiry)-1))
+	check("saved deadline remains exclusive",true,core.items.utility.expired(item,int(item.state.expiry)))
 	check("expiry removes the real equipment reference",false,core.items.equipment._actors[core.player_actor].items.has(key))
 	check("expiry releases its processing record",{},core.items.utility._expiry)
 	check("one equipped removal notice",[key],notices)
@@ -849,6 +851,19 @@ func object_native_checks() -> void:
 			var invalid_form: Dictionary = core.actors._actors[actor].record.duplicate(true)
 			invalid_form.transformation.abilities.clear()
 			check("malformed grant links rejected",false,core.actors.forms.valid(invalid_form))
+			var copies := {actor:{"record":core.actors._actors[actor].record.duplicate(true)}}
+			var linked := {"base/character":{"player":actor,"records":copies},"base/item":{"counters":{"item":"0"},"possessions":[]},"base/active-effects":{},"base/time":{"timestamp":str(core.calendar.query().timestamp)}}
+			var unissued: Dictionary = core.actors.persistence.save_validate_links(linked)
+			check("unissued consumed book cannot support the pending entitlement",true,not unissued.ok and unissued.reason.contains("issued book"))
+			linked["base/item"].counters = core.items._allocator.projection()
+			copies[actor].record.transformation.next_entry = core.calendar.query().timestamp+86400001
+			var too_late: Dictionary = core.actors.persistence.save_validate_links(linked)
+			check("an impossible cooldown cannot survive restore",true,not too_late.ok and too_late.reason.contains("cooldown"))
+			var stored := {"schema":core.items.utility.persistence.VERSION,"souls":core.items.utility._stored.duplicate(true)}
+			check("stored soul has a valid typed unit",true,not stored.souls.is_empty() and core.items.utility.persistence.save_validate(stored).ok)
+			if not stored.souls.is_empty():
+				stored.souls.values()[0].item.number = int(stored.souls.values()[0].item.number)
+				check("a numeric lookalike cannot replace the soul container ID",false,core.items.utility.persistence.save_validate(stored).ok)
 		var before := current_object_facts()
 		var p := {"schema":"magic-objects-native-v2","serial":core.object_spells._serial,"prepared":core.object_spells._prepared.duplicate(true),"soul_serial":core.object_spells.souls._serial,"marks":core.object_spells.souls._marks.duplicate(true)}
 		check("current object state validates before capture",true,core.object_spells.persistence.save_validate(p).ok)

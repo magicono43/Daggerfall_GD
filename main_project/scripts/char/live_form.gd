@@ -24,6 +24,7 @@ func _resolve(identity: Dictionary, sources: Variant, next_entry: Variant) -> Di
 	ids.sort()
 	var priority := -1
 	var morph_priority := -1
+	var entered := ""
 	for id: String in ids:
 		var read: Dictionary = c.actors.definitions.query("magic.definitions","catalog",id)
 		if not read.ok or read.record.value.kind!="transformation" or not sources[id] is bool: return fail("A required transformation is missing.")
@@ -34,9 +35,13 @@ func _resolve(identity: Dictionary, sources: Variant, next_entry: Variant) -> Di
 		if rule.family=="vampire":
 			form.vampire = true
 			if not sources[id]: return fail("Vampirism requires its active identity.")
-		elif int(rule.priority)>morph_priority:
-			form.morph = id
-			morph_priority = int(rule.priority)
+		else:
+			if sources[id]:
+				if not entered.is_empty(): return fail("Only one beast form can be active.")
+				entered = id
+			if int(rule.priority)>morph_priority:
+				form.morph = id
+				morph_priority = int(rule.priority)
 		for field in ["attributes","skills"]:
 			for key: String in rule[field]:
 				form[field][key] = int(form[field].get(key,0))+int(rule[field][key])
@@ -57,7 +62,14 @@ func _resolve(identity: Dictionary, sources: Variant, next_entry: Variant) -> Di
 			var race := Rules.RACES.find(identity.race)
 			if race<0 or identity.gender not in ["male","female"]: return fail("Unmapped birth appearance.")
 			form.art["face"] = 0 if form.beast else race+(8 if identity.gender=="male" else 0)
-	if form.morph=="" and next_entry!=0: return fail("A cooldown must have a living source.")
+	# Priority chooses the next voluntary entry. An already entered beast
+	# owns reversion until it actually leaves, even after another grant.
+	if not entered.is_empty():
+		if next_entry==0: return fail("An entered beast requires its entry deadline.")
+		form.morph = entered
+	# The shared Morph Self timer survives changes in priority. Release
+	# only with the last lycanthrope. Native facts must equal this result.
+	if form.morph=="": form.next_entry = 0
 	if form.active!="":
 		var rule: Dictionary = c.actors.definitions.query("magic.definitions","catalog",form.active).record.value
 		for spell: String in rule.form_abilities:
@@ -90,8 +102,16 @@ func may_morph(actor: String) -> Dictionary:
 	var c := core()
 	var form := current()
 	if actor!=c.player_actor or form.get("morph","")=="": return fail("You cannot change form.")
-	if form.beast: return {"ok":true}
-	if form.next_entry>c.calendar.committed_ms(c.gates.session): return fail("You must wait before changing form again.")
+	var record: Dictionary = c.actors._actors[actor].record
+	if not _appearance(record.identity,form): return fail("Required birth or transformation artwork unavailable.")
+	if form.sources[form.morph]: return {"ok":true}
+	var now: int = c.calendar.committed_ms(c.gates.session)
+	if form.next_entry>now or now>9007199254740991-86400000: return fail("You must wait before changing form again.")
+	if not form.active.is_empty():
+		var rule: Dictionary = c.actors.definitions.query("magic.definitions","catalog",form.morph)
+		var current_rule: Dictionary = c.actors.definitions.query("magic.definitions","catalog",form.active)
+		if not rule.ok or not current_rule.ok or rule.record.value.priority<=current_rule.record.value.priority:
+			return fail("Another condition controls your appearance.")
 	for slot: Dictionary in c.items.equipment._actors.get(actor,{}).get("items",{}).values():
 		if slot.slot in ["right-hand","left-hand"]: return fail("Empty both hands before changing form.")
 	return {"ok":true}
@@ -101,7 +121,8 @@ func morph(payload: Dictionary, operation: String) -> Dictionary:
 	var actor: String = payload.caster
 	if not c.health_effects.utility_operation_current(operation,actor) or payload.session!=c.gates.session: return fail("Stale shapechange.")
 	var form := current()
-	var result := change(c.health_effects,{"session":payload.session,"actor":actor,"revision":c.actors._actors[actor].record.revision,"id":form.get("morph",""),"action":"revert" if form.get("beast",false) else "enter"},operation)
+	if form.get("morph","")=="": return fail("Stale shapechange.")
+	var result := change(c.health_effects,{"session":payload.session,"actor":actor,"revision":c.actors._actors[actor].record.revision,"id":form.morph,"action":"revert" if form.sources[form.morph] else "enter"},operation)
 	if not result.ok: return result
 	return {"ok":true,"kind":"changed-form","actual":1}
 
@@ -132,7 +153,6 @@ func change(owner: Object, request: Dictionary, operation := "") -> Dictionary:
 			sources[id] = read.record.value.family=="vampire"
 		"cure":
 			if not sources.erase(id): return {"ok":true,"changed":false}
-			if before.morph==id: next = 0
 		"enter","revert":
 			if before.get("morph")!=id: return fail("No matching active condition.")
 			var enter: bool = request.action=="enter"

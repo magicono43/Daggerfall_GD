@@ -177,6 +177,13 @@ Using a filled Star clears that one current ITEM fact. Ordinary generated
 traps use the existing contained-soul identity and point catalog. They
 cannot simultaneously retain a second live capture.
 
+On a Wabbajack hit, the same encounter keeps its unexpired marks. Check
+each model's group and soul mapping for the chosen body before committing
+the new shape. Rebind the soul and its content signature together with
+the actor. Keep caster, source, order, expiry and chance unchanged.
+An incompatible mark prevents that transformation without a new draw.
+Native validation requires the current body and excludes summoned allies.
+
 ## Banishment
 
 Dispel Undead/Daedra request a fresh [WORLD observation](../../main_project/scripts/world/ARRIVALS.md#nearby-subjects)

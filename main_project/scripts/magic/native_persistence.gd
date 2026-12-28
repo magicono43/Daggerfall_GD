@@ -61,10 +61,20 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	for ready: Dictionary in p.get("casting",{}).get("ready",{}).values():
 		var selection: Dictionary = ready.selection
 		if selection.source.get("kind") != "item": continue
+		var now := int(payloads.get("base/time",{}).get("timestamp","-1"))
+		if now<0: return fail("A readied item requires its saved clock.")
 		var inventory: Dictionary = payloads.get("base/item",{}).get("native",{}).get("equipment",{}).get("actors",{}).get(selection.actor,{}).get("inventory",{})
 		var found := false
 		for record: Dictionary in payloads.get("base/item",{}).get("possessions",[]):
-			if items.enchantments.selection_matches(selection,record,inventory):
+			if items.enchantments.selection_matches(selection,record,inventory,now):
+				var plan: Dictionary = items.enchantments.use_plan(selection)
+				if not plan.ok or selection.actor!=payloads["base/character"].player or not ready.template.is_empty(): return fail("Invalid selected item owner or group.")
+				# The automatic handoff is consumed before windup, and can
+				# also be suspended. A self group may then need fresh input.
+				if ready.automatic and (p.casting.get("casts",{}).get(selection.actor,{}).get("phase")=="windup" or (plan.indices.size()>1 and plan.aimed)): return fail("Invalid automatic item handoff.")
+				var i := int(selection.source.index)
+				var member: Dictionary = items.enchantments.profile(selection.source.profile).powers[i]
+				if not items.enchantments.Resources.available(record,member,i,now): return fail("The selected member has no available charge.")
 				found = true
 				break
 		if not found: return fail("The readied item changed or left the inventory. Cancel the selection before saving.")

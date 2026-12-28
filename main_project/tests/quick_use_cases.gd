@@ -331,10 +331,18 @@ func _overrides() -> bool:
 	var before := _record(id)
 	var stale: Callable = q._signals[q.surface.buttons.use]
 	var count: int = art.submissions.confirm
+	var windup := []
+	var capture := func(_event: Dictionary): windup.append(_ready_links(_record(id)))
+	c.casting.started.connect(capture,CONNECT_ONE_SHOT)
 	_click(q.surface.buttons.use)
 	stale.call()
 	await _settle()
-	h.check("one secret-safe replaced activation",true,art.submissions.confirm == count+1 and is_equal_approx(art._voices.confirm.stream.get_length(),0.1) and _record(id).condition == before.condition-10 and not _record(id).state.knowledge.identity)
+	h.check("one secret-safe replaced activation",true,art.submissions.confirm == count+1 and is_equal_approx(art._voices.confirm.stream.get_length(),0.1) and _record(id).condition == before.condition-12 and not _record(id).state.knowledge.identity)
+	h.check("one automatic windup",1,windup.size())
+	if not _ok(): return false
+	h.check("self group can be saved after automatic handoff",true,c.magic.persistence.save_validate_links(windup.front()).ok)
+	windup.front()["base/magic"].casting.ready[actor].automatic = true
+	h.check("automatic handoff cannot survive windup",false,c.magic.persistence.save_validate_links(windup.front()).ok)
 	if not _ok(): return false
 	mods.fail_create = true
 	if not await _open(): return false
@@ -346,7 +354,7 @@ func _overrides() -> bool:
 	_click(q.surface.buttons.use)
 	retry.call()
 	stale.call()
-	h.check("explicit built-in recovery invalidates both prior views",true,not q._recovering and q.active() and q._model.rows.size() == 6 and _record(id).condition == before.condition-10)
+	h.check("explicit built-in recovery invalidates both prior views",true,not q._recovering and q.active() and q._model.rows.size() == 6 and _record(id).condition == before.condition-12)
 	_tap(KEY_ESCAPE)
 	await h.frames(3)
 	mods.fail_create = false
@@ -356,7 +364,7 @@ func _overrides() -> bool:
 	mods.latest.get_ref().reject_page = true
 	_tap(KEY_DOWN)
 	failed_page.call()
-	h.check("failed presentation also fences stale Use",true,q._recovering and q.active() and not c.casting.readied(actor) and _record(id).condition == before.condition-10)
+	h.check("failed presentation also fences stale Use",true,q._recovering and q.active() and not c.casting.readied(actor) and _record(id).condition == before.condition-12)
 	if h.rendered: await h.capture(h.host,"quick-recovery")
 	_tap(KEY_ESCAPE)
 	await h.frames(3)
@@ -364,7 +372,7 @@ func _overrides() -> bool:
 	var used := await _inventory(id)
 	if not used.ok: return false
 	await _settle()
-	h.check("loose edit permits same Inventory power",before.condition-20,_record(id).condition)
+	h.check("loose edit permits same Inventory power",before.condition-24,_record(id).condition)
 	if not _ok(): return false
 	var last: Dictionary = c.casting._last.duplicate(true)
 	var mana: int = c.actors.vital_projection(scope,actor).current.magicka
@@ -373,6 +381,7 @@ func _overrides() -> bool:
 	var bolt: Dictionary = ids["regular-013"]
 	var worn: Dictionary = c.items._possessions[c.items._id_key(bolt)]
 	h.check("two charges used and one retained",1,worn.state.resources.get("charges-0"))
+	h.check("installed authored power reached MAGIC",true,c.timed_effects._states.get(actor,{}).values().any(func(r): return r.effect=="light" and r.spell=="trial-lamp"))
 	worn.condition = 7 # Controlled last payment on the first group member.
 	var luck: int = c.actors.attribute_projection(scope,actor,"luck").raw
 	if not await _open() or not _highlight(bolt): return false
@@ -410,6 +419,10 @@ func _overrides() -> bool:
 		await h.frames(2)
 	var snapshot: Dictionary = c.conditions.persistence.capture_state()
 	h.check("consumed source validates without possession",true,c.conditions.persistence.save_validate(snapshot).ok)
+	var links := {"base/conditions":snapshot,"base/character":{"player":actor,"records":c.actors._actors},"base/time":{"timestamp":str(c.calendar.query().timestamp)},"base/item":{"counters":c.items._allocator.projection()}}
+	h.check("spent drug source links to an issued identity",true,c.conditions.persistence.save_validate_links(links).ok)
+	links["base/item"].counters.stack = "0"
+	h.check("unissued dose refused",false,c.conditions.persistence.save_validate_links(links).ok)
 	snapshot.states[actor][first.id].source.effect = "inflict-poison-sursum"
 	h.check("incompatible dose rejected",false,c.conditions.persistence.save_validate(snapshot).ok)
 	h.check("mixed releases preserve recast and mana",true,c.casting._last == last and mana == c.actors.vital_projection(scope,actor).current.magicka)
@@ -529,6 +542,24 @@ func _identities() -> bool:
 	h.check("cure preserves form access",true,_transition("cure","vampire").ok and c.actors.forms.current().abilities.get("classic-spell-003")==["wereboar"] and c.magic._actors[actor].entries.size()==book.size()+2)
 	h.check("revert releases form access",true,_transition("revert","wereboar").ok and c.magic._actors[actor].entries.size()==book.size()+1)
 	h.check("last cure returns original book",true,_transition("cure","wereboar").ok and c.magic._actors[actor].entries==book)
+	if not _ok(): return false
+	h.check("beast before compatible addition",true,_transition("establish","wereboar").ok and _transition("enter","wereboar").ok)
+	h.check("admit a higher priority dormant lycanthrope",true,_transition("establish","moon-wolf").ok)
+	var current: Dictionary = c.actors.forms.current()
+	h.check("reversion still addresses the entered form","wereboar",current.get("morph"))
+	h.check("two active beasts are invalid",false,c.actors.forms._resolve(identity,{"wereboar":true,"moon-wolf":true},current.next_entry).ok)
+	h.check("entry requires a deadline",false,c.actors.forms._resolve(identity,{"wereboar":true},0).ok)
+	h.check("revert the original beast",true,_transition("revert","wereboar").ok and not c.actors.forms.current().beast)
+	h.check("next entry follows priority and retains cooldown",true,c.actors.forms.current().morph=="moon-wolf" and not c.actors.forms.may_morph(actor).ok)
+	h.check("removing the dormant priority winner cannot reset entry",true,_transition("cure","moon-wolf").ok and c.actors.forms.current().next_entry==current.next_entry and not _transition("enter","wereboar").ok)
+	h.check("last beast releases the shared timer",true,_transition("cure","wereboar").ok and c.actors.forms.current().is_empty() and c.magic._actors[actor].entries==book)
+	h.check("establish for prepayment check",true,_transition("establish","werewolf").ok)
+	var saved_art: Dictionary = art._doll_sources[key]
+	art._doll_sources[key] = {"ok":false}
+	var offer: Dictionary = c.health_effects.actor_eligibility(actor,c.magic.definition("classic-spell-084").spell)
+	art._doll_sources[key] = saved_art
+	h.check("missing required form art blocks admission before payment",false,offer.ok)
+	h.check("art repair permits admission",true,c.actors.forms.may_morph(actor).ok and _transition("cure","werewolf").ok)
 	return _ok()
 
 func _relics() -> bool:
@@ -636,6 +667,26 @@ func _summons() -> bool:
 	if not h.shell.open_inventory().ok: return false
 	await h.frames(2)
 	preload("res://tests/ph_stronghold_cases.gd").place(h,foe,lane,2.1)
+	# The paused room supplies actual MOVE poses. Put two bodies at the
+	# same distance, then remove the temporary poses before resuming play.
+	var second: String = c.enemies.sensory_roster(scope).filter(func(id): return id!=foe)[0]
+	var poses: Dictionary = c.enemies.placement._bodies
+	var original: Vector3 = poses[second].node.global_position
+	var origin: Vector3 = c.placement.sensory_pose(scope,c.world._ticket).position
+	poses[foe].node.global_position = origin+Vector3.RIGHT*2
+	poses[second].node.global_position = origin-Vector3.RIGHT*2
+	h.check("equal distance resolves by actor identity",foe if foe<second else second,allies.nearest().get("actor"))
+	poses[second].node.global_position = original
+	poses[foe].node.global_position = origin+Vector3.RIGHT*4
+	var skull: Dictionary = ids["artifact-skull"]
+	var unchanged := _record(skull)
+	var draws: Dictionary = c.randomness.snapshot()
+	var outside := await _inventory(skull)
+	h.check("installed Skull range excludes equality","summon-empty",outside.get("kind"))
+	h.check("out of range leaves item, candidates and rolls unchanged",true,_record(skull)==unchanged and allies.living.is_empty() and allies._work.is_empty() and draws==c.randomness.snapshot())
+	if not inv.feedback.is_empty(): inv.dismiss_feedback()
+	preload("res://tests/ph_stronghold_cases.gd").place(h,foe,lane,2.1)
+	if not _ok(): return false
 	h.observations.summons = []
 	h.observations.summon_queries = []
 	for name in ["rose","skull"]:
@@ -1074,6 +1125,31 @@ func _pending_drink() -> bool:
 	h.check("one unit remains in unknown stack",true,_record(other).quantity == 1 and not _record(other).state.knowledge.identity)
 	return _ok()
 
+func _ready_links(item: Dictionary) -> Dictionary:
+	var carried := {"possessions":[item],"native":{"equipment":{"actors":c.items.equipment._actors}}}
+	var knowledge := {"casting":c.casting.native_state(),"actors":{actor:c.magic._actors[actor]}}
+	return {"base/item":carried,"base/magic":knowledge,"base/character":{"player":actor,"records":c.actors._actors},"base/time":{"timestamp":str(c.calendar.query().timestamp)}}
+
+func _check_ready_group(id: Dictionary) -> void:
+	var item := _record(id).duplicate(true)
+	var links := _ready_links(item)
+	var ready: Dictionary = links["base/magic"].casting.ready
+	var now: int = c.calendar.query().timestamp
+	h.check("readied mixed group passes link preflight",true,c.magic.persistence.save_validate_links(links).ok)
+	ready[actor].automatic = true
+	h.check("saved mixed group cannot bypass deliberate aim",false,c.magic.persistence.save_validate_links(links).ok)
+	ready[actor].automatic = false
+	item.state.resources["charges-0"] = 0
+	h.check("exhausted member cannot remain ready",false,c.magic.persistence.save_validate_links(links).ok)
+	var p: Dictionary = c.items.enchantments.profile(item.state.provenance.enchantment)
+	p.powers[0].charges.minutes = 60
+	var resources: Dictionary = item.state.resources
+	const Charges = preload("res://scripts/item/power_resources.gd")
+	resources["ready-day-0"] = (now+3600000)/Charges.DAY
+	resources["ready-ms-0"] = (now+3600000)%Charges.DAY
+	h.check("one full cooldown can remain",true,Charges.valid_at(p,resources,now))
+	h.check("a future debit is invalid",false,Charges.valid_at(p,resources,now-1))
+
 func _bolt(quick: bool, attempt := 1) -> bool:
 	var id: Dictionary = ids["regular-013"]
 	var prior: int = _record(id).condition
@@ -1091,6 +1167,7 @@ func _bolt(quick: bool, attempt := 1) -> bool:
 	h.check("confirming gesture never fires",true,c.casting.readied(actor) and not c.casting.casting(actor) and _record(id).condition == prior)
 	if not _ok(): return false
 	if quick and attempt == 1:
+		if h.stage=="quick-loose": _check_ready_group(id)
 		_tap(KEY_C)
 		await h.frames(3)
 		h.check("ordinary C abort is free",true,not c.casting.readied(actor) and _record(id).condition == prior)

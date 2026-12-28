@@ -39,7 +39,8 @@ static func artifact_reason(v: Dictionary) -> String:
 		"molag":
 			if p.size()!=2 or not N.integer(p.get("minutes"),1,1440): return "A bounded calendar lifetime is required."
 		"rose","skull":
-			if p.size()!=2 or not N.integer(p.get("cost"),1,32767): return "A full summon cost is required."
+			if p.size()!=2+int(p.has("range")) or not N.integer(p.get("cost"),1,32767): return "A full summon cost is required."
+			if not N.integer(p.get("range",12),1,1000): return "A positive summon range in whole metres is required."
 		_:
 			if p.size()!=1: return "Unsupported artifact options."
 	return ""
@@ -114,7 +115,7 @@ static func condition_issue(v: Dictionary) -> String:
 	if v.get("charge") != "": return "charge"
 	return ""
 
-static func _profile_issue(row: Dictionary, inputs: Dictionary) -> Dictionary:
+static func _profile_issue(row: Dictionary, inputs: Dictionary, spells: Dictionary = {}) -> Dictionary:
 	var v: Dictionary = row.value
 	var source: Dictionary = inputs.get(v.source,{})
 	var raw: Dictionary = source.get("value",{}).get("data",{})
@@ -136,8 +137,10 @@ static func _profile_issue(row: Dictionary, inputs: Dictionary) -> Dictionary:
 	for member: Dictionary in v.powers:
 		if not member.get("added",false):
 			mapped.append(member)
-		elif inputs.get(member.spell,{}).get("value",{}).get("kind") != "spell_source" or member.cost > raw.uses:
-			return _problem(row,"powers",member.spell,"Added member requires a bound spell and affordable initial cost.")
+		elif member.cost > raw.uses:
+			return _mismatch(source,"data",row,"powers",member.spell,"Added member exceeds initial condition.")
+		elif inputs.get(member.spell,{}).get("value",{}).get("kind") != "spell_source" and spells.get(member.spell,{}).get("value",{}).get("kind") != "spell":
+			return _problem(row,"powers",member.spell,"Added member requires a bound classic or authored spell.")
 	var count := 0
 	for slot in raw.enchantments.size():
 		var entry: Dictionary = raw.enchantments[slot]
@@ -174,7 +177,7 @@ static func issues(resources: Dictionary) -> Array:
 				if not field.is_empty():
 					result.append(_mismatch(policy,field,row,"powers","enchanted-condition","A supported durable enchantment condition policy is required."))
 				checked_condition = true
-			var problem := _profile_issue(row,inputs)
+			var problem := _profile_issue(row,inputs,resources.get("magic.definitions:catalog",{}).get("records",{}))
 			if not problem.is_empty(): result.append(problem)
 			if v.has("artifact"):
 				var base: String = v.artifact.base
@@ -240,14 +243,23 @@ static func spell_issues(resources: Dictionary, definitions: RefCounted, index: 
 	for row: Dictionary in resources.get("item.loot:catalog",{}).get("records",{}).values():
 		if row.value.kind != "magic-power": continue
 		for power: Dictionary in row.value.powers:
-			if power.trigger not in CASTS or not index.sources.has(power.spell): continue
-			var read: Dictionary = definitions._convert(power.spell,index.sources[power.spell],index,true)
-			if not read.ok:
-				issues_found.append(_mismatch(index.sources[power.spell],"data",row,"powers",power.spell,"Unsupported magic-item spell: "+str(read.get("reason",read.kind))))
+			if power.trigger not in CASTS: continue
+			var native: bool = power.get("added",false) and index.spells.has(power.spell)
+			if not native and not index.sources.has(power.spell): continue # _profile_issue reports missing links
+			var spell: Dictionary = index.spells[power.spell] if native else index.sources[power.spell]
+			var field := "effects" if native else "data"
+			var read: Dictionary
+			if native:
+				read = definitions._check_spell(spell.value,index,true)
+				read.spell = spell.value
+			else:
+				read = definitions._convert(power.spell,spell,index,true)
+			if not read.get("semantic_ready",false):
+				issues_found.append(_mismatch(spell,field,row,"powers",power.spell,"Unsupported magic-item spell: "+str(read.get("reason","No executable provider."))))
 			elif power.trigger == "used" and row.value.has("use_schedule"):
 				for effect: Dictionary in read.spell.effects:
 					if index.effects[effect.effect].value.provider in ["magic.open","magic.lock","magic.recall","magic.identify","magic.create-item","magic.dispel-magic"]:
-						issues_found.append(_mismatch(index.sources[power.spell],"data",row,"powers",power.spell,"Door and post-cast interaction powers require independent use."))
+						issues_found.append(_mismatch(spell,field,row,"powers",power.spell,"Door and post-cast interaction powers require independent use."))
 			elif power.trigger == "held":
 				var effects: Array = read.spell.effects
 				if effects.size() != 1 or index.effects[effects[0].effect].value.provider not in ["magic.timed-fortify","magic.timed-water-walking"] or read.spell.target != "self":

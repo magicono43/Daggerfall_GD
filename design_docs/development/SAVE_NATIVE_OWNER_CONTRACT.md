@@ -13,6 +13,17 @@ overflow, links, defense and scheduled phase against CHAR and TIME. A
 released event need not retain an ITEM instance. Advance no clock while
 loading. Reject incomplete item, consumption, contact or calendar work.
 
+Check consumed book, dose and released item references against ITEM's
+typed issuance counters. A counter bounds identity but cannot reconstruct
+a consumed unit's former contents. Do not retain a consumption history.
+Check shared Morph Self and per-member charge deadlines against the saved
+clock and their maximum durations. Evaluate temporary units at that same
+saved time, even when replacing a later session. A readied group needs
+its original player, matching release gesture and available first member.
+An aimed group cannot be automatic. A self group's automatic handoff
+can be suspended and is consumed before windup. Restore never replays
+that input. Recheck later payments independently at release.
+
 NPC records bind the original encounter and loadout to the current
 Wabbajack form. Recover summoned residents only in the corresponding
 dungeon visit. Rebuild the live ally set from actor, slot and defeat

@@ -18,7 +18,7 @@ func save_validate(payload: Dictionary) -> Dictionary:
 	if not Plain.plain(payload) or not D.keys(payload,["schema","souls"]) or payload.schema != VERSION or not payload.souls is Dictionary: return fail("Current ITEM utility schema required.")
 	for key: String in payload.souls:
 		var r: Variant = payload.souls[key]
-		if not D.keys(r,["item","soul","definition","value"]) or not D.IDs.valid_id(r.soul) or not r.item is Dictionary or key != _owner.get_ref().authority().collections._key(r.item): return fail("Invalid individual soul container identity.")
+		if not D.keys(r,["item","soul","definition","value"]) or not D.IDs.valid_id(r.soul) or not _owner.get_ref().authority().collections._valid_id(r.item) or key != _owner.get_ref().authority().collections._key(r.item): return fail("Invalid individual soul container identity.")
 		var read: Dictionary = _owner.get_ref().core().magic.definitions.query("magic.objects","profiles",r.soul)
 		if not read.ok or read.record.value.kind != "soul" or Hash.digest(read.record.value) != r.definition or not D.N.equal_input(read.record.value.value,r.value): return fail("Required stored soul definition changed.")
 	return {"ok":true}

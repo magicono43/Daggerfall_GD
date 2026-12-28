@@ -58,10 +58,12 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	for target: String in p.marks:
 		if not npc.get("actors",{}).has(target) or npc.get("banished",{}).has(target) or not chars.has(target) or chars[target].record.current.health == 0: return fail("Soul mark requires its living current monster recipient.")
 		var resident: Dictionary = npc.records[npc.actors[target]]
+		var enemies: RefCounted = _owner.get_ref().core().enemies
+		if resident.request.context==enemies.Ambient.CONTEXT and resident.request.slot in enemies.ambient.summons.SLOTS: return fail("Summoned allies cannot have soul claims.")
 		for r: Dictionary in p.marks[target].values():
 			var read: Dictionary = _owner.get_ref().model(r.effect)
 			if int(r.expiry) <= int(payloads.get("base/time",{}).get("timestamp","0")): return fail("An expired soul claim cannot be restored as active.")
-			if resident.archetype.policy != "monster" or not read.value.options.souls.has(resident.archetype.body) or read.value.options.souls[resident.archetype.body] != r.soul: return fail("Soul mark/body attribution differs from NPC definitions.")
+			if resident.archetype.policy != "monster" or resident.body.group not in read.value.options.groups or read.value.options.souls.get(resident.archetype.body) != r.soul: return fail("Soul mark/body attribution differs from NPC definitions.")
 	return {"ok":true}
 func save_restore_dependencies(_p: Dictionary) -> Dictionary:
 	return {"ok":true,"identities":[],"references":[],"later":[]}

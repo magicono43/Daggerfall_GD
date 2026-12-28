@@ -237,14 +237,17 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var payload: Dictionary = payloads.get("base/character",{})
 	if payload.is_empty(): return {"ok":true}
 	var record: Dictionary = payload.records[payload.player].record
+	var a: RefCounted = _owner.get_ref()
+	if record.has("transformation") and int(record.transformation.next_entry)-int(payloads.get("base/time",{}).get("timestamp","0"))>86400000:
+		return fail("Transformation cooldown exceeds a day from the saved time.")
 	var books := {}
 	for claim: Dictionary in record.progression.pending:
-		if claim.kind=="oghma": books[claim.item.number] = true
+		if claim.kind!="oghma": continue
+		if not a._core.get_ref().items.persistence.issued(payloads,claim.item,"item"): return fail("Pending reward requires a previously issued book.")
+		books[claim.item.number] = true
 	if not books.is_empty():
-		if not payloads.has("base/item"): return fail("Missing consumed book inventory.")
 		for item: Dictionary in payloads["base/item"].possessions:
 			if item.id.category=="item" and books.has(item.id.number): return fail("Pending reward still owns its book.")
-	var a: RefCounted = _owner.get_ref()
 	var custom: Dictionary = record.choices.custom_career
 	var flags := {}
 	if custom.is_empty():

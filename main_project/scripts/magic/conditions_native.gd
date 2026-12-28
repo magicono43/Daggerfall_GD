@@ -77,6 +77,11 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	for actor: String in p.states:
 		if not chars.has(actor) or int(chars[actor].record.current.health) <= 0: return fail("Conditions require their current living recipient.")
 		for r: Dictionary in p.states[actor].values():
+			if r.source.kind=="drug":
+				var items: RefCounted = _owner.get_ref()._core.get_ref().items
+				var dose: Dictionary = items.definition(r.source.profile)
+				var category: String = dose.record.value.identity
+				if actor!=payloads["base/character"].player or not items.persistence.issued(payloads,{"category":category,"number":r.source.item},category): return fail("Drug exposure requires the original player and an issued dose.")
 			if r.state != "residual" and int(r.next_ms)+(1 if int(r.next_fraction) > 0 else 0) <= now: return fail("Settle every due condition event before native capture.")
 			var has_residue := false
 			for d: Dictionary in damage.get(actor,{}).values():

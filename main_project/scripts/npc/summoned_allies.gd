@@ -31,7 +31,7 @@ func recover() -> Dictionary:
 	return resume()
 func permitted(request: Dictionary) -> bool:
 	return _work.get("request")==request and request.layout_ticket==core().world._ticket and request.session==core().gates.session
-func nearest() -> Dictionary:
+func nearest(radius := RADIUS) -> Dictionary:
 	var c := core()
 	var scope: String = c.gates.session
 	var ticket: Dictionary = c.world._ticket
@@ -39,7 +39,7 @@ func nearest() -> Dictionary:
 	var player: Dictionary = c.placement.sensory_pose(scope,ticket)
 	if not player.ok: return {}
 	var best := {}
-	var limit := RADIUS*RADIUS
+	var limit: float = radius*radius
 	for id: String in c.enemies.sensory_roster(scope):
 		if living.has(id): continue
 		var pose: Dictionary = c.enemies.placement.sensory_pose(scope,id,ticket)
@@ -58,7 +58,8 @@ func use(owner: RefCounted, actor: String, item: Dictionary, power: Dictionary) 
 	var ambient: RefCounted = _ambient.get_ref()
 	if owner!=c.items.enchantments or actor!=c.player_actor or not _work.is_empty() or npc._busy or ambient._dispatching or not ambient._pending.is_empty(): return owner.fail()
 	if item.condition<power.cost: return {"ok":false,"kind":"insufficient_condition","reason":"The item is too worn to use."}
-	var chosen := nearest()
+	var radius := float(power.get("range",RADIUS))
+	var chosen := nearest(radius)
 	if chosen.is_empty(): return {"ok":true,"kind":"summon-empty"}
 	var operation: String = power.trigger+"-enemy-"+str(npc._serial+1)
 	var request := {"session":c.gates.session,"operation":operation,"context":ambient.CONTEXT,"slot":"summon-"+power.trigger,"archetype":"dungeon-daedroth" if power.trigger=="rose" else chosen.type,"layout_ticket":c.world._ticket.duplicate(true)}
@@ -70,7 +71,7 @@ func use(owner: RefCounted, actor: String, item: Dictionary, power: Dictionary) 
 		return {"ok":true,"kind":"summon-blocked","reason":prepared.get("reason",""),"checks":prepared.get("attempts",[]).map(func(row): return row.kind)} if prepared.get("kind")=="exhausted" else prepared
 	_work.actor = prepared.actor
 	var key: String = c.items._id_key(item.id)
-	if not permitted(request) or c.items._possessions.get(key)!=item or nearest().get("actor")!=chosen.actor:
+	if not permitted(request) or c.items._possessions.get(key)!=item or nearest(radius)!=chosen:
 		_cancel()
 		return owner.fail()
 	return resume()

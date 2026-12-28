@@ -210,8 +210,12 @@ func next_due() -> int:
 	return due
 func capture_ready() -> bool: return _expiry.is_empty()
 
-func expired(record: Dictionary) -> bool:
-	return record.state.summoned and int(record.state.expiry) <= int(core().calendar.query().timestamp)
+## Native preflight must use the incoming calendar even if a later
+## session is still live. Ordinary callers always use committed TIME.
+func expired(record: Dictionary, at_ms := -1) -> bool:
+	if not record.state.summoned: return false
+	var now: int = at_ms if at_ms>=0 else core().calendar.query().timestamp
+	return int(record.state.expiry) <= now
 
 func remaining(record: Dictionary) -> int:
 	if not record.state.summoned or not record.state.knowledge.get("lifetime",false): return -1

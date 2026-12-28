@@ -186,7 +186,9 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		for r: Dictionary in p.states.get(actor,{}).values():
 			if r.origin.kind=="link" and (r.caster!=payloads["base/character"].get("player") or int(r.expires_ms)>int(clock.get("timestamp","0"))+int(r.model.link.minutes)*60000): return fail("Invalid link source or deadline.")
 			if r.origin.kind=="item-event":
-				var profile: Dictionary = _owner.get_ref()._core.get_ref().items.enchantments.profile(r.spell)
+				var items: RefCounted = _owner.get_ref()._core.get_ref().items
+				if not items.persistence.issued(payloads,{"category":"item","number":r.origin.number},"item"): return fail("Released event requires an issued unit.")
+				var profile: Dictionary = items.enchantments.profile(r.spell)
 				if int(r.expires_ms)-int(clock.get("timestamp","0"))>int(profile.events[r.origin.trigger].minutes)*60000: return fail("Invalid released item deadline.")
 			if Shares.due(r) <= int(clock.get("timestamp","0")): return fail("Expired contribution cannot be captured as active.")
 			if r.has("periodic") and int(r.periodic.next_ms)+(1 if int(r.periodic.next_fraction) > 0 else 0) <= int(clock.get("timestamp","0")): return fail("Settle every due periodic payload before native capture.")
