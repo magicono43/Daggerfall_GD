@@ -81,7 +81,8 @@ dispatching opening content. The insertion point in
 the native completion branch and precedes fresh success.
 [Increment 2](handoffs/IMP-036-INCREMENT-2-PROMPT.md) replaces that interim release
 on both fresh routes. Existing characters retain their saved state.
-See [execution, recovery and targeted checks](evidence/IMP-036-2-OPENING-2026-12-27.md).
+The user [accepted Increment 2 and IMP-036](evidence/IMP-036-2-OPENING-2026-12-27.md#user-acceptance)
+through `2335bf4c` on December 27, 2026.
 The two native programs retain the pinned IDs. Tutorial decline or
 completion earns the Curse handoff. Story initialization earns the
 backbone handoff and retains one visible Emperor mission. Neither

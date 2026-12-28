@@ -43,6 +43,7 @@ text-catalog-v1,text-token-v1,hud,en,guild.used-house,add,en,false,false,,false,
 text-catalog-v1,text-token-v1,hud,en,guild.other-town,add,en,false,false,,false,"Return to the town where you selected your house."
 text-catalog-v1,text-token-v1,hud,en,guild.inactive,add,en,false,false,guild:string:plain,false,"{guild:string:plain} cannot be restored with the current guild definitions. Your rank is retained, but membership and benefits will be inactive."
 text-catalog-v1,text-token-v1,hud,en,guild.terms,add,en,false,false,action:string:plain|price:string:plain,false,"{action:string:plain} for {price:string:plain} gold?"
+text-catalog-v1,text-token-v1,hud,en,guild.spell-terms,add,en,false,false,spell:string:plain|cost:string:plain|price:string:plain,false,"{spell:string:plain} ({cost:string:plain} spell points). Buy for {price:string:plain} gold?"
 text-catalog-v1,text-token-v1,hud,en,guild.discount,add,en,false,false,guild:string:plain|amount:string:plain,false,"{guild:string:plain} discount of {amount:string:plain} gold."
 text-catalog-v1,text-token-v1,hud,en,guild.piece,add,en,false,false,material:string:plain|piece:string:plain,false,"{material:string:plain} {piece:string:plain}"
 text-catalog-v1,text-token-v1,hud,en,guild.technical,add,en,false,false,,false,"This service is unavailable."

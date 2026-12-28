@@ -33,7 +33,7 @@ func dispose() -> void:
 func enable_health_families() -> void: _health_families = true
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["catalog"],"reference_domains":[DOMAIN,Inputs.DOMAIN,"item.loot",Geo.DOMAIN],"reference_projection":{Geo.DOMAIN:"selected_values"},"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["catalog"],"reference_domains":[DOMAIN,Inputs.DOMAIN,"item.loot","magic.casting",Geo.DOMAIN],"reference_projection":{Geo.DOMAIN:"selected_values"},"capabilities":["data."+VERSION]}
 ## Only mod-designated sites need a geography lookup, never the full atlas.
 func reference_targets(_domain: String, resources: Dictionary) -> Array:
 	return resources.get(DOMAIN+":catalog",{}).get("records",{}).get("career-passives",{}).get("value",{}).get("holy_interiors",[])
@@ -109,8 +109,12 @@ func validate_record(_id: String, v: Dictionary) -> String:
 			if not v.name is String or v.name.is_empty() or not IDs.valid_id(v.variant) or v.target not in TARGETS or v.element not in ELEMENTS or not Icons.choice(v.icon,true) or not v.effects is Array or v.effects.is_empty(): return "Nonempty native spell/settings required."
 			for e in v.effects:
 				if not keys(e,["effect","variant","settings"]) or not IDs.valid_id(e.effect) or not IDs.valid_id(e.variant) or not e.settings is Dictionary: return "Complete ordered native components required."
+		"offer":
+			if not keys(v,["schema","kind","spell","usage","service","source","version","provenance"]): return "Complete spell offer required."
+			if v.usage!="purchase" or v.service not in ["mage-spells","spells"] or not IDs.valid_id(v.spell) or not IDs.valid_id(v.source) or not IDs.valid_version(v.version): return "Invalid offer usage, service, source, spell or version."
 		"policy":
-			if not keys(v,["schema","kind","require_spellbook","book_templates","provenance"]) or not v.require_spellbook is bool or not ids(v.book_templates) or v.book_templates.is_empty(): return "Explicit spellbook access policy required."
+			if v.get("duplicates","unique") not in ["unique","paid-copy"]: return "Unsupported duplicate policy."
+			if not keys(v,["schema","kind","require_spellbook","book_templates","provenance"]+(["duplicates"] if v.has("duplicates") else [])) or not v.require_spellbook is bool or not ids(v.book_templates) or v.book_templates.is_empty(): return "Explicit spellbook access policy required."
 		"recipe":
 			if not keys(v,["schema","kind","effect","variant","provenance"]) or not IDs.valid_id(v.effect) or not IDs.valid_id(v.variant): return "Recipe index reference required."
 		_: return "Unknown magic definition kind."
@@ -146,7 +150,7 @@ static func recipe_issue(row: Dictionary, target: String, why: String, field: St
 
 func _build(resources: Dictionary) -> Dictionary:
 	var records: Dictionary = resources.get(DOMAIN+":catalog",{}).get("records",{})
-	var index := {"effects":{},"spells":{},"mappings":{},"variants":{},"recipes":{},"sources":{},"legacy":{},"policy":{}}
+	var index := {"offers":{},"effects":{},"spells":{},"mappings":{},"variants":{},"recipes":{},"sources":{},"legacy":{},"policy":{}}
 	var issues := []
 	for id: String in records:
 		var record: Dictionary = records[id]; var v: Dictionary = record.value
@@ -161,6 +165,9 @@ func _build(resources: Dictionary) -> Dictionary:
 					if index.mappings.has(key): issues.append({"source":id,"target":key,"reason":"Classic effect mapping collision."})
 					index.mappings[key] = {"effect":id,"variant":m.variant}
 			"spell": index.spells[id] = record
+			"offer":
+				if not index.offers.has(v.service): index.offers[v.service] = {}
+				index.offers[v.service][id] = v
 			"recipe": index.recipes[id] = record
 			"policy":
 				if id != "access": issues.append({"source":id,"reason":"Only the access policy is supported."})
@@ -192,6 +199,25 @@ func _build(resources: Dictionary) -> Dictionary:
 		var key: String = str(int(record.value.data.legacy_index))
 		if not index.legacy.has(key): index.legacy[key] = []
 		index.legacy[key].append(id)
+	# Resolve advanced delivery against precisely the same mappings as
+	# grants and offers. A later unrelated patch cannot own this diagnostic.
+	var rules: Dictionary = resources.get("magic.casting:profiles",{}).get("records",{}).get("default",{})
+	var overrides: Dictionary = rules.get("value",{}).get("value",{}).get("spells",{})
+	for id: String in overrides:
+		if not overrides[id].has("delivery"): continue
+		var resolved: Dictionary = index.spells[id].value if index.spells.has(id) else {}
+		if index.sources.has(id):
+			var converted := _convert(id,index.sources[id],index,true)
+			if converted.ok: resolved = converted.spell
+		var reason := "Missing or unsupported spell."
+		if not resolved.is_empty(): reason = preload("res://scripts/data/spell_delivery.gd").compatible(overrides[id].delivery,resolved,index.effects)
+		if not reason.is_empty(): issues.append(recipe_issue(rules,id,id+".delivery: "+reason,"value"))
+	for service in index.offers:
+		for id in index.offers[service]:
+			var ref: String = records[id].value.spell
+			var supported := _check_spell(index.spells[ref].value,index,true) if index.spells.has(ref) else (_convert(ref,index.sources[ref],index,true) if index.sources.has(ref) else {})
+			if not supported.get("ok",false) or supported.get("controlled",false):
+				issues.append(recipe_issue(records[id],ref,"Spell offer requires complete executable support.","spell"))
 	if records.get("career-passives",{}).get("value",{}).get("kind") != "career-passives":
 		issues.append({"source":DOMAIN,"reason":"Required career passive rules missing."})
 	issues.append_array(holy_site_issues(resources))
@@ -367,6 +393,9 @@ func point_query(ticket: int, context: Dictionary) -> Dictionary:
 	if context.get("op") in ["effect","spell","summary"] and not IDs.valid_id(context.get("id")): return fail("invalid_query","A stable definition ID is required.")
 	if context.get("op") == "classic" and (not N.integer(context.get("legacy"),0,255) or not context.get("context","") is String or (not context.get("context","").is_empty() and not IDs.valid_id(context.context))): return fail("invalid_query","A byte-domain legacy index and explicit stable source context are required.")
 	match context.get("op"):
+		"offers":
+			if context.get("service") not in ["mage-spells","spells"]: return fail("invalid_query","Unsupported spell service.")
+			return {"ok":true,"offers":_index.offers.get(context.service,{}).duplicate(true)}
 		"check-book":
 			return _check_book(context.get("fingerprints"))
 		"summary":

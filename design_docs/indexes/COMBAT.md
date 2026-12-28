@@ -5,6 +5,10 @@
 Open the feature ID for its full record. Check the [decision log](../design/GAMEPLAY_DECISIONS.md)
 for amendments and cross-references. The IMP identifies the backlog owner.
 
+[IMP-033 remaining assignment](../development/handoffs/IMP-033-REMAINING-WORK-PROMPT.md)
+covers magical contact, delivery profiles and lingering areas. See the
+[recipient, collision and recovery checks](../development/evidence/IMP-033-DELIVERY-2026-12-28.md).
+
 | Feature | Subject | Decision log | Task or exclusion |
 | --- | --- | --- | --- |
 | [COMBAT-001](../design/systems/COMBAT/COMBAT-001.md) | Readying and attack interruptions | [Decisions](../design/GAMEPLAY_DECISIONS.md#combat-001-interview-decisions) | [IMP-019](../development/tasks/IMP-019.md) |

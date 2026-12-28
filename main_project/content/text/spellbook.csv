@@ -307,6 +307,8 @@ text-catalog-v1,text-token-v1,spellbook,en,elements.poison,add,en,false,false,,f
 text-catalog-v1,text-token-v1,spellbook,en,elements.magic,add,en,false,false,,false,Magic based
 text-catalog-v1,text-token-v1,spellbook,en,elements.shock,add,en,false,false,,false,Shock based
 text-catalog-v1,text-token-v1,spellbook,en,casting.readied,add,en,false,false,,false,Press button to fire spell.
+text-catalog-v1,text-token-v1,spellbook,en,casting.touch_blocked,add,en,false,false,,false,No valid target in reach.
+text-catalog-v1,text-token-v1,spellbook,en,casting.no_touch_target,add,en,false,false,,false,No valid target in reach.
 text-catalog-v1,text-token-v1,spellbook,en,casting.silenced,add,en,false,false,,false,You are silenced.
 text-catalog-v1,text-token-v1,spellbook,en,casting.casting_busy,add,en,false,false,,false,You are already casting.
 text-catalog-v1,text-token-v1,spellbook,en,casting.no_last_spell,add,en,false,false,,false,No spell to recast.

@@ -42,7 +42,7 @@ class Casting extends RefCounted:
 	signal started(event: Dictionary)
 	signal released(event: Dictionary)
 	var world: RefCounted
-	func delivery_policy() -> Dictionary: return {"speed":10.0,"radius":0.1,"touch_radius":0.1,"touch_reach":3.0,"area_radius":4.0}
+	func delivery_policy(_spell := "") -> Dictionary: return {"speed":10.0,"radius":0.1,"touch_radius":0.1,"touch_reach":3.0,"area_radius":4.0}
 class Sense extends RefCounted:
 	var enhanced := false
 	var callback: Callable
@@ -112,6 +112,16 @@ func run() -> void:
 	check("custom self query preserves ordinary dispatch",true,tactics._aim("npc-0","npc-0","self",{},policy).eligible)
 	check("custom full context override called",1,custom.calls)
 	check("custom self query retains complete roster",1,shell.core.enemies.roster_reads)
+	var rules = preload("res://scripts/data/spell_delivery.gd")
+	for bad: Dictionary in [{"speed":0},{"radius":NAN},{"lifetime_ms":1.1},{"pierce":17},{"turn_degrees":INF},{"pass":["self"]},{"shape":"unbounded"},{"recipients":["enemy","enemy"]}]:
+		check("reject "+str(bad),true,rules.check(bad)!="")
+	var p := {"shape":"sphere","area_radius":2,"caster":true,"recipients":["self"],"field":{"entry":false,"pulse_ms":100,"duration_ms":200,"cooldown_ms":0,"anchor":"fixed","loss":"freeze","stack":"replace"}}
+	check("legal grid","",rules.check(p))
+	for interval in [-1,0,50,130,200]:
+		p.field.pulse_ms = interval
+		check("invalid cadence "+str(interval),true,rules.check(p)!="")
+	for bad: Dictionary in [{"pierce":1,"turn_degrees":10},{"effects":{"unknown":["enemy"]}},{"area_radius":3},{"distribution":"split"},{"touch_reach":1}]:
+		check("conflict "+str(bad),true,rules.compatible(bad,{"target":"projectile","effects":[]},{})!="")
 	holder.free(); shell.core.casting.world = null
 	print(JSON.stringify({"suite":"magic-contact-queries","ok":failures.is_empty(),"checks":checks,"failures":failures}))
 	quit(0 if failures.is_empty() else 1)

@@ -33,7 +33,7 @@ static func rect(v: Variant) -> bool:
 	return v[0] >= 0 and v[1] >= 0 and v[2] >= 3 and v[3] >= 8 and v[0]+v[2] <= 259 and v[1]+v[3] <= 200
 func validate_record(id: String, v: Dictionary) -> String:
 	var D = preload("res://scripts/magic/definitions.gd")
-	if id != "default" or not D.keys(v,["schema","view","controls","fields","labels","messages","sorts"]+(["row_colors"] if v.has("row_colors") else [])) or v.schema != VERSION or not D.IDs.valid_id(v.view): return "Complete spellbook profile required."
+	if id != "default" or not D.keys(v,["schema","view","controls","fields","labels","messages","sorts"]+(["row_colors"] if v.has("row_colors") else [])+(["views"] if v.has("views") else [])) or v.schema != VERSION or not D.IDs.valid_id(v.view): return "Complete spellbook profile required."
 	if v.has("row_colors"):
 		if not D.keys(v.row_colors,ROW_COLORS.keys()): return "Complete spellbook row colors required."
 		for key: String in ROW_COLORS:
@@ -53,7 +53,16 @@ func validate_record(id: String, v: Dictionary) -> String:
 		if not D.keys(checked,pair[1]): return "Complete spellbook fields required: "+pair[0]
 		for value in v[pair[0]].values():
 			if not (rect(value) if pair[0] in ["controls","fields"] else value is String and not value.is_empty() and value.length() <= 2000): return "Invalid spellbook field: "+pair[0]
-	if not D.strings(v.sorts,["manual","name","cost"]) or "manual" not in v.sorts: return "Unique supported sorts including manual required."
+	var views: Variant = v.get("views",{})
+	if not views is Dictionary or views.size()>32 or not v.sorts is Array: return "Invalid spellbook views."
+	for key in views:
+		var option: Variant = views[key]
+		if not D.IDs.valid_id(key) or key in ["manual","name","cost"] or key not in v.sorts or not D.keys(option,["sort","filter","display","caption"]): return "Explicit distinct spellbook view required."
+		if option.sort not in ["manual","name","cost","element","target"] or option.display not in ["normal","element","target"] or not option.caption is String or option.caption.strip_edges().is_empty() or option.caption.length()>80: return "Invalid view sort, display or caption."
+		if not option.filter is Dictionary: return "Explicit view filter required."
+		for field in option.filter:
+			if field not in ["element","target"] or not D.strings(option.filter[field],D.ELEMENTS if field=="element" else D.TARGETS): return "Invalid spellbook filter."
+	if not D.strings(v.sorts,["manual","name","cost"]+views.keys()) or "manual" not in v.sorts: return "Unique supported sorts including manual required."
 	return ""
 func validate_references(resources: Dictionary) -> Array:
 	var r: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{}).get("default",{})

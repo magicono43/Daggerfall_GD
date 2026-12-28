@@ -37,8 +37,16 @@ static func install(h, mode: String) -> bool:
 	var map := Mods.envelope(Cases.Inputs.DOMAIN,"packs/dfu","patch",[{"id":"faction-40","value":{"fact_v1":{"provider":Guild}}}])
 	var label: Dictionary = Cases.entry("chapter","",4).value.data
 	label.metadata.name = "Keepers" if mode=="mod" else ("Clerks" if mode=="used" else "Renamed Keepers")
-	author.archive(mods.root.path_join("Mods/Night.zip"),{"mod.json":JSON.stringify(zip),"clerk.json":JSON.stringify(map),
-		"label.json":author.patch([{"id":"chapter","value":{"data":label}}])})
+	var files := {"clerk.json":JSON.stringify(map),"label.json":author.patch([{"id":"chapter","value":{"data":label}}])}
+	if mode=="services":
+		zip.capabilities.append("data.magic-definitions-v1")
+		zip.content.append("offer.json")
+		var value: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/definitions.json")).entries.filter(func(e): return e.id=="starter-fire-dart")[0].value
+		value.name = "Torchlight Dart"
+		var offer := {"schema":value.schema,"kind":"offer","usage":"purchase","service":"mage-spells","spell":"torch-dart","source":"chapter","version":"1.0.0","provenance":{"fixture":"Controlled ECON"}}
+		files["offer.json"] = JSON.stringify(Mods.envelope("magic.definitions","catalog","add",[{"id":"torch-dart","value":value},{"id":"chapter-dart","value":offer}]))
+	files["mod.json"] = JSON.stringify(zip)
+	author.archive(mods.root.path_join("Mods/Night.zip"),files)
 	chapter.rules.merge({"admit":[3,43,34],"entry":1,"review":2,"select":"highest","retain":0,"cooldown":2,
 		"requires":{"admit":[Second,"novice"],"copyist":[Second,"illuminator"]}})
 	if mode in ["order","claim","blocked","retry","used","inactive","return","services"]:
@@ -52,6 +60,7 @@ static func install(h, mode: String) -> bool:
 			"partners":[Cases.FIGHTERS],"limit":2,"repair":5,"trainer":["medical"],"member":75}
 		if mode=="services":
 			chapter.rules.cooldown = 0
+			chapter.rules.benefits.routes["guild-63"] = ["mage-spells","Buy Spells","B",1,1]
 			chapter.rules.benefits.routes["guild-61"] = ["training","Train","A",1,0]
 			chapter.rules.benefits.routes["guild-66"] = ["scribe","Transcribe","P",1,1]
 		author.write(mods.root.path_join("Overrides/order.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,hud,en,guild.service.armor,add,en,false,false,,false,Select Armour\n")

@@ -301,7 +301,35 @@ func grouped_ai_useful(scope: String, caster: String, target: String, spell: Dic
 		var m: Dictionary = entry.settings.magnitude
 		if Math.magnitude(m,int(power.level),int(m.base_max),int(m.plus_max)) > 0: useful = true
 	return {"ok":true,"useful":useful}
-func _ticket(payload: Dictionary) -> Dictionary: return {"session":payload.session,"cast":payload.cast,"receiver":ID}
+## Structural recipient check. No immunity, saving throw or effect startup.
+func potentially_addresses(scope: String, caster: String, target: String, spell: Dictionary, policy: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var relation: Dictionary = c.sensing.spell_relation(scope,caster,target)
+	if not relation.ok: return relation
+	for entry: Dictionary in spell.effects:
+		var read := model(entry.effect)
+		if not read.ok: return read
+		var profile: Dictionary = read.value
+		if not _allowed(caster,target,entry.effect,profile,policy,relation.relation): continue
+		if profile.action=="soul-trap" and not c.object_spells.souls.eligible(target,profile).eligible: continue
+		if profile.get("family")=="social":
+			var social: Dictionary = c.timed_effects.utility.social_eligible(target,profile)
+			if not social.ok: return social
+			if not social.eligible: continue
+		return {"ok":true,"eligible":true}
+	return {"ok":true,"eligible":false}
+
+func _allowed(caster: String, target: String, effect: String, profile: Dictionary, policy: Dictionary, relation: String) -> bool:
+	if profile.recipients=="living-self" and target!=caster: return false
+	if profile.recipients=="living-others" and target==caster: return false
+	var c: RefCounted = _core.get_ref()
+	if profile.action in c.timed_effects.Rules.TRAVERSAL and target!=c.player_actor: return false
+	return preload("res://scripts/data/spell_delivery.gd").accepts(policy,relation,effect)
+
+func _ticket(payload: Dictionary) -> Dictionary:
+	var ticket := {"session":payload.session,"cast":payload.cast,"receiver":ID}
+	if payload.has("event"): ticket["event"] = payload.event
+	return ticket
 func delivery_prepare(payload: Dictionary, delivery: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if _busy or payload.get("controlled") != false or payload.get("receiver") != ID or not c.casting.effect_request_current(payload): return fail("Exact current production casting payload required.")
@@ -317,7 +345,7 @@ func _prepare(payload: Dictionary, delivery: Dictionary) -> Dictionary:
 	var ticket := _ticket(payload)
 	if _pending.has(id):
 		return {"ok":true,"ticket":ticket} if _pending[id].ticket == ticket and _pending[id].hash == _hash(payload) else fail("Changed prepared delivery identity.")
-	_pending[id] = {"ticket":ticket,"hash":_hash(payload),"door":compatible.door,"budget":int(payload.payment.debit),"phase":"prepared","kind":delivery.kind,"target":0,"entry":0,"current":{},"outcome":{}}
+	_pending[id] = {"ticket":ticket,"hash":_hash(payload),"door":compatible.door,"budget":int(payload.get("budget",payload.payment.debit)),"phase":"prepared","kind":delivery.kind,"target":0,"entry":0,"current":{},"outcome":{}}
 	return {"ok":true,"ticket":ticket}
 func delivery_restore(ticket: Dictionary, payload: Dictionary, flight: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
@@ -327,7 +355,7 @@ func delivery_commit(ticket: Dictionary, payload: Dictionary, delivery: Dictiona
 	var c: RefCounted = _core.get_ref()
 	var state: Dictionary = _pending.get(ticket.get("cast",""),{})
 	if _busy or state.is_empty() or state.ticket != ticket or state.hash != _hash(payload) or not c.casting.effect_request_current(payload): return fail("Current exact prepared effect delivery required.")
-	if state.phase == "done": return {"ok":true}
+	if state.phase == "done": return {"ok":true,"budget":state.budget}
 	if not delivery.get("targets") is Array or not delivery.get("origin") is Array: return fail("Checked frozen recipient delivery required.")
 	if state.phase == "prepared":
 		state["delivery"] = delivery.duplicate(true); state.phase = "running"
@@ -335,6 +363,7 @@ func delivery_commit(ticket: Dictionary, payload: Dictionary, delivery: Dictiona
 	_busy = true; _active = payload.cast
 	var result: Variant = _run(state,payload)
 	_busy = false; _active = ""
+	if result is Dictionary and result.get("ok",false): result["budget"] = state.budget
 	return result if result is Dictionary else fail("Effect callback failed; retain the exact current phase.")
 func _run(state: Dictionary, payload: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
@@ -352,11 +381,11 @@ func _run(state: Dictionary, payload: Dictionary) -> Dictionary:
 		if state.entry == 0 and state.current.is_empty() and not payload.has("potion") and state.delivery.get("kind") != "trap" and not payload.has("contact"):
 			var contact: Dictionary = c.casting.world.recipient_current(payload.caster,state.delivery,target)
 			if not contact.ok: return contact
-			if not contact.eligible: state.target += 1; continue
+			if not contact.eligible or contact.get("person",false): state.target += 1; continue
 		while state.entry < spell.effects.size():
 			var entry: Dictionary = spell.effects[state.entry]
 			if state.current.is_empty():
-				state.current = {"phase":"applicability","operation":"effect-"+Hash.digest_plain([payload.cast,state.target,state.entry]),"target":target}
+				state.current = {"phase":"applicability","operation":"effect-"+Hash.digest_plain([payload.cast,payload.get("event",0),state.target,state.entry]),"target":target}
 			if not state.has("feedback"):
 				# Area membership and concealed recipients are not public hit lists.
 				var observed: bool = target == c.player_actor
@@ -379,7 +408,7 @@ func _run(state: Dictionary, payload: Dictionary) -> Dictionary:
 	_finish(state)
 	return {"ok":true}
 func _finish(state: Dictionary) -> void:
-	state.erase("delivery"); state.erase("current"); state.erase("budget"); state.erase("outcome")
+	state.erase("delivery"); state.erase("current"); state.erase("outcome")
 	state.phase = "done"
 func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
@@ -396,6 +425,10 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 			var contact: Dictionary = c.casting.world.recipient_current(payload.caster,state.delivery,work.target)
 			if contact.ok and not contact.eligible: return {"ok":true,"kind":"recipient-retired"}
 			return actor
+		if state.delivery.has("profile") and not work.has("reflector") and not actor.zero_health:
+			var relation: Dictionary = c.sensing.spell_relation(payload.session,payload.caster,work.target)
+			if not relation.ok: return relation
+			if not _allowed(payload.caster,work.target,entry.effect,profile,state.delivery.profile,relation.relation): return {"ok":true,"kind":"ineligible"}
 		if actor.zero_health or (profile.recipients == "living-self" and work.target != payload.caster) or (profile.recipients == "living-others" and work.target == payload.caster): return {"ok":true,"kind":"ineligible"}
 		if profile.action in c.timed_effects.Rules.TRAVERSAL and work.target != c.player_actor: return {"ok":true,"kind":"unsupported-actor-traversal"}
 		var defender: Dictionary = c.actors.magic_defender(payload.session,work.target,_policy)
@@ -510,6 +543,9 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		var rolled := _roll(int(entry.settings.magnitude.plus_min),int(entry.settings.magnitude.plus_max))
 		if not rolled.ok: return rolled
 		work["raw"] = Math.magnitude(entry.settings.magnitude,int(payload.power.level),int(work.base),int(rolled.value))
+		if state.delivery.has("weights"):
+			var recipient: String = state.delivery.targets[state.target]
+			work.raw = floori(float(work.raw)*float(state.delivery.weights[recipient]))
 		work["amount"] = Math.scaled(int(work.raw),int(work.percentage)); work["action"] = profile.action; work["pool"] = Pools.pool(profile); work.phase = "intake"
 		if profile.get("family") == "attribute":
 			work["pool"] = profile.attribute; work["unit"] = "attribute-points"; work["requested"] = int(work.raw); work.phase = "transfer-intake" if profile.action == "transfer-attribute" else "attribute-intake"

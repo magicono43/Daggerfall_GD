@@ -73,6 +73,27 @@ func surface(p: Vector3) -> int:
 func _bucket(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x/4.0),floori(p.z/4.0))
 
+## The bucket holds the reservation midpoint, up to half a stride from
+## the actual foot. Large bounds visit occupied cells only.
+func contact_poses(start: Vector3, end: Vector3, radius: float) -> Dictionary:
+	var shift: Vector3 = _world.get_ref().spatial.translation
+	var pad := Vector3.ONE*(radius+_shape.radius+STEP*0.5)
+	var low := _bucket(start.min(end)-shift-pad)
+	var high := _bucket(start.max(end)-shift+pad)
+	var cells := []
+	if (high.x-low.x+1)*(high.y-low.y+1)>_buckets.size():
+		for cell: Vector2i in _buckets:
+			if cell.x>=low.x and cell.x<=high.x and cell.y>=low.y and cell.y<=high.y: cells.append(cell)
+	else:
+		for x in range(low.x,high.x+1):
+			for z in range(low.y,high.y+1):
+				if _buckets.has(Vector2i(x,z)): cells.append(Vector2i(x,z))
+	var result := {}
+	for cell: Vector2i in cells:
+		for actor: String in _buckets[cell]:
+			result[actor] = {"position":poses[actor].foot+shift+Vector3.UP*HEIGHT,"shape":{"height":_shape.height,"radius":_shape.radius},"rid":RID()}
+	return result
+
 func _unindex(id: String, key: Vector2i) -> void:
 	_buckets[key].erase(id)
 	if _buckets[key].is_empty(): _buckets.erase(key)

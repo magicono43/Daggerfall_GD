@@ -666,8 +666,9 @@ func before_step(delta: float) -> bool:
 	var interval: float = delta*c.gates.intended_rate
 	var demand := {}
 	var ground: RefCounted = w.crossing.shell().ground
-	var reach: float = ground.exterior_reach(interval)
-	var sweeps: Array = c.archery.exterior_sweeps(interval)+c.casting.exterior_sweeps(interval)+c.enemies.placement.exterior_sweeps(interval)
+	var margins: Dictionary = c.casting.anchor_bounds()
+	var reach: float = ground.exterior_reach(interval)+float(margins.get(c.player_actor,0.0))
+	var sweeps: Array = c.archery.exterior_sweeps(interval)+c.casting.exterior_sweeps(interval)+c.enemies.placement.exterior_sweeps(interval,margins)
 	var result := {"ok":true,"pending":false}
 	if _window != null:
 		result = _step_terrain(p,reach,sweeps,origin)

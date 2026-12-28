@@ -489,13 +489,13 @@ func presentation_changes(scope: String, after_revision: int) -> Array:
 func in_flight() -> bool:
 	return _busy or _bodies.values().any(func(body): return not body.last.is_empty())
 
-func exterior_sweeps(seconds: float) -> Array:
+func exterior_sweeps(seconds: float, margins := {}) -> Array:
 	var result := []
 	for actor: String in _bodies:
 		var s: Dictionary = _bodies[actor]
 		# Include the full 8 m MOVE planning/forced segment and any
 		# preceding voluntary fragments (NPC's 8 m/s locomotion ceiling).
-		result.append({"position":s.node.global_position,"radius":8.0+float(s.body.radius)+8.0*seconds})
+		result.append({"position":s.node.global_position,"radius":8.0+float(s.body.radius)+8.0*seconds+float(margins.get(actor,0.0))})
 	return result
 
 func frame_ready(scope: String, ticket: Dictionary, delta: Vector3) -> bool:

@@ -1244,6 +1244,85 @@ func enter_from_outside(doors: RefCounted, departed: bool) -> bool:
 			check("real departure",true,w.outdoors() and w._state.visit.reset_due_after_departure and w.visit.dormant.visit==w._state.visit.id)
 	return true
 
+func street_spell(doors: RefCounted, travel: RefCounted) -> Dictionary:
+	var c: RefCounted = core.casting
+	var world: RefCounted = c.world
+	var scope: String = core.gates.session
+	var people: RefCounted = core.civilians
+	var ctx: Dictionary = world.context()
+	observations.street = {"count":people.actors.size(),"context":ctx.get("reason","ready")}
+	check("live populated street geometry",true,ctx.ok and not people.actors.is_empty())
+	if not ctx.ok or people.actors.is_empty(): return {}
+	var actor: String = people.actors.keys()[0]
+	var token: Dictionary = people.actors[actor].token
+	var point: Vector3 = people.motion.poses[actor].foot+core.world.spatial.translation+Vector3.UP*people.motion.HEIGHT
+	var p: Dictionary = c.delivery_policy("starter-fire-dart")
+	var area: Dictionary = world.blast(ctx,point,"player","area-range",p)
+	check("actual pedestrian inside area",true,area.ok and area.people.get(actor)==token and not people.subject(token).is_empty())
+	if not area.ok: observations.street.failure = area; return {}
+	check("no invented CHAR receiver",true,world.qualify(area,"player",{}).ok and not area.targets.has(actor))
+	var stale: Dictionary = world.context()
+	stale.ticket = {}
+	check("retired location refuses query",false,world.people(stale,point,point,1.0))
+	var f := {"mode":"projectile","position":world.vector(point),"direction":[0,1,0],"speed":25,"radius":0.1,"profile":p}
+	var collision: Dictionary = world.flight("player",f,0.001)
+	p["pass"] = ["civilian"]
+	var through: Dictionary = world.flight("player",f,0.001)
+	check("body blocks without damage and explicit pass clears",true,collision.ok and collision.impact and collision.delivery.targets.is_empty() and through.ok and not through.impact)
+	var grant := {"spell":"starter-fire-dart","source":"created-course","protected":false}
+	var learned: Dictionary = core.magic.learn(core.provider,scope,grant)
+	check("created actor learns supported spell",true,learned.ok)
+	if not learned.ok: observations.street.failure = learned; return {}
+	var serial: String = core.magic._serial
+	check("default duplicate has no allocation",true,core.magic.learn(core.provider,scope,grant).get("kind")=="already_known" and core.magic._serial==serial)
+	var intent: Dictionary = core.magic.capture(scope,"player",learned.entries[0]).intent
+	var cost: Dictionary = core.magic.current_quote(intent)
+	var before: Dictionary = core.actors.vital_projection(scope,"player").current
+	observations.street["before"] = before
+	observations.street["quote"] = cost
+	# Walk clear of the market overhang and fire away from the facade.
+	var market: Dictionary = core.world.residency._jobs[travel.AWAY+"/placement-00000"]
+	var door: Dictionary = market.unit.doors[travel.towns.SHOP].link.exterior
+	var near: Vector3 = market.unit.root.global_position+door.position+door.normal*1.7-core.world.spatial.translation
+	if not await travel.towns._leg(doors,"clear eaves",Vector2(near.x,near.z),false): return {}
+	var origin: Vector3 = shell.view.combat_aim(scope).origin
+	var end: Vector3 = origin+Vector3.UP*14+door.normal*10
+	var clear: Dictionary = world.sweep(world.context(),"player",origin,end,p.radius)
+	observations.street["lane"] = [origin,end,clear]
+	check("checked clear sky lane",false,clear.hit)
+	doors.aim(end)
+	await tap(KEY_F)
+	var view: Control = shell.spellbook_view
+	check("ordinary F at market",true,view.active())
+	if not view.active(): return {}
+	view.highlight(intent.entry)
+	await tap(KEY_ENTER)
+	check("keyboard readiness",true,c.readied("player"))
+	if not c.readied("player"): return {}
+	var release := {}
+	var watch := func(event: Dictionary):
+		if event.actor=="player":
+			release.merge(event)
+			release["hold"] = core.gates.acquire("street-spell",scope,["simulation"])
+	c.released.connect(watch)
+	var click := InputEventMouseButton.new()
+	click.position = host.get_viewport_rect().get_center()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	host.get_viewport().push_input(click,true)
+	await frames(2)
+	click.pressed = false
+	host.get_viewport().push_input(click,true)
+	for i in 120:
+		if not release.is_empty(): break
+		await frames(1)
+	c.released.disconnect(watch)
+	observations.street.release = release
+	check("fresh activation paid and released",true,c._flights.has(release.get("cast")) and release.spent==cost.cost)
+	if not release.is_empty():
+		check("forgotten source leaves independent flight",true,core.magic.forget(intent,true).ok and c._flights.has(release.cast))
+	return release
+
 func travel_before_entry(doors: RefCounted) -> void:
 	doors.check("unvisited source",true,core.world.outdoors() and core.world.visit.unvisited(core.world._state))
 
@@ -1276,7 +1355,14 @@ func travel_before_entry(doors: RefCounted) -> void:
 	check("regional interaction before entry",true,w.regional(w._scope).ok and w.visit.unvisited(w._state) and w.visit.dormant.is_empty())
 	var scope: String = w._scope
 	var memory: Dictionary = core.automap.memory.state.duplicate(true)
+	var release := await street_spell(doors,travel)
+	var restored := {}
+	var watch := func(_before, current, _reason):
+		if current.ready and current.session!=scope and restored.is_empty():
+			restored["flight"] = core.casting._flights.get(release.get("cast"),{}).duplicate(true)
+	if not release.is_empty(): core.state_changed.connect(watch)
 	await shell.quicksave()
+	if not release.is_empty(): core.gates.release(release.hold,"street-spell")
 	if not core.saves.quick_target().ok or shell.quickload().kind!="pending": return
 	await wait_entry()
 	confirm_discard()
@@ -1284,8 +1370,24 @@ func travel_before_entry(doors: RefCounted) -> void:
 	shell.render()
 	await settle()
 	observations.travel_load = outcomes.back()
+	if not release.is_empty():
+		core.state_changed.disconnect(watch)
+		var resumed: Dictionary = restored.get("flight",{})
+		check("same missile after load without grant",true,not resumed.is_empty() and resumed.payload.session==core.gates.session and not knowledge().has("starter-fire-dart"))
+		if not resumed.is_empty():
+			var current: Dictionary = core.casting._flights.get(release.cast,{})
+			check("resumed independent motion",true,current.is_empty() or current.remaining_ns<resumed.remaining_ns)
 	check("unvisited after travelled reload",true,core.snapshot().ready and w._scope!=scope and w.presence(w._scope).town==travel.AWAY and w.visit.settled_outside(w))
 	check("only earned room exploration",true,not memory.maps.is_empty() and Equal.equal_input(memory,core.automap.memory.state))
+	if not release.is_empty() and core.snapshot().ready:
+		var market: Dictionary = w.residency._jobs[travel.AWAY+"/placement-00000"]
+		var entrance: Dictionary = market.unit.doors[travel.towns.SHOP].link.exterior
+		doors.aim(market.unit.root.global_position+entrance.position)
+		await frames(10)
+		check("outside flight still live before crossing",true,core.casting._flights.has(release.cast))
+		check("ordinary paid flight permits departure",true,core.casting.crossing_ready())
+		if not await travel.towns._trip(doors,travel.map.move,"building"): return
+		check("market releases street delivery and pending receiver",true,not core.casting._flights.has(release.cast) and not core.health_effects._pending.has(release.cast))
 	observations.created_complete = true
 
 func read_character() -> void:

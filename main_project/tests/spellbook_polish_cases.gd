@@ -180,6 +180,36 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		observations.double_click = {"active":view.active(),"readied":core.casting.readied(core.player_actor),"casting":core.casting.casting(core.player_actor),"cast_spell":core.casting._casts.get(core.player_actor,{}).get("selection",{}).get("spell",""),"selection":view.selected,"window":shell.windows.top()}
 		check("double-click selects without leaking attack",true,not view.active() and core.casting.readied(core.player_actor) and not core.casting.casting(core.player_actor))
 		check("uncast pointer selection cancels",true,core.casting.cancel(core.snapshot().session,core.player_actor,core.casting.ready_context(core.snapshot().session,core.player_actor)).ok)
+		check("reopen stock for refusal",true,shell.open_spellbook().ok)
+		await frames(3)
+		var blocked := ""
+		for id: String in view._unaffordable:
+			if view._unaffordable[id]: blocked = id; break
+		check("stock costly spell available",true,blocked!="")
+		if blocked!="":
+			view.highlight(blocked)
+			view._list.grab_focus()
+			await press(KEY_ENTER)
+			await frames(3)
+			check("refusal retains book and selection",true,view.active() and view.selected==blocked and not view.notice.is_empty() and not core.casting.readied(core.player_actor))
+			await shot("spellbook-refusal")
+		var old: int = shell.action_input.selected_controller
+		shell.action_input._connected[77] = true
+		shell.action_input.selected_controller = 77
+		view.highlight(entry_for("starter-fire-dart"))
+		view._list.grab_focus()
+		var joy := InputEventJoypadButton.new()
+		joy.device = 77
+		joy.button_index = JOY_BUTTON_A
+		joy.pressed = true
+		view.route(joy)
+		joy.pressed = false
+		view.route(joy)
+		await frames(2)
+		shell.action_input._connected.erase(77)
+		shell.action_input.selected_controller = old
+		check("controller readies without casting",true,not view.active() and core.casting.readied(core.player_actor) and not core.casting.casting(core.player_actor))
+		check("controller selection cancels",true,core.casting.cancel(core.snapshot().session,core.player_actor,core.casting.ready_context(core.snapshot().session,core.player_actor)).ok)
 		core.gates.release(hold,"spellbook-polish"); await return_title(); return result()
 	if stage == "polish-mod":
 		await mod_ui_checks(view)

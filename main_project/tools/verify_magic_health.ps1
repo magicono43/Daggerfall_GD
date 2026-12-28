@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('basic','mod','invalid','native','absorption','review')][string]$Stage='basic',
+    [ValidateSet('basic','fields','mod','invalid','native','absorption','review')][string]$Stage='basic',
     [switch]$Interactive,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -20,7 +20,7 @@ foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -R
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
-$courses=if($Stage -eq 'native'){@('native','native-reader')}else{@($Stage)}
+$courses=if($Stage -eq 'fields'){@('fields','fields-changed','fields-reader')}elseif($Stage -eq 'native'){@($Stage,"$Stage-reader")}else{@($Stage)}
 foreach($course in $courses){
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='magic-health-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='checked PH fixture / stock spellbook / affected controls'}}
     $fixturePath=Join-Path $run ($course+'-fixture.json')

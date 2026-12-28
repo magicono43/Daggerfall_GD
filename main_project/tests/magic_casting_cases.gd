@@ -99,7 +99,7 @@ func install_review() -> void:
 	write(root.path_join("Mods/Magic/profile.json"),JSON.stringify(profile))
 	var file: String = root.path_join("Mods/Magic/mod.json")
 	var package: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
-	if stage=="recovery":
+	if stage not in ["invalid","zero"]:
 		const Inputs = preload("res://scripts/data/faction_quest_inputs.gd")
 		var program := "QuestFormat: 1\nQuest: Signal\nStart: giverless deferred repeat\nQRC:\nQBN:\nvariable signaled\n"
 		var filters := ["player-learned spell review-00","player-learned effects review-effect","player-item effects review-effect","player-learned effects review-effect,review-fixed"]
@@ -136,6 +136,7 @@ func install_review() -> void:
 		# Editable pre-menu candidates belong to the normal package boundary.
 		policy_path = root.path_join("Mods/Magic/casting-policy.json")
 		package.content.append("casting-policy.json"); write(file,JSON.stringify(package))
+		write(root.path_join("Overrides/credit.json"),JSON.stringify({"domain":CastingRules.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"default","value":{"provenance":{"fixture":"unrelated late writer"}}}]}))
 	write(policy_path,JSON.stringify({"domain":CastingRules.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"default","value":{"value":policy}}]}))
 	host.controller.mods.rescan()
 func selected_entry(index: int) -> Dictionary:
@@ -362,13 +363,63 @@ func geometry_checks() -> void:
 	world.fixed = {"ok":true,"scope":core.snapshot().session,"space":root.get_world_3d().direct_space_state,"poses":poses,"exclude":excluded}
 	var p: Dictionary = core.casting._policy.flight
 	var aim := {"origin":Vector3(0,0.5,0),"direction":Vector3.FORWARD}
+	var started := Time.get_ticks_usec()
+	for i in 100: world.prepare("caster",{"target":"touch"},aim,p)
+	observations.touch_100_us = Time.get_ticks_usec()-started
 	var touch: Dictionary = world.prepare("caster",{"target":"touch"},aim,p)
 	check("native touch acquires forward exposed capsule",["target"],touch.get("targets",[]))
 	var area: Dictionary = world.prepare("caster",{"target":"area-self"},aim,p)
 	check("native caster area excludes caster and deduplicates colliders",["near","target"],area.targets)
 	var missile: Dictionary = world.prepare("caster",{"target":"projectile"},aim,p)
+	started = Time.get_ticks_usec()
+	for i in 100: world.flight("caster",missile,0.01)
+	observations.flight_100_us = Time.get_ticks_usec()-started
+	started = Time.get_ticks_usec()
+	for i in 100: world.flight("caster",missile,1.0)
+	observations.impact_100_us = Time.get_ticks_usec()-started
 	var impact: Dictionary = world.flight("caster",missile,1.0)
 	check("full projectile segment hits nearest capsule",["target"],impact.delivery.targets)
+	var p2 := p.merged({"pierce":2,"range":30.0,"speed":500.0},true)
+	var dart := missile.merged({"speed":500.0,"profile":p2,"distance":30.0,"hits":[]},true)
+	poses.near.position = Vector3(0,0,-1)
+	poses.near["person"] = {"lease":1}
+	check("ineligible body cannot expose further touch","touch_blocked",world.prepare("caster",{"target":"touch"},aim,p).get("kind"))
+	check("exclusion still intercepts",[],world.flight("caster",dart,0.1).delivery.targets)
+	p2["pass"] = ["civilian"]
+	check("pass does not erase impact candidates",["target"],world.flight("caster",dart,0.1).delivery.targets)
+	poses.near.erase("person")
+	p2.erase("pass")
+	var first := world.flight("caster",dart,0.1)
+	var second := world.flight("caster",first.flight,0.1-first.elapsed)
+	check("ordered passes",[["near"],["target"],["near","target"]],[first.delivery.targets,second.delivery.targets,second.flight.hits])
+	check("remaining travel bounded",true,first.flight.distance>second.flight.distance and not world.flight("caster",second.flight,0.1).impact)
+	var guided := world.prepare("caster",{"target":"projectile"},aim,p.merged({"turn_degrees":30}))
+	check("lock on first current body","near",guided.get("lock"))
+	guided["profile"] = {"turn_degrees":30}
+	poses.near.position = Vector3(2,0,-1)
+	var steered := world.flight("caster",guided,0.01)
+	check("limited turn",true,is_equal_approx(Vector3.FORWARD.angle_to(world.point(steered.flight.direction)),deg_to_rad(0.3)))
+	guided.lock = "retired"
+	check("lost lock not replaced","",world.flight("caster",guided,0.01).flight.lock)
+	poses.near.position = Vector3(1,0,-0.5)
+	observations.area_growth = []
+	for n in [2,24,42]:
+		for i in n-2:
+			poses["probe-"+str(i)] = {"position":Vector3(0.25*(i%6),0,0.25*(i/6)),"shape":{"radius":0.25,"height":1.5},"rid":RID()}
+		var peak := 0
+		var total := 0
+		var memory := OS.get_static_memory_usage()
+		var contacts := 0
+		for repeat in 20:
+			var now := Time.get_ticks_usec()
+			var measured := world.blast(world.context(),Vector3.ZERO,"caster","area-self",p)
+			var cost := Time.get_ticks_usec()-now
+			total += cost
+			peak = maxi(peak,cost)
+			contacts = measured.targets.size()
+		check("complete area at "+str(n),n,contacts)
+		observations.area_growth.append({"actors":n,"samples":20,"total_us":total,"peak_us":peak,"net_bytes":OS.get_static_memory_usage()-memory})
+		for i in n-2: poses.erase("probe-"+str(i))
 	var wall := StaticBody3D.new(); root.add_child(wall); wall.position = Vector3(0,0,-1)
 	var box := BoxShape3D.new(); box.size = Vector3(6,3,0.2)
 	var barrier := CollisionShape3D.new(); barrier.shape = box; wall.add_child(barrier)
@@ -377,6 +428,8 @@ func geometry_checks() -> void:
 	check("native wall shields far-side area recipient",["near"],world.prepare("caster",{"target":"area-self"},aim,p).targets)
 	impact = world.flight("caster",missile,1.0)
 	check("native world blocks before farther actor",[],impact.delivery.targets)
+	var fast := world.flight("caster",dart,0.1)
+	check("fast piercing cannot cross thin wall",true,not fast.through and fast.delivery.targets.is_empty() and fast.delivery.origin[2]>-0.9)
 	var blast: Dictionary = world.prepare("caster",{"target":"area-range"},aim,p)
 	impact = world.flight("caster",blast,1.0)
 	check("ranged blast cannot leak across wall",false,"target" in impact.delivery.targets)
@@ -507,11 +560,28 @@ func invalid_casting_candidates() -> void:
 	var image := baseline.duplicate(true); image.entries[0].value.value.hands.fire.images = []
 	for i in 6: image.entries[0].value.value.hands.fire.images.append({"provider":"missing-provider","key":"missing-image"})
 	cases.append(image)
+	for delivery: Dictionary in [{"speed":-1},{"turn_degrees":360,"pierce":1},{"field":{"duration_ms":700,"entry":false,"pulse_ms":150,"cooldown_ms":0,"anchor":"fixed","loss":"freeze","stack":"stack"}},{"effects":{"absent-effect":["ally"]}}]:
+		var candidate := baseline.duplicate(true)
+		candidate.entries[0].value.value.spells["starter-fire-dart"] = {"automatic":false,"npc_mode":"full","delivery":delivery}
+		cases.append(candidate)
 	for i in cases.size():
 		write(path,JSON.stringify(cases[i])); host.controller.mods.rescan(); host.controller.check_content()
+		if i==cases.size()-1:
+			var issues: Array = host.controller.prepared_content.get("issues",[])
+			var diagnostic: Dictionary = issues[0] if not issues.is_empty() else {}
+			observations.attribution = diagnostic
+			check("fault tied to policy contribution",true,diagnostic.get("reason","").contains("absent-effect") and diagnostic.get("provider",{}).get("file")=="casting-policy.json" and diagnostic.provider.provider=="magic.fixture")
 		check("malformed/missing required casting candidate rejects "+str(i),false,host.controller.prepared_content.ok)
 		check("invalid casting candidate publishes no MAGIC "+str(i),"before_readiness",host.controller.providers.definitions.point_query(Magic.DOMAIN,{"op":"effect","id":"review-effect"}).kind)
-	write(path,JSON.stringify(baseline)); host.controller.mods.rescan(); host.controller.check_content()
+	write(path,JSON.stringify(baseline))
+	var catalog := FileAccess.get_file_as_string(_magic_path)
+	for ref in ["missing-spell","review-00"]:
+		var candidate: Dictionary = JSON.parse_string(catalog)
+		candidate.entries.append({"id":"invalid-offer","value":{"schema":Magic.VERSION,"kind":"offer","usage":"purchase","service":"spells","source":"review","version":"1.0.0","spell":ref,"provenance":{"fixture":"registration is insufficient"}}})
+		write(_magic_path,JSON.stringify(candidate)); host.controller.mods.rescan(); host.controller.check_content()
+		check("absent or controlled offer rejects "+ref,false,host.controller.prepared_content.ok)
+		check("no partial offer index "+ref,"before_readiness",host.controller.providers.definitions.point_query(Magic.DOMAIN,{"op":"offers","service":"spells"}).kind)
+	write(_magic_path,catalog); host.controller.mods.rescan(); host.controller.check_content()
 	check("explicit casting policy repair publishes atomically",true,host.controller.prepared_content.ok)
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
@@ -561,7 +631,32 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	for i in 1000: core.magic.current_quote(selected_entry(1))
 	observations.point_quotes = {"count":1000,"elapsed_usec":Time.get_ticks_usec()-query_started,"index_builds":host.controller.providers.magic_data.builds,"composition":"ordinary complete adapters/normal classic sources plus controlled package"}
 	check("current quotes do not rebuild the content catalog",builds,host.controller.providers.magic_data.builds)
-	await press(KEY_F); shell.spellbook_view.highlight("learned-1")
+	var opened := Time.get_ticks_usec()
+	await press(KEY_F)
+	observations.book_open_us = Time.get_ticks_usec()-opened
+	if stage=="logic":
+		var view: Control = shell.spellbook_view
+		var extra := []
+		for i in range(5,24):
+			var grant: Dictionary = core.magic.learn(core.provider,core.gates.session,{"spell":"review-%02d"%i,"source":"book-growth","protected":false})
+			if grant.ok: extra.append(grant.entries[0])
+		view.reload()
+		check("expanded learned rows",24,view.model.entries.size())
+		var original: Array = view.model.entries
+		observations.row_growth = []
+		for n in [1,8,original.size()]:
+			view.model.entries = original.slice(0,n)
+			var now := Time.get_ticks_usec()
+			var usage := OS.get_static_memory_usage()
+			view.rebuild_rows()
+			observations.row_growth.append({"entries":n,"quotes":view._quotes.size(),"us":Time.get_ticks_usec()-now,"net_bytes":OS.get_static_memory_usage()-usage})
+			check("one quote per visible entry "+str(n),n,view._quotes.size())
+		for id: String in extra:
+			var chosen: Dictionary = core.magic.capture(core.gates.session,actor,id)
+			if chosen.ok: core.magic.forget(chosen.intent,true)
+		view.reload()
+		check("temporary entries released",5,view.model.entries.size())
+	shell.spellbook_view.highlight("learned-1")
 	shell.spellbook_view.activate("sort"); shell.spellbook_view.activate("sort")
 	check("selector can sort actual current quotes","cost",shell.spellbook_view.sort_mode)
 	shell.spellbook_view.activate("ready"); await frames(2)
@@ -599,7 +694,19 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	npc_checks()
 	await failure_checks()
 	await input_checks_casting()
-	if stage == "native": await native_checks()
+	if stage == "native":
+		# The controlled caster cannot restore QUEST. Preserve that guard
+		# and start a normal fresh scope after the watch/recovery exercise.
+		check("controlled receiver cannot save active quests","unsupported_reconstruction",core.saves._admission(core,core.gates.session).get("kind"))
+		core.gates.release(hold,"casting-test")
+		await return_title()
+		start_scenario()
+		await wait_entry()
+		await frames(5)
+		check("independent native scope",true,core.snapshot().ready and not core.quests.has_native_state())
+		if not core.snapshot().ready: return result()
+		hold = core.gates.acquire("casting-test",core.gates.session,["simulation"])
+		await native_checks()
 	if fixture.get("interactive",false):
 		core.gates.release(hold,"casting-test"); await return_title()
 		start_scenario(); await wait_entry(); await frames(3); await press(KEY_F)

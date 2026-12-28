@@ -161,6 +161,7 @@ func bind(service: Dictionary) -> bool:
 	var key: Variant = service.guild_service
 	var provider: Object = service.provider
 	if not Policy.ID.valid_id(key) or _handlers.has(key) or key in ["other","armor","house","quests"] or provider==null or service.owner not in ["ECON","CHAR","MAGIC","ITEM"] or not provider.has_method("guild_open") or not provider.has_method("guild_commit"): return false
+	if key in ["mage-spells","spells"] and (service.owner!="ECON" or not provider.has_method("guild_result")): return false
 	_handlers[key] = weakref(provider)
 	return true
 
@@ -172,7 +173,14 @@ func context(visit: RefCounted) -> Dictionary:
 
 func quote(visit: RefCounted) -> Dictionary:
 	var id: String = visit.route.id
-	if not current(visit,id) or not _handlers.has(id): return {"ok":false}
+	if not current(visit,id): return {"ok":false}
+	var magic: RefCounted = membership().core().magic
+	var spells: bool = id in ["mage-spells","spells"]
+	if spells:
+		var catalog: Dictionary = magic.offers(id)
+		if not catalog.ok: return catalog
+		if not _handlers.has(id): return {"ok":false,"kind":"unavailable","offers":catalog.offers.keys()}
+	if not _handlers.has(id): return {"ok":false}
 	var owner: Object = _handlers[id].get_ref()
 	if owner==null: return {"ok":false}
 	var packet := context(visit)
@@ -189,7 +197,12 @@ func quote(visit: RefCounted) -> Dictionary:
 		if not actor.ok: return actor
 		terms = training(packet.guild,packet.rank,base.skill,actor.level,actor.permanent)
 	if not terms.ok or not terms.get("price") is int or terms.price<0 or terms.price>MAX_AMOUNT or not base.get("label") is String or base.label.strip_edges().is_empty(): return {"ok":false}
-	return {"ok":true,"packet":packet,"terms":terms,"action":base.duplicate(true)}
+	var proposal := {"ok":true,"packet":packet,"terms":terms,"action":base.duplicate(true)}
+	if spells:
+		var learning: Dictionary = magic.purchase_terms(packet,base)
+		if not learning.ok: return learning
+		proposal["learning"] = learning
+	return proposal
 
 func commit(visit: RefCounted) -> Dictionary:
 	if not _commitment.is_empty() or visit.stage!="service-confirm" or visit.accepted.is_empty(): return {"ok":false}
@@ -211,7 +224,10 @@ func commit(visit: RefCounted) -> Dictionary:
 	visit.accepted = {}
 	var owner: Object = _handlers[fresh.packet.service].get_ref()
 	_commitment = fresh
-	var result: Variant = owner.guild_commit(fresh.duplicate(true),_authorize.bind(visit,fresh))
+	var guard := _authorize.bind(visit,fresh)
+	var result: Variant
+	if fresh.has("learning"): result = m.core().magic.purchase(self,owner,fresh,guard)
+	else: result = owner.guild_commit(fresh.duplicate(true),guard)
 	var consumed := _commitment.is_empty()
 	_commitment = {}
 	if not consumed or not result is Dictionary or result.get("ok")!=true: return {"ok":false,"kind":"unavailable"}
@@ -221,6 +237,7 @@ func commit(visit: RefCounted) -> Dictionary:
 # into another interaction. The provider must also check its own transaction.
 func _authorize(visit: RefCounted, offer: Dictionary) -> bool:
 	if not is_same(offer,_commitment) or not current(visit,offer.packet.service) or context(visit)!=offer.packet: return false
+	if offer.has("learning") and not membership().core().magic.payment_current(self,offer): return false
 	if offer.packet.service=="repairs" and adjusted(offer.packet.guild,offer.action.amount,"repair",offer.action.minimum)!=offer.terms: return false
 	if offer.packet.service=="training":
 		var c: RefCounted = membership().core()

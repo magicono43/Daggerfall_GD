@@ -1,5 +1,14 @@
 # Spell projectile and impact presentation
 
+**2026-12-28 · Local delivery.** A visible missile follows the current
+MAGIC position and remaining eligible time, including steering. A piercing
+contact emits one impact cue after commit. Fields and settled contacts
+are never visible as stalled missiles. A nonempty field event uses the
+spell's ordinary impact profile once at the field center. An empty sample
+or native reconstruction emits nothing. Preserve the existing renderer
+budget independently of gameplay recipient count. See the
+[focused book and impact review](evidence/IMP-033-DELIVERY-2026-12-28.md).
+
 **2026-12-18.** The existing private 32×32 projectile setup draw also submits
 the stock flight/impact billboard material using one generated white pixel.
 The separate world retires after that draw. Headless skips it. No gameplay

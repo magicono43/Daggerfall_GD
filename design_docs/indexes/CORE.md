@@ -6,7 +6,7 @@ Open the feature ID for its full record. Check the [decision log](../design/GAME
 for amendments and cross-references. The IMP identifies the backlog owner.
 See also the separate [CORE approvals](../design/GAMEPLAY_DECISIONS.md#complete-specification-approval-records).
 
-[IMP-036 delivery sequence](../development/tasks/IMP-036.md#delivery-sequence) · [Both starts accepted](../development/evidence/IMP-036-1-STARTS-2026-12-27.md#user-acceptance) · [Both starting locations assignment](../development/handoffs/IMP-036-INCREMENT-1-PROMPT.md) · [Startup content and grants](../development/STARTUP_CONTENT_REVIEW.md) · [IMP-036 Increment 2 · Opening quests and presentation](../development/handoffs/IMP-036-INCREMENT-2-PROMPT.md) · [Opening evidence](../development/evidence/IMP-036-2-OPENING-2026-12-27.md)
+[IMP-036 delivery sequence](../development/tasks/IMP-036.md#delivery-sequence) · [Both starts accepted](../development/evidence/IMP-036-1-STARTS-2026-12-27.md#user-acceptance) · [Both starting locations assignment](../development/handoffs/IMP-036-INCREMENT-1-PROMPT.md) · [Startup content and grants](../development/STARTUP_CONTENT_REVIEW.md) · [IMP-036 Increment 2 · Opening quests and presentation](../development/handoffs/IMP-036-INCREMENT-2-PROMPT.md) · [Increment 2 and IMP-036 accepted](../development/evidence/IMP-036-2-OPENING-2026-12-27.md#user-acceptance)
 
 | Feature | Subject | Decision log | Task or exclusion |
 | --- | --- | --- | --- |

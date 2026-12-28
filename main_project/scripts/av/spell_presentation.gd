@@ -149,6 +149,8 @@ func present(event: Dictionary) -> void:
 	if selected.is_empty(): return
 	var p: Dictionary = selected.value
 	var id: String = "spell:"+event.cast+":"+event.kind
+	# Overlapping impacts of one release own distinct sprites and voices.
+	if event.get("event",0)>0: id += ":"+str(event.event)
 	if event.kind == "release":
 		queue_audio(id,p.cast_audio.clip,p.cast_audio.player if event.caster == core.player_actor else p.cast_audio.npc,int(p.cast_audio.priority),event.source,event,selected.id)
 	elif event.kind == "impact" and event.mode in p.impact_modes:

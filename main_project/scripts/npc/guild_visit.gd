@@ -139,6 +139,8 @@ func _message(kind: String) -> String:
 		"service-confirm":
 			var terms: Dictionary = accepted.terms
 			var line := _text("terms","{action:string:plain} for {price:string:plain} gold?",{"action":accepted.action.label,"price":str(terms.price)})
+			if accepted.has("learning"):
+				line = _text("spell-terms","{spell:string:plain} ({cost:string:plain} spell points)\nBuy for {price:string:plain} gold?",{"spell":accepted.learning.settings.name,"cost":str(accepted.learning.cost),"price":str(terms.price)})
 			if terms.get("adjustment",0)<0:
 				line = _text("discount","{guild:string:plain} discount of {amount:string:plain} gold.",{"guild":name,"amount":str(-terms.adjustment)})+"\n"+line
 			return line

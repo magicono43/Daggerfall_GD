@@ -307,6 +307,25 @@ func protects(observer: String, target: String) -> bool:
 	if _peace.get(observer,{}).has(target): return true
 	return target == _core.get_ref().player_actor and _language.get(observer,"") in ["peace","protected"]
 
+## Encounter relations are directional and require an NPC observer.
+## Peace changes classification without making the body transparent.
+func spell_relation(scope: String, caster: String, target: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if scope!=core.gates.session: return failure("stale_spell_relation")
+	if caster==target: return {"ok":true,"relation":"self"}
+	var observer := target if caster==core.player_actor else caster
+	var peer := caster if observer==target else target
+	if not core.enemies.sensory_actor(scope,observer,true).ok:
+		# Independent flight can outlive its caster. Never invent hostility.
+		return {"ok":true,"relation":"peaceful"}
+	var relation := _relation(observer,peer)
+	if not relation.ok: return relation
+	if not relation.allowed or not relation.quest_allowed or (relation.protection and not protects(observer,peer)):
+		return {"ok":true,"relation":"protected"}
+	if protects(observer,peer): return {"ok":true,"relation":"peaceful"}
+	if _retaliation.get(observer,{}).has(peer) or relation.hostile: return {"ok":true,"relation":"enemy"}
+	return {"ok":true,"relation":"ally" if relation.ally else "peaceful"}
+
 func _first_detection(observer: String, target: String, sight: bool) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	var policy: Dictionary = _policy.get("language",{})

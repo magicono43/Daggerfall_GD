@@ -1,5 +1,14 @@
 # Immediate healing and damage — casting integration
 
+**2026-12-28 · IMP-033.** For spatial spell events the receiver now
+checks structural applicability against live relationship and executor
+support before contact and at application. For immediate health only,
+the optional area factors multiply the rolled magnitude before flooring
+and applying the current RULE-017 percentage. The receiver retains its
+exact outstanding event, recipient, component and intake through retry.
+Re-entry and later pulses use independent operation IDs under the same
+release. [Delivery details](MAGIC_CASTING_PIPELINE_CONTRACT.md).
+
 **2026-12-17 PH extension.** Disintegrate resolves immediately at admitted impact,
 including on a reflected return. Full cancellation stops it. Any positive retained
 percentage proceeds. After settlement read the target's current health and send that

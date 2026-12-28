@@ -91,13 +91,15 @@ through `e24dcac2` that day. The user accepted
 [Increment 3, recovery and UI, and parent IMP-038](evidence/IMP-038-3-RECOVERY-2026-12-27.md#user-acceptance)
 through `426e6c3b` on December 27. Unsupported custody and unsafe interactions
 remain blocked. The user accepted [IMP-036 Increment 1, both starting locations](evidence/IMP-036-1-STARTS-2026-12-27.md#user-acceptance)
-through `c9161ecf` that day. [Increment 2, opening quests and presentation](handoffs/IMP-036-INCREMENT-2-PROMPT.md)
-is [implemented for user review](evidence/IMP-036-2-OPENING-2026-12-27.md).
-CORE holds both fresh starts through the last immediate answer.
-Increment 2 acceptance, parent IMP-036 and M3 remain open.
-Keep the remaining [environment](tasks/IMP-035.md), spell, effect,
-[opening](tasks/IMP-036.md#delivery-sequence) and joint integration
-obligations in M3. [M4](MILESTONES.md#m4) retains the wider
+through `c9161ecf` and [Increment 2 and parent IMP-036](evidence/IMP-036-2-OPENING-2026-12-27.md#user-acceptance)
+through `2335bf4c` that day. Both fresh starts now run the
+[opening quests](handoffs/IMP-036-INCREMENT-2-PROMPT.md) before releasing
+control. M3 remains open.
+The remaining M3 tasks are [spellcasting](tasks/IMP-033.md)
+([assignment](handoffs/IMP-033-REMAINING-WORK-PROMPT.md) and [targeted evidence](evidence/IMP-033-DELIVERY-2026-12-28.md)),
+[effect defense and lifetime](tasks/IMP-058.md), [effect families](tasks/IMP-034.md)
+and [environment and playback](tasks/IMP-035.md). See the
+[joint milestone checks](MILESTONES.md#m3). [M4](MILESTONES.md#m4) retains the wider
 travel integrations. CORE-009 and DEV-007 retain their existing deferrals.
 Comprehensive checkpoints and Windows exports require explicit authorization.
 

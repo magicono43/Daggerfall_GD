@@ -5,6 +5,9 @@
 Open the feature ID for its full record. Check the [decision log](../design/GAMEPLAY_DECISIONS.md)
 for amendments and cross-references. The IMP identifies the backlog owner.
 
+[IMP-033 remaining assignment](../development/handoffs/IMP-033-REMAINING-WORK-PROMPT.md)
+covers spell learning, targeting and delivery. See the [current evidence and authoring review](../development/evidence/IMP-033-DELIVERY-2026-12-28.md).
+
 | Feature | Subject | Decision log | Task or exclusion |
 | --- | --- | --- | --- |
 | [MAGIC-001](../design/systems/MAGIC/MAGIC-001.md) | Effect registration and discovery | [Decisions](../design/GAMEPLAY_DECISIONS.md#magic-001-interview-decisions) | [IMP-033](../development/tasks/IMP-033.md) |

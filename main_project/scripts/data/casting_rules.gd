@@ -1,6 +1,7 @@
 extends RefCounted
 ## Immutable calculation/timing policy. Quotes are pure and never authorize use.
 const D = preload("res://scripts/magic/definitions.gd")
+const Delivery = preload("res://scripts/data/spell_delivery.gd")
 const DOMAIN := "magic.casting"
 const VERSION := "magic-casting-v1"
 const SCHOOLS := ["alteration","destruction","illusion","mysticism","restoration","thaumaturgy"]
@@ -57,13 +58,17 @@ func validate_record(id: String, p: Dictionary) -> String:
 		if not v.spells is Dictionary or not v.enemies is Dictionary: return "Explicit spell/enemy selectors required."
 		for spell in v.spells:
 			var s: Variant = v.spells[spell]
-			if not D.IDs.valid_id(spell) or not D.keys(s,["automatic","npc_mode"]) or not s.automatic is bool or s.npc_mode not in MODES: return "Invalid spell policy."
+			if not D.IDs.valid_id(spell) or not D.keys(s,["automatic","npc_mode"]+(["delivery"] if s is Dictionary and s.has("delivery") else [])) or not s.automatic is bool or s.npc_mode not in MODES: return "Invalid spell policy."
+			if s.has("delivery"):
+				var reason := Delivery.check(s.delivery)
+				if not reason.is_empty(): return spell+": "+reason
 		for enemy in v.enemies:
 			var e: Variant = v.enemies[enemy]
 			if not D.IDs.valid_id(enemy) or not D.keys(e,["mode","spells"]) or e.mode not in MODES or not e.spells is Dictionary: return "Explicit enemy template selector required."
 			for spell in e.spells:
 				if not D.IDs.valid_id(spell) or e.spells[spell] not in MODES: return "Invalid particular-enemy spell policy."
 		if not D.keys(v.flight,["speed","radius","lifetime_ms","area_radius","touch_reach","touch_radius"]) or not D.keys(v.hands,D.ELEMENTS): return "Complete delivery and hand profiles required."
+		if not D.N.integer(v.flight.lifetime_ms,1,60000): return "Whole positive flight milliseconds required."
 		for key in v.flight:
 			if not number(v.flight[key],0.001,60000): return "Invalid delivery dimensions."
 		for element in v.hands:

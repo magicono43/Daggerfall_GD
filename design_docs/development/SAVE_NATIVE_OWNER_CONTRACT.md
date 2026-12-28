@@ -217,6 +217,33 @@ See [scope and evidence](evidence/PH-21-CROSSING.md).
 
 # Native local reconstruction owner records
 
+## Current local spell objects · 2026-12-28
+
+MAGIC keeps learned-entry IDs and serial, settings and provenance,
+manual order and optional personal icon. Repeated spell IDs require the
+current paid-copy player policy. Resolve player identity from the matching
+CHAR payload in cross-owner validation, before binding the live session. Never regrant on hydration. Views,
+filter state, physical input and unpaid activation are transient.
+
+For a live same-location missile retain caster and source, spell settings
+and fingerprint, payment and power, validated profile, local pose,
+remaining eligible time, optional remaining range, target lock and bounded
+still-excluded penetrated IDs. For a field retain its center, anchor
+state, remaining lifetime, next deadline and pulse phase, current overlaps
+and live cooldowns only. Use the current event ordinal and remaining
+absorption allowance. Validate exact profile, shape and bounds, effect
+compatibility and coherent receiver identity before installing. Incompatible
+active objects fail closed. No migration. Rebind current session after
+world and actor reconstruction. New event preparation is lazy between
+pulses. Carry no finished effect tree, input hold, pending UI consent,
+or cast result history. A partially settled impact, unfinished interval
+or unresolved purchase prevents capture. Streaming uses the collision
+extent plus travel demand. Following areas also expand MOVE's current
+caster envelope by the spherical or circumscribed cube radius. Rebase
+translates local objects. Location
+departure discards settled local objects independently of lasting effects.
+See [the delivery contract](MAGIC_CASTING_PIPELINE_CONTRACT.md).
+
 ## Regional accounts
 
 [IMP-037 Increment 1](evidence/IMP-037-1-ACCOUNTS-2026-12-26.md) adds required

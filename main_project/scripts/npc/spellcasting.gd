@@ -228,8 +228,11 @@ func _check_aim(actor: String, target: String, category: String, spell: Dictiona
 		distance = own.position.distance_to(victim.position)
 		if distance <= float(lane.minimum) or distance >= float(lane.maximum) or not facing(own,victim.position,float(lane.yaw)): return {"ok":true,"eligible":false}
 	var point: Vector3 = victim.position
-	var flight: Dictionary = spell if category == "bow" else c.casting.delivery_policy()
+	var flight: Dictionary = spell if category == "bow" else (c.casting.delivery_policy(spell.delivery_id) if spell.has("delivery_id") else c.casting.delivery_policy())
 	if flight.is_empty(): return fail("npc_delivery_policy_unavailable")
+	if category!="bow" and spell.has("delivery_id"):
+		var allowed: Dictionary = world.potential(ctx,actor,target,spell,flight)
+		if not allowed.ok or not allowed.eligible: return allowed
 	if ranged and c.sensing.enhanced and policy.lead.enabled and sight.velocity.length() <= float(policy.lead.speed):
 		var seconds: float = c.sensing.intercept_seconds(point-own.eye,sight.velocity,float(flight.speed))
 		if seconds > 0 and seconds <= float(policy.lead.seconds) and (sight.velocity*seconds).length() <= float(policy.lead.distance): point += sight.velocity*seconds
@@ -239,7 +242,8 @@ func _check_aim(actor: String, target: String, category: String, spell: Dictiona
 	if category == "close":
 		# MAGIC's immediately following contact must include this actor.
 		# Nothing from the earlier selection or wind-up counts as contact.
-		if defer_contact and spell.target in ["touch","area-self"]:
+		var review_area: bool = spell.target=="area-self" and spell.has("delivery_id") and c.casting.custom_delivery(spell.delivery_id) and policy.ally_risk!="ignore"
+		if defer_contact and not review_area and spell.target in ["touch","area-self"]:
 			return {"ok":true,"eligible":true,"aim":aim,"required_target":target}
 		var contact: Dictionary
 		if grouped and spell.target == "touch":
@@ -247,14 +251,26 @@ func _check_aim(actor: String, target: String, category: String, spell: Dictiona
 		else:
 			# A custom perception or pose callback may have rebound the world.
 			contact = c.casting.world.prepare(actor,spell,aim,flight)
-		if not contact.ok: return {"ok":true,"eligible":false} if contact.get("kind") == "no_touch_target" else contact
-		return {"ok":true,"eligible":target in contact.targets,"aim":aim}
+		if not contact.ok: return {"ok":true,"eligible":false} if contact.get("kind") in ["no_touch_target","touch_blocked"] else contact
+		if review_area:
+			var safe := _area_safety(actor,spell,contact)
+			if not safe.ok or not safe.eligible: return safe
+		return {"ok":true,"eligible":target in contact.targets,"aim":aim,"required_target":target}
 	# Predict with actual spell radius. Invisible friendly bodies are unknown
 	# tactical blockers, while the real released sweep always includes them.
 	var planning: Dictionary = ctx.duplicate()
 	planning.poses = ctx.poses.duplicate()
 	var end: Vector3 = own.eye+direction*(own.eye.distance_to(point)+float(victim.shape.height)+float(flight.radius))
-	for other: String in ctx.poses:
+	if category!="bow" and spell.has("delivery_id"):
+		if not world.people(planning,own.eye,end,flight.radius): return fail("npc_geometry_unavailable")
+		var filtered: Dictionary = world.filter_lane(planning,actor,flight,[])
+		if not filtered.ok: return filtered
+		if not planning.poses.has(target): return {"ok":true,"eligible":false}
+		var reach: float = Contact.travel(flight)
+		if own.eye.distance_to(point)>reach+float(victim.shape.radius)+flight.radius: return {"ok":true,"eligible":false}
+		end = own.eye+direction*minf(own.eye.distance_to(end),reach)
+	for other: String in planning.poses.keys():
+		if planning.poses[other].has("person"): continue
 		if other in [actor,target]: continue
 		# Only a capsule crossing a tested segment can affect the shot.
 		# Keep every world exclusion, including ignored invisible allies.
@@ -290,7 +306,46 @@ func _check_aim(actor: String, target: String, category: String, spell: Dictiona
 		var current_lane: Dictionary = c.casting.world.sweep(planning,actor,own.eye,victim.position,float(flight.radius))
 		if current_lane.actor != target: return {"ok":true,"eligible":false}
 		if hit.hit and hit.actor != target: return {"ok":true,"eligible":false}
+	if policy.ally_risk!="ignore" and spell.has("delivery_id") and c.casting.custom_delivery(spell.delivery_id):
+		if spell.target=="area-range":
+			var area: Dictionary = world.blast(world.context(),hit.point if hit.hit else point,actor,spell.target,flight)
+			if not area.ok: return area
+			var safe := _area_safety(actor,spell,area)
+			if not safe.ok or not safe.eligible: return safe
+		if flight.has("pierce"):
+			# Reuse the complete lane, including actors beyond the ordinary
+			# aim endpoint. A nearer wall still shields a visible ally.
+			var path: Dictionary = world.context()
+			if not path.ok: return path
+			var limit: Vector3 = own.eye+direction*Contact.travel(flight)
+			if not world.people(path,own.eye,limit,flight.radius): return fail("npc_geometry_unavailable")
+			var filtered: Dictionary = world.filter_lane(path,actor,flight,[target])
+			if not filtered.ok: return filtered
+			for i in int(flight.pierce):
+				var next: Dictionary = world.sweep(path,actor,own.eye,limit,flight.radius)
+				if next.actor=="" or path.poses[next.actor].has("person"): break
+				var ally: Dictionary = c.sensing.visible_ally(_scope,actor,next.actor)
+				if not ally.ok: return ally
+				if ally.ally and ally.visible: return {"ok":true,"eligible":false}
+				path.poses.erase(next.actor)
 	return {"ok":true,"eligible":true,"aim":aim}
+
+func _area_safety(actor: String, spell: Dictionary, area: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var qualified: Dictionary = c.casting.world.qualify(area,actor,spell)
+	if not qualified.ok: return qualified
+	for other: String in area.targets:
+		if other==actor: continue
+		var ally: Dictionary = c.sensing.visible_ally(_scope,actor,other)
+		if not ally.ok: return ally
+		if not ally.ally or not ally.visible: continue
+		for entry: Dictionary in spell.effects:
+			if not Contact.Delivery.accepts(area.profile,"ally",entry.effect): continue
+			var model: Dictionary = c.health_effects.model(entry.effect)
+			if not model.ok: return model
+			if model.value.action=="damage": return {"ok":true,"eligible":false}
+	return {"ok":true,"eligible":true}
+
 func _candidates(actor: String, b: Dictionary, p: Dictionary, cooling := false, prepared: Dictionary = {}) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var intent: Dictionary = c.sensing.movement_intent(_scope,actor)
@@ -437,6 +492,7 @@ static func _category(mode: String) -> String:
 ## Rejection only. A possible hit still needs sight, current poses,
 ## obstruction and actor priority in _aim and again at release.
 func _lane_impossible(c: RefCounted, actor: String, target: String, p: Dictionary, category: String, touch_only: bool) -> bool:
+	if category=="close" and c.casting.has_method("custom_delivery") and c.casting.custom_delivery(): return false
 	var ctx: Dictionary = c.casting.world.target_context(actor,target)
 	if not ctx.ok or not ctx.poses.has(actor) or not ctx.poses.has(target): return false
 	var own: Dictionary = ctx.poses[actor]
@@ -472,9 +528,10 @@ func _consider(actor: String, opponent: String, binding: Dictionary, policy: Dic
 	var c: RefCounted = _core.get_ref()
 	var lanes: Variant = batch.lanes if batch != null else null
 	var settings: Dictionary = selection.settings
-	# Ranged modes share one flight policy. Touch and caster-centred area
-	# require distinct contact checks. Bow never enters this path.
-	var lane: String = settings.target if category == "close" else category
+	# Only geometrically and semantically identical prospects may share a lane.
+	var custom: bool = c.casting.has_method("custom_delivery") and c.casting.custom_delivery(selection.spell)
+	if custom: settings = settings.merged({"delivery_id":selection.spell})
+	var lane: String = "spell/"+selection.spell if custom or settings.target=="touch" else (settings.target if category=="close" else category)
 	if lanes != null and lanes.has(lane) and not lanes[lane].eligible: return {"ok":true}
 	var metadata := _purpose(selection.spell)
 	if not metadata.ok: return metadata
@@ -529,9 +586,9 @@ func _release_aim(owner: Object, cast: Dictionary, defer_contact: bool) -> Dicti
 	if not useful.useful: return {"ok":true,"managed":true,"eligible":false}
 	var shot: Dictionary
 	if defer_contact:
-		shot = _check_aim(actor,intent.target,intent.category,cast.selection.settings,p,false,{},true)
+		shot = _check_aim(actor,intent.target,intent.category,cast.selection.settings.merged({"delivery_id":cast.selection.spell}),p,false,{},true)
 	else:
-		shot = _aim(actor,intent.target,intent.category,cast.selection.settings,p)
+		shot = _aim(actor,intent.target,intent.category,cast.selection.settings.merged({"delivery_id":cast.selection.spell}),p)
 	return shot.merged({"managed":true})
 ## Prepare viable choices only. This step must never assign a random draw.
 func _prepare_choice(actor: String, bound: Dictionary, cooling: bool, offset: int) -> Dictionary:
@@ -698,7 +755,7 @@ func bow_presentation(scope: String, actor: String) -> Dictionary:
 	if scope != _scope or w.get("kind") != "bow": return {"active":false}
 	return {"active":true,"id":w.id,"elapsed_ns":w.elapsed_ns,"windup_ns":w.marker_ns,"recovery_ns":w.duration_ns-w.marker_ns}
 static func _ordinary(r: Dictionary) -> bool:
-	return r.get("kind") in ["insufficient_magicka","blocked","source_blocked","interrupted","invalid_release_aim","no_touch_target","stale_selection","stale_cast_request","physical_action_busy","casting_busy","dead","silenced","restricted"]
+	return r.get("kind") in ["insufficient_magicka","blocked","source_blocked","interrupted","invalid_release_aim","no_touch_target","touch_blocked","stale_selection","stale_cast_request","physical_action_busy","casting_busy","dead","silenced","restricted"]
 func advance(packet: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if not available(): return {"ok":true,"kind":"unavailable"}

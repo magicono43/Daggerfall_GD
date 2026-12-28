@@ -1,5 +1,26 @@
 # IMP-033 Increment 1 — definitions and selection
 
+## Learning and book choices · 2026-12-28
+
+The [current authoring guide](../../main_project/content/magic/README.md)
+defines optional duplicate policy, views and explicit offers. MAGIC checks
+resolved native and converted settings for the exact content publication.
+An offer is an indexed purchase record, never a grant or provider.
+Starting grants, coordinator grants and confirmed learning use one staged
+plan and publication. The nonreused learned ID owns protection, source,
+manual position and icon. Only the matching entry is forgotten. Even
+a same-name or relearned copy cannot inherit an old intent. Released effects
+and local objects carry their original attribution.
+
+UI stores the chosen view and filtered selection only for this opening.
+Sort/filter use detached metadata and current quotes. Manual order belongs
+to MAGIC. Hidden rows lose action authority and an explicit new selection
+supersedes the hidden one. Confirmations bind the exact entry or accepted
+service action. Learned access and Recast use the current carried-book
+policy. Physical item and innate sources keep their own permissions.
+See [service settlement](../../main_project/scripts/fact/STANDING.md#services-and-earned-claims)
+and the [review ledger](evidence/IMP-033-DELIVERY-2026-12-28.md).
+
 **PH-27 / PH-14, 2026-12-21.** The user superseded the earlier Identify gate.
 The independent G window uses ordered carried ITEM choices and a dedicated
 `ui.quick-use:profiles/default` projection. Unknown Used powers remain usable

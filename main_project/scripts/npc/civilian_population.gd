@@ -333,6 +333,17 @@ func bind_participant(owner: Object, scope: String, participant: RefCounted) -> 
 func current(token: Dictionary) -> bool:
 	return token.get("session")==_scope and token.get("actor") is String and actors.has(token.actor) and actors[token.actor].token==token
 
+func spell_bodies(ctx: Dictionary, start: Vector3, end: Vector3, radius: float) -> bool:
+	if actors.is_empty(): return true
+	var world: RefCounted = _core.get_ref().world
+	if _scope!=ctx.scope or _side!="exterior" or world._ticket!=ctx.ticket or motion.poses.size()!=actors.size(): return false
+	var nearby: Dictionary = motion.contact_poses(start,end,radius)
+	for actor: String in nearby:
+		if ctx.poses.has(actor) or not actors.has(actor) or not current(actors[actor].token): return false
+		nearby[actor]["person"] = actors[actor].token.duplicate()
+		ctx.poses[actor] = nearby[actor]
+	return true
+
 func subject(token: Dictionary) -> Dictionary:
 	if not current(token): return {}
 	var defs: RefCounted = _core.get_ref().actors.definitions

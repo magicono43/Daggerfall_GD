@@ -11,6 +11,7 @@ var persistence: RefCounted
 var _scope := ""
 var _actors := {}
 var _serial := "0" # Branch-local nonreused learned-entry counter.
+var _learning := {} # Only an unsettled guarded payment can retain a staged entry.
 var _handoff := {} # Only while a synchronous consumer is processing this intent.
 var _sequence := 0 # Current scope cursor, not a dedup history.
 var _consumer: WeakRef
@@ -22,6 +23,7 @@ func fail(kind: String, reason: String) -> Dictionary: return Data.fail(kind,rea
 func retire(scope: String) -> void:
 	if scope != _scope: return
 	_scope = ""; _actors.clear(); _by_spell.clear(); _serial = "0"; _sequence = 0; _handoff.clear(); _consumer = null; _quote = null
+	_learning.clear()
 	persistence.retire()
 func _current(scope: String, actor: String) -> bool:
 	var c: RefCounted = _core.get_ref()
@@ -132,8 +134,14 @@ func _book_index(actor: String) -> Dictionary:
 	var s := _state(actor)
 	if _by_spell.get(actor,{}).get("revision",-1) != s.revision:
 		var entries := {}
-		for id: String in s.order: entries[s.entries[id].spell] = id
-		_by_spell[actor] = {"revision":s.revision,"entries":entries}
+		var copies := {}
+		for id: String in s.order:
+			var spell: String = s.entries[id].spell
+			if not entries.has(spell): entries[spell] = id
+			elif actor==_core.get_ref().player_actor:
+				if not copies.has(spell): copies[spell] = []
+				copies[spell].append(id)
+		_by_spell[actor] = {"revision":s.revision,"entries":entries,"copies":copies}
 	return _by_spell[actor]
 
 func _entry_id(actor: String, spell: String) -> String:
@@ -142,24 +150,129 @@ func _entry_id(actor: String, spell: String) -> String:
 func book_revision(actor: String) -> int:
 	return _actors[actor].revision if _actors.has(actor) else 1
 
-func personal_icon(actor: String, spell: String) -> Variant:
-	var e: Dictionary = _state(actor).entries.get(_entry_id(actor,spell),{})
-	return Icons.canonical(e.icon) if e.has("icon") else null
-func _initialize(scope: String, actor: String, grants: Array) -> Dictionary:
-	var entries := {}; var order := []; var serial := _serial
+func personal_icon(actor: String, spell: String, matches := Callable()) -> Variant:
+	var index := _book_index(actor)
+	if not index.entries.has(spell): return null
+	var entries: Dictionary = _state(actor).entries
+	for id: String in [index.entries[spell]]+index.copies.get(spell,[]):
+		var e: Dictionary = entries[id]
+		if not e.has("icon"): continue
+		if not matches.is_valid() or matches.call(id,e.fingerprint): return Icons.canonical(e.icon)
+	return null
+func copies_allowed(actor: String) -> bool:
+	return actor==_core.get_ref().player_actor and copy_policy_enabled()
+
+func copy_policy_enabled() -> bool:
+	var policy: Dictionary = definitions.point_query(Data.DOMAIN,{"op":"policy"})
+	return policy.ok and policy.value.get("duplicates","unique")=="paid-copy"
+
+## Prepare a whole batch without allocating live IDs or mutating knowledge.
+## Bad authored batches fail together, even when copies are enabled.
+func _plan(actor: String, grants: Array, initial: bool) -> Dictionary:
+	if not _learning.is_empty(): return fail("busy","A payment decision is pending.")
+	var entries := {}
+	var serial := _serial
 	var known := {}
 	for grant in grants:
 		if not Data.keys(grant,["spell","source","protected"]) or not Data.IDs.valid_id(grant.spell) or not Data.IDs.valid_id(grant.source) or not grant.protected is bool: return fail("invalid_grant","Explicit learned source/protection required.")
 		if known.has(grant.spell): return fail("already_known","Duplicate stable spell grant.")
 		var read := definition(grant.spell)
 		if not read.ok: return read
+		if not initial and _book_index(actor).entries.has(grant.spell) and not copies_allowed(actor): return fail("already_known","Spell already known.")
+		if not read.get("controlled",false):
+			var support: Dictionary = _core.get_ref().health_effects.compatibility(read.spell)
+			if not support.ok: return support
 		serial = IDs.successor(serial)
 		if serial.is_empty(): return fail("sequence_exhausted","Learned entry identity exhausted.")
 		var id := "learned-"+serial
 		entries[id] = {"id":id,"spell":grant.spell,"variant":read.spell.variant,"settings":read.spell.duplicate(true),"fingerprint":read.fingerprint,"source":{"kind":"learned","grant":grant.source,"protected":grant.protected},"revision":1}
-		order.append(id); known[grant.spell] = true
-	_start(scope); _serial = serial; _actors[actor] = {"revision":1,"entries":entries,"order":order}
-	return {"ok":true,"count":entries.size()}
+		known[grant.spell] = true
+	return {"ok":true,"entries":entries,"serial":serial,"actor":actor}
+
+func _publish(scope: String, plan: Dictionary) -> Dictionary:
+	_start(scope)
+	var book := _state(plan.actor)
+	if _actors.has(plan.actor): book.revision += 1
+	book.entries.merge(plan.entries)
+	book.order.append_array(plan.entries.keys())
+	_serial = plan.serial
+	_actors[plan.actor] = book
+	_by_spell.erase(plan.actor)
+	return {"ok":true,"count":plan.entries.size(),"entries":plan.entries.keys()}
+
+func _initialize(scope: String, actor: String, grants: Array) -> Dictionary:
+	var plan := _plan(actor,grants,true)
+	return _publish(scope,plan) if plan.ok else plan
+
+func learn(owner: Object, scope: String, grant: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if owner!=c.provider or not _current(scope,c.player_actor) or not _learning.is_empty() or not _handoff.is_empty(): return fail("unauthorized_grant","Current grant owner required.")
+	var plan := _plan(c.player_actor,[grant],false)
+	return _publish(scope,plan) if plan.ok else plan
+
+func offers(service: String) -> Dictionary:
+	return definitions.point_query(Data.DOMAIN,{"op":"offers","service":service})
+
+func purchase_terms(packet: Dictionary, proposal: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not _learning.is_empty() or not _handoff.is_empty() or not access(packet.session,c.player_actor).get("allowed",false): return {"ok":false}
+	var published := offers(packet.service)
+	if not published.ok or not published.offers.has(proposal.get("offer")): return {"ok":false}
+	var offer: Dictionary = published.offers[proposal.offer]
+	if proposal.get("funded")!=true or proposal.get("available")!=true or proposal.get("source")!=offer.source or proposal.get("version")!=offer.version: return {"ok":false}
+	var grant := {"spell":offer.spell,"source":proposal.offer,"protected":false}
+	var plan := _plan(c.player_actor,[grant],false)
+	if not plan.ok: return plan
+	var entry: Dictionary = plan.entries.values()[0]
+	var quote: Dictionary = c.casting.quote(c.player_actor,entry.settings)
+	if not quote.ok: return quote
+	return {"ok":true,"grant":grant,"offer":offer,"settings":entry.settings,"fingerprint":entry.fingerprint,"cost":quote.get("release_cost",quote.cost),"revision":book_revision(c.player_actor),"copies":copies_allowed(c.player_actor)}
+
+## FACT has already repeated discovery, quote and visit validation. The
+## payment owner checks its exact transaction and consumes the guard.
+func purchase(fact: RefCounted, payment: Object, accepted: Dictionary, guard: Callable) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if fact!=c.factions.membership.benefits or not is_same(fact._commitment,accepted) or not accepted.has("learning"): return {"ok":false}
+	var terms := purchase_terms(accepted.packet,accepted.action)
+	if not terms.ok or terms!=accepted.learning: return {"ok":false}
+	var plan := _plan(c.player_actor,[terms.grant],false)
+	if not plan.ok: return plan
+	_learning = {"plan":plan,"owner":weakref(payment),"accepted":accepted,"active":true}
+	var paid: Variant = payment.guild_commit(accepted.duplicate(true),guard)
+	if not fact._commitment.is_empty() or c.gates.session!=accepted.packet.session or _learning.is_empty():
+		_learning = {}
+		return {"ok":false}
+	_learning.active = false
+	if paid is Dictionary and paid.get("ok")==true and paid.get("settled")==accepted:
+		return _complete_purchase(true)
+	return reconcile_purchase(payment)
+
+func payment_current(fact: RefCounted, accepted: Dictionary) -> bool:
+	var c: RefCounted = _core.get_ref()
+	if fact!=c.factions.membership.benefits or not _learning.get("active",false) or not is_same(_learning.accepted,accepted): return false
+	var terms: Dictionary = accepted.learning
+	if not access(accepted.packet.session,c.player_actor).get("allowed",false) or book_revision(c.player_actor)!=terms.revision: return false
+	var price: Dictionary = c.casting.quote(c.player_actor,terms.settings)
+	return price.ok and price.get("release_cost",price.cost)==terms.cost
+
+## A missing reply can only reread this decision. No repeat charge or reprice.
+func reconcile_purchase(payment: Object) -> Dictionary:
+	if _learning.is_empty() or _learning.active or _learning.owner.get_ref()!=payment: return {"ok":false}
+	var accepted: Dictionary = _learning.accepted
+	_learning.active = true
+	var result: Variant = payment.guild_result(accepted.duplicate(true))
+	if _learning.is_empty() or accepted.packet.session!=_scope: return {"ok":false}
+	_learning.active = false
+	if result is Dictionary and result.get("ok")==true:
+		if result.get("settled")==accepted: return _complete_purchase(true)
+		if result.get("rejected")==accepted: return _complete_purchase(false)
+	return {"ok":false,"kind":"payment_pending"}
+
+func _complete_purchase(paid: bool) -> Dictionary:
+	if paid: _publish(_scope,_learning.plan)
+	_learning = {}
+	return {"ok":paid}
+
 func browse(scope: String, actor: String) -> Dictionary:
 	if not _current(scope,actor): return fail("stale_magic","A current actor/session is required.")
 	var p: Dictionary = definitions.point_query(Data.DOMAIN,{"op":"policy"})
@@ -171,7 +284,7 @@ func browse(scope: String, actor: String) -> Dictionary:
 		var read: Dictionary = definitions.point_query(Data.DOMAIN,{"op":"summary","id":entry.spell})
 		if not read.ok: return read # Required knowledge is a recovery failure, never a grey reduced spell.
 		if read.fingerprint != entry.fingerprint: return fail("incompatible_spell","Required learned settings changed; content recovery is required.")
-		rows.append({"id":id,"spell":entry.spell,"name":read.name,"variant":entry.variant,"source":entry.source.duplicate(true),"revision":entry.revision,"controlled":read.controlled,"icon":Icons.canonical(entry.get("icon",entry.settings.icon))})
+		rows.append({"id":id,"spell":entry.spell,"name":read.name,"element":entry.settings.element,"target":entry.settings.target,"variant":entry.variant,"source":entry.source.duplicate(true),"revision":entry.revision,"controlled":read.controlled,"icon":Icons.canonical(entry.get("icon",entry.settings.icon))})
 	return {"ok":true,"session":scope,"actor":actor,"content":definitions.content_ticket(),"revision":s.revision,"entries":rows,"access":access(scope,actor)}
 func revision(scope: String, actor: String) -> Dictionary:
 	if not _current(scope,actor): return fail("stale_magic","Current actor/session required.")
@@ -222,7 +335,7 @@ func bind_selection_consumers(owner: Object, scope: String, ready: RefCounted, q
 	_start(scope); _consumer = weakref(ready) if ready != null else null; _quote = weakref(quote) if quote != null else null
 	return {"ok":true}
 func submit(intent: Dictionary) -> Dictionary:
-	if not _handoff.is_empty(): return fail("busy","A selection handoff is active.")
+	if not _learning.is_empty() or not _handoff.is_empty(): return fail("busy","A selection handoff is active.")
 	var checked := validate(intent)
 	if not checked.ok: return checked
 	var gate := access(intent.session,intent.actor)
@@ -241,7 +354,7 @@ func submit(intent: Dictionary) -> Dictionary:
 func move(intent: Dictionary, direction: int) -> Dictionary:
 	var checked := validate(intent)
 	if not checked.ok: return checked
-	if not _handoff.is_empty() or direction not in [-1,1]: return fail("busy","Invalid organization request.")
+	if not _learning.is_empty() or not _handoff.is_empty() or direction not in [-1,1]: return fail("busy","Invalid organization request.")
 	var s := _state(intent.actor); var index: int = s.order.find(intent.entry); var next := index+direction
 	if next < 0 or next >= s.order.size(): return {"ok":true,"changed":false}
 	var other: String = s.order[next]; s.order[next] = intent.entry; s.order[index] = other; s.revision += 1; _actors[intent.actor] = s
@@ -268,9 +381,10 @@ func set_icon(intent: Dictionary, expected: Variant, icon: Variant) -> Dictionar
 func forget(intent: Dictionary, confirmed: bool) -> Dictionary:
 	var checked := validate(intent)
 	if not checked.ok: return checked
-	if not confirmed or not _handoff.is_empty(): return fail("confirmation_required","Confirm the exact selected learned entry.")
+	if not confirmed or not _learning.is_empty() or not _handoff.is_empty(): return fail("confirmation_required","Confirm the exact selected learned entry.")
 	var s := _state(intent.actor); var e: Dictionary = s.entries[intent.entry]
 	if e.source.kind != "learned" or e.source.protected: return fail("protected_entry","This source cannot be forgotten as ordinary learned knowledge.")
 	_core.get_ref().casting.invalidate(intent)
 	s.entries.erase(intent.entry); s.order.erase(intent.entry); s.revision += 1; _actors[intent.actor] = s
+	_by_spell.erase(intent.actor)
 	return {"ok":true}

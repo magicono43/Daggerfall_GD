@@ -94,6 +94,26 @@ matching hall's building faction. Keep the placed speaker separate.
 
 ## Services and earned claims
 
+For mage-spells and spells, MAGIC lists only explicitly published offers
+for that service. A missing ECON handler leaves the service unavailable.
+IMP-046 owns price, available stock and money. Its guild_open response
+must supply offer ID, source, version, available and funded booleans,
+integer price and label. MAGIC checks the current book, duplication policy,
+resolved spell and variant, support, fingerprint, revision and separate
+spell-point quote. FACT retains those terms with the exact representative,
+visit and membership. Changed quotes require another confirmation.
+
+Immediately before irreversible debit the provider rechecks its own
+funds, stock and exact accepted terms and consumes the one-use guard.
+Return ok with settled equal to the complete accepted action. On lost
+response guild_result(accepted) must read back the exact outstanding
+decision, returning ok with settled or rejected equal to accepted.
+While undetermined, MAGIC blocks another grant and SAVE. Only the same
+owner may call reconcile_purchase to read that decision again. No
+second tender. The staged entry is published only on exact settlement.
+Release the decision when consumed. Current tests use a controlled tender.
+No shipped price, stock or payment facility is supplied here.
+
 The service route belongs to the current placed visit. ECON checks
 staffing and independent restrictions. Only FACT authorizes a specific
 action under the [resolved policy](../data/FACTION_QUEST_INPUTS.md#guild-benefits).

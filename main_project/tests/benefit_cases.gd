@@ -139,13 +139,13 @@ func order_writer(h,course) -> void:
 	h.core.combat._busy = false
 	if not h.result().ok or not await course.open_menu(h,"menu","order"): return
 	h.check("rank override and shortcut",true,v.route.kind=="authorized" and v.route.caption=="Choose Armour" and v.route.shortcut==KEY_R)
-	if not await course.press(h,KEY_S,"confirm") or not await course.press(h,KEY_N,""): return
+	if not await course.press(h,KEY_S,"confirm") or not await course.press(h,KEY_N,"menu") or not await course.press(h,KEY_E,""): return
 	if not await course.open_menu(h): return
 	h.check("localized armor service","Select Armour",h.shell.windows.top().data.labels[2])
 	if not await course.press(h,KEY_R,"armor","offer") or not await course.press(h,KEY_ENTER,"picker","picker"): return
 	var choices: Dictionary = v.picker.choices.duplicate()
 	h.check("pool",true,choices.size() in [3,4,5,6] and choices.values().all(func(key):return key in ["dfu-item-102","dfu-item-103"]))
-	if not await course.press(h,KEY_ESCAPE,""): return
+	if not await course.press(h,KEY_ESCAPE,"menu") or not await course.press(h,KEY_E,""): return
 	h.expected.choices = choices
 	h.expected.membership = Native.capture(m)
 	h.expected.possessions = h.core.items._possessions.size()

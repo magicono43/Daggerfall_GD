@@ -14,6 +14,12 @@ class HealthEntry:
 		_inventory_services.append({"role":"controlled-health-setup","owner":"CHAR","lifetime":"session","ready":true,"required":true,"provider":laboratory,"vital_intake":"casting-laboratory"})
 func configure(h: Control) -> void:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = h.fixture.sandbox; stage = h.fixture.stage
+	# The writer persisted its classic path. Change the installed ZIP
+	# before automatic content preparation and the main-menu lock.
+	if stage in ["fields-changed","fields-reader"]:
+		var root := sandbox.path_join("user")
+		var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(root.path_join("Mods/Health/policy.json")))
+		install_fields(root,policy.entries[0].value.value)
 func result() -> Dictionary:
 	var r := super.result(); r.fixture = "magic-health-v1"; return r
 func observe(event: Dictionary) -> void: outcomes.append(event.duplicate(true))
@@ -42,13 +48,16 @@ func install_cases() -> void:
 	var definitions: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/definitions.json"))
 	var template: Dictionary = definitions.entries.filter(func(e: Dictionary): return e.id == "lesser-heal-health")[0].value
 	var records := []; var models := []; var costs := []
-	for choice in [["health-test-hit","damage","destruction",false],["health-test-flat","heal","restoration",false],["health-test-chance","heal","restoration",true]]:
+	var choices := [["health-test-hit","damage","destruction",false],["health-test-flat","heal","restoration",false],["health-test-chance","heal","restoration",true]]
+	if stage=="fields": choices.append(["health-test-resisted","damage","destruction",false])
+	for choice in choices:
 		var effect: Dictionary = template.duplicate(true)
 		effect.provider = "magic.damage-health" if choice[1] == "damage" else "magic.heal-health"
 		effect.targets = Magic.TARGETS; effect.elements = Magic.ELEMENTS if choice[1] == "damage" else ["magic"]
 		effect.variants = [choice[0]+".default"]; effect.components = ["magnitude","chance"] if choice[3] else ["magnitude"]
 		records.append({"id":choice[0],"value":effect})
 		models.append({"id":choice[0],"value":{"schema":"magic-health-v1","kind":"effect","value":{"action":choice[1],"school":choice[2],"recipients":"living-any","save_modifier":0 if choice[3] else -10000},"provenance":{"fixture":"Actual family; explicit supported caller modifier for positive retained amounts"}}})
+		if choice[0]=="health-test-resisted": models.back().value.value.save_modifier = 10000
 		var coefficients := {"magnitude":{"offset":0,"a":0,"b":0}}
 		if choice[3]: coefficients["chance"] = {"offset":0,"a":0,"b":0}
 		costs.append({"id":choice[0],"value":{"schema":"magic-casting-v1","kind":"effect","value":{"school":choice[2],"components":coefficients,"fixed":0},"provenance":{"fixture":"Controlled safe cost model; no payment bypass"}}})
@@ -90,8 +99,289 @@ func install_cases() -> void:
 		var career: Dictionary = preload("res://scripts/data/actor_input_formats.gd").decode("career-cfg-v1",FileAccess.get_file_as_bytes(source),source).records.career
 		career.erase("kind"); career.flags.spell_absorption = 4
 		write(root.path_join("Mods/Health/career.json"),JSON.stringify({"domain":"actor.inputs","path":"catalog","operation":"patch","entries":[{"id":"class-16","value":{"data":career}}]}))
+	if stage.begins_with("fields"): install_fields(root,policy)
 	host.controller.mods.rescan()
 	if not host.controller.mods.pending().entries.any(func(e: Dictionary): return e.id == "health.fixture" and e.enabled): host.controller.mods.edit("health.fixture","toggle")
+	if stage.begins_with("fields") and not host.controller.mods.pending().entries.any(func(e: Dictionary): return e.id=="rain.fixture" and e.enabled): host.controller.mods.edit("rain.fixture","toggle")
+func install_fields(root: String, policy: Dictionary) -> void:
+	# Installed dependent ZIP and captured loose winners, including an offer.
+	var pack := manifest("rain.fixture")
+	pack.dependencies = [{"id":"health.fixture"}]
+	pack.capabilities = ["data.magic-definitions-v1","data.magic-casting-v1","data.spellbook-profile-v1"]
+	pack.content = ["field.json","delivery.json","views.json"]
+	var field := authored("review-field","area-self","magic",[component("health-test-flat",4)])
+	var bolt := authored("review-pierce","projectile","magic",[component("health-test-hit",1)])
+	var rain := authored("review-rain","area-self","magic",[component("health-test-flat",8)])
+	var offer := {"id":"review-sale","value":{"schema":Magic.VERSION,"kind":"offer","usage":"purchase","service":"mage-spells","spell":field.id,"source":"review-list","version":"1.0.0","provenance":{"fixture":"explicit service only"}}}
+	var p := {"caster":true,"shape":"sphere","area_radius":10,"recipients":["self"],"field":{"duration_ms":1200,"pulse_ms":400,"entry":true,"cooldown_ms":200,"anchor":"fixed","loss":"freeze","stack":"replace"}}
+	if stage=="fields-changed": p.field.pulse_ms = 200
+	policy.spells[field.id] = {"automatic":false,"npc_mode":"full","delivery":p}
+	policy.spells[bolt.id] = {"automatic":false,"npc_mode":"free","delivery":{"pierce":2,"range":30,"speed":100,"radius":0.25}}
+	var area := {"caster":true,"shape":"sphere","area_radius":4,"recipients":["self","enemy","ally","peaceful"],
+		"effects":{"health-test-flat":["enemy","ally","peaceful"]},"distribution":"split","falloff":"linear",
+		"field":{"duration_ms":1000,"pulse_ms":600,"entry":true,"cooldown_ms":400,"anchor":"fixed","loss":"freeze","stack":"stack"}}
+	policy.spells[rain.id] = {"automatic":false,"npc_mode":"full","delivery":area}
+	var layout := {"sorts":["manual","name","cost","flame","by-target"],"views":{
+		"flame":{"sort":"element","filter":{"element":["fire"]},"display":"element","caption":"Fire"},
+		"by-target":{"sort":"target","filter":{},"display":"target","caption":"By target"}}}
+	var book := {"domain":"ui.spellbook","path":"profiles","operation":"patch","entries":[{"id":"default","value":layout}]}
+	var follow := authored("review-follow","area-self","magic",[component("health-test-resisted",50),component("health-test-flat",2)])
+	var moving := {"caster":false,"shape":"cube","area_radius":2,"recipients":["enemy","ally","peaceful"],
+		"field":{"duration_ms":1500,"pulse_ms":400,"entry":false,"cooldown_ms":0,"anchor":"caster","loss":"expire","stack":"refresh"}}
+	policy.spells[follow.id] = {"automatic":false,"npc_mode":"full","delivery":moving}
+	var catalog := {"domain":Magic.DOMAIN,"path":"catalog","operation":"add","entries":[field,bolt,rain,offer,follow]}
+	for id in ["review-stop","review-pass","review-touch"]:
+		var target := "touch" if id=="review-touch" else "projectile"
+		var settings := {"recipients":["enemy"]}
+		if id=="review-pass": settings["pass"] = ["ally"]
+		policy.spells[id] = {"automatic":false,"npc_mode":"free","delivery":settings}
+		catalog.entries.append(authored(id,target,"magic",[component("health-test-hit",2)]))
+	var envelope := {"domain":CastingRules.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"default","value":{"value":policy}}]}
+	preload("res://tests/mod_cases.gd").new().archive(root.path_join("Mods/Rain.zip"),{"mod.json":JSON.stringify(pack),"field.json":JSON.stringify(catalog),"delivery.json":JSON.stringify(envelope),"views.json":JSON.stringify(book)})
+	write(root.path_join("Overrides/field.json"),JSON.stringify({"domain":Magic.DOMAIN,"path":"catalog","operation":"patch","entries":[{"id":"access","value":{"duplicates":"paid-copy"}},{"id":field.id,"value":{"name":"Spring Rain"}},{"id":bolt.id,"value":{"name":"Spring Rain"}}]}))
+	var tags := "schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\n"
+	var short := {"self":"S","touch":"T","projectile":"R","area-self":"A","area-range":"B"}
+	for target: String in short:
+		tags += "text-catalog-v1,text-token-v1,spellbook,en,views.by-target."+target+",add,en,false,false,,false,"+short[target]+"\n"
+	write(root.path_join("Overrides/labels.csv"),tags)
+
+func fields_course() -> void:
+	var scope: String = core.gates.session
+	var actor: String = core.player_actor
+	var magic: RefCounted = core.casting
+	var book: RefCounted = core.magic
+	var grant := {"spell":"review-field","source":"field-fixture","protected":false}
+	check("service filter",{},book.offers("spells").offers)
+	check("explicit service",["review-sale"],book.offers("mage-spells").offers.keys())
+	check("bad source does not allocate",false,book.learn(core.provider,scope,grant.merged({"source":""},true)).ok)
+	var first: Dictionary = book.learn(core.provider,scope,grant)
+	var second: Dictionary = book.learn(core.provider,scope,grant)
+	var bolt: Dictionary = book.learn(core.provider,scope,grant.merged({"spell":"review-pierce"},true))
+	check("installed grants and alternate policy",true,first.ok and second.ok and bolt.ok)
+	if not first.ok or not second.ok or not bolt.ok: return
+	var a: Dictionary = book.capture(scope,actor,first.entries[0]).intent
+	var b: Dictionary = book.capture(scope,actor,second.entries[0]).intent
+	check("two independent entries and same-name distinct spell",true,a.entry!=b.entry and b.settings.name=="Spring Rain" and book.capture(scope,actor,bolt.entries[0]).intent.settings.name==b.settings.name)
+	check("personal appearance",true,book.set_icon(b,b.settings.icon,12).ok)
+	var before := facts()
+	await press(KEY_F)
+	var view: Control = shell.spellbook_view
+	if not view.active(): check("book opened",true,false); return
+	view.highlight(b.entry)
+	for i in 3: view.activate("sort")
+	check("hidden selection cannot act",true,view.intent.is_empty() and view._rows.all(func(row): return row.element=="fire"))
+	view.activate("ready")
+	check("filter stays pure",true,view.active() and before==facts() and not magic.readied(actor))
+	view.activate("sort")
+	check("restore selected copy and custom column",true,view.selected==b.entry and view._list.get_item_text(view._row_indexes[b.entry]).contains("[A]") and view._list.get_item_tooltip(view._row_indexes[b.entry]).contains("Area around caster"))
+	await frames(2)
+	await shot("field-list")
+	view.activate("ready")
+	await frames(3)
+	check("forget unrelated copy preserves readiness",true,book.forget(a,true).ok and magic.readied(actor) and not book.validate(a).ok)
+	check("field wound setup",true,set_pool(actor,"health",15).ok)
+	var cost: int = book.current_quote(b).cost
+	var old := mana()
+	var started := Time.get_ticks_usec()
+	for i in 10: tick(10)
+	observations.idle_100ms_us = Time.get_ticks_usec()-started
+	var count := outcomes.size()
+	var fired := attempt_cast(actor)
+	check("field release",true,fired.ok and tick(200).ok and magic._flights.has(fired.get("cast")))
+	if magic._flights.is_empty(): return
+	var id: String = magic._flights.keys()[0]
+	check("impact heals once and pays once",true,health()>15 and mana()==old-cost and outcomes.size()==count+1)
+	check("wrong confirmation rejected",false,book.forget(b,false).ok)
+	var amount := health()
+	started = Time.get_ticks_usec()
+	for i in 10: tick(10)
+	observations.active_100ms_us = Time.get_ticks_usec()-started
+	check("entry sample does not redeliver",amount,health())
+	check("exact forgetting leaves independent area",true,book.forget(b,true).ok and magic._last.is_empty() and magic._flights.has(id))
+	var replacement: Dictionary = book.learn(core.provider,scope,grant)
+	check("relearning cannot revive intent",true,replacement.ok and replacement.entries[0]!=b.entry and not book.validate(b).ok)
+	var sibling: Dictionary = book.learn(core.provider,scope,grant)
+	check("current copies before save",true,sibling.ok and book.set_icon(book.capture(scope,actor,sibling.entries[0]).intent,b.settings.icon,12).ok)
+	check("readied before save",true,magic.ready(book,book.capture(scope,actor,bolt.entries[0]).intent).ok)
+	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
+	var snapshot := {"schema":"magic-knowledge-native-v3","serial":book._serial,"actors":book._actors.duplicate(true),"casting":magic.native_state()}
+	var validation: Dictionary = book.persistence.save_validate(snapshot)
+	observations.validation = validation
+	check("field native validation",true,validation.ok)
+	if not validation.ok: return
+	snapshot.casting.flights[id].flight.profile.field.pulse_ms = 100
+	check("incompatible cadence rejected",false,book.persistence.save_validate(snapshot).ok)
+	var slot := await save_named("Independent area")
+	check("mid-field native save",true,not slot.is_empty())
+	if slot.is_empty(): return
+	if shell.save_picker.active(): shell.save_picker.back()
+	if shell.windows.top().get("window")=="pause": shell.windows.close(shell.windows.top().id)
+	var expected := {"id":id,"copies":[replacement.entries[0],sibling.entries[0]],"identity":slot,"mana":mana(),"health":health(),"remaining":magic._flights[id].remaining_ns,"practice":facts().practice}
+	check("no premature pulse",true,tick(299).ok and health()==amount)
+	core.health_effects.faults.after_intake = true
+	check("pulse fault holds exact event",true,not tick(1).ok and core.gates.blocked("save") and health()>amount)
+	var changed := health()
+	var rng: Dictionary = core.randomness.snapshot()
+	check("retry has no replay",true,magic.retry_timing().ok and health()==changed and core.randomness.snapshot()==rng)
+	expected["after"] = health()
+	check("later pulse and retirement",true,tick(800).ok and health()>changed and magic._flights.is_empty() and core.health_effects._pending.is_empty())
+	write(sandbox.path_join("field-expected.json"),JSON.stringify(expected))
+	await moving_targets()
+
+# Only the positions and sight line are controlled. Use live CHAR bindings,
+# relationships, release, RULE-017, practice and the production receiver.
+class RangeWorld extends GeometryWorld:
+	func resolved_aim(_ctx: Dictionary, _actor: String, _aim: Dictionary) -> Dictionary:
+		return {"ok":true,"origin":Vector3.ZERO,"direction":Vector3.FORWARD}
+
+func moving_targets() -> void:
+	var scope: String = core.gates.session
+	var c: RefCounted = core.casting
+	var original: RefCounted = c.world
+	var live: Dictionary = original.context()
+	var roster: Array = core.enemies.sensory_roster(scope)
+	roster.sort_custom(func(a,b): return core.actors.vital_projection(scope,a).maximum.health>core.actors.vital_projection(scope,b).maximum.health)
+	if roster.size()<2: check("two CHAR targets",true,false); return
+	var a: String = roster[0]
+	var b: String = roster[1]
+	var viewport := SubViewport.new()
+	viewport.own_world_3d = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	host.add_child(viewport)
+	var range_world := RangeWorld.new(shell)
+	var poses := {}
+	for actor: String in ["player",a,b]:
+		poses[actor] = live.poses[actor].duplicate()
+		poses[actor].position = Vector3.ZERO if actor=="player" else Vector3(10,0,0)
+	range_world.fixed = {"ok":true,"scope":scope,"poses":poses,"space":viewport.find_world_3d().direct_space_state,"exclude":[] as Array[RID]}
+	c.world = range_world
+	refill()
+	var added: Dictionary = core.magic.learn(core.provider,scope,{"spell":"review-rain","source":"review","protected":false})
+	var before := health()
+	var count := outcomes.size()
+	check("two living subjects",true,set_pool(a,"health",1).ok and set_pool(b,"health",1).ok)
+	var launch := begin_spell("review-rain")
+	check("legal empty area with excluded player",true,added.ok and launch.ok and tick(200).ok and count==outcomes.size())
+	var near := Vector3.FORWARD*(1.99+float(poses[a].shape.radius))
+	poses[a].position = near
+	check("newcomer receives half at half radius",true,tick(100).ok and outcomes.size()==count+1 and core.actors.vital_projection(scope,a).current.health==5)
+	poses[a].position = Vector3(10,0,0)
+	tick(100)
+	poses[a].position = near
+	check("reentry during cooldown",true,tick(100).ok and outcomes.size()==count+1)
+	poses[a].position = Vector3(10,0,0)
+	tick(100)
+	poses[a].position = near
+	check("eligible reentry",true,tick(100).ok and outcomes.size()==count+2)
+	poses[b].position = Vector3.ZERO
+	core.health_effects.faults.after_intake = true
+	check("first pulse recipient commits before fault",true,not tick(100).ok and core.actors.vital_projection(scope,b).current.health==5)
+	check("pulse plus entry once and fixed split",true,c.retry_timing().ok and outcomes.size()==count+4 and outcomes[-2].requested==4 and outcomes[-1].requested==2 and health()==before)
+	observations.rain = outcomes.slice(count)
+	check("expiry releases contacts and receipts",true,tick(400).ok and c._flights.is_empty() and core.health_effects._pending.is_empty())
+	refill()
+	count = outcomes.size()
+	poses[a].position = Vector3.FORWARD*2.0
+	poses[b].position = Vector3.FORWARD*4.0
+	var shot := begin_spell("review-pierce")
+	check("live piercing release",true,shot.ok and tick(200).ok)
+	check("both contacts in same step",true,tick(300).ok and outcomes.size()==count+2 and c._flights.is_empty() and core.health_effects._pending.is_empty())
+	observations.pierce = outcomes.slice(count)
+	if DisplayServer.get_name()!="headless" and shot.ok:
+		var cue := "spell:"+str(shot.cast)+":impact"
+		check("same-step presentation owns both contacts",true,shell.spell_presentation.impacts.has_all([cue,cue+":1"]))
+	follow_course(poses,a,b)
+	ally_course(roster,live,range_world)
+	c.world = original
+	viewport.queue_free()
+
+func follow_course(poses: Dictionary, a: String, b: String) -> void:
+	var c: RefCounted = core.casting
+	var scope: String = core.gates.session
+	var count := outcomes.size()
+	refill()
+	check("mixed effect target wound",true,set_pool(a,"health",1).ok)
+	poses[a].position = Vector3.RIGHT*10
+	poses[b].position = Vector3.LEFT*10
+	check("follow grant",true,core.magic.learn(core.provider,scope,{"spell":"review-follow","source":"review","protected":false}).ok)
+	var first := begin_spell("review-follow")
+	check("cube streaming covers corners at release",true,first.ok and c.anchor_bounds().get("player",0.0)>3.46)
+	if not first.ok: return
+	check("empty caster impact",true,tick(200).ok and c._flights.has(first.cast) and outcomes.size()==count)
+	if not c._flights.has(first.cast): return
+	poses.player.position = Vector3.RIGHT*10+Vector3(1.9,0,1.9)
+	check("moving envelope follows unobserved anchor",true,c.anchor_bounds().get("player",0.0)>3.46 and tick(399).ok and outcomes.size()==count)
+	check("moving caster catches corner",true,tick(1).ok and outcomes.size()==count+1 and outcomes.back().target==a)
+	check("first effect resisted independently of second",true,resolutions.size()>=2 and resolutions[-2].kind=="resisted" and resolutions[-2].target==a and resolutions[-1].effect=="health-test-flat" and outcomes.back().actual==2)
+	var other := begin_spell("review-follow")
+	check("refresh extends original timer",true,other.ok and tick(200).ok and c._flights.keys()==[first.cast] and c._flights[first.cast].remaining_ns==1500000000 and c._flights[first.cast].flight.next_ns==200000000)
+	poses.player.position = poses[b].position
+	check("original cadence retained",true,tick(200).ok and outcomes.size()==count+3 and outcomes.back().target==b)
+	var player: Dictionary = poses.player
+	poses.erase("player")
+	check("lost caster releases next sample and demand",true,tick(400).ok and outcomes.size()==count+3 and c._flights.is_empty() and c.anchor_bounds().is_empty() and core.health_effects._pending.is_empty())
+	poses.player = player
+	player.position = Vector3.ZERO
+
+func ally_course(roster: Array, live: Dictionary, world: RefCounted) -> void:
+	var scope: String = core.gates.session
+	var caster := ""
+	var ally := ""
+	for actor: String in roster:
+		if core.magic.initialized(scope,actor): continue
+		for other: String in roster:
+			if other!=actor and core.sensing.spell_relation(scope,actor,other).get("relation")=="ally":
+				caster = actor
+				ally = other
+				break
+		if caster!="": break
+	check("current same-team witnesses",true,caster!="")
+	if caster=="": return
+	var grants := []
+	for id in ["review-stop","review-pass","review-touch"]:
+		grants.append({"spell":id,"source":"review","protected":false})
+	check("actual NPC book",true,core.magic.initialize_npc(core.provider,scope,caster,grants).ok)
+	var poses := {}
+	for actor: String in [caster,ally,"player"]:
+		poses[actor] = live.poses[actor].duplicate()
+		poses[actor].position = Vector3.ZERO if actor==caster else Vector3.FORWARD*(1.0 if actor==ally else 2.5)
+	poses[caster].eye = Vector3.ZERO
+	world.fixed.poses = poses
+	var aim := {"origin":poses[caster].eye,"direction":Vector3.FORWARD}
+	var before: Dictionary = core.actors.vital_projection(scope,ally).current
+	var player := health()
+	var count := outcomes.size()
+	for id in ["review-stop","review-pass"]:
+		check(id+" real NPC release",true,npc_selection(caster,id,aim).ok and attempt_cast(caster).ok and tick(200).ok and tick(500).ok)
+		check(id+" exact ally spared",before,core.actors.vital_projection(scope,ally).current)
+		if id=="review-stop": check("excluded still obstructs",true,outcomes.size()==count and health()==player)
+		else: check("pass reaches enemy",true,outcomes.size()==count+1 and outcomes.back().target=="player" and health()<player)
+	var rng: Dictionary = core.randomness.snapshot()
+	var p: Dictionary = core.casting.delivery_policy("review-touch")
+	var spell: Dictionary = selection(caster,"review-touch").settings
+	check("ineligible ally blocks current touch","touch_blocked",world.prepare(caster,spell,aim,p).kind)
+	poses[ally].position = Vector3.RIGHT*5
+	check("fresh aim reaches enemy",["player"],world.prepare(caster,spell,aim,p).targets)
+	check("touch probes draw nothing",rng,core.randomness.snapshot())
+	check("release coordinator",true,core.magic.release_npc(core.provider,scope,caster).ok)
+
+func fields_reader() -> void:
+	var data: Dictionary = preload("res://scripts/save/bounded_json.gd").new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("field-expected.json"))).value
+	_native_origin = core.snapshot().session
+	_pause_native = true
+	await load_slot(data.identity)
+	check("repaired candidate",400,core.casting.delivery_policy("review-field").field.pulse_ms)
+	check("cold field restore",true,core.snapshot().ready)
+	if not core.snapshot().ready: return
+	var magic: RefCounted = core.casting
+	var entries: Dictionary = core.magic._state(core.player_actor).entries
+	check("two copies restored with separate icons",true,entries.has_all(data.copies) and not entries[data.copies[0]].has("icon") and entries[data.copies[1]].get("icon")==12)
+	check("resume without payment practice or synthetic event",true,health()==data.health and mana()==data.mana and facts().practice==data.practice and outcomes.is_empty())
+	check("no held input",true,magic.readied(core.player_actor) and not magic.casting(core.player_actor))
+	check("same field",data.remaining,magic._flights[data.id].remaining_ns)
+	check("next deadline and amount",true,tick(299).ok and health()==data.health and tick(1).ok and health()==data.after)
+	check("retired after later pulse",true,tick(800).ok and outcomes.size()==2 and magic._flights.is_empty() and core.health_effects._pending.is_empty() and mana()==data.mana)
+
 func selection(actor: String, spell: String) -> Dictionary:
 	var listed: Dictionary = core.magic.browse(core.snapshot().session,actor)
 	if not listed.ok: return {}
@@ -372,28 +662,46 @@ func invalid_candidates() -> void:
 	check("repaired family candidate validates",true,host.controller.prepared_content.ok)
 func run(h: Control, input: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = input.sandbox; stage = input.stage
-	if stage in ["native","native-reader","mod","invalid","absorption"]: install_cases()
+	if stage in ["native","native-reader","mod","invalid","absorption","fields"]: install_cases()
 	var started := Time.get_ticks_usec()
-	host.controller.select_folder(input.classic_source)
+	var route: Dictionary = host.controller.select_folder(input.classic_source)
+	if host.controller.prepared_content.is_empty():
+		observations.failure = route
+		check("valid installed order",true,false)
+		return result()
 	observations.preparation_usec = Time.get_ticks_usec()-started
 	observations.preparation = host.controller.providers.definitions.timings.duplicate(true)
 	check("ordinary complete adapter composition validates",true,host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok: observations.failure = host.controller.prepared_content; return result()
 	if stage == "invalid": invalid_candidates(); return result()
-	host.controller.continue_to_menu("save" if stage in ["native","native-reader"] else "run"); host.render(); shell.synchronize_startup()
+	host.controller.continue_to_menu("save" if stage in ["native","native-reader","fields","fields-reader","fields-changed"] else "run"); host.render(); shell.synchronize_startup()
 	core.provider = HealthEntry.new(shell); core.provider.laboratory = lab; lab.core = weakref(core)
 	core.health_effects.applied.connect(observe)
 	core.health_effects.resolved.connect(resolved)
 	core.state_changed.connect(entry_state)
 	core.state_changed.connect(hold_native)
-	if stage == "native-reader":
-		await real_cold_reader(); core.gates.release(hold,"casting-test")
+	if stage=="fields-changed":
+		check("different locked candidate",200,host.controller.providers.definitions.query("magic.casting","profiles","default").record.value.value.spells["review-field"].delivery.field.pulse_ms)
+		var saved: Dictionary = preload("res://scripts/save/bounded_json.gd").new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("field-expected.json"))).value
+		await load_slot(saved.identity)
+		observations.refusal = core._receipts.get(core.last_intent.get("id",""),{})
+		check("incompatible field prevents publication",true,observations.refusal.get("result",{}).get("reason","").contains("base/magic rejected: incompatible_payload") and not core.snapshot().ready and core.casting._flights.is_empty() and outcomes.is_empty())
+		return result()
+	if stage in ["native-reader","fields-reader"]:
+		if stage=="fields-reader": await fields_reader()
+		else: await real_cold_reader()
+		core.gates.release(hold,"casting-test")
 		if core.snapshot().ready: await return_title()
 		return result()
 	start_scenario(); await wait_entry(); await frames(5)
 	check("ordinary PH with starter kit enters",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.failure = {"state":core.snapshot(),"timings":core.provider.timings,"intent":core.last_intent,"receipt":core._receipts.get(core.last_intent.get("id",""),{}),"message":shell.message}; return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
+	if stage=="fields":
+		await fields_course()
+		core.gates.release(hold,"casting-test")
+		await return_title()
+		return result()
 	check("actual carried spellbook admits access",true,core.magic.access(core.snapshot().session,core.player_actor).allowed)
 	var grants: Array = core.magic.definitions.query("session.scenarios","catalog","privateers-hold-geometry").record.value.magic.grants
 	check("only published authored spells are learned",grants.map(func(g: Dictionary): return g.spell),core.magic.browse(core.snapshot().session,core.player_actor).entries.map(func(e: Dictionary): return e.spell))

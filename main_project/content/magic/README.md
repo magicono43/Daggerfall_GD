@@ -1,5 +1,102 @@
 # Modding the delivered spell systems
 
+## Spell delivery, purchase offers and book views (IMP-033)
+
+Use `data.magic-definitions-v1` for the spell and its offer. Resolve all
+ordered components against real variants and family providers. The separate
+`data.magic-casting-v1` contribution patches **value** on the default
+`magic.casting:profiles` record. Copy the complete winning value, preserving
+other spells. Within `value.spells` use the stable native or converted ID.
+An example for a supported area-self heal follows.
+
+```json
+{
+  "review-field": {
+    "automatic": false, "npc_mode": "full",
+    "delivery": {
+      "shape": "sphere", "area_radius": 4, "caster": true,
+      "recipients": ["self", "ally"], "distribution": "each",
+      "field": {
+        "duration_ms": 1200, "pulse_ms": 400,
+        "entry": true, "cooldown_ms": 200,
+        "anchor": "fixed", "loss": "freeze", "stack": "replace"
+      }
+    }
+  }
+}
+```
+
+The per-spell delivery overrides matching shared flight keys. Lengths
+are Godot metres. Stock uses 25 reference units/s at the existing conversion,
+0.45 missile radius, 8000 eligible ms, 4 area radius, 3 touch reach and
+0.25 touch radius in reference units. Read the shipped numeric values
+before overriding. Additional options apply only to the indicated mode.
+
+* Touch uses `touch_reach` 0.01–30 and `touch_radius` 0.001–3. A body can
+  block without qualifying. Width cannot buy extra reach.
+* Ranged uses `speed` 0.01–500 metres/s, `radius` 0.001–4, integral
+  `lifetime_ms` 1–60000 and optional `range` 0.01–500, limited by lifetime.
+  `pass` skips listed body relations in the lane only. The first solid
+  always stops travel. Straight projectiles may take `pierce` 1–16
+  additional contacts. Alternatively `turn_degrees` 1–720 per second
+  locks the first eligible visible body along the initial lane, steers
+  once per step and loses lock permanently on retirement or concealment.
+  Door shots accept dimensions only.
+* Area modes use `area_radius` 0.01–40, `shape` sphere or axis-aligned
+  cube (half extent), `obstruction` clear or ignore, and optional
+  `caster` (off for centered, on for ranged). Optional `recipients` lists
+  any of self, ally, enemy, peaceful and civilian. `effects` maps actual
+  component IDs to further allow lists, e.g. heal allies and hurt enemies.
+  Both lists apply together with the executor's own restrictions. The
+  caster flag and any explicit recipient list must agree. A filter grants
+  no new executor. Civilian and placed bodies have no CHAR effect adapter.
+* Strength defaults to `falloff` full and `distribution` each. Linear
+  uses 1 minus nearest qualifying surface distance divided by radius
+  (maximum axis for cubes). Split divides by frozen eligible event count,
+  including later resists and departures. Floor once after both factors
+  and before RULE-017 percentage scaling. Repetition and explicit scaling
+  require immediate health healing or damage.
+* A field requires explicit shape, radius, caster and recipients. Impact
+  is immediate. Later events precede expiry (101–60000 ms). Pulse is
+  zero for entry-only or a positive multiple of 100 ms below duration.
+  Entry samples every 100 ms. Cooldown 0–60000 ms starts on admission,
+  requires exit before reentry and must be zero without entry. A pulse
+  wins a tie and resets cooldown. Anchor fixed requires freeze. Caster
+  follows its current center at sampling and may freeze or expire on
+  loss. Same caster and spell may stack, replace or refresh. Refresh
+  extends original lifetime with the original power, anchor and schedule.
+  World areas are independent of on-recipient periodic effects.
+
+A purchase listing uses its own stable record ID, for example
+
+```json
+{"id":"review-sale","value":{"schema":"magic-definitions-v1","kind":"offer","usage":"purchase","service":"mage-spells","spell":"review-field","source":"review-list","version":"1.0.0","provenance":{"author":"Example"}}}
+```
+
+Use `mage-spells` or `spells`. Listing does not grant access, money,
+stock or a transaction provider. IMP-046 still owns paid service. On
+the access record, `duplicates` defaults to `unique`. With `paid-copy`
+a separate authorized grant or purchase creates an independent player
+entry, each purchase at its own full confirmed price. Initial grant sets
+must still be unique. Names are never keys.
+
+In `ui.spellbook:profiles`, patch default with `data.spellbook-profile-v1`.
+The following fields add an optional view. Supply translated caption
+`views.fire` in the spellbook text collection. Supply compact tags such as
+`views.fire.area-self` for narrow rows. The tooltip keeps the full
+translated target or element, also used if the tag is absent. View choice lives only
+while this book is open. Filters intersect across keys, matching any
+listed value within a key. Use canonical target and element IDs.
+
+```json
+{"sorts":["manual","name","cost","fire"],"views":{"fire":{"sort":"target","filter":{"element":["fire"]},"display":"target","caption":"Fire"}}}
+```
+
+Allowed sort keys are manual, name, cost, target and element. Display is
+normal, target or element. A hidden row loses action authority. Returning
+to a visible view restores the entry if it still exists and another
+selection has not replaced it.
+
 ## Human Stronghold ambient casters, 2026-12-20
 
 Use stable source IDs in an actor's `spells` and the same IDs for

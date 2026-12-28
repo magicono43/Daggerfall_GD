@@ -809,7 +809,12 @@ func disclosed_effects(scope: String, actor: String) -> Dictionary:
 		if not groups.has(key):
 			var spell: Dictionary = c.magic.definition(r.spell) if r.origin.kind != "potion" else {"ok":false}
 			var disclosed: bool = r.caster == actor and spell.ok
-			var choice: Variant = c.magic.personal_icon(actor,r.spell) if disclosed else null
+			# The active source already captures the learned entry digest.
+			# Forgetting a copy must never borrow another copy's appearance.
+			var matches := func(entry: String, fingerprint: String) -> bool:
+				var source := {"caster":actor,"selection":{"entry":entry,"fingerprint":fingerprint},"power":{"level":r.origin.level}}
+				return r.source==_source(source,r,r.percentage,r.component)
+			var choice: Variant = c.magic.personal_icon(actor,r.spell,matches) if disclosed and r.origin.kind=="spell" else null
 			if choice == null and disclosed and r.model.get("spell_icon",false): choice = spell.spell.icon
 			var icon := "spellbook:"+JSON.stringify(choice) if choice != null else ""
 			groups[key] = {"id":key,"label":hud_label(spell.spell.name) if disclosed else "Magical effect","icon":icon,"compact":true,"components":[]}

@@ -12,6 +12,7 @@ var model := {}
 var profile := {}
 var buttons := {}
 var selected := ""
+var _filtered_entry := ""
 var _cost_stamp := ""
 var intent := {}
 var sort_mode := "manual"
@@ -73,7 +74,7 @@ func open() -> Dictionary:
 	if opened.kind != "applied": return {"ok":false,"kind":opened.kind}
 	layer = opened.id; scope = read.session; model = read; profile = p.record.value
 	_inventory_origin = top.id if top.get("window") == "inventory" else ""
-	selected = ""; intent.clear(); notice = ""; sort_mode = "manual"; _navigation = false; _down.clear()
+	_filtered_entry = ""; selected = ""; intent.clear(); notice = ""; sort_mode = "manual"; _navigation = false; _down.clear()
 	for physical: Dictionary in shell.action_input.physical_down(): _down["%s:%d" % [physical.kind,physical.code]] = true
 	_sort_cursor = profile.sorts.find("manual")
 	show(); rebuild()
@@ -82,7 +83,7 @@ func open() -> Dictionary:
 func presented() -> void:
 	shell.host.controller.providers.spellbook_art.play(shell.host,"open")
 func clear() -> void:
-	_generation += 1; layer = ""; scope = ""; model.clear(); profile.clear(); selected = ""; intent.clear(); _confirm.clear(); _rows.clear(); buttons.clear(); _icons.clear(); _down.clear(); hide()
+	_filtered_entry = ""; _generation += 1; layer = ""; scope = ""; model.clear(); profile.clear(); selected = ""; intent.clear(); _confirm.clear(); _rows.clear(); buttons.clear(); _icons.clear(); _down.clear(); hide()
 	_inventory_origin = ""
 	built_in = false
 	notice = ""; sort_mode = "manual"
@@ -148,14 +149,14 @@ func rebuild() -> void:
 	_list.mouse_exited.connect(func():
 		if generation == _generation: hover_row(-1))
 	_list.item_selected.connect(func(index: int):
-		if active() and generation == _generation and not modal(): highlight(_rows[index].id))
+		if active() and generation == _generation and not modal() and index>=0 and index<_rows.size(): highlight(_rows[index].id))
 	# Native item activation is a deliberate use; selection alone remains inspection.
-	_list.item_activated.connect(func(_index: int):
+	_list.item_activated.connect(func(index: int):
 		if active() and generation == _generation and not modal():
 			# Activation can close/free this GUI during the mouse-down event.
 			# Claim that event before returning to the gameplay input context.
 			_list.accept_event()
-			activate("ready"))
+			if index>=0 and index<_rows.size() and _rows[index].id==selected: activate("ready"))
 	build_list_scroll(generation)
 	_name = ink(_canvas,"",r("name"))
 	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -256,19 +257,26 @@ func refresh_row_colors() -> void:
 	if not is_instance_valid(_list): return
 	for index in mini(_rows.size(),_list.item_count): _list.set_item_custom_fg_color(index,row_color(index))
 func rebuild_rows() -> void:
-	_rows = model.entries.duplicate(true)
+	var option: Dictionary = profile.get("views",{}).get(sort_mode,{})
+	var order: String = option.get("sort",sort_mode)
+	var column: String = option.get("display","normal")
+	_rows = model.entries.duplicate()
+	for field: String in option.get("filter",{}):
+		_rows = _rows.filter(func(row: Dictionary): return row[field] in option.filter[field])
 	_quotes.clear()
 	for row: Dictionary in _rows:
 		var captured: Dictionary = shell.core.magic.capture(scope,model.actor,row.id)
 		_quotes[row.id] = shell.core.magic.current_quote(captured.intent) if captured.ok else captured
-	if sort_mode == "cost":
+	if order == "cost":
 		var priced := {}
 		for row: Dictionary in _rows:
 			var q: Dictionary = _quotes[row.id]
-			if not q.ok: sort_mode = "manual"; notice = phrase("messages","cost_sort"); break
+			if not q.ok: order = "manual"; notice = phrase("messages","cost_sort"); break
 			priced[row.id] = int(q.get("release_cost",q.cost))
-		if sort_mode == "cost": _rows.sort_custom(func(a: Dictionary,b: Dictionary): return priced[a.id] < priced[b.id] if priced[a.id] != priced[b.id] else a.id < b.id)
-	if sort_mode == "name": _rows.sort_custom(func(a: Dictionary,b: Dictionary):
+		if order == "cost": _rows.sort_custom(func(a: Dictionary,b: Dictionary): return priced[a.id] < priced[b.id] if priced[a.id] != priced[b.id] else a.id < b.id)
+	if order in ["target","element"]:
+		_rows.sort_custom(func(a: Dictionary,b: Dictionary): return a[order]<b[order] if a[order]!=b[order] else a.id<b.id)
+	if order == "name": _rows.sort_custom(func(a: Dictionary,b: Dictionary):
 		var comparison: int = a.name.naturalnocasecmp_to(b.name)
 		return comparison < 0 if comparison != 0 else a.id < b.id)
 	_list.clear()
@@ -280,15 +288,33 @@ func rebuild_rows() -> void:
 		if quote.has("deferred_cost"):
 			price = Copy.text(shell.core.magic.definitions,shell.host.controller.providers.presentation.locale,"identify.quote","{now:string:plain} now / {batch:string:plain} per batch",{"now":str(quote.release_cost),"batch":str(quote.deferred_cost)})
 		var listed := str(quote.release_cost) if quote.has("deferred_cost") else price
-		_list.add_item(display(listed+" - "+row.name).text)
-		_list.set_item_tooltip(_list.item_count-1,row.name+" - "+price if quote.has("deferred_cost") else row.name)
+		var line := listed+" - "+str(row.name)
+		var tooltip := str(row.name)+" - "+price if quote.has("deferred_cost") else str(row.name)
+		if column!="normal":
+			var full := copy(column+"s."+row[column],str(row[column]).capitalize())
+			var tag := copy("views."+sort_mode+"."+row[column],full)
+			line = listed+" - ["+tag+"] "+str(row.name)
+			tooltip += "\n"+full
+		_list.add_item(display(line).text)
+		_list.set_item_tooltip(_list.item_count-1,tooltip)
 		_unaffordable[row.id] = not quote.ok or (vital.ok and int(quote.get("release_cost",quote.cost)) > int(vital.current.magicka))
 		_row_indexes[row.id] = _list.item_count-1
 	var found := -1
 	for i in _rows.size():
 		if _rows[i].id == selected: found = i
-	if found >= 0: _list.select(found); _list.ensure_current_is_visible()
-	else: selected = ""; intent.clear()
+	if found<0 and not selected.is_empty() and model.entries.any(func(row): return row.id==selected): _filtered_entry = selected
+	if found<0 and _row_indexes.has(_filtered_entry): found = _row_indexes[_filtered_entry]
+	var capture: Dictionary = shell.core.magic.capture(scope,model.actor,_rows[found].id) if found>=0 else {}
+	if capture.get("ok",false) and (intent.is_empty() or capture.intent==intent):
+		selected = capture.intent.entry
+		intent = capture.intent
+		_filtered_entry = ""
+		_list.select(found)
+		_list.ensure_current_is_visible()
+	else:
+		selected = ""
+		intent.clear()
+		_list.deselect_all()
 	refresh_row_colors(); details()
 	_cost_stamp = cost_stamp()
 	sync_list_scroll.call_deferred(_generation)
@@ -297,7 +323,8 @@ func cost_stamp() -> String:
 	var vital: Dictionary = shell.core.actors.vital_projection(scope,model.actor)
 	return JSON.stringify([live.get("skills",{}),live.get("level",0),live.get("magicka",0),vital.get("maximum",{})])
 func highlight(id: String) -> void:
-	if modal(): return
+	if modal() or not _row_indexes.has(id): return
+	_filtered_entry = ""
 	var captured: Dictionary = shell.core.magic.capture(scope,model.actor,id)
 	if not captured.ok: notice = captured.get("reason",captured.kind); return
 	selected = id; intent = captured.intent; notice = ""; details()
@@ -384,7 +411,12 @@ func activate(id: String) -> void:
 	if id == "sort":
 		_sort_cursor = (_sort_cursor+1)%profile.sorts.size()
 		var next: String = profile.sorts[_sort_cursor]
-		sort_mode = next; notice = "" if next == "cost" else phrase("messages",next); rebuild_rows(); shell.host.controller.providers.spellbook_art.play(shell.host,"edit"); return
+		sort_mode = next
+		if profile.get("views",{}).has(next): notice = copy("views."+next,profile.views[next].caption)
+		else: notice = "" if next=="cost" else phrase("messages",next)
+		reload()
+		shell.host.controller.providers.spellbook_art.play(shell.host,"edit")
+		return
 	if intent.is_empty(): return
 	var result := {}
 	match id:

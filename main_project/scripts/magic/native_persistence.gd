@@ -17,7 +17,7 @@ func save_revision(_scope: String) -> String:
 func save_capture(request: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref()
 	if c.casting.dungeon_pending(): return fail("Wait for the dungeon spell to resolve.")
-	if not c._save_capture or request.get("session") != c.snapshot().session or not a._handoff.is_empty() or not c.casting._work.is_empty() or not c.casting._step.is_empty() or not c.casting._immediate.is_empty() or not c.casting._admission_offsets.is_empty() or not c.health_effects.capture_ready(): return fail("Settled current MAGIC capture required.")
+	if not c._save_capture or request.get("session") != c.snapshot().session or not a._handoff.is_empty() or not a._learning.is_empty() or not c.casting._work.is_empty() or not c.casting._step.is_empty() or not c.casting._immediate.is_empty() or not c.casting._admission_offsets.is_empty() or not c.health_effects.capture_ready(): return fail("Settled current MAGIC capture required.")
 	var actors: Dictionary = a._actors.duplicate(true)
 	if not actors.has(c.player_actor): actors[c.player_actor] = a._state(c.player_actor).duplicate(true)
 	var payload := {"schema":VERSION,"serial":a._serial,"actors":actors,"casting":c.casting.native_state(),"active_effects":c.timed_effects.has_effects()}
@@ -37,7 +37,7 @@ func save_validate(p: Dictionary) -> Dictionary:
 			var number: String = id.trim_prefix("learned-")
 			if not id.begins_with("learned-") or not IDs.valid(number) or number.length() > p.serial.length() or (number.length() == p.serial.length() and number > p.serial) or claimed.has(id): return fail("Duplicate/out-of-range learned entry identity.")
 			claimed[id] = true
-			if not Data.keys(e,["id","spell","variant","settings","fingerprint","source","revision"]+(["icon"] if e is Dictionary and e.has("icon") else [])) or e.id != id or not Data.IDs.valid_id(e.spell) or not Data.N.integer(e.revision,1,9007199254740991) or known.has(e.spell): return fail("Invalid/duplicate learned spell entry.")
+			if not Data.keys(e,["id","spell","variant","settings","fingerprint","source","revision"]+(["icon"] if e is Dictionary and e.has("icon") else [])) or e.id != id or not Data.IDs.valid_id(e.spell) or not Data.N.integer(e.revision,1,9007199254740991) or (known.has(e.spell) and not a.copy_policy_enabled()): return fail("Invalid/duplicate learned spell entry.")
 			# Optional cosmetics may outlive an uninstalled pack. Keep their stable
 			# identity and show unavailable art; never substitute another icon.
 			if e.has("icon") and not preload("res://scripts/data/spell_icons.gd").choice(e.icon): return fail("Invalid learned spell appearance.")
@@ -73,6 +73,13 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if not p.get("actors",{}).has(payloads.get("base/character",{}).get("player","")): return fail("Required player knowledge missing.")
 	for actor: String in p.get("actors",{}):
 		if not chars.has(actor): return fail("Learned state references a missing CHAR actor.")
+		# Preflight runs before a live player is bound. Only the saved player
+		# may have copies, even when the locked policy enables them.
+		if actor==payloads["base/character"].player: continue
+		var known := {}
+		for entry: Dictionary in p.actors[actor].entries.values():
+			if known.has(entry.spell): return fail("Duplicate NPC spell.")
+			known[entry.spell] = true
 	for f: Dictionary in p.get("casting",{}).get("flights",{}).values():
 		if f.flight.has("door") and (f.payload.caster != payloads["base/character"].player or not chars.has(f.payload.caster) or chars[f.payload.caster].record.current.health <= 0): return fail("Pending door settlement requires the same living player.")
 	for actor: String in p.get("casting",{}).get("casts",{}):

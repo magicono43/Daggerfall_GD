@@ -255,6 +255,20 @@ func current(t: Dictionary) -> bool:
 	var row: Dictionary = _by_actor.get(t.get("actor"),{})
 	return not row.is_empty() and t.get("session")==_scope and t.get("collider")==row.body.get_instance_id() and t.get("placed")==target(t.get("ticket",{}),row.body)
 
+func spell_bodies(ctx: Dictionary) -> bool:
+	for actor: String in _by_actor:
+		var row: Dictionary = _by_actor[actor]
+		if not row.active: continue
+		if ctx.scope!=_scope or ctx.poses.has(actor) or not is_instance_valid(row.body): return false
+		var token := target(ctx.ticket,row.body)
+		if token.get("actor")!=actor or row.body.position!=row.point or row.body.get_child_count()!=1 or row.body.collision_layer==0: return false
+		var collider := row.body.get_child(0) as CollisionShape3D
+		if collider==null or collider.disabled or not collider.shape is CapsuleShape3D: return false
+		var shape := collider.shape as CapsuleShape3D
+		ctx.poses[actor] = {"person":token,"position":collider.global_position,"shape":{"height":shape.height,"radius":shape.radius},"rid":row.body.get_rid()}
+		ctx.exclude.append(row.body.get_rid())
+	return true
+
 func bind_participant(owner: Object, scope: String, consumer: RefCounted) -> bool:
 	var c: RefCounted = _core.get_ref()
 	if owner==null or owner!=c.provider or scope.is_empty() or scope!=c.gates.session or _consumer!=null or consumer==null: return false

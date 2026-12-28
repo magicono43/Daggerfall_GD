@@ -1,5 +1,45 @@
 # IMP-033 — Casting pipeline and first-person hands
 
+## Spell-specific delivery · 2026-12-28
+
+This amendment supersedes earlier controlled-only and fixed-shape limits.
+[Authoring](../../main_project/content/magic/README.md) defines the DATA
+keys, units, bounds, precedence and combinations. [Evidence](evidence/IMP-033-DELIVERY-2026-12-28.md)
+distinguishes actual owners from the isolated receiver.
+
+COMBAT queries the current MOVE eye and full traveled segment, including
+overlap. At effective ties prefer solid geometry, then sorted body ID.
+Touch requires a forward reachable witness and at least one structurally
+addressable component at admission and release. A nearer ineligible actor
+blocks interaction fallback. Only no_touch_target falls through. Keep
+hidden immunity, actual saves and rolls out of probing. A player or live
+NPC capsule, a current street lease in MOVE buckets, and an active placed
+capsule bound to its LOC ticket are bodies. Art and prompts are not.
+Stale geometry requires recovery. Exclusion and pass-through are independent.
+Pass affects the projectile lane only. Reacquire nearby bodies at the
+blast. Filter unsupported people before computing distribution. MAGIC
+checks current relationship, protection, life and family per effect.
+No civilian vital, death, aggression or crime adapter is implied.
+
+Freeze impact membership by qualifying distance then stable ID. Recheck
+each arrival before first application, without refilling vacancies.
+Use one current receiver cursor under (session, cast, event), with exact
+payload and outstanding effect work through acknowledgment. Only then
+advance. The remaining debit-limited absorption budget follows the cast.
+Release payment, practice, item use and QUEST observation stay at their
+existing commitment points. A field generates impact cues for committed
+nonempty samples. It has no moving missile sprite. Empty samples are silent.
+
+Eligible intervals process the existing flight list in owner order before
+new releases. Exhaust an object's same-step contacts or due samples in
+order, accounting for remainder after impact. A straight pass is bounded
+by 16 penetrations. Fields have at most 600 grid instants per lifetime.
+Expiry wins an exact tie. Pause and loading contribute no eligible time.
+A failed impact holds the current frozen delivery, remaining interval and
+receiver result. Retry precedes further simulation. No extra practice,
+quest notification, payment, roll or cue. Unfinished work blocks capture.
+Rest and location changes use existing casting gates.
+
 **PH-27 / PH-14, 2026-12-21.** ITEM validates the exact carried unit and resolved
 Used action before asking MAGIC to ready it. Unknown items may be used in
 stock under the user's clarification. Recheck effective policy, custody,
