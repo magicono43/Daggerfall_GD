@@ -355,6 +355,10 @@ func native_quest_work() -> Dictionary:
 func _unsafe_capture() -> bool:
 	return _busy or not politics.market.pending.is_empty() or _magic!=null or membership.busy or membership.orders.unsettled() or membership.recruitment._dispatching
 
+# Settled pending claims have a required QUEST join in format 2.
+func native_busy() -> bool:
+	return _unsafe_capture()
+
 func capture_blocked() -> bool:
 	var r: RefCounted = membership.recruitment
 	return _unsafe_capture() or not _pending.is_empty() or not r.queued.is_empty() or not r.active.is_empty()

@@ -48,13 +48,13 @@ static func reject_winner(h,bytes: PackedByteArray) -> void:
 	h.observations.changed_winner = response
 	h.check("incompatible Charter rejected before replacement",true,response.kind=="Failed" and response.reason.contains("packs/lantern.pack#charter") and before==Payload.catalog(h) and original==h.core.snapshot().session and h.core.gates.ready and h.core.saves.restore._candidate.is_empty())
 
-static func _faults(h,selection: Dictionary,course: Dictionary) -> void:
+static func _faults(h,selection: Dictionary,course: Dictionary,review := true) -> void:
 	var c = h.core
 	var tag: String = course.tag
 	var before := Payload.catalog(h)
 	var previous: String = c.snapshot().session
 	var hold: int = c.gates.acquire("quest-review-control","",["input"])
-	var staged := await _request(h,selection,tag+"-cancel",true)
+	var staged := await _request(h,selection,tag+"-cancel",review)
 	h.check("prepared for cancellation","confirmation",staged.get("phase"))
 	if staged.get("phase")!="confirmation": return
 	var ticket: Dictionary = c.ticket()
@@ -64,7 +64,7 @@ static func _faults(h,selection: Dictionary,course: Dictionary) -> void:
 	c.gates.release(hold,"quest-review-control")
 	# A real physics obstruction is absent at preflight. It covers all local
 	# pose corrections once the replacement enters its own physics space.
-	var stopped := await _request(h,selection,tag+"-blocked",true)
+	var stopped := await _request(h,selection,tag+"-blocked",review)
 	if stopped.get("phase")!="confirmation":
 		h.check("second preparation","confirmation",stopped)
 		return
@@ -124,10 +124,7 @@ static func _run(h,course: Dictionary) -> void:
 	var selection: Dictionary = selected.selection
 	var before := Payload.catalog(h)
 	var previous: String = c.snapshot().session
-	var public := await _request(h,selection,tag+"-ordinary",false)
-	h.observations[tag+"_public"] = public
-	h.check(tag+" ordinary request refused",true,public.get("failure_kind")=="unsupported_reconstruction" and c.snapshot().session==previous and not c.busy())
-	if not h.result().ok: return
+	h.check(tag+" no unscoped review",false,c.provider.quest_review({}))
 	if tag=="blue" and (h.rendered or FileAccess.file_exists(h.sandbox.path_join("payload-negatives"))):
 		await _faults(h,selection,course)
 		if not h.result().ok: return
@@ -215,13 +212,16 @@ static func _run(h,course: Dictionary) -> void:
 	sample.released_bytes = OS.get_static_memory_usage()
 	h.check(tag+" cleanup",true,not c.busy() and not c.cleanup_blocked() and c.quests.scope=="" and c.quest_members.rows.is_empty() and c.items.quest.rewards.held.is_empty() and c.saves.restore._candidate.is_empty() and c.randomness._candidate.is_empty() and before==Payload.catalog(h))
 
-static func _verify(h,course: Dictionary) -> void:
+static func _verify(h,course: Dictionary, playable := false) -> void:
 	var c = h.core
 	var p: Dictionary = course.decoded.payloads
 	var s: Dictionary = p["base/quest"].state
 	var tag: String = course.tag
 	var r = c.quests
-	h.check(tag+" inert stream",true,c.randomness.snapshot().scope=="" and c.randomness._candidate.sources.quest.continuation()==s.rng and r._awake.is_empty() and r.casts.waiting.is_empty())
+	if playable:
+		h.check(tag+" active unchanged stream",true,c.randomness.quest_continuation(r.scope)==s.rng and r.messages.restored.is_empty())
+	else: h.check(tag+" inert stream",true,c.randomness.snapshot().scope=="" and c.randomness._candidate.sources.quest.continuation()==s.rng and r._awake.is_empty() and r.casts.waiting.is_empty())
+	h.check(tag+" exact interval and episode",true,r._elapsed==s.elapsed_ns and r.episodes.serial==s.episode)
 	h.check(tag+" time",p["base/time"].timestamp,str(c.calendar.query().timestamp))
 	h.check(tag+" discovery",true,c.world._state.knowledge.discovery==p["base/world"].knowledge.discovery)
 	h.check(tag+" standing",true,c.factions._values==p["base/standing"].values)
@@ -232,7 +232,7 @@ static func _verify(h,course: Dictionary) -> void:
 		if not actual.get("transfer",{}).is_empty():
 			actual.transfer.erase("ticket")
 			r.persistence._transfer(actual.transfer.request)
-		h.check(tag+" installed "+v.definition,true,r.persistence.encode(actual)==v)
+		h.check(tag+" installed "+v.definition,true,Payload.Bundle.Plain.normalize(r.persistence.encode(actual))==v)
 	var gold := 0
 	var arrows := 0
 	for unit in c.items._possessions.values():
@@ -245,7 +245,10 @@ static func _verify(h,course: Dictionary) -> void:
 	var location: Dictionary = w.presence(r.scope)
 	var detail := {"gold":gold,"arrows":arrows,"persons":c.placed_people._by_actor.keys(),"residents":c.civilians.actors.size(),"town":location.get("town",""),"point":pose,"area":location.get("area",""),"issued":r.rewards.economy.native_sequence()}
 	h.observations[tag+"_bindings"] = detail
-	h.check(tag+" scope and visit",true,w._state.visit==p["base/world"].visit and w._state.weather==p["base/world"].weather and w.spatial.current(c.placement) and c.placement.persistence.placement_ready(w._ticket,r.scope))
+	h.check(tag+" visit",p["base/world"].visit,w._state.visit)
+	h.check(tag+" weather",p["base/world"].weather,w._state.weather)
+	h.check(tag+" spatial frame",true,w.spatial.current(c.placement))
+	if not playable: h.check(tag+" collision",true,c.placement.persistence.placement_ready(w._ticket,r.scope))
 	h.check(tag+" no fresh allocation",true,c.items.counters().identities==p["base/item"].counters and r._order==s.order and r._sequence==s.sequence and detail.issued==s.economy)
 	match tag:
 		"mixed":
@@ -253,13 +256,13 @@ static func _verify(h,course: Dictionary) -> void:
 			var v: Dictionary = r.view(2)
 			var claim: Dictionary = r.rewards.post[1].values()[0]
 			var item: Dictionary = held[claim.op.id].record
-			h.check("occupied Copy hall",true,r.occupied("placed-5") and c.placed_people.bound(row) and row.actor==v.giver and v.sites.hall.room==location.interior and v.guild.guild=="packs/lantern.pack#chapter" and v.faction=="packs/lantern.pack#neighbor")
+			h.check("occupied Copy hall",true,r.occupied("placed-5") and (playable or c.placed_people.bound(row)) and row.actor==v.giver and v.sites.hall.room==location.interior and v.guild.guild=="packs/lantern.pack#chapter" and v.faction=="packs/lantern.pack#neighbor")
 			if FileAccess.file_exists(h.sandbox.path_join("payload-relabel")):
 				var target := preload("res://scripts/fact/catalog.gd").read(r._registry,r._ticket,"guild",v.faction)
 				var title := preload("res://scripts/quest/message_text.gd").title(r,r._outcomes[1].definition,"original")
 				h.observations.mixed_replacements = [target.get("name"),title]
 				h.check("replaced target and translated title",true,target.get("name")=="South Archive" and title=="Another Charter" and target.guild==v.guild.target)
-			h.check("earned Burgley and due",true,w.discovery.exact(r.scope,"packs/classic#place-04329") and r.book.earliest==12597600779000 and v.clocks.due.status=="running" and r.now()==12597427982600)
+			h.check("earned Burgley and due",true,w.discovery.exact(r.scope,"packs/classic#place-04329") and r.book.earliest==v.clocks.due.due and v.clocks.due.status=="running" and r.now()<r.book.earliest and (playable or (r.book.earliest==12597600779000 and r.now()==12597427982600)))
 			h.check("consumed Charter and independent claim",true,gold==169 and r.taken("packs/lantern.pack#charter") and r._outcomes[1].status=="success" and r.rewards.public_lines[1][2].award.amount==19 and item.profile=="charter-arrow" and item.material=="silver" and item.quantity==3 and c.items._id_key(item.id)=="stack:60" and not c.items._possessions.has("stack:60"))
 		"committed":
 			var op: Dictionary = r.rewards.active[1].rows.values().back().op
@@ -270,7 +273,9 @@ static func _verify(h,course: Dictionary) -> void:
 		"released":
 			h.check("blade already delivered",true,gold==30250 and arrows==6 and held.is_empty() and r.rewards.post.is_empty() and not r.occupied("placed-5") and c.items._possessions["item:102"].profile=="dfu-item-113")
 		"prompt":
-			h.check("choice retained without controls",true,r.messages.restored[2].answers.size()>=2 and r.messages.active==0 and r.messages.pending.is_empty())
+			if playable:
+				h.check("locked response restored",true,r.messages.active==2 and r.messages.pending[2].answers.policy=="locked" and not c.gates.gameplay_input() and not c.gates.simulation())
+			else: h.check("choice retained without controls",true,r.messages.restored[2].answers.size()>=2 and r.messages.active==0 and r.messages.pending.is_empty())
 		"signal":
 			h.check("matched MAGIC release",true,pose.pixel==[207,213] and w.spatial.translation.x < -80000.0 and r.view(2).tasks.signal.claim.cast=="cast-1" and r.view(2).tasks.flash.claim.cast=="cast-1" and c.casting._serial>=1)
 		"answer":

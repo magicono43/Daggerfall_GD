@@ -455,7 +455,7 @@ func shop(h,room_case,play,row: Dictionary,other: Dictionary) -> void:
 	if h.rendered: await h.capture(h.host,"trusted")
 	await play._key(h,KEY_ENTER)
 	await h.frames(10)
-	h.check("dismissed and quest guard retained",true,c.gates.gameplay_input() and c.saves.capture(c.saves.save_request({})).get("blocker")=="quest_state")
+	h.check("dismissed and quest state retained",true,c.gates.gameplay_input() and r.has_native_state())
 	if not h.result().ok: return
 	# A scheduled second copy must survive controlled reconstruction without
 	# changing issuer or consuming the request. Hold the actual picker open.

@@ -30,7 +30,8 @@ static func install(h) -> bool:
 			author.write(mods.root.path_join("Overrides/remains.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,recovery,en,play.retry_remains,replace,en,false,false,,false,Reessayer la preparation\n")
 		var skeleton := {"id":"dungeon-skeleton","value":{"health":{"mode":"monster","minimum":1,"maximum":1},"base_armor":10}}
 		author.write(mods.root.path_join("Overrides/guard.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[skeleton]}))
-	author.runnable(mods.root,true,FileAccess.file_exists(h.sandbox.path_join("quest-sites")),h.stage.begins_with("town-fast") or FileAccess.file_exists(h.sandbox.path_join("quest-knowledge")),h.stage if FileAccess.file_exists(h.sandbox.path_join("quest-resources")) else "")
+	var stage: String = "town-placed-quest-read" if h.stage=="town-placed-quest" and FileAccess.file_exists(h.sandbox.path_join("play-quest")) else h.stage
+	author.runnable(mods.root,true,FileAccess.file_exists(h.sandbox.path_join("quest-sites")),stage.begins_with("town-fast") or FileAccess.file_exists(h.sandbox.path_join("quest-knowledge")),stage if FileAccess.file_exists(h.sandbox.path_join("quest-resources")) else "")
 	if incompatible and author.updates.begins_with("mod"):
 		# Keep every stable key and change only the active expiry policy.
 		var borders_path: String = mods.root.path_join("Overrides/borders.json")
@@ -60,7 +61,7 @@ static func install(h) -> bool:
 			author.write(path,JSON.stringify(body))
 		Mods._put(mods.root.path_join("Overrides/reputation.json"),Mods.envelope(Pack.Inputs.DOMAIN,"packs/dfu","patch",
 			[{"id":"work-merchants","value":{"list_edit_v1":[{"op":"patch","id":"Watch","fields":{"minimum":20,"maximum":60}}]}}]))
-	if h.stage=="town-placed-quest-read" and FileAccess.file_exists(h.sandbox.path_join("quest-sites")) and not FileAccess.file_exists(h.sandbox.path_join("quest-knowledge")):
+	if stage=="town-placed-quest-read" and FileAccess.file_exists(h.sandbox.path_join("quest-sites")) and not FileAccess.file_exists(h.sandbox.path_join("quest-knowledge")):
 		author.add_annex(mods.root)
 		if FileAccess.file_exists(h.sandbox.path_join("quest-resources")):
 			author.write(mods.root.path_join("Overrides/hand-in.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,quest-items,en,deliver,add,en,false,false,count:string:plain,false,Donner {count:string:plain}\n")
@@ -380,7 +381,7 @@ func _finish_work(h,course,other: Dictionary,callback: Callable,token: String) -
 	await _key(h,KEY_ENTER)
 	await h.frames(10)
 	if not h.result().ok: return
-	h.check("earned entry and unsafe capture refused",true,not runtime.view(1).journal.is_empty() and c.saves.capture(c.saves.save_request({})).get("blocker")=="quest_state")
+	h.check("earned entry is required",true,not runtime.view(1).journal.is_empty() and runtime.has_native_state())
 	await _key(h,KEY_K)
 	if not await _journal(h): return
 	var journal: Control = runtime.journal.view
@@ -420,7 +421,7 @@ func _finish_work(h,course,other: Dictionary,callback: Callable,token: String) -
 	h.check("History before recontact",true,journal.visible_text.contains("Success") and journal.visible_text.contains("check the street") and journal.visible_text.contains("checked the street") and due==runtime.social.follow)
 	if h.rendered: await h.capture(h.host,"journal-history")
 	await _key(h,KEY_ESCAPE)
-	h.check("history refuses native save",true,c.saves.capture(c.saves.save_request({})).get("blocker")=="quest_state")
+	h.check("history requires native participant",true,runtime.has_native_state() and not runtime._history.is_empty())
 	var old_follow: Dictionary = runtime.social.follow
 	var projection: Dictionary = runtime.snapshot()
 	h.check("same-session greeting rebuilt",true,projection.has("social") and runtime.restore(c.provider,session,projection) and projection==runtime.snapshot() and not is_same(runtime.social.follow,old_follow))
@@ -436,6 +437,12 @@ func _finish_work(h,course,other: Dictionary,callback: Callable,token: String) -
 		h.check("correct speaker once "+str(i),true,runtime.social.follow.is_empty() and (admitted or (i==1 and refused and talk.menu.actor==other.actor)))
 		if h.rendered: await h.capture(h.host,"work-greeting-"+str(i))
 		await _key(h,KEY_ENTER if refused else KEY_G)
+
+func _capture_gate(h) -> void:
+	var target: Dictionary = c.saves.new_target("Unsettled")
+	var hold: int = c.gates.acquire("control",session,["save"])
+	h.check("quest work respects unrelated hold",true,target.ok and c.saves.capture(c.saves.save_request(target.target)).kind=="unsettled")
+	c.gates.release(hold,"control")
 
 func _start(h,id: String) -> int:
 	sequence += 1
@@ -555,6 +562,9 @@ func play(h,room_case) -> void:
 		await load("res://tests/quest_fact_cases.gd").new().shop(h,room_case,self,row,other)
 		return
 	if not h.result().ok: return
+	if FileAccess.file_exists(h.sandbox.path_join("play-quest")) and FileAccess.file_exists(h.sandbox.path_join("talk")):
+		await _authored(h,room_case,row)
+		return
 	if FileAccess.file_exists(h.sandbox.path_join("quest-recovery")):
 		await _recover(h,room_case,row,other)
 		return
@@ -580,7 +590,7 @@ func play(h,room_case) -> void:
 	await h.frames(9)
 	h.check("cannot replace real participant",false,npc.bind_participant(c.provider,session,room_case.consumer))
 	h.check("one reservation two instances",true,npc.reservations.size()==1 and runtime.view(first).locals.ready and runtime.view(second).locals.ready)
-	h.check("explicit unsupported SAVE", "unsettled",c.saves.capture(c.saves.save_request({})).get("kind"))
+	_capture_gate(h)
 	if not h.result().ok: return
 	await room_case._aim(h,other)
 	var unrelated: Dictionary = await room_case._click(h,KEY_4)
@@ -802,6 +812,9 @@ func _authored(h,room_case,row: Dictionary) -> void:
 	h.observations.deferred = frozen.get("presentations",[])
 	h.check("defer only",true,owner.deferred() and not runtime.view(second).locals.chosen and c.gates.gameplay_input() and frozen.get("presentations",[]).size()==1 and not frozen.active.back().state.tasks.ask.claim.has("incarnation"))
 	if not h.result().ok: return
+	if FileAccess.file_exists(h.sandbox.path_join("play-quest")):
+		await load("res://tests/quest_entry_cases.gd").write(h,"deferred")
+		return
 	var invalid := frozen.duplicate(true)
 	invalid.presentations[0].actor = "different"
 	invalid.erase("coherence")
@@ -1005,6 +1018,13 @@ func _knowledge(h) -> void:
 		var id := _start(h,Cases.PACK+"clue")
 		if not h.result().ok: return
 		await h.frames(10)
+		if FileAccess.file_exists(h.sandbox.path_join("play-quest")):
+			var request := Cases.request(c,sequence+1,Cases.PACK+"crossing","",0)
+			var started: Dictionary = runtime.start(c.provider,request)
+			h.check("companion recurrence",true,started.get("instance")==2 and runtime.acknowledge(c.provider,session,sequence+1))
+			if not h.result().ok: return
+			await load("res://tests/quest_entry_cases.gd").write(h,"knowledge")
+			return
 		if not await _clue_links(h,id): return
 		h.check("earned, no entry, no outstanding facts",true,runtime.view(id).journal==["1","2","3","4","5"] and runtime.view(id).tasks.arrive.run==0 and runtime.release(c.provider,session,id) and not runtime.capture_blocked())
 		h.expected.earned_flags = flags
@@ -1062,7 +1082,7 @@ func _resources(h,room_case,row: Dictionary,other: Dictionary) -> void:
 	var actual: Dictionary = c.items.inspect(session,letter)
 	h.check("real carried letter",true,actual.ok and actual.record.custody.container==c.items.quest.inventory().container.id and c.items.quest.current(actual.record) and c.items.quest.can_read(actual.record) and c.items.ordinary_encounter_state(session).ok)
 	h.check("ordinary predicate excludes letter",0,c.items.objective_units(actual.record,"exact",actual.record.definition.record,runtime.now()))
-	h.check("active capture guarded","unsettled",c.saves.capture(c.saves.save_request({})).get("kind"))
+	h.check("active still requires valid target",true,runtime.has_native_state() and not c.saves.capture(c.saves.save_request({})).ok)
 	if not h.result().ok: return
 	await _sample(h,"bound")
 	if not await _use_letter(h,actual.record): return
@@ -1099,11 +1119,16 @@ func _resources(h,room_case,row: Dictionary,other: Dictionary) -> void:
 	await room_case._choose(h,other,KEY_4)
 	if not await _wait(h,"quest-choice"): return
 	var stale: Dictionary = runtime._choice.offer.duplicate(true)
+	var hide: int = c.gates.acquire("missing-hud",session,["hud"])
 	await _key(h,KEY_ENTER)
 	await h.frames(12)
+	c.gates.release(hide,"missing-hud")
 	h.observations.transfer = [runtime.view(id),port.last]
 	h.check("one transfer despite lost answer",true,port.commits==1 and not c.items.inspect(session,letter).ok and runtime.recovery(id).get("kind")=="uncertain" and not c.placed_people.confirm(runtime,stale).ok)
 	if not h.result().ok: return
+	if FileAccess.file_exists(h.sandbox.path_join("play-quest")):
+		await load("res://tests/quest_entry_cases.gd").write(h,"handin")
+		return
 	var image: Dictionary = runtime.snapshot()
 	var tampered := image.duplicate(true)
 	tampered.active[0].state.objects.letter.number = "9999"
@@ -1207,10 +1232,14 @@ func _resolve_in_journal(h,id: int,tab: String,action: String) -> bool:
 		return false
 	for i in book.keys.find(target): await _key(h,KEY_DOWN)
 	var option := action+"/"+str(id)
+	if h.rendered and FileAccess.file_exists(h.sandbox.path_join("resume-quest.json")):
+		await h.capture(h.host,"journal-"+action)
 	h.check("one eligible action "+action,true,book.anchor()==target and book._record.actions.keys()==[option] and book._record.text.contains(runtime.journal.label("cleanup" if tab=="history" else ("action" if action=="retry" else "uncertain"))))
 	if not h.result().ok: return false
 	await _key(h,KEY_ENTER)
 	if not await _wait(h,"quest-choice"): return false
+	if h.rendered and FileAccess.file_exists(h.sandbox.path_join("resume-quest.json")):
+		await h.capture(h.host,"actions-"+action)
 	h.check("only outstanding work "+action,["cancel",option],h.shell.windows.top().data.responses)
 	await _key(h,KEY_DOWN)
 	await _key(h,KEY_ENTER)
@@ -1231,6 +1260,9 @@ func _dispositions(h,port) -> void:
 	h.check("only failed item remains",true,ended.get("status")=="abandoned" and ended.journal==["1"] and runtime.view(id).is_empty() and runtime.recovery(id).get("step")==1 and c.quest_members.roles.is_empty() and c.items.inspect(session,parcel).ok)
 	if not h.result().ok: return
 	port.block_cleanup = false
+	if FileAccess.file_exists(h.sandbox.path_join("play-quest")):
+		await load("res://tests/quest_entry_cases.gd").write(h,"cleanup")
+		return
 	h.check("restore item cleanup",true,runtime.restore(c.provider,session,image))
 	var token: Dictionary = runtime.episodes.control(id)
 	if not await _resolve_in_journal(h,id,"history","retry"): return
@@ -1496,7 +1528,7 @@ func _sites(h,room_case) -> void:
 	h.check("route to bound objective",[state.origin.id,state.sites.destination.site,state.origin.pixel+state.sites.destination.pixel],h.observations.first_shop.get("endpoints"))
 	h.check("unscoped reveal rejected","rejected",d.quest_disclosure(runtime,{"id":"outside","instance":id,"session":session,"place":"destination"},false).kind)
 	h.check("origin, clock, no reveal or fictitious entry",true,state.origin.room==state.sites.shop.room and state.origin.room[3]=="building-0014" and state.giver==actor and state.clocks.journey.due>runtime.now() and before==d.revision and state.tasks.visit.run==0)
-	h.check("unsupported native claim","unsettled",c.saves.capture(c.saves.save_request({})).get("kind"))
+	_capture_gate(h)
 	await h.frames(10)
 	var target: String = state.sites.destination.site
 	h.check("owner committed before lost reply",true,runtime.recovery(id).get("kind")=="uncertain" and d.exact(session,target) and d.revision==before+1)
@@ -1590,7 +1622,7 @@ func _timed(h,room_case,row: Dictionary) -> void:
 	if h.rendered: await h.capture(h.host,"outcomes")
 	await _key(h,KEY_ESCAPE)
 	for id in [early+1,late+1]: h.check("retire reader",true,runtime.release(c.provider,session,id))
-	h.check("history alone prevents unsupported capture","unsettled",c.saves.capture(c.saves.save_request({})).get("kind"))
+	h.check("history alone retains native facts",true,runtime.has_native_state() and not runtime._outcomes.is_empty())
 	h.check("restore two outcomes and separate flags",true,runtime.restore(c.provider,session,runtime.snapshot()))
 	if not h.result().ok: return
 	var clock := _start(h,Cases.PACK+"hourglass")
@@ -1962,4 +1994,4 @@ func _population(h,room_case,other: Dictionary,port: RefCounted) -> void:
 	for key in ["one_suspended","sixteen_suspended"]:
 		var sample: Dictionary = h.observations.costs[key]
 		h.check("no suspended dispatch "+key,true,sample.tasks==0 and sample.effects==0)
-	h.check("active episodes block native capture","unsettled",c.saves.capture(c.saves.save_request({})).get("kind"))
+	_capture_gate(h)

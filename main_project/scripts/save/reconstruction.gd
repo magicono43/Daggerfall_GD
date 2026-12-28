@@ -52,8 +52,7 @@ func _prepare(owner: Object, ticket: Dictionary, token: int) -> Dictionary:
 		# Free-form pending requirements have no qualified native execution schema
 		# yet. Do not silently convert them into optional work via generic phases.
 		if not input.declarations[id].later.is_empty(): return failure("unsupported_reconstruction","Required owner obligations lack a qualified reconstruction contract: "+id)
-		# The only playable QUEST declaration is a validated empty section.
-		# There are no identities or phases to install for that declaration.
+		# An empty declaration has no identities or phases to install.
 		if id==core.quests.persistence.RECORD and profile[id].owner==core.quests.persistence and input.payloads[id].state=={}: continue
 		var participant: Object = profile[id].owner
 		for method in ["save_reconstruction_validate","save_reconstruct"]:
@@ -67,7 +66,6 @@ func _prepare(owner: Object, ticket: Dictionary, token: int) -> Dictionary:
 	var attested: Dictionary = core.saves.restore.attest(owner,ticket,token)
 	if not attested.ok: return attested
 	if core._operation.intent.get("reconstruction_course") != "phase-only-v1":
-		if not input.payloads.get("base/quest",{}).get("state",{}).is_empty(): return failure("unsupported_reconstruction","QUEST recovery is not playable.")
 		var completion: Dictionary = core.completion.prepare(owner,ticket,token)
 		if not completion.ok: return completion
 	_plan = {"ticket":ticket.duplicate(true),"owner":weakref(owner),"steps":steps,"token":token}

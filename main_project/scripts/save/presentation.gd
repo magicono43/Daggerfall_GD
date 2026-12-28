@@ -4,11 +4,15 @@ extends RefCounted
 const Catalog = preload("res://scripts/data/text_catalog.gd")
 const Tokens = preload("res://scripts/data/text_tokens.gd")
 const FALLBACKS := {
-	"quest_state":"This build cannot save quest progress. Continue playing or load an earlier save.",
-	"committed":"Save committed.", "rename":"Save renamed.", "delete":"Save permanently deleted.",
+	"quest_state":"Finish the quest interaction before saving.",
+	"quest_deferred":"Waiting for quest delivery to finish. Saving will continue automatically.",
+	"cancelled_save":"Save cancelled.",
+	"quest_parked":"Return to the dungeon where your quest foes remain before saving.",
+	"unsettled":"Finish the current action before saving.",
+	"committed":"Game saved.", "rename":"Save renamed.", "delete":"Save permanently deleted.",
 	"unchanged":"The name is unchanged.", "Cancelled":"Load cancelled.", "Failed":"Load unavailable.",
 	"Succeeded":"Session operation complete.", "pending":"Preparing the selected save…",
-	"loaded":"Saved session restored.",
+	"loaded":"Game loaded.",
 	"stale_target":"The selected generation changed. Refresh and select again.",
 	"stale_selection":"The selected generation changed or disappeared. Select a save again.",
 	"stale_confirmation":"The catalog changed. Select again before confirming.",
@@ -36,10 +40,11 @@ const FALLBACKS := {
 	"corrupt_required":"Required save data failed integrity checks. Restore the exact file or choose another save.",
 	"duplicate_identity":"This save contains conflicting stable identities. Choose another save or repair its owner data.",
 	"unresolved_reference":"A required saved reference cannot resolve. Restore compatible content or choose another save.",
+	"invalid_quest":"Saved quest data is incompatible. Restore the required quests and commands or choose another save.",
 	"invalid_save":"This save contains invalid or unsupported owner data. Inspect its diagnostic and choose another save or compatible content.",
 	"malformed_archive":"The save archive is malformed or incomplete. Restore the exact file or choose another save.",
 	"stale_candidate":"Prepared save input changed or retired. Retry with a fresh selection.",
-	"stale_context":"The load request or its content changed. Retry with a fresh selection.",
+	"stale_context":"The request or its content changed. Retry with a fresh selection.",
 	"publication_failed":"The requested save change was not committed.",
 	"unavailable_slot":"This save is unavailable. Inspect its diagnostic for details.",
 	"storage_unavailable":"Save storage is unavailable. Retry or go back.",
@@ -78,6 +83,7 @@ static func text(definitions: RefCounted, locale: String, key: String, fallback:
 static func outcome(value: Dictionary, definitions: RefCounted, locale: String, action := "") -> String:
 	var kind: String = str(value.get("kind","unavailable" if value.get("ok") == false else "finished"))
 	if kind=="unsettled" and value.get("blocker")=="quest_state": kind = "quest_state"
+	if kind=="unsupported_reconstruction" and value.get("blocker")=="quest_parked": kind = "quest_parked"
 	if value.get("kind") == "Succeeded" and value.get("loaded") == true: kind = "loaded"
 	if kind == "Failed" and value.get("failure_kind") is String: kind = value.failure_kind
 	if value.get("kind") == "Failed" and not FALLBACKS.has(kind): kind = "invalid_save"

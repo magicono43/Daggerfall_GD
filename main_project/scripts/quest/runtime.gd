@@ -389,6 +389,11 @@ func index_giver(q: RefCounted, add: bool) -> void:
 func occupied(actor: String) -> bool:
 	return _givers.has(actor)
 
+func has_native_state() -> bool:
+	# Include spent sequence numbers after the last offer, start or claim retires.
+	return _serial>0 or _sequence>0 or _order>0 or social.serial>0 or not social.retained.is_empty() or not social.rumors.is_empty() or not social.policies.is_empty() or capture_blocked()
+
+# Legacy query for activity, including transient guild conversations.
 func capture_blocked() -> bool:
 	return messages.active<0 or (self==core().quests and core().placed_people.guild.stage in ["getting","jobs","job"]) or social.blocked() or _busy or not _outcomes.is_empty() or not _flags.is_empty() or not _pending.is_empty() or not _instances.is_empty() or not _history.is_empty() or not _deliveries.is_empty()
 

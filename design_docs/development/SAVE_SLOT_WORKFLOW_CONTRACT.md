@@ -100,6 +100,14 @@ unsupported native-owner gates are unchanged.
 
 ## Quicksave and session policy
 
+Under [IMP-038](SAVE_NATIVE_OWNER_CONTRACT.md#imp-029-quest-refusal),
+settled jobs, claims, recovery and History follow normal policy. Show
+waiting for admitted synchronous delivery, then its terminal outcome.
+Only actual commitment updates the selection or quick designation.
+Restore focus to the selected row after failed overwrite. The original
+slot, number and digest survive. Use `save-slots/result.committed` and
+`result.loaded` for success. Keep a restored question on top.
+
 DATA domain `save.policy`, resource `policies`, record `native`, uses the
 `save-policy-v1` adapter and capability `data.save-policy-v1`. The complete value is
 `{schema, quicksave, prompt_manual, prompt_quick, provenance}`. `quicksave` accepts

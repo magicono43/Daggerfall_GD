@@ -129,7 +129,7 @@ func read(h,course) -> void:
 	await course._click(h,KEY_4)
 	await h.frames(12)
 	h.check("claim replaces hall",true,r.view(2).locals.heard and not c.placed_people.guild.opened() and c.placed_people._choice.is_empty())
-	h.check("QUEST refusal first","quest_state",c.saves.capture(c.saves.save_request({})).get("blocker"))
+	h.check("QUEST claim requires native state",true,r.has_native_state())
 	h.check("release all claims",true,r.release(c.provider,scope,2) and r.release(c.provider,scope,1))
 	if not await course.open_menu(h): return
 	if not await course.press(h,KEY_R,"confirm"): return

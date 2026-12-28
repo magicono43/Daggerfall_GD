@@ -22,6 +22,8 @@ static func review(h) -> bool:
 	var author := Pack.new()
 	var path: String = h.payload_layers.folder
 	var valid := FileAccess.get_file_as_string(path)
+	# A later field on the same record must not steal the data diagnostic.
+	author.write(m.root.path_join("Overrides/independent.json"),author.patch([{"id":"charter","value":{"mappings":[]}}]))
 	author.write(path,valid.replace("dfu-item-131 3 -","missing-arrow 3 -"))
 	m.rescan()
 	c.check_content()

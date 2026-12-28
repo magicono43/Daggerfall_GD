@@ -101,9 +101,13 @@ view may reformat existing replies without asking again. It must never use
 a fresh roll, call a service or acknowledge an unrelated request.
 ## Journal return and pending presentation
 
-[Controlled reconstruction](../quest/EXECUTION.md#journal-and-resumable-presentation)
-rebuilds outstanding deferred terms and pending greetings from owner
-facts, outside native SAVE. A spent actor check stays spent. Discard
+[Native QUEST](../quest/EXECUTION.md#native-quest-facts) restores unresolved
+terms, pending greetings and speaker grants alongside placed memory.
+Link each answer roll to an earned clue, a public clock at the same due
+instant or a retained post-quest topic. Check the exact grant ID on a
+quest-specific refusal. A remembered roll cannot grant a topic.
+End temporary knowledge with its deadline or owner and drop stale
+refusals on a context change. A spent actor check stays spent. Discard
 the old approach row and claim. Recontact follows the configured issuer
 and visit policy with a fresh interaction. A missing required binding
 refuses restore. Never allocate another actor to satisfy a reference.

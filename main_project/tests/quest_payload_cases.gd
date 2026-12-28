@@ -1,12 +1,14 @@
 extends RefCounted
-## DEV-014 only. The ordinary publication gates remain closed. Reserve a real
-## target, collect under CORE's own hold and stage outside catalog storage.
+## Keep player publications separate from passive schema and phase checks.
 const Bundle = preload("res://scripts/save/generation_bundle.gd")
 const Job = preload("res://scripts/save/publication_job.gd")
 const Native = preload("res://scripts/quest/native.gd")
 
+static func playing(h) -> bool:
+	return FileAccess.file_exists(h.sandbox.path_join("play-quest"))
+
 static func enabled(h) -> bool:
-	return FileAccess.file_exists(h.sandbox.path_join("quest-payload"))
+	return (playing(h) and not FileAccess.file_exists(h.sandbox.path_join("resume-quest.json"))) or FileAccess.file_exists(h.sandbox.path_join("quest-payload"))
 
 static func collect(c,request: Dictionary) -> Dictionary:
 	var saves = c.saves
@@ -30,22 +32,28 @@ static func catalog(h) -> Dictionary:
 		files[reference.file] = FileAccess.get_sha256(storage.root.path_join(reference.file))
 	return {"catalog":storage.catalog,"digests":files,"authority":FileAccess.get_sha256(storage.root.path_join("catalog.json"))}
 
-static func refuse(h,tag: String) -> void:
+static func refuse(h,tag: String,identity := {}) -> void:
 	var c = h.core
 	var before := catalog(h)
+	var probe := InvalidatePreview.new()
+	probe.journal = c.quests.journal
+	var previous = c.saves.preview_view
+	c.saves.preview_view = weakref(probe)
 	var scope: String = c.gates.session
 	h.shell.pause()
 	h.shell.render()
 	h.select_control("Save")
 	h.shell.render()
 	var picker = h.shell.save_picker
-	picker.choose(h.expected.occupied.identity)
+	picker.choose(h.expected.occupied.identity if identity.is_empty() else identity)
 	picker.begin("overwrite")
 	h.terminals.clear()
 	await picker.submit()
 	await h.frames(4)
 	var blocked: Dictionary = h.terminals.back() if not h.terminals.is_empty() else {}
-	h.check(tag+" manual refusal",true,blocked.get("kind")=="unsettled" and blocked.get("blocker")=="quest_state" and picker.feedback.contains("cannot save quest progress"))
+	h.check(tag+" manual refusal",true,probe.entered and blocked.get("kind")=="stale_context" and picker.feedback!="")
+	var focus: Control = h.host.get_viewport().gui_get_focus_owner()
+	h.check(tag+" overwrite returns to selected slot",true,not picker.selection.is_empty() and picker.focus_id.begins_with("slot-") and is_instance_valid(focus) and focus.name==picker.focus_id.validate_node_name())
 	if h.rendered: await h.capture(h.host,tag+"-overwrite")
 	picker.back()
 	h.shell.render()
@@ -54,7 +62,15 @@ static func refuse(h,tag: String) -> void:
 	await h.shell.quicksave()
 	await h.frames(4)
 	var quick: Dictionary = h.terminals.back() if not h.terminals.is_empty() else {}
-	h.check(tag+" quick refusal",true,h.terminals.size()==2 and quick.get("kind")=="unsettled" and quick.get("blocker")=="quest_state")
+	h.check(tag+" quick refusal",true,h.terminals.size()==2 and quick.get("kind")=="stale_context")
+	c.saves.preview_view = previous
+	h.shell.render()
+	if h.shell.windows.top().get("window")=="message":
+		var labels: Array = h.host.panel.get_children().filter(func(v): return v is Label and v.text==h.shell.message)
+		h.check(tag+" one failure message",1,labels.size())
+		if h.rendered: await h.capture(h.host,tag+"-quick-failed")
+		h.select_control("OK")
+		await h.frames(3)
 	h.check(tag+" slot, quick number and bytes untouched",true,before==catalog(h))
 	if h.rendered:
 		await h.capture(h.host,tag+"-quick")
@@ -68,6 +84,9 @@ static func refuse(h,tag: String) -> void:
 
 static func stage(h,tag: String,request := {}) -> void:
 	if not enabled(h) or not h.result().ok: return
+	if playing(h):
+		await load("res://tests/quest_entry_cases.gd").write(h,tag,request)
+		return
 	var c = h.core
 	var saves = c.saves
 	var r = c.quests
@@ -249,7 +268,7 @@ static func read(h) -> void:
 		sample.answers = [s.answers,s.items.answers]
 		sample.definitions = s.definitions
 		sample.presentations = s.presentations
-		h.check(tag+" nonempty denied before replacement","unsupported_reconstruction",preflight._read_playable(bytes,identity,profile,declared,current).get("kind"))
+		h.check(tag+" unscoped nonempty decode grants no entry","unsupported_reconstruction",preflight._read_playable(bytes,identity,profile,declared,current).get("kind"))
 		h.check(tag+" no authority",true,not JSON.stringify(s).contains('"session":') and not JSON.stringify(s).contains('"ticket":'))
 		if tag=="blue":
 			if not h.observations.has("rejected") and FileAccess.file_exists(h.sandbox.path_join("payload-negatives")):

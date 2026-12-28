@@ -601,6 +601,11 @@ func request(intent: Dictionary) -> Dictionary:
 	return delivery.result.duplicate(true)
 
 func _prepare_native(value: Dictionary, selection: Dictionary) -> void:
+	# Deferred calls may drain before drawing. A warm hall can otherwise
+	# validate and finish in that same frame. Don't block on GPU presentation
+	# (a minimized window may skip draws). Recheck cancellation after yielding.
+	if DisplayServer.get_name() != "headless":
+		await Engine.get_main_loop().process_frame
 	if not _matches(value,"preflight"): return
 	if _operation.native_provider.get_ref() != provider:
 		complete_preflight(value,{"ok":false,"kind":"stale_context","reason":"The native entry provider changed. Retry with a fresh request."})
@@ -850,17 +855,23 @@ func complete_reconstruction(value: Dictionary, result: Dictionary) -> bool:
 	return true
 
 func native_completion_progress(packet: Dictionary) -> void:
-	if completion.participant_current(provider,packet,packet.phase):
+	if completion.progress_current(provider,packet,packet.phase):
 		_operation.completion_phase = packet.phase
 		_commit({},"native completion: "+packet.phase)
 
 func install_native_runtime(owner: Object, packet: Dictionary, services: Array) -> Dictionary:
 	if not completion.participant_current(owner,packet,"runtime"): return {"ok":false,"reason":"Exact runtime completion permit required."}
 	_operation.native_runtime_permit = packet.duplicate(true)
+	var quest_revision: String = quests.persistence.save_revision(packet.ticket.scope) if not quests.scope.is_empty() else ""
+	var continuation: Dictionary = randomness.staged_quest(packet) if not quest_revision.is_empty() else {}
 	var accepted := complete_readiness(packet.ticket,{"ok":true,"services":services})
 	if not busy() or ticket() != packet.ticket: return {"ok":false,"reason":"Runtime binding failed or retired."}
 	_operation.erase("native_runtime_permit")
 	var ready: bool = accepted and _operation.get("native_runtime_ready",false)
+	if ready and not quest_revision.is_empty():
+		if continuation.is_empty() or continuation!=randomness.staged_quest(packet): return {"ok":false,"reason":"QUEST random continuation changed during binding."}
+		if quest_revision!=quests.persistence.save_revision(packet.ticket.scope): return {"ok":false,"reason":"QUEST facts changed during runtime binding."}
+		if not quests.persistence.Restore.resume_runtime(quests,owner,packet): return {"ok":false,"reason":"QUEST runtime scope changed."}
 	return {"ok":ready and completion.attest(self,packet)}
 
 func complete_native_entry(value: Dictionary, result: Dictionary) -> bool:
@@ -879,7 +890,7 @@ func complete_native_entry(value: Dictionary, result: Dictionary) -> bool:
 	return true
 
 ## Phase-course review ends by cleaning the incomplete scope, never by revealing
-## gameplay or pretending that Increment 3 has delivered playable entry.
+## gameplay or allowing escalation to a playable replacement.
 func end_reconstruction_review(value: Dictionary) -> bool:
 	if _publishing or not busy() or ticket() != value or _state.phase not in ["baseline","initializing","reconstruction"] or not _operation.has("native_original") or _operation.intent.get("reconstruction_course") != "phase-only-v1": return false
 	_operation.failure_kind = "completion_unavailable"
@@ -1032,7 +1043,8 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		return true
 	if calendar.definitions != null:
 		if magic.definitions != null:
-			quests.book.reset(_state.session)
+			# QUEST hydration already indexed the exact and recurring deadlines.
+			if quests.scope!=_state.session: quests.book.reset(_state.session)
 			timed_effects.bind(_state.session)
 			recall.bind(_state.session)
 			conditions.bind(_state.session)
@@ -1147,7 +1159,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 			_commit({"ready":false,"phase":"replacement"},passives.get("reason","Career passive activation failed."))
 			_cleanup_scope(_state.session,"failure")
 			return true
-	randomness.suspend_operation(false)
+	if not _operation.has("native_original"): randomness.suspend_operation(false)
 	_death_authority = result.get("death_authority")
 	var save_policy: Dictionary = saves.activate_policy(_state.session)
 	if not save_policy.ok:

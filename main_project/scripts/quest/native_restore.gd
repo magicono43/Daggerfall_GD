@@ -98,6 +98,7 @@ static func apply(r: RefCounted,packet: Dictionary,s: Dictionary) -> Dictionary:
 		for v in s.active:
 			var q := Pass.new(sources[v.definition],v,v.instance,v.activated)
 			q.state = v
+			if not _site_types(r,q): return fail(v.definition+" retained site")
 			q.index_roles()
 			q.rebuild()
 			r._instances[v.instance] = q
@@ -169,6 +170,50 @@ static func _social(r: RefCounted,social: Dictionary) -> bool:
 			else:
 				row[field] = Words.retain(r,d,{"message":msg,"timestamp":m.earned,"variant":m.variant,"values":m.values})
 			if row[field].is_empty(): return false
+	return true
+
+# JSON integral metres become ints. Runtime marker options can contain
+# floats, and typed collection equality is used again on first supply.
+# Restore only the exact locked representation of the validated assignment.
+static func _site_types(r: RefCounted,q: RefCounted) -> bool:
+	var inputs: RefCounted
+	for role in q.state.sites:
+		var binding: Dictionary = q.state.sites[role]
+		if binding.links.is_empty() and not binding.has("bounds"): continue
+		if inputs==null: inputs = r.sites._inputs()
+		var spec: Dictionary = q.definition.model.resources[role].site
+		var matched := false
+		for row in inputs.expand(inputs.geography(binding.site),spec,spec.tiers[binding.tier],q.state.origin):
+			if row.room!=binding.room: continue
+			if binding.has("bounds") and not preload("res://scripts/data/actor_input_formats.gd").equal_input(row.get("bounds"),binding.bounds): continue
+			var links := {}
+			for key in binding.links:
+				for option in row.options.get(key,[]):
+					if preload("res://scripts/data/actor_input_formats.gd").equal_input(option,binding.links[key]):
+						links[key] = option.duplicate(true)
+						break
+			if links.size()!=binding.links.size(): continue
+			binding.links = links
+			if binding.has("bounds"): binding.bounds = row.bounds.duplicate(true)
+			matched = true
+			break
+		if not matched: return false
+	return true
+
+# Only the replacement's runtime step may arm the indexes. Readiness and
+# the prompt hold still prevent dispatch while the other steps run.
+static func resume_runtime(r: RefCounted, owner: Object, packet: Dictionary) -> bool:
+	var c: RefCounted = r.core()
+	if r!=c.quests or not c.completion.participant_current(owner,packet,"runtime"): return false
+	if r.scope.is_empty(): return true
+	if r.scope!=packet.ticket.scope or r.book.session!=r.scope or r._character!=packet.selection.reference.identity.character or r._ticket!=packet.content: return false
+	for q: RefCounted in r._instances.values():
+		r.index_politics(q,true)
+		r.casts.register(q,true)
+		var s: Dictionary = q.state
+		if r.messages.restored.has(s.instance): continue
+		if not q.wake.is_empty() or not s.closing.is_empty() or s.links.values().any(func(link): return link.result!=""):
+			r._wake(s.instance)
 	return true
 
 static func index_children(v: Dictionary,links: Dictionary,parents: Dictionary) -> void:

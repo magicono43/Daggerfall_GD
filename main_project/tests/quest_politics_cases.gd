@@ -931,7 +931,7 @@ func region_reader(h,room,expired: bool) -> void:
 	timer._bind(c)
 	var job := timer._start(h,"observer")
 	h.check("no retroactive transition",true,c.quests.view(job).political.is_empty() and not c.quests.view(job).locals.informed)
-	h.check("current obligations block native capture","quest_state",c.saves.capture(c.saves.save_request({})).get("blocker"))
+	h.check("political obligations require native state",true,c.quests.has_native_state())
 	if not h.result().ok or not room._advance(h,f.politics.diplomacy-c.calendar.committed_ms(scope),"next-region"): return
 	var next := projected()
 	h.observations.following = next
@@ -1036,7 +1036,7 @@ func reader(h,room) -> void:
 			h.observations[key] = result
 			h.check("start "+key,true,result.get("kind")=="committed" and runtime.acknowledge(c.provider,scope,seq))
 			if not h.result().ok: return
-		h.check("no native save with accepted work","quest_state",c.saves.capture(c.saves.save_request({})).get("blocker"))
+		h.check("political obligations require native state",true,c.quests.has_native_state())
 	var control: Dictionary = runtime.view(h.observations.control.instance) if modded else {}
 	var before := count_draws()
 	if not room._advance(h,3600000,"one-hour"): return

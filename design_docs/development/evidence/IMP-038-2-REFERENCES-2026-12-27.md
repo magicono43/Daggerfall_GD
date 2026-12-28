@@ -2,6 +2,15 @@
 
 [Task](../tasks/IMP-038.md) and [assignment](../handoffs/IMP-038-INCREMENT-2-PROMPT.md).
 
+## User acceptance
+
+On 2026-12-27 the user accepted IMP-038 Increment 2 through `e24dcac2`.
+This covers reference restoration under suspension with the
+[recorded limits](#acceptance-map-and-next-owner-work). Acceptance adds
+no verification runs. [Increment 3, recovery and UI](../handoffs/IMP-038-INCREMENT-3-PROMPT.md)
+owns playable completion and resumption. Parent IMP-038, IMP-036 and M3
+remain open.
+
 ## Baseline and design
 
 At 326fe0e6 with the pending documentation changes, PowerShell 7, headless
@@ -369,8 +378,7 @@ rule, char, npc, combat, loc, world, item, fact and econ. Focused cases
 are under `main_project/tests/` with `tools/verify_ph_crossing.ps1`
 relative to that project. Updated SAVE contracts, QUEST execution, mod
 guide, task, progress and navigation. No change to stock copy, feedback,
-art, gameplay rules, external data or reference material. Leave for user
-review. No acceptance, parent IMP-038, IMP-036 or M3 completion. PH-25,
+art, gameplay rules, external data or reference material. PH-25,
 comprehensive qualification, broad regression, integration, corpus,
 stress, performance and platform sweeps, Windows debug/release export
 builds and qualification are **deferred, awaiting explicit user instruction

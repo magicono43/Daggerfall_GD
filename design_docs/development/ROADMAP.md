@@ -86,9 +86,11 @@ through `b1376b30` that day. The user accepted [IMP-031 Increment 1, guild offer
 through `bf64aff9` on December 27 and [Increment 2, rewards](evidence/IMP-031-2-REWARDS-2026-12-27.md#user-acceptance)
 through `b5dbaced` that day. The user accepted [Increment 3, cross-owner actions, and parent IMP-031](evidence/IMP-031-3-ACTIONS-2026-12-27.md#user-acceptance)
 through `d75cd726` on December 27. The user accepted [IMP-038 Increment 1, payloads](evidence/IMP-038-1-PAYLOADS-2026-12-27.md#user-acceptance)
-through `326fe0e6` that day. [Increment 2, references](evidence/IMP-038-2-REFERENCES-2026-12-27.md)
-reaches gated replacement for review. Player saves with quest state remain refused pending joint restoration.
-IMP-038 and M3 remain open.
+through `326fe0e6` and [Increment 2, references](evidence/IMP-038-2-REFERENCES-2026-12-27.md#user-acceptance)
+through `e24dcac2` that day. [Increment 3, recovery and UI](handoffs/IMP-038-INCREMENT-3-PROMPT.md)
+has [playable recovery evidence](evidence/IMP-038-3-RECOVERY-2026-12-27.md)
+for user review. Unsupported custody and unsafe interactions remain blocked.
+IMP-038, IMP-036 and M3 remain open.
 Complete the remaining [climate and light](tasks/IMP-035.md) work in M3.
 Keep the quest, faction, spell, [opening](tasks/IMP-036.md) and restore
 obligations in M3. [M4](MILESTONES.md#m4) retains the wider

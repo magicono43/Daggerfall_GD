@@ -85,7 +85,15 @@ func collection_boundary(scope: String) -> Dictionary:
 	if scope!=c.gates.session:
 		return {"ok":false,"kind":"stale_context","reason":"Quest capture session retired."}
 	if not c.enemies.quest.parked.is_empty():
-		return {"ok":false,"kind":"unsupported_reconstruction","reason":"Parked quest actors require detached visit custody."}
+		return {"ok":false,"kind":"unsupported_reconstruction","blocker":"quest_parked","reason":"Parked quest actors require detached visit custody."}
+	if c.busy() or c.world.crossing.busy() or c.travel.active() or c.rest.active() or r.sites._supplying:
+		return {"ok":false,"kind":"unsettled","reason":"Finish the current activity before saving."}
+	if r.messages.active<0 or not r._choice.is_empty() or not r._confirm.is_empty() or not r.social.decision.is_empty() or not r.social.picker.is_empty() or not r.journal.pending.is_empty():
+		return {"ok":false,"kind":"unsettled","blocker":"quest_state","reason":"Finish the quest interaction before saving."}
+	# Only synchronous delivery is allowed to yield an admitted publication.
+	# Persistent unsafe actions and unsupported states still need fresh input.
+	if (c.casting!=null and c.casting.announcing_release) or r.casts.receiving or r._busy:
+		return {"ok":false,"kind":"unsettled","defer":true,"reason":"Finishing quest delivery."}
 	if c.casting!=null and (not c.casting.frame_ready() or r.casts.receiving):
 		return {"ok":false,"kind":"unsettled","reason":"Finish MAGIC release or impact delivery."}
 	if not _safe(r,c):
@@ -113,7 +121,7 @@ func save_capture(request: Dictionary) -> Dictionary:
 	var time: Dictionary = c.calendar.capture_payload()
 	if not time.ok: return fail("Unsettled TIME.")
 	var p := {"schema":VERSION,"identity":request.identity,"clock":time.payload,"state":{}}
-	if not r.capture_blocked():
+	if not r.has_native_state():
 		if not c.items.quest.pending.is_empty() or not c.items.quest.rewards.deliveries.is_empty() or not c.factions._pending.is_empty(): return fail("Orphan ITEM or FACT result.")
 		if not c.items.quest.rewards.held.is_empty() or not c.items.quest.links.is_empty() or not c.world.crossing._quest_answers.is_empty(): return fail("Orphan owner work.")
 		return {"ok":true,"payload":p}
@@ -211,7 +219,7 @@ const Restore = preload("res://scripts/quest/native_restore.gd")
 func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
 	var r: RefCounted = _runtime.get_ref()
 	var c: RefCounted = r.core()
-	if not c.provider.quest_review(packet.ticket) or c.quests!=r or packet.payload.state.is_empty(): return fail("Missing QUEST review scope.")
+	if not c.provider.has_method("quest_course") or not c.provider.quest_course(packet.ticket) or c.quests!=r or packet.payload.state.is_empty(): return fail("Missing QUEST replacement scope.")
 	return {"ok":true,"request":packet,"phases":["early","hydrate","link","verify"]}
 
 func save_reconstruct(packet: Dictionary) -> Dictionary:

@@ -46,7 +46,7 @@ FACT pair after the consequence owner takes the result. Do not plan
 again from a later graph, speaker, region or reaction ancestor. Distinct
 effects require distinct sequences. The installed provider exercises this
 interface. [Ordered entries](#reward-settlement) now use it directly.
-Durable QUEST retries remain with IMP-038. Native QUEST refusal still applies.
+[Native quest facts](#native-quest-facts) preserve outstanding retries.
 
 ### Guild decisions
 
@@ -68,8 +68,8 @@ organization, variant, membership set and instance, speaker affiliation,
 standing faction and consequence target. `faction` is that target.
 Later standing and membership changes cannot redirect it. The active
 giver is occupied until release. The same-session reconstruction checks
-the unchanged owner projection and rebinds without a new draw. Native
-SAVE refuses an outstanding offer, active quest, outcome or once fact.
+the unchanged owner projection and rebinds without a new draw. Native SAVE retains settled terms, active
+quests, outcomes and once facts. Close the live conversation before saving.
 
 ### Social decisions
 
@@ -263,8 +263,7 @@ expiry and remaining count. Discard live approach claims and require
 new contact. Spent checks remain with the visit. Settlement, expiry and
 retirement release the corresponding obligations. Native SAVE retains
 [personal notes](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#personal-notebook)
-and existing supported visits only. Joint native quest restore remains
-with IMP-038.
+alongside the [native quest record](#native-quest-facts).
 
 ### Ordinary conversation
 
@@ -294,8 +293,7 @@ Closing retains its final clock decisions and earned Journal lines. Each
 reward line carries its resolved benefit independently of translated text.
 A terminal post item can outlive the next job. The typed escrow unit belongs
 only to ITEM. An acknowledged receipt leaves no operation archive.
-A retained crossing answer has no reusable ticket. Only a future eligible
-recovery path can consume the pending decision.
+A retained crossing answer has no reusable ticket. Check can consume its matching decision without issuing a trip.
 
 During [gated reconstruction](../../../design_docs/development/evidence/IMP-038-2-REFERENCES-2026-12-27.md),
 `native_restore.gd` installs outcomes, reverse giver indexes, compiled
@@ -309,11 +307,28 @@ disarmed. Any future execution must use new local authority. Site
 registration during verification must never queue gameplay supply.
 Use the exact post-placement LOC marker, slot and activation. Retirement
 invalidates all handles and releases the review, including undelivered
-controls. Increment 3 must rebuild eligible observers and interactions
-under the new scope, acquire holds and consume outstanding work once.
+controls.
 
-Player saves remain refused through History. Private validation can neither
-wake a task nor grant a reward. See the [verification ledger](../../../design_docs/development/evidence/IMP-038-1-PAYLOADS-2026-12-27.md#verification-ledger).
+In [ordinary play](../../../design_docs/development/evidence/IMP-038-3-RECOVERY-2026-12-27.md)
+the stock walking provider attests the exact operation and composition.
+Preserve the hydrated book through binding. Compare QUEST revision and
+the staged random continuation before and after owner setup. Renew the
+political and cast observers and arm only runnable instances. Queued
+starts drain in saved order on an eligible tick. Blocked claims, fault
+episodes and deferred responses have their own wakeups.
+
+UI rebuilds terms under the same character and content lock. Install the
+front layer, its independent hold and hidden page during completion.
+The first visible draw can acknowledge it. K renews the oldest deferred
+response. Recheck the original actor, access, timing, choice and resource
+identity on submission. A fresh approach is required for a contact claim.
+The modal blocks MOVE targeting. On the first eligible pass, renew
+the actor, incarnation, visit, access and ray before assigning a branch.
+Never grant delivery authority from saved coordinates or the old claim.
+The Journal, map, sheet and conversation browser stay closed on load.
+Retiring the scope releases controls, callbacks and scene bindings.
+Private validation can neither wake a task nor grant a reward. See the
+[verification ledger](../../../design_docs/development/evidence/IMP-038-1-PAYLOADS-2026-12-27.md#verification-ledger).
 
 ## Recovery and lifetime
 
@@ -392,7 +407,7 @@ Only supported suspended or settled work is included. Retry in progress,
 unsettled prompts, pending callbacks and unsettled TIME or crossing boundaries
 are excluded. Successful reconstruction invalidates old controls and
 rebuilds the notice index without replay or detailed trace. Native
-QUEST capture remains blocked under IMP-038.
+recovery uses the same live episode rules with fresh controls.
 
 [Controlled reconstruction](reconstruction.gd) snapshots current locals,
 task flags, edge baseline, run, completion positions, claims, outstanding
@@ -405,12 +420,10 @@ message, grant or rising edge is replayed. Only the [settled presentation cases]
 can resume. Unacknowledged final deliveries remain excluded. It is not a
 native SAVE participant.
 
-Native capture rejects unsettled QUEST state before capture work. No
-long-lived gate is acquired. After outstanding work releases, the ordinary
-boundary is available again if no unsupported character facts remain. One-time history is an
-actual character fact that survives instance release. Native capture of a
-character carrying that fact remains unsupported for that session pending
-IMP-038. Never clear history to make a save succeed. Ordinary quest-free
+Only an already admitted publication can wait for synchronous delivery.
+It holds no simulation fence during the wait. Recheck the origin, policy,
+target and all owners before collection. Persistent unsafe states require
+new input. Preserve one-time history after instance release. Ordinary quest-free
 saves and `base/dungeon-flags` keep their schema and restoration path.
 See [committed time and outcomes](#committed-time-and-outcomes) below.
 See [death and ending](#death-and-ending) for bound actors. IMP-032 supplies
@@ -455,8 +468,7 @@ while presentation and owner calls wait for an eligible pass.
 Version 9 controlled reconstruction requires matching live action state,
 claims, targets, cursors and any outstanding WORLD result. It rebuilds
 unclaimed watches and invalidates old controls. Active crossings, release
-work and delivery callbacks cannot be captured. Native SAVE refuses
-quest state through History. See [joint fixtures](../../../design_docs/development/tasks/IMP-038.md#action-fixtures-from-imp-031).
+work and delivery callbacks cannot be captured. Native SAVE retains settled watches, matched casts and unconsumed answers. See [joint fixtures](../../../design_docs/development/tasks/IMP-038.md#action-fixtures-from-imp-031).
 
 ## Reward settlement
 
@@ -512,7 +524,7 @@ units to current owners and the signed definition at the same game time.
 Only unchanged same-session projections can carry rewards. Reject unsafe
 dispatch, recovery, in-flight clicks and omitted or modified work. Restore
 rebuilds task indexes, preserves sleeping work and invalidates UI tokens.
-Native SAVE still refuses the quest state. IMP-038 owns joint restoration.
+Native SAVE joins these rows to ITEM, ECON and FACT in the same generation.
 
 ## Committed time and outcomes
 
@@ -568,9 +580,8 @@ Controlled reconstruction checks the saved committed timestamp, character,
 content signatures, plain data, schedule bounds, link direction, child
 outcome and owed receipts before rebuilding the derived indexes. Projection
 coherence detects accidental edits. This is trusted in-process evidence,
-not a durable codec or hostile-input authentication boundary. The existing
-capture coordinator refuses active QUEST work and unsupported history,
-including outcomes and story flags after teardown. No migration. Native
+not a durable codec or hostile-input authentication boundary. The [native participant](#native-quest-facts) keeps active work, outcomes
+and story flags after teardown. No migration. Native
 `base/dungeon-flags` remains separate. The placed reservation is live.
 Explicit person, item and foe roles use [live owners](#resource-ownership-and-release).
 See [reward settlement](#reward-settlement) for the additional closing gate.
@@ -638,7 +649,7 @@ guards, compatible capacity, member needs, pending crossings and WORLD
 contributions before reattachment. Scene handles, subscriptions, type
 cache and search scratch are derived. A new callback needs the current
 session, activation and generation. Reconstructing creates no transition.
-Native QUEST capture remains guarded. Logical requirements do not confer
+Native restore rebinds only validated marker assignments. Logical requirements do not confer
 actor ownership, custody, death or corpse disposition.
 
 ## Resource ownership and release
@@ -688,8 +699,7 @@ same locked definitions. A deferred first attachment can receive a new
 handle. Existing rows and blocked members receive no duplicate work.
 It never serializes scene objects or replays clicks.
 The controlled image alone cannot recreate missing physical owners.
-A native pre-quest save remains usable. Active resources and unsupported
-story history still block capture. There is no native quest schema or migration.
+A native pre-quest save remains usable. Use the native quest participant for current resources and story history. No migration.
 
 ## Death and ending
 
@@ -722,9 +732,8 @@ The controlled projection requires the same live owners. A matching
 COMBAT preparation can still be pending. Replacement does not replay
 first injury, the kill, prior grants or the combat transaction. Missing
 links and divergent owner state are rejected before replacement. This
-projection cannot restore a new process. Native capture continues to
-refuse active QUEST, unsupported history, detached remains and unfinished
-work. IMP-038 owns durable quest bindings.
+projection cannot restore a new process. Native capture preserves supported bindings. Parked quest foes and
+unsupported detached remains require returning to the owning visit.
 
 ## Guild initiations
 
@@ -751,5 +760,5 @@ settle distinct closed outcomes or the configured retry delay. A missed
 reply retries the settled receipt without another grant or notice. QUEST
 then acknowledges removal. Unconditional release cannot drop the claim.
 Same-owner reconstruction requires the current binding in the coherence
-check. This is not native persistence. The ordinary QUEST capture refusal
-still takes precedence over an unsettled FACT participant.
+check. This is not native persistence. Native SAVE checks outstanding FACT claims against the QUEST record.
+An in-progress FACT dispatch still blocks capture.

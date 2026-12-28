@@ -65,11 +65,16 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 func inactive_map_consequence() -> String:
 	return _shell.get_ref().save_text("load.inactive_map","Some places are missing. Your map marks and names will stay hidden until those places return.")
 
-# Only the stock editor fixture in its leased disposable root can review
-# nonempty generations. A load intent or a path alone grants no capability.
+# Review has separate authority and can never be promoted to playable entry.
+func quest_course(ticket: Dictionary) -> bool:
+	var c := lifecycle()
+	if c.provider!=self or not c.busy() or c.ticket()!=ticket or get_script().resource_path!="res://scripts/session/m2_entry_provider.gd": return false
+	if c._operation.intent.has("reconstruction_course"): return quest_review(ticket)
+	return c._operation.intent.mode=="load" and c.magic.definitions!=null and c.quests.ports.shell!=null and c.quests.ports.shell.get_ref()==_shell.get_ref()
+
 func quest_review(ticket: Dictionary) -> bool:
 	var c := lifecycle()
-	if not OS.has_feature("editor") or c.provider!=self or c.ticket()!=ticket or get_script().resource_path!="res://scripts/session/m2_entry_provider.gd": return false
+	if not OS.has_feature("editor") or c.provider!=self or not c.busy() or c.ticket()!=ticket or get_script().resource_path!="res://scripts/session/m2_entry_provider.gd": return false
 	if c._operation.intent.get("reconstruction_course")!="phase-only-v1": return false
 	var fixture: Dictionary = _shell.get_ref().host.fixture
 	if fixture.get("fixture")!="ph-crossing-v1" or fixture.get("mode")!="m2-entry" or not fixture.get("quest_review",false): return false
@@ -77,6 +82,8 @@ func quest_review(ticket: Dictionary) -> bool:
 	return root==c.saves.storage.adapter.root.replace("\\","/").simplify_path().to_lower() and root.begins_with(ProjectSettings.globalize_path("res://tests/.checks/").simplify_path().trim_suffix("/").to_lower()+"/")
 
 func save_completion_validate(request: Dictionary) -> Dictionary:
+	if not request.payloads.get("base/quest",{}).get("state",{}).is_empty() and (not quest_course(request.ticket) or quest_review(request.ticket)):
+		return unavailable("Playable QUEST composition required.")
 	return _validate_local(request,false)
 
 func validate_quest_review(request: Dictionary) -> Dictionary:
@@ -151,7 +158,7 @@ func _validate_local(request: Dictionary, review: bool) -> Dictionary:
 		if not lifecycle().actors.persistence.progression_links(player,baseline,p["base/time"]): return unavailable("The starting skills, progression clock or career is inconsistent.")
 	if character.records[character.player].record.current.health == 0: return unavailable("A dead player needs its qualified native death-entry owner.")
 	for possession: Dictionary in item.possessions:
-		if review and possession.state.quest and possession.kind=="book" and p["base/quest"].state.items.links.has(lifecycle().items._id_key(possession.id)): continue
+		if possession.state.quest and possession.kind=="book" and not possession.state.enchanted and possession.state.bindings.is_empty() and p.get("base/quest",{}).get("state",{}).get("items",{}).get("links",{}).has(lifecycle().items._id_key(possession.id)): continue
 		if possession.state.quest or (possession.state.enchanted and not lifecycle().items.special_record(possession)) or not possession.state.bindings.is_empty(): return unavailable("Required item quest, effect or binding owner is unsupported.")
 		if possession.state.expiry != 0 and (not p.has("base/item-utility") or not lifecycle().items.utility.qualified_record(possession)): return unavailable("Temporary possession requires its exact qualified ITEM expiry owner.")
 	for entry: Dictionary in character.records.values():

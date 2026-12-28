@@ -6,6 +6,14 @@
 requires base format 2 for ordinary local writes. Historical component
 and format 1 descriptions below retain their original scope. Private
 DEV-014 candidates never enter player storage or catalog recovery.
+[Increment 3](evidence/IMP-038-3-RECOVERY-2026-12-27.md) publishes
+supported nonempty QUEST through ordinary manual and quick saves.
+Presence and eligibility are independent. Only an admitted request can
+wait for synchronous delivery. Keep the reserved intent and storage lease
+without an owner snapshot or simulation hold. Recheck the original policy,
+designation, target, owner scope and content on the next frame. Unsafe
+activity, cancellation or changed authority cannot redirect the request.
+Recheck eligibility after preparation as well.
 
 The [mapped WORLD extension](SAVE_NATIVE_OWNER_CONTRACT.md) adds current
 point and origin to the existing owner payload and revision fence.

@@ -76,6 +76,12 @@ func validate(s: Dictionary, owner: String, clock: Dictionary, contract: Callabl
 		if not _identity(v,s.serial) or not _active(v): return fail("Invalid active quest "+_label(v))
 	for start in s.starts.values():
 		if start.result.kind=="committed" and instances.get(start.result.instance,{}).get("definition")!=start.input.definition: return fail("Missing started quest "+start.input.definition)
+	for actor in s.talk:
+		var binding: Variant = s.talk[actor]
+		if not binding is Dictionary or binding.size()!=4 or not binding.get("instance") is int: return fail("Invalid Talk grant.")
+		var source: Dictionary = instances.get(binding.instance,{})
+		if not actor is String or actor=="" or actor not in source.get("actors",{}).values() or binding.get("id")!="quest/%d/%s"%[binding.instance,actor]: return fail("Invalid Talk actor.")
+		if binding.get("except") not in ["","temporary","hard","both"] or not binding.get("greeting") is String or binding.greeting.length()>512: return fail("Invalid Talk terms.")
 	if once!=s.history: return fail("One-time acceptance differs.")
 	if not _continuations(s): return fail("Unresolved claim, presentation, episode or cleanup.")
 	if used.size()!=definitions.size(): return fail("Orphan definition.")
@@ -337,7 +343,11 @@ func _continuations(s: Dictionary) -> bool:
 		for field in ["pages","seen","page"]:
 			if not row.get(field) is int: return false
 		if row.page<0 or row.page>row.seen or row.seen>=row.pages or row.get("completed")!=(row.seen==row.pages-1): return false
-		if not Words.preview(_registry,d,row.message,row.variant,"en",row.values).ok: return false
+		if row.message in d.model.get("once",[]) and v.shown.has(row.message)!=row.completed: return false
+		var preview := Words.preview(_registry,d,row.message,row.variant,"en",row.values)
+		if not preview.ok or Words.pages(preview.tokens).size()!=row.pages: return false
+		for id in answer.branches:
+			if not preview.answers.get(id,{}).get("ok",false): return false
 		for role in row.entities:
 			var entity: Variant = row.entities[role]
 			if not entity is Dictionary or not d.model.resources.has(role) or entity.get("kind")!=d.model.resources[role].kind or entity.get("name")!=row.values.get("resource."+role): return false
@@ -346,6 +356,14 @@ func _continuations(s: Dictionary) -> bool:
 				var place: Dictionary = v.sites[role]
 				if entity.get("id")!=(place.room.slice(0,4) if place.kind=="building" else [place.site,place.layout]): return false
 		displayed[row.instance] = true
+	# A committed modal command stops at its next ordinal until the answer.
+	# Removing that continuation would silently skip a required choice.
+	for v in s.active:
+		if v.resume<0 or not v.fault.is_empty() or displayed.has(v.instance): continue
+		var task: Dictionary = definitions[v.definition].model.tasks[v.resume]
+		var cursor: Dictionary = v.tasks[task.id]
+		var n: int = cursor.next-1
+		if n>=0 and n in cursor.done and task.commands[n].id in ["@quest:prompt","@quest:promptmulti"]: return false
 	for field in ["offers","follow","retained","policies","rumors"]:
 		if not s.social.get(field) is Dictionary: return false
 	if s.social.size()!=6 or not s.social.get("serial") is int or s.social.serial<0: return false
@@ -359,6 +377,18 @@ func _continuations(s: Dictionary) -> bool:
 	for row in s.social.retained.values()+s.social.rumors.values():
 		if not row is Dictionary or not instances.has(row.get("instance")) or not _retained(instances[row.instance],row.get("retained")): return false
 		if row.has("until") and (not row.until is int or (row.until and row.until<=_now)): return false
+	for key in s.social.retained:
+		var row: Dictionary = s.social.retained[key]
+		var outcome: Dictionary = instances[row.instance]
+		if not outcome.has("status") or row.get("id")!=key or row.get("due")!=0 or not row.get("label") is String or not row.get("answer") is String: return false
+		if key=="post/"+str(row.instance): continue
+		var model: Dictionary = definitions[outcome.definition].model
+		var matched := false
+		for msg in model.get("clues",{}):
+			if row.retained.message not in [msg,Words.Templates.key(outcome.definition,msg)]: continue
+			matched = key=="clue/%d/%s"%[row.instance,model.clues[msg].role]
+			if matched: break
+		if not matched: return false
 	for o in s.social.offers.values():
 		if not o is Dictionary or not o.get("input") is Dictionary or o.input.get("character")!=character or not definitions.has(o.input.get("definition")) or o.has("claim") or o.has("session"): return false
 		if not o.get("id") is int or o.id>=0 or -o.id>s.social.serial or not o.get("until") is int or (o.until and o.until<=_now): return false

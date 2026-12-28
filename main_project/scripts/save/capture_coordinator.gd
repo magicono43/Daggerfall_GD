@@ -233,7 +233,7 @@ func _run_worker(job: RefCounted, method: String) -> Dictionary:
 func publish(request: Dictionary, quick: Dictionary = {}) -> Dictionary:
 	if not Thread.is_main_thread(): return fail("wrong_thread","SAVE publication admission requires the owning thread.")
 	if pending() or _notifying: return fail("busy","Another save publication/recovery/notification is active.")
-	if not Plain.plain(request) or request.size() != 4 or not request.get("target") is Dictionary or not request.get("session") is String or not request.get("operation") is String or request.get("mode") not in ["manual","quick"] or not Plain.plain(quick): return fail("invalid_request","Exact scoped capture/publication request required.")
+	if not Plain.plain(request) or request.size() != 4 or not request.get("target") is Dictionary or not request.get("session") is String or not request.get("operation") is String or request.operation.is_empty() or request.operation.length()>128 or request.get("mode") not in ["manual","quick"] or not Plain.plain(quick): return fail("invalid_request","Exact scoped capture/publication request required.")
 	request = request.duplicate(true)
 	quick = quick.duplicate(true)
 	if request.mode == "manual" and not quick.is_empty(): return fail("invalid_request","Manual publication cannot change quicksave designation.")
@@ -254,6 +254,23 @@ func publish(request: Dictionary, quick: Dictionary = {}) -> Dictionary:
 	_publication_target = t.duplicate(true)
 	_notify("capturing")
 	if not _origin_current(): return _finish_publication(fail("stale_session","The ready originating session/root changed before capture."))
+	var eligibility := _admission(core,request.session)
+	if eligibility.get("defer",false):
+		var original_policy := policy(request.session)
+		_notify("quest_deferred")
+		# Leave the current owner stack before taking a fence. One continuation,
+		# no simulation hold, no retry loop and no new slot allocation.
+		await Engine.get_main_loop().process_frame
+		if _publication.get("cancelled",false):
+			return _finish_publication(fail("cancelled_save","Save cancelled."))
+		if not _origin_current() or original_policy!=policy(request.session):
+			return _finish_publication(fail("stale_session","The deferred save origin or policy changed."))
+		var valid: Dictionary = catalog.target(t.identity,t.catalog_revision,t.expected_generation,t.slot_name)
+		if valid.get("target")!=t or (request.mode=="quick" and catalog.quick_record(t.identity.character)!=quick.get("expected")):
+			return _finish_publication(fail("stale_target","The deferred target changed."))
+		_notify("capturing")
+		if not _origin_current(): return _finish_publication(fail("stale_session","Deferred save scope retired."))
+	elif not eligibility.ok: return _finish_publication(eligibility)
 	var captured := await capture_with_preview(request)
 	if not captured.ok: return _finish_publication(captured)
 	_publication["metadata"] = captured.snapshot.metadata.duplicate(true)
@@ -361,6 +378,25 @@ func contracts(profile: Dictionary, core: RefCounted, clock: Dictionary) -> Dict
 		result[id] = {"schema":declaration.schema,"required":declaration.required,"recovery":declaration.recovery,"validate":Callable(declaration.owner,"save_validate")}
 	return result
 
+func cancel_deferred(session: String, operation: String) -> bool:
+	if _publication.get("phase")!="quest_deferred" or _publication.get("cancelled",false): return false
+	if session!=_publication.request.session or operation!=_publication.request.operation: return false
+	_publication.cancelled = true
+	return true
+
+func _admission(core: RefCounted, session: String) -> Dictionary:
+	if core.busy() or core._save_capture or core.gates.blocked("save") or core.gates.session!=session or not core.gates.ready or not core.gates.safe or core.snapshot().status!="alive":
+		return fail("unsettled","A ready living settled session is required for capture.")
+	if core.conversation.busy() or core.placed_people.guild.opened() or not core.placed_people._choice.is_empty():
+		return fail("unsettled","Finish speaking before saving.").merged({"blocker":"conversation"})
+	if core.factions.native_busy():
+		return fail("unsettled","Standing requires settled delivery and supported reaction sources.").merged({"blocker":"standing"})
+	if core.quests.has_native_state():
+		if core.provider.get_script()==null or core.provider.get_script().resource_path!="res://scripts/session/m2_entry_provider.gd":
+			return fail("unsupported_reconstruction","This provider cannot restore quest work.")
+		return core.quests.persistence.collection_boundary(session)
+	return {"ok":true}
+
 func _begin_capture(request: Dictionary) -> Dictionary:
 	if not Thread.is_main_thread(): return fail("wrong_thread","Capture requires the owning main thread.")
 	if _notifying: return fail("busy","Publication notification cannot admit another capture.")
@@ -372,29 +408,17 @@ func _begin_capture(request: Dictionary) -> Dictionary:
 	if core == null: return fail("stale_session","The originating CORE lifetime has ended.")
 	var origin: Dictionary = core.snapshot()
 	if request.session != origin.session: return fail("stale_session","The originating session retired.")
-	if core.quests.capture_blocked():
-		return fail("unsettled","Quest state requires a supported capture boundary.").merged({"blocker":"quest_state"})
-	if core.conversation.busy() or core.placed_people.guild.opened() or not core.placed_people._choice.is_empty():
-		return fail("unsettled","Finish speaking before saving.").merged({"blocker":"conversation"})
-	if core.factions.capture_blocked():
-		return fail("unsettled","Standing requires settled delivery and supported reaction sources.").merged({"blocker":"standing"})
 	if storage == null or storage.context.is_empty() or storage.adapter.root != storage.context.get("root"): return fail("storage_unavailable","Active leased storage required.")
 	var provider: RefCounted = core.provider
 	if not provider.has_method("save_target_context") or not provider.has_method("save_capture_profile") or not provider.has_method("save_capture_boundary"): return fail("missing_required_owner","Native owner capture participants are unavailable in this entry mode.")
-	var result := _prepare_collection(core,origin,provider,request)
-	# Preparation is allowed to deliver already performed work. Never let
-	# a newly opened quest cross the public boundary during those callbacks.
-	if result.ok and (core.quests.capture_blocked() or not result.snapshot.records.get(Bundle.QUEST,{}).get("payload",{}).get("state",{}).is_empty()):
-		return fail("unsettled","Quest state requires a supported capture boundary.").merged({"blocker":"quest_state","context":request})
-	return result
+	return _prepare_collection(core,origin,provider,request)
 
 func _prepare_collection(core: RefCounted, origin: Dictionary, provider: RefCounted, request: Dictionary) -> Dictionary:
 	if _busy or not _held_capture.is_empty(): return fail("busy","Another capture owns the hold.")
 	if core!=_core.get_ref() or core.provider!=provider or request.session!=origin.session or core.snapshot()!=origin:
 		return fail("stale_context","Capture origin has retired.")
-	if core.quests.capture_blocked():
-		var boundary: Dictionary = core.quests.persistence.collection_boundary(request.session)
-		if not boundary.ok: return boundary
+	var eligible := _admission(core,request.session)
+	if not eligible.ok: return eligible
 	_busy = true
 	# A real entry may deliver already-performed owner work before capture's
 	# settled fence. It cannot admit new simulation or release another hold.
@@ -406,6 +430,10 @@ func _prepare_collection(core: RefCounted, origin: Dictionary, provider: RefCoun
 		if not prepared is Dictionary or prepared.get("ok") != true or core.provider != provider or core.snapshot() != origin or storage==null or storage.adapter.root != storage.context.get("root"):
 			_busy = false
 			return fail("unsettled",("Required performed owner work could not settle before capture: "+str(prepared.get("reason","context retired") if prepared is Dictionary else "invalid provider result")).left(2048))
+	var boundary := _admission(core,request.session)
+	if not boundary.ok:
+		_busy = false
+		return boundary
 	return _collect(core,origin,provider,request)
 
 # Collection has no publication authority. DEV-014 can inspect a privately
@@ -478,7 +506,7 @@ func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, reques
 	var profile: Variant = provider.save_capture_profile(request.session)
 	if not profile is Dictionary or profile.size() > 120: return fail("missing_required_owner","Explicit bounded owner capture profile required.")
 	profile = profile.duplicate(true)
-	if profile.has(core.notebook.RECORD):
+	if profile.has(core.notebook.RECORD) or core.quests.has_native_state():
 		var quest: Variant = profile.get(Bundle.QUEST)
 		if not quest is Dictionary or quest.get("required")!=true or quest.get("owner")!=core.quests.persistence:
 			return fail("missing_required_owner","Required native QUEST participant unavailable.")

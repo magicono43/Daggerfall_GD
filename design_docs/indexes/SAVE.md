@@ -5,7 +5,7 @@
 Open the feature ID for its full record. Check the [decision log](../design/GAMEPLAY_DECISIONS.md)
 for amendments and cross-references. The IMP identifies the backlog owner.
 
-[IMP-038 approved increments](../development/tasks/IMP-038.md#approved-owner-restore-increments) · [Native quest and world payloads assignment](../development/handoffs/IMP-038-INCREMENT-1-PROMPT.md) · [Schema](../development/SAVE_NATIVE_OWNER_CONTRACT.md#imp-038-native-quest-payload) · [Payload acceptance](../development/evidence/IMP-038-1-PAYLOADS-2026-12-27.md#user-acceptance) · [References assignment](../development/handoffs/IMP-038-INCREMENT-2-PROMPT.md) · [Gated reconstruction evidence](../development/evidence/IMP-038-2-REFERENCES-2026-12-27.md)
+[IMP-038 approved increments](../development/tasks/IMP-038.md#approved-owner-restore-increments) · [Native quest and world payloads assignment](../development/handoffs/IMP-038-INCREMENT-1-PROMPT.md) · [Schema](../development/SAVE_NATIVE_OWNER_CONTRACT.md#imp-038-native-quest-payload) · [Payload acceptance](../development/evidence/IMP-038-1-PAYLOADS-2026-12-27.md#user-acceptance) · [References assignment](../development/handoffs/IMP-038-INCREMENT-2-PROMPT.md) · [References acceptance](../development/evidence/IMP-038-2-REFERENCES-2026-12-27.md#user-acceptance) · [Recovery and UI assignment](../development/handoffs/IMP-038-INCREMENT-3-PROMPT.md) · [Recovery and UI evidence](../development/evidence/IMP-038-3-RECOVERY-2026-12-27.md)
 
 | Feature | Subject | Decision log | Task or exclusion |
 | --- | --- | --- | --- |

@@ -8,10 +8,15 @@ param(
     [int]$TimeoutSeconds=400,
     [ValidateSet('stock','mod','guild','invalid','empty','many','fault','seller')][string]$Commerce,
     [switch]$QuestPayload,
+    [switch]$PlayQuest,
+    [switch]$Cutoffs,
+    [ValidateSet('committed','blue','released','mixed','claimed','prompt','answer','road','signal','gate','tower','deferred','expired','waiting','interrupted','completed','retry','knowledge','handin','cleanup','inactive','item','many')][string]$ResumeQuest='',
     [string[]]$PayloadRun=@(),
     [switch]$GatedQuest,
     [switch]$QueueAtGate,
     [switch]$InactiveMark,
+    [switch]$ItemWatch,
+    [switch]$GuideReview,
     [switch]$PayloadAudit,
     [switch]$PayloadNegatives,
     [switch]$PayloadRelabel,
@@ -59,10 +64,10 @@ if($QuestDeaths){
     $QuestResources=$true
 }
 if($QuestResources){
-    if($QuestKnowledge -or $Focus -notin @('town-placed-quest-read','rdb-gate')){throw 'Choose the occupied reader or gate for quest resources.'}
+    if($QuestKnowledge -or ($Focus -notin @('town-placed-quest-read','rdb-gate') -and !($PlayQuest -and $Focus -eq 'town-placed-quest'))){throw 'Choose the occupied reader or gate for quest resources.'}
     $QuestSites=$true
 }
-if($QuestKnowledge -and (!$QuestSites -or $Focus -ne 'town-placed-quest-read')){throw 'Quest knowledge requires the occupied reader with -QuestSites.'}
+if($QuestKnowledge -and (!$QuestSites -or ($Focus -ne 'town-placed-quest-read' -and !($PlayQuest -and $Focus -eq 'town-placed-quest')))){throw 'Quest knowledge requires the occupied reader with -QuestSites.'}
 if($QuestSites -and ($QuestReview -or $QuestRecovery)){throw 'Select only one quest course.'}
 if($QuestRecovery -and $Focus -notin @('town-placed-quest','town-placed-quest-read')){throw 'Use the occupied quest writer or reader for fault recovery.'}
 # Targeted crossing only. Cold readers reuse the exact writer storage.
@@ -93,16 +98,43 @@ if($Focus -like 'area-*' -or $Focus -in @('town-world-expire','town-world-away',
     if($Focus -eq 'town-placed-quest-read'){$purpose='Occupied quest session from copied shop generation'}
     @{source=$sourceRun;purpose=$purpose;expected_sha256=(Get-FileHash -LiteralPath (Join-Path $run 'crossing.json')).Hash} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $run 'inherited-input.json')
 }
+if($Cutoffs){
+    if($ResumeQuest -ne 'prompt'){throw 'Use the guide question for the cutoff checks.'}
+    New-Item -ItemType File -Path (Join-Path $run 'cutoffs') | Out-Null
+}
+if($PlayQuest -or $ResumeQuest){
+    if($QuestPayload -or $PayloadRun -or $GatedQuest -or (!$Membership -and !$QuestDeaths -and !$QuestKnowledge -and !$QuestResources -and !$Talk)){throw 'Choose a supported player course without private payloads.'}
+    New-Item -ItemType File -Path (Join-Path $run 'play-quest') | Out-Null
+    if($ResumeQuest){
+        $from=[IO.Path]::GetFullPath($ReadRun)
+        $checks=[IO.Path]::GetFullPath((Join-Path $project 'tests/.checks'))
+        if((Split-Path $from) -ne $checks -or !(Test-Path -LiteralPath "$from/quest-$ResumeQuest.json")){throw 'Use a player writer with the requested generation.'}
+        if(!(Test-Path "$run/user/saves")){
+            New-Item -ItemType Directory -Path "$run/user" -Force | Out-Null
+            Copy-Item -LiteralPath "$from/user/saves" -Destination "$run/user/saves" -Recurse
+        }
+        Copy-Item -LiteralPath "$from/quest-$ResumeQuest.json" -Destination "$run/resume-quest.json"
+    }
+}
 if($QuestPayload -or $PayloadRun){
     if(!$Membership -and !$QuestDeaths){throw 'Select the matching occupied quest or Castle gate content.'}
     New-Item -ItemType File -Path (Join-Path $run 'quest-payload') | Out-Null
 }
 if($QueueAtGate){
-    if(!$QuestPayload -or $PayloadRun -or $QuestDeaths -ne 'clean'){throw 'QueueAtGate needs the clean Castle writer.'}
+    if((!$QuestPayload -and !$PlayQuest) -or $PayloadRun -or $QuestDeaths -ne 'clean'){throw 'QueueAtGate needs the clean Castle writer.'}
     New-Item -ItemType File -Path (Join-Path $run 'queue-at-gate') | Out-Null
 }
+if($GuideReview){
+    if($Mode -ne 'rendered' -or $ResumeQuest -ne 'prompt' -or $Cutoffs){throw 'Guide review needs the rendered guide reader.'}
+    New-Item -ItemType File -Path (Join-Path $run 'guide-review') | Out-Null
+}
+if($ItemWatch -or $ResumeQuest -eq 'item'){
+    if($Membership -ne 'sky-mod' -or $ResumeQuest -notin @('waiting','item')){throw 'Select a Guild Signal reader.'}
+    New-Item -ItemType File -Path (Join-Path $run 'item-watch') | Out-Null
+}
 if($InactiveMark){
-    if(!$GatedQuest){throw 'InactiveMark needs a gated reader.'}
+    if(!$GatedQuest -and !($Membership -eq 'guild-mod' -and ($PlayQuest -or $ResumeQuest -eq 'mixed'))){throw 'Use the gated control or public mixed course.'}
+    if($PlayQuest){New-Item -ItemType File -Path (Join-Path $run 'haven') | Out-Null}
     New-Item -ItemType File -Path (Join-Path $run 'inactive-mark') | Out-Null
 }
 if($GatedQuest -and !$PayloadRun){throw 'GatedQuest requires a private payload reader.'}
@@ -110,12 +142,13 @@ if($PayloadNegatives){
     if(!$PayloadRun -or $Membership -ne 'sorcerer'){throw 'Negatives require a stock reader with Blue Chalk.'}
     New-Item -ItemType File -Path (Join-Path $run 'payload-negatives') | Out-Null
 }
+if($ResumeQuest -eq 'inactive'){New-Item -ItemType File -Path (Join-Path $run 'haven') | Out-Null}
 if($PayloadRelabel){
-    if(!$PayloadRun -or $Membership -ne 'guild-mod' -or $PayloadAudit){throw 'Relabel requires a Charter reader.'}
+    if((!$PayloadRun -and $ResumeQuest -ne 'mixed') -or $Membership -ne 'guild-mod' -or $PayloadAudit){throw 'Relabel requires a Charter reader.'}
     New-Item -ItemType File -Path (Join-Path $run 'payload-relabel') | Out-Null
 }
 if($PayloadAudit){
-    if(!$PayloadRun -or $Membership -ne 'guild-mod'){throw 'Audit requires a Charter reader.'}
+    if((!$PayloadRun -and $ResumeQuest -ne 'mixed') -or $Membership -ne 'guild-mod'){throw 'Audit requires a Charter reader.'}
     New-Item -ItemType File -Path (Join-Path $run 'payload-audit') | Out-Null
 }
 if($PreJobOnly){
@@ -132,7 +165,7 @@ foreach($writerRun in $PayloadRun){
         Copy-Item -LiteralPath $file.FullName -Destination "$run/payloads"
     }
 }
-if($QuestDeaths -and $ReadRun){
+if($QuestDeaths -and $ReadRun -and !$ResumeQuest){
     $sourceRun=[IO.Path]::GetFullPath($ReadRun)
     $allowed=[IO.Path]::GetFullPath((Join-Path $project 'tests/.checks'))+[IO.Path]::DirectorySeparatorChar
     if(!$sourceRun.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath (Join-Path $sourceRun 'quest-generation.json'))){throw 'Missing pre-quest generation.'}
@@ -175,7 +208,7 @@ if($Talk){New-Item -ItemType File -Path (Join-Path $run 'talk') | Out-Null}
 if($Standing){New-Item -ItemType File -Path (Join-Path $run 'standing') | Out-Null}
 if($QuestResources){New-Item -ItemType File -Path (Join-Path $run 'quest-resources') | Out-Null}
 if($QuestSites){
-    if($Focus -notin @('town-placed-quest-read','town-fast-quest','town-fast-quest-stop','rdb-gate')){throw 'Choose the occupied reader, short travel or gate for sites.'}
+    if($Focus -notin @('town-placed-quest-read','town-fast-quest','town-fast-quest-stop','rdb-gate') -and !($PlayQuest -and $Focus -eq 'town-placed-quest')){throw 'Choose the occupied reader, short travel or gate for sites.'}
     New-Item -ItemType File -Path (Join-Path $run 'quest-sites') | Out-Null
 }
 if($QuestKnowledge){New-Item -ItemType File -Path (Join-Path $run 'quest-knowledge') | Out-Null}
@@ -228,6 +261,7 @@ if($Focus -like 'quick-*' -or $Focus -eq 'reader'){
     $extra+=@('tests/fixtures/IdentifyFirst/mod.json','tests/fixtures/IdentifyFirst/powers.json')
     if($Focus -ne 'reader'){$extra+='tests/enchanted_inventory_cases.gd'}
 }
+if($PlayQuest -or $ResumeQuest){$extra+=@('tests/quest_entry_cases.gd','tests/quest_payload_cases.gd','tests/quest_reference_cases.gd')}
 if($GatedQuest){$extra+=@('tests/quest_reference_cases.gd','tests/quest_reference_units.gd')}
 if($Focus -eq 'high-inputs'){$extra+=@('tests/layout_cases.gd','tests/text_cases.gd','tests/mod_cases.gd')}
 if($Focus -in @('inventory','special-items')){$extra+='tests/inventory_refresh_cases.gd'}

@@ -155,3 +155,23 @@ static func valid_entry(r: RefCounted, definition: Dictionary, entry: Variant, m
 	var result := preview(r._registry,definition,msg,entry.variant,entry.locale,entry.values)
 	# The original fallback remains an earned fact across translation edits.
 	return result.ok and (entry.fallback==result.text or (historical_text and not entry.fallback.is_empty()))
+
+static func pages(tokens: Array) -> Array:
+	var pages := []
+	var lines := []
+	var line := ""
+	for token in tokens:
+		match token.kind:
+			"text": line += token.text
+			"line_break","justify_center","justify_left","page_break":
+				if line!="" or token.kind!="page_break": lines.append([line,token.kind=="justify_center"])
+				line = ""
+				if lines.size()==23 or token.kind=="page_break":
+					if not lines.is_empty(): pages.append(lines)
+					lines = []
+			"record_end": pass
+			_: return []
+	if line!="": lines.append([line,false])
+	if not lines.is_empty(): pages.append(lines)
+	if pages.is_empty(): return []
+	return pages

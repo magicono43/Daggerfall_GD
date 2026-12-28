@@ -76,8 +76,14 @@ func bind(owner: RefCounted, session_shell: RefCounted) -> void:
 	label_in(self,text("title.save","Save game") if picker.mode == "save" else text("title.load","Load game"),26)
 	if not picker.feedback.is_empty(): label_in(self,picker.feedback).tooltip_text = picker.feedback_diagnostic
 	if picker.pending:
+		var work: Dictionary = shell.core.saves.publication_state()
+		if work.get("phase")=="quest_deferred":
+			action(self,"cancel",text("action.cancel","Cancel"),func():
+				shell.core.saves.cancel_deferred(work.session,work.operation))
+			call_deferred("restore_focus")
+			return
 		label_in(self,text("pending","Resolving save authority. Please wait."))
-		if shell.core.saves.publication_state().get("recovery_required",false):
+		if work.get("recovery_required",false):
 			action(self,"recover",text("action.recover","Retry storage recovery"),func():
 				var result: Dictionary = shell.core.saves.retry_recovery()
 				picker.set_feedback(result,str(picker.prompt.get("action","")))

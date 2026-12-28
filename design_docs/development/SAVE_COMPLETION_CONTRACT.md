@@ -61,8 +61,17 @@ With [IMP-038 Increment 2](evidence/IMP-038-2-REFERENCES-2026-12-27.md),
 [reconstruction](SAVE_RECONSTRUCTION_CONTRACT.md#phase-participant-interface)
 installs discovery and spatial bindings and matches occupied people to
 the restored room. Completion uses those owners once, without repeating
-arrival or consuming another room match. Ordinary nonempty quest loads
-remain closed pending the joint playable gate.
+arrival or consuming another room match.
+
+**IMP-038 Increment 3.** Compare QUEST revisions and staged RULE
+continuation across service binding. Preserve the hydrated clocks.
+Arm political, cast and runnable work behind simulation and input gates.
+Construct the saved question and hold under cover. Verify the owner,
+window and context again before reveal. Acknowledge only after display.
+Reject duplicate attestations. Activate the continuation without drawing.
+The ordinary milestone and loaded notice follow full readiness. Retire
+hidden controls on failure. Retry requires fresh preflight on the same
+selection. A phase-only operation cannot enter this course.
 
 The resolved selected inventory factory must support native binding before this
 qualification succeeds. `bind_native(Object, Dictionary, Dictionary) -> Dictionary`

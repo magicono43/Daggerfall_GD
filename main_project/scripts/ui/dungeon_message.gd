@@ -18,7 +18,7 @@ var _shown := false
 var _ack_on_display := false
 var _epoch := 0
 
-func open(shell: RefCounted, ticket: Dictionary, callback: Callable) -> void:
+func _canvas(shell: RefCounted, ticket: Dictionary, callback: Callable) -> Control:
 	_shell = weakref(shell)
 	windows = shell.windows
 	bound_context = windows.context_generation
@@ -31,6 +31,29 @@ func open(shell: RefCounted, ticket: Dictionary, callback: Callable) -> void:
 	canvas.custom_minimum_size = size
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(canvas)
+	return canvas
+
+# Build the actual controls while CORE still owns the cover. Only the
+# first visible draw can acknowledge a page or award a clue.
+func stage_native(shell: RefCounted, ticket: Dictionary, callback: Callable, plan: Dictionary) -> bool:
+	hide()
+	_canvas(shell,ticket,callback)
+	_delivery = callback.get_object()
+	presentation = shell.host.controller.providers.presentation
+	_page_index = layer.data.page
+	if plan.locale!=presentation.locale or _page_index>=plan.pages.size(): return false
+	plan.scroll = 0
+	commit_locale(plan)
+	return is_instance_valid(_scroll) and (_page_index+1<_pages.size() or answers.keys()==plan.labels.keys())
+
+func reveal_native() -> void:
+	presentation.bind_view(self)
+	_process(0)
+	show()
+	_wait_for_draw()
+
+func open(shell: RefCounted, ticket: Dictionary, callback: Callable) -> void:
+	var canvas := _canvas(shell,ticket,callback)
 	if layer.data.get("merchant",false) or (layer.data.kind=="guild" and layer.data.stage=="menu"):
 		_service_menu(canvas,shell.host.controller.providers)
 		_process(0)
@@ -135,6 +158,9 @@ func _rebuild(anchor: int) -> void:
 	_page(get_child(0))
 	_scroll.set_deferred("scroll_vertical",anchor)
 	if _page_index+1==_pages.size() and not _plan.labels.is_empty(): _buttons()
+	if visible: _wait_for_draw()
+
+func _wait_for_draw() -> void:
 	if DisplayServer.get_name()=="headless":
 		call_deferred("_settled",_epoch)
 	else:

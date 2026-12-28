@@ -143,6 +143,12 @@ match once. Civilians bind the resident population. QUEST checks the
 issuer, actual markers, support, bodies and remains. Failure at any required
 step retires the replacement under cover with the original cause.
 
+**IMP-038 Increment 3.** Preserve these bindings into playable completion.
+Restore the validated slot's numeric types from its locked option. Integral
+JSON metres can otherwise compare unequal to floating-point coordinates
+in a dictionary at later activation. Retain pending start order, dependent
+results and disarmed owner replies. Do not synthesize a crossing or start.
+
 Retire the extra dispatch input after verification. Keep compact phase
 results and the final placement witness for the current ticket only.
 Normal completion consumes those bindings once. The isolated course

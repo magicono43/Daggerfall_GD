@@ -32,6 +32,7 @@ func begin(ticket: Dictionary, reconstruction: Dictionary) -> void:
 	var core: RefCounted = _core.get_ref()
 	if _plan.is_empty() or not _work.is_empty() or _plan.owner.get_ref() != core.provider or ticket.id != _plan.ticket.id or ticket.generation != _plan.ticket.generation or core.reconstruction.result(ticket) != reconstruction: return
 	_work = {"ticket":ticket.duplicate(true),"reconstruction":reconstruction.duplicate(true),"next":0,"awaiting":{},"outcomes":[],"result":{}}
+	if core.reconstruction.measure: _work.starts = {}
 	call_deferred("_advance")
 
 func current() -> bool:
@@ -39,13 +40,16 @@ func current() -> bool:
 	return not _work.is_empty() and not _plan.is_empty() and is_instance_valid(core.provider) and core.ticket() == _work.ticket and core.provider == _plan.owner.get_ref() and core.snapshot().phase == "initializing" and not core.snapshot().ready and not core.gates.simulation() and core.saves.restore.attest_reconstruction(core.provider,_work.ticket).ok and core.world.geometry(_work.ticket.scope) == _work.reconstruction.geometry
 
 func participant_current(owner: Object, packet: Dictionary, phase: String) -> bool:
+	return Thread.is_main_thread() and _work.get("awaiting",{}).get("dispatched",false) and progress_current(owner,packet,phase)
+
+func progress_current(owner: Object, packet: Dictionary, phase: String) -> bool:
 	return current() and not _work.awaiting.is_empty() and _work.awaiting.request == packet and packet.phase == phase and owner == _plan.owner.get_ref()
 
 func attest(owner: Object, packet: Dictionary) -> bool:
 	var core: RefCounted = _core.get_ref()
 	if not participant_current(core.provider,packet,packet.get("phase","")): return false
 	var expected: Object = core if packet.phase == "runtime" else core.items.equipment if packet.phase == "derived" else presentation_owner.get_ref() if presentation_owner != null else null
-	if owner != expected: return false
+	if owner != expected or _ready.has(packet.phase): return false
 	_ready[packet.phase] = packet.duplicate(true)
 	return true
 
@@ -60,9 +64,11 @@ func _advance() -> void:
 		return
 	_serial += 1
 	var packet := {"contract":"native-completion-v1","ticket":_work.ticket.duplicate(true),"provider":str(_plan.owner.get_ref().get_instance_id()),"serial":_serial,"phase":PHASES[_work.next],"selection":_work.reconstruction.selection.duplicate(true),"content":_work.reconstruction.content,"geometry":_work.reconstruction.geometry.duplicate(true)}
-	_work.awaiting = {"request":packet}
+	if _work.has("starts"): _work.starts[packet.phase] = Time.get_ticks_usec()
+	_work.awaiting = {"request":packet,"dispatched":false}
 	_core.get_ref().native_completion_progress(packet)
 	if not current(): _fail("stale_completion","Completion retired during progress publication."); return
+	_work.awaiting.dispatched = true
 	_calling = true
 	var owner: Object = _plan.owner.get_ref()
 	var result: Variant = owner.save_complete(packet.duplicate(true))
@@ -72,7 +78,7 @@ func _advance() -> void:
 	complete(owner,packet,result if result is Dictionary else {})
 
 func complete(owner: Object, packet: Dictionary, result: Dictionary) -> bool:
-	if _calling or _plan.is_empty() or owner != _plan.owner.get_ref() or _work.is_empty() or _work.awaiting.get("request") != packet: return false
+	if not Thread.is_main_thread() or _calling or _plan.is_empty() or owner != _plan.owner.get_ref() or _work.is_empty() or _work.awaiting.get("request") != packet or not _work.awaiting.dispatched: return false
 	if not current(): _fail("stale_completion","Native completion context changed."); return false
 	if not Plain.plain(result,0,[],[0],true) or result.get("ok") != true or result.get("request") != packet:
 		_fail("completion_failed",str(result.get("reason","Invalid completion envelope: "+packet.phase+" / ok="+str(result.get("ok"))+" / exact="+str(result.get("request") == packet)+" / plain="+str(Plain.plain(result,0,[],[0],true)))).left(2048))

@@ -8,7 +8,7 @@ var course: RefCounted
 var timings := {}
 
 class RejectDisplay extends "res://scripts/quest/message_delivery.gd":
-	func _open(_presentation: Dictionary, _replacing := "") -> bool:
+	func _open(_presentation: Dictionary, _replacing := "", _packet := {}) -> bool:
 		return false
 
 func begin(h, caller) -> void:
@@ -46,7 +46,7 @@ func decline(h,caller,member: bool) -> bool:
 	var o: Dictionary = runtime.social.offers.values()[0]
 	h.observations.offered = o.duplicate(true)
 	h.check("one distinct draw",true,runtime.guild.probe.draws.size()==1 and runtime.guild.probe.draws[0][0]==([WARD] if member else [CHALK,DRAFT]))
-	h.check("guild job before Yes",true,runtime._serial==0 and not runtime.start(c.provider,o.input).ok and runtime.capture_blocked() and h.shell.dungeon_message._scroll.get_child(0).text.contains("saving"))
+	h.check("guild job before Yes",true,runtime._serial==0 and not runtime.start(c.provider,o.input).ok and runtime.capture_blocked() and not h.shell.dungeon_message._scroll.get_child(0).text.contains("prevents saving"))
 	if h.rendered: await h.capture(h.host,"job-offer")
 	await _key(h,KEY_N)
 	if not await _wait(h,"information"): return false
@@ -228,7 +228,7 @@ func pick_and_finish(h) -> void:
 	h.check("exact choice no activation",true,runtime.social.offers.values()[0].input.definition==CHALK and runtime._serial==0 and not runtime.taken(CHALK))
 	if Payload.enabled(h):
 		var pages: Array = runtime.messages.project(token,"en").pages
-		h.check("pre-offer saving warning",true,pages.back().back()[0].contains("prevents saving"))
+		h.check("no obsolete warning",false,pages.back().back()[0].contains("prevents saving"))
 	if h.rendered: await h.capture(h.host,"jobs-decision")
 	if not await timed(h,KEY_Y,"accept","information"): return
 	h.observations.committed = runtime.view(1)
@@ -240,7 +240,7 @@ func pick_and_finish(h) -> void:
 	var image: Dictionary = runtime.snapshot()
 	h.check("same session active",true,not image.is_empty() and runtime.restore(c.provider,session,image))
 	var start := Time.get_ticks_usec()
-	h.check("native refused",true,c.saves.capture(c.saves.save_request({})).get("blocker")=="quest_state")
+	h.check("active requires a valid target",true,runtime.has_native_state() and not c.saves.capture(c.saves.save_request({})).ok)
 	timings.preflight = Time.get_ticks_usec()-start
 	await _key(h,KEY_K)
 	if not await _journal(h): return
@@ -260,7 +260,7 @@ func pick_and_finish(h) -> void:
 	var prior := possessions()
 	h.observations.before_rewards = prior
 	var ordinary = runtime.ports
-	if blocked and Payload.enabled(h) and not h.rendered:
+	if blocked and Payload.enabled(h) and (not h.rendered or Payload.playing(h)):
 		var port := LostGold.new(c)
 		port.shell = ordinary.shell
 		runtime.ports = port
@@ -269,6 +269,7 @@ func pick_and_finish(h) -> void:
 		h.check("lost committed tender",true,runtime.ports.dropped and runtime.ports.unsafe and runtime.recovery(1).get("kind")=="uncertain" and possessions().gold==prior.gold+12)
 		if not h.result().ok: return
 		await Payload.stage(h,"committed")
+		if Payload.playing(h): return
 		var lost_token: Dictionary = runtime.episodes.control(1)
 		h.check("recover once",true,runtime.retry(c.provider,lost_token,"check") and not runtime.retry(c.provider,lost_token,"check"))
 		await h.frames(18)
@@ -302,7 +303,7 @@ func pick_and_finish(h) -> void:
 	h.check("terminal history",true,runtime.journal.view.visible_text.contains("blue mark") and runtime.outcome(1).guild.target==MAGES)
 	if h.rendered: await h.capture(h.host,"jobs-history")
 	await _key(h,KEY_ESCAPE)
-	h.check("terminal native refusal",true,c.saves.capture(c.saves.save_request({})).get("blocker")=="quest_state")
+	h.check("terminal requires a valid target",true,runtime.has_native_state() and not c.saves.capture(c.saves.save_request({})).ok)
 	h.check("terminal reconstruction",true,runtime.restore(c.provider,session,runtime.snapshot()))
 	if not h.result().ok: return
 	var input := preload("res://tests/reading_inventory_cases.gd").new()
@@ -388,7 +389,11 @@ func partial(h,prior: Dictionary,after: Dictionary) -> void:
 	h.check("cancel returns to K",true,view.current() and owner.asleep(1))
 	await _key(h,KEY_ESCAPE)
 	h.check("close no payment",after,possessions())
-	h.check("partial native refusal",true,c.saves.capture(c.saves.save_request({})).get("blocker")=="quest_state")
+	h.check("partial requires a valid target",true,runtime.has_native_state() and not c.saves.capture(c.saves.save_request({})).ok)
+	await collect_blade(h,after,unit)
+
+func collect_blade(h,after: Dictionary,unit: Dictionary) -> void:
+	var owner = runtime.rewards
 	await _key(h,KEY_B)
 	h.check("inventory usable while closing",true,h.shell.inventory_view.active())
 	if h.rendered: await h.capture(h.host,"reward-room")
@@ -482,6 +487,12 @@ const NEXT := "packs/lantern.pack#copy"
 
 static func install_mod(h) -> bool:
 	var mods: RefCounted = h.host.controller.mods
+	if FileAccess.file_exists(h.sandbox.path_join("haven")):
+		var root: String = mods.root.path_join("Mods/Haven")
+		var tables := load("res://tests/map_mod_cases.gd")
+		var site: Dictionary = tables._site("haven",true,tables.AREA,[111,159],"Haven")
+		var manifest := {"manifest_version":1,"id":"haven.pack","version":"1.0.0","name":"Haven","capabilities":["data.geography-inputs-v1"],"content":["haven.json"]}
+		if not Mods._put(root.path_join("mod.json"),manifest) or not Mods._put(root.path_join("haven.json"),Mods.envelope("geography.inputs","packs/haven.pack","add",[site])) or not Mods._enable(mods,"haven.pack"): return false
 	var author := Pack.new()
 	var path := author.install(mods.root,false)
 	var body: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -501,7 +512,7 @@ static func install_mod(h) -> bool:
 	var zipped := source.replace("19 gold","17 gold").replace("fixed 15","fixed 17")
 	body.entries.append({"id":"charter","value":Pack.Inputs.from_text("quest",folder).value})
 	var follow := FileAccess.get_file_as_string("res://content/faction_quest/ColdDraft.txt").replace("Quest: ColdDraft","Quest: Copy")
-	if Payload.enabled(h):
+	if Payload.enabled(h) or Payload.playing(h):
 		var sky := FileAccess.get_file_as_string("res://content/faction_quest/SkyLedger.txt")
 		var trip := sky.substr(sky.find("Place road"),sky.find("variable asked")-sky.find("Place road"))
 		var lines := sky.substr(sky.find("Message: 1014"),sky.find("Message: 1020")-sky.find("Message: 1014"))
@@ -568,6 +579,8 @@ static func install_mod(h) -> bool:
 			if not pathname.ends_with(".csv"): return
 		if FileAccess.file_exists(h.sandbox.path_join("payload-relabel")):
 			content = content.replace("The Sealed Charter","Another Charter")
+			if pathname.ends_with("desk.csv"):
+				content += "text-catalog-v1,text-token-v1,save-slots,en,result.loaded,replace,en,false,false,,false,Journal chargé.\ntext-catalog-v1,text-token-v1,save-slots,en,result.committed,replace,en,false,false,,false,Journal enregistré.\n"
 		author.write(pathname,content)
 	write.call(mods.root.path_join("Overrides/replace-list.json"),JSON.stringify(Mods.envelope(Pack.Inputs.DOMAIN,Pack.ZIP,"patch",[{"id":"overlap","value":winner}])))
 	write.call(mods.root.path_join("Overrides/desk.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,hud,en,guild.quests.empty,add,en,false,false,,false,No manuscripts today.\ntext-catalog-v1,text-token-v1,quest-text,en,"+title+",add,en,false,false,,false,The Sealed Charter\ntext-catalog-v1,text-token-v1,hud,en,reward.post,add,en,false,false,,false,Your silver arrows await you in History.\n")
@@ -625,6 +638,8 @@ func mod_play(h,caller) -> void:
 	if not await course.press(h,KEY_ENTER,"menu") or not await course.press(h,KEY_E,""): return
 	await growth(h)
 	if not h.result().ok: return
+	var retired_offer := {}
+	var retired_request := {}
 	for loss in ["standing","mature","binding","defer","commit"]:
 		if not await open_custom(h,"record-00227" if loss=="defer" else "record-00230"): return
 		if not await course.see(h,"getting") or not await course.press(h,KEY_ENTER,"jobs"): return
@@ -643,6 +658,8 @@ func mod_play(h,caller) -> void:
 				# Controlled corruption after generation must unwind attachment.
 				owner.offers.values()[0].sites.hall.tier = -1
 			"commit":
+				retired_offer = runtime.messages.pending[runtime.messages.active].duplicate(true)
+				retired_request = owner.offers[retired_offer.social].input.duplicate(true)
 				h.check("two outstanding",2,owner.offers.size())
 				h.check("observer",true,runtime.observe(c.provider,session,self))
 		if not h.result().ok: return
@@ -693,7 +710,7 @@ func mod_play(h,caller) -> void:
 	var stale: Dictionary = actions.values()[0].token
 	h.check("target after ending",true,runtime.latest(CUSTOM).get("faction")==Overlay.Second and runtime.restore(c.provider,session,runtime.snapshot()))
 	h.check("obsolete history control",false,runtime.rewards.submit(c.provider,stale,"claim"))
-	h.check("terminal claim blocks save",true,c.saves.capture(c.saves.save_request({})).get("blocker")=="quest_state")
+	h.check("terminal requires a valid target",true,runtime.has_native_state() and not c.saves.capture(c.saves.save_request({})).ok)
 	if not h.result().ok: return
 	course.facts.write(Overlay.Guild,5)
 	m._commit(m.qualify(session,MAGES),0,"joined")
@@ -713,6 +730,15 @@ func mod_play(h,caller) -> void:
 			var assigned: Dictionary = runtime.view(id)
 			h.check("new earned discovery and running clock",true,assigned.clocks.due.due>runtime.now() and c.world.discovery.exact(session,assigned.sites.road.site))
 			await Payload.stage(h,"mixed")
+			if Payload.playing(h):
+				if not h.result().ok or FileAccess.file_exists(h.sandbox.path_join("haven")): return
+				await h.load_slot(h.observations.mixed_save.identity)
+				await h.frames(6)
+				h.check("fresh occupied hall",true,c.gates.session!=session and c.gates.gameplay_input() and runtime.occupied("placed-5"))
+				session = c.gates.session
+				h.check("obsolete offer and start rejected",true,not owner.answer(retired_offer,"yes") and not runtime.start(c.provider,retired_request).ok and not runtime.rewards.submit(c.provider,stale,"claim"))
+				h.check("one Charter after live replacement",true,runtime.latest(CUSTOM).instance==1 and runtime._serial==2 and runtime.rewards.post.has(1) and possessions(Overlay.Second).gold==169)
+				return
 			if not h.result().ok: return
 		await finish(h,id)
 		h.check("latest commit",id,runtime.latest(NEXT).get("instance"))

@@ -567,7 +567,7 @@ replaces the whole resource, including unrelated records in that path.
   separate mature preference. Optional `defer_ms` is a positive game
   time interval up to 31,536,000,000 ms. Recontact the same representative
   and request work before expiry. A completed ordinary display closes
-  permanently for that request. Accepting prevents native saving.
+  permanently for that request. Finish the live decision before saving.
 * Translate the public title with `Templates.key(id,"title")`. The
   selected ID stays fixed even when two names coincide. Replace HUD
   `guild.gettingQuests1`, `guild.gettingQuests2` (first name),
@@ -591,7 +591,7 @@ starting play. The quest keeps the original key and changes the job to
 Gothway Garden desk after completing A Cold Draft. Take the job, step
 outside, accept the free transfer and release the learned projectile
 outdoors at Daggerfall before the deadline. A successful release pays
-nine gold. Save before taking work. Quest state still blocks native saves.
+nine gold. Save at a settled boundary after leaving the conversation.
 
 Patch the complete `data.text` and its `line_count` together. Keep message
 and branch references consistent, including the exact map link. Choose
@@ -623,12 +623,18 @@ change the fingerprint even when the title stays the same. Changing an item
 profile or provider also needs compatible ITEM data. Restore the original
 inputs before retrying. Restart after changing loose files. A package
 cannot supply a save validator, execute a saved type, claim an escrowed
-unit or lift the player save restriction.
+unit or authorize session readiness.
 
 The [payload check](../../../design_docs/development/evidence/IMP-038-1-PAYLOADS-2026-12-27.md#mod-support)
 uses the folder's 15 gold, the dependent ZIP's 17 and the loose winner's
-19. A private generation can account for outstanding work. Keep a
-pre-job slot for play until joint restoration is supported.
+19. [Native play](../../../design_docs/development/evidence/IMP-038-3-RECOVERY-2026-12-27.md)
+keeps the agreed amount and the specific escrowed unit. Save after
+leaving the conversation. Use K → Actions to Check an uncertain operation,
+Retry an eligible refusal or Claim an outstanding item. Post-job claims
+remain in History while the next job runs. Replacing a caption cannot
+turn an earlier payment into another award. Use the save-slots keys
+`result.loaded`, `result.committed`, `result.quest_deferred` and
+`result.quest_state` for feedback. A wait does not certify a commit.
 
 The [reference check](../../../design_docs/development/evidence/IMP-038-2-REFERENCES-2026-12-27.md#mod-support)
 also reconstructs the occupied hall in a disposable editor session.
@@ -691,7 +697,7 @@ directions accurate. Earned lines keep their committed wording.
 These are data declarations. A mod cannot supply a payment callback,
 create currency through the public inventory, or enable a legacy command
 by naming it here. Test with a fresh pre-offer save and the intended
-locked content. Native saves after acceptance await IMP-038.
+locked content. Keep all required definitions available after acceptance.
 
 ### Social jobs
 
@@ -704,7 +710,9 @@ for information. Optional 1005 is active spoken news, 1006/1007 are
 post-failure/success news and 1008/1009 are success/failure greetings.
 The two localized decision IDs for this offer are `yes` and `no` in
 `quest-text`, for example `packs_sdfu_hstreet-watch.1000.answer.yes`.
-The warning is `hud/talk.work.save`. Preserve its meaning in translations.
+Keep the offer focused on the job and its terms. The old `hud/talk.work.save`
+warning has retired. Translate capture refusals in `save-slots` as described
+under [Pay a guild job](#pay-a-guild-job).
 
 A folder or ZIP with capability `data.faction-quest-inputs-v1` can
 declare the following patch in its manifest's content array. It can also
@@ -802,8 +810,8 @@ The [fixture builder](../../tests/quest_pack_cases.gd) changes the
 three-minute folder clock to two minutes in Night.zip. The loose program
 then selects one minute and earns an extra translated late entry.
 Revalidate and publish the whole locked plan before starting play.
-Quest history, including a completed one-time quest, still blocks native
-saving pending IMP-038. Use a disposable character for this review.
+Native history retains completed one-time jobs. Use a disposable
+character for this review.
 
 ### Bind a destination
 
@@ -1379,8 +1387,7 @@ notice translations. Retry, Check result and Abandon quest use stable
 actions independent of text. A replacement HUD must acknowledge the
 visible announcement as described in the
 [recovery contract](../quest/EXECUTION.md#recovery-controls-and-delivery).
-Scripted inspection, isolated author starts and native quest saves remain
-future integrations.
+Scripted inspection and isolated author starts remain future integrations.
 
 ### Replace the Journal view
 

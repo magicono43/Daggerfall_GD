@@ -626,6 +626,18 @@ func speaking(claim: Dictionary, admission := false) -> bool:
 	var fresh := _offer(row,claim.action,claim.mapping)
 	return fresh.route==claim.route and fresh.service==claim.service and fresh.get("candidates",{})==claim.get("candidates",{})
 
+# Native claims preserve the original actor and action, never access.
+# Mint local contact facts only after a fresh target, reach and access check.
+func renew_delivery(owner: RefCounted, claim: Dictionary) -> bool:
+	var c: RefCounted = _core.get_ref()
+	if owner!=c.quests or not owner.current() or claim.has("incarnation"): return false
+	var row: Dictionary = _by_actor.get(claim.actor,{})
+	if row.is_empty(): return false
+	var fresh := {"incarnation":_incarnation,"revision":row.revision,"access":c.world.interaction_revision(),"activation":c.world._assembly()._committed.activation_version}
+	if not delivery_current(owner,claim.merged(fresh)): return false
+	claim.merge(fresh)
+	return true
+
 func delivery_current(owner: RefCounted, claim: Dictionary) -> bool:
 	var c: RefCounted = _core.get_ref()
 	return owner==c.quests and _speaker_current(claim)

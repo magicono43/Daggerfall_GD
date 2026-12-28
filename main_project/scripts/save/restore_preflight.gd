@@ -103,13 +103,8 @@ func _prepare(owner: Object, ticket: Dictionary, selection: Dictionary) -> Dicti
 	if bytes.size() != length: return fail("read_failed","The committed generation read was incomplete. Retry or choose another save.")
 	if Bundle.digest(bytes) != reference.sha256: return fail("generation_mismatch","The committed generation digest changed. Restore the exact file or choose another save.")
 	var reading := Time.get_ticks_usec() if core.reconstruction.measure else 0
-	var decoded := _read_payloads(bytes,reference.identity,profile,checked_profile,_active.bind(owner,ticket))
+	var decoded := _read_playable(bytes,reference.identity,profile,checked_profile,_active.bind(owner,ticket),owner,ticket,selection)
 	if not decoded.ok: return decoded
-	if not decoded.payloads.get(Bundle.QUEST,{}).get("state",{}).is_empty():
-		if owner.get_script()==null or owner.get_script().resource_path!="res://scripts/session/m2_entry_provider.gd" or not owner.has_method("quest_review") or not owner.quest_review(ticket) or profile[Bundle.QUEST].owner!=core.quests.persistence:
-			return _refusal()
-		var capable: Dictionary = owner.validate_quest_review({"ticket":ticket,"selection":selection,"payloads":decoded.payloads})
-		if not capable.ok: return capable
 	var consequences: Array = checked_profile.consequences
 	var clock_compatibility: String = checked_profile.clock
 	if profile.has("base/standing") and profile["base/standing"].owner==core.factions:
@@ -193,15 +188,24 @@ func _read_payloads(bytes: PackedByteArray, identity: Dictionary, profile: Dicti
 		if not absent.ok: return absent
 	return decoded
 
-func _read_playable(bytes: PackedByteArray, identity: Dictionary, profile: Dictionary, declared: Dictionary, current: Callable) -> Dictionary:
+func _read_playable(bytes: PackedByteArray, identity: Dictionary, profile: Dictionary, declared: Dictionary, current: Callable, owner: Object = null, ticket := {}, selection := {}) -> Dictionary:
 	var decoded := _read_payloads(bytes,identity,profile,declared,current)
 	if not decoded.ok: return decoded
-	if not decoded.payloads.get(Bundle.QUEST,{}).get("state",{}).is_empty():
+	var state: Dictionary = decoded.payloads.get(Bundle.QUEST,{}).get("state",{})
+	if state.is_empty(): return decoded
+	var core: RefCounted = _core.get_ref()
+	if owner==null or owner!=core.provider or owner.get_script()==null or owner.get_script().resource_path!="res://scripts/session/m2_entry_provider.gd" or not owner.has_method("quest_course") or not owner.quest_course(ticket) or profile[Bundle.QUEST].owner!=core.quests.persistence:
 		return _refusal()
+	var capable: Dictionary
+	if owner.quest_review(ticket):
+		capable = owner.validate_quest_review({"ticket":ticket,"selection":selection,"payloads":decoded.payloads})
+	else:
+		capable = core.quests.persistence.Restore.capabilities(core.quests,state)
+	if not capable.ok: return capable
 	return decoded
 
 func _refusal() -> Dictionary:
-	return fail("unsupported_reconstruction","base/quest requires quest registration and recovery before play.")
+	return fail("unsupported_reconstruction","This session cannot restore the required quest owners.")
 
 func _dependencies(profile: Dictionary, payloads: Dictionary) -> Dictionary:
 	var declarations := {}
@@ -265,7 +269,7 @@ func reconstruction_profile(owner: Object, ticket: Dictionary, token: int) -> Di
 ## CORE checks a narrow receipt; it need not copy a full inventory to confirm it.
 func attest(owner: Object, ticket: Dictionary, token: int) -> Dictionary:
 	if not _current(owner,ticket,token): return fail("stale_candidate","Prepared native input no longer belongs to this request/provider/content.")
-	if not _candidate.payloads.get(Bundle.QUEST,{}).get("state",{}).is_empty() and not owner.quest_review(ticket): return _refusal()
+	if not _candidate.payloads.get(Bundle.QUEST,{}).get("state",{}).is_empty() and not owner.quest_course(ticket): return _refusal()
 	var profile: Variant = owner.save_restore_profile(ticket.duplicate(true))
 	if not _current(owner,ticket,token) or profile != _candidate.profile: return fail("stale_candidate","Native restore provider declarations changed. Retry with a fresh request.")
 	if not _core.get_ref().items.persistence.prepared_current(owner,ticket,_candidate.item_candidate): return fail("stale_candidate","The original ITEM preparation was retired. Retry with a fresh request.")

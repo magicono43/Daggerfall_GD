@@ -51,16 +51,18 @@ The stock provider has no native CHAR/MOVE/WORLD/RULE validators and rejects wit
 **IMP-038 Increment 1.** The [native QUEST contract](SAVE_NATIVE_OWNER_CONTRACT.md#imp-038-native-quest-payload)
 declares source-dependent presence. The decoder enforces the format before
 interpreting participants. Validate local payloads and detached joins under
-the current content lock. Even an otherwise coherent nonempty QUEST record
-fails playable admission before dependencies, replacement or reconstruction.
+the current content lock. **Increment 3** admits nonempty state only for
+the exact stock M2 provider, current CORE load and matching QUEST owner.
+Require compatible commands, services, presentation data, geography,
+ownership and protected books before replacement. Refuse unscoped reads
+as playable input. Recheck authority on attestation.
 An empty record requires no hydration or phase acknowledgement. No fallback
 to an older slot or alternate generation.
 
 **Increment 2, isolated review.** Only the actual M2 editor entry script,
 ph-crossing-v1 fixture with quest review enabled, matching DEV-014 storage
 under `tests/.checks`, current ticket and `phase-only-v1` intent together
-admit a nonempty candidate. A normal selection still returns
-`unsupported_reconstruction`. Never derive permission from saved data.
+admit the phase-only course. Never derive permission from saved data.
 Use the same committed reference, length and digest, participant validators,
 detached joins and ITEM preparation. Check local service and context
 support on a scratch plan before teardown. A protected book needs its

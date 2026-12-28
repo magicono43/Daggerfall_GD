@@ -471,6 +471,7 @@ func _exterior_arrival(scope: String) -> bool:
 	return true
 var greeting: Control
 var dungeon_message: Control
+var _staged_question: Control
 var talk_view: Control
 
 func show_greeting(ticket: Dictionary, text: String) -> void:
@@ -616,7 +617,7 @@ func native_gameplay_view() -> bool:
 	return state.ready and not core.busy() and state.session == _native_reveal_scope and windows.top().is_empty() and quit_phase.is_empty() and not action_input.disconnect_pending()
 
 func show_native_loaded(result: Dictionary) -> void:
-	gameplay_hud.notify(result.session,{"key":"session.loaded","context":str(result.id),"text":save_text("result.loaded","Saved session restored.")})
+	gameplay_hud.notify(result.session,{"key":"session.loaded","context":str(result.id),"text":save_text("result.loaded","Game loaded.")})
 
 func begin_load_disclosure(ticket: Dictionary, consequences: Array) -> void:
 	if _disclosure_request == ticket: return
@@ -861,6 +862,21 @@ func validate_native_ui() -> Dictionary:
 	candidate.view.dispose()
 	return {"ok":true}
 
+func stage_quest_prompt(packet: Dictionary, plan: Dictionary) -> bool:
+	if not core.completion.participant_current(core.provider,packet,"ui") or is_instance_valid(_staged_question): return false
+	var top := windows.top()
+	if not top.get("data",{}).get("authored",false) or not _prompt_owners.has(top.id): return false
+	_staged_question = preload("res://scripts/ui/dungeon_message.gd").new()
+	host.add_child(_staged_question)
+	return _staged_question.stage_native(self,top,_prompt_owners[top.id],plan)
+
+func _question_ready(scope: String) -> bool:
+	var messages = core.quests.messages
+	if messages.active==0: return not is_instance_valid(_staged_question)
+	if not is_instance_valid(_staged_question): return false
+	var ticket: Dictionary = _staged_question.layer
+	return ticket.scope==scope and ticket.id==messages.pending[messages.active].prompt and windows.settled_prompt(ticket.id) and _staged_question.bound_context==windows.context_generation and _prompt_owners.get(ticket.id)==messages.respond
+
 func prepare_native_ui(owner: Object, packet: Dictionary, context: Dictionary) -> Dictionary:
 	if not core.completion.participant_current(owner,packet,"ui"): return {"ok":false}
 	if save_picker != null:
@@ -880,6 +896,7 @@ func prepare_native_ui(owner: Object, packet: Dictionary, context: Dictionary) -
 	if not vitals_view.bind(packet.ticket.scope,context.actor) or not gameplay_hud.bind(packet.ticket.scope): return {"ok":false,"reason":"Required restored HUD unavailable."}
 	vitals_view.visible = false
 	interaction_targets.synchronize()
+	if not core.quests.messages.prepare_native(packet): return {"ok":false,"reason":"Required quest presentation could not be restored."}
 	return {"ok":core.completion.attest(self,packet)}
 
 func prepare_native_input(owner: Object, packet: Dictionary) -> Dictionary:
@@ -906,6 +923,7 @@ func prepare_native_presentation(owner: Object, packet: Dictionary) -> Dictionar
 	if not art.ok: return art
 	var utility: Dictionary = utility_presentation.prepare_native(packet)
 	if not utility.ok: return utility
+	if not _question_ready(packet.ticket.scope): return {"ok":false,"reason":"Required question was withdrawn."}
 	_native_reveal_scope = packet.ticket.scope
 	return {"ok":core.completion.attest(self,packet)}
 func _prepare_combat_media(scope: String) -> void:
@@ -1373,7 +1391,13 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 		shell.controller.providers.inventory_views.stock = preload("res://scripts/ui/inventory_view.gd")
 	core.saves.storage = shell.controller.storage
 	core.saves.definitions = shell.controller.providers.definitions
-	core.saves.progress.connect(func(_value: Dictionary):
+	core.saves.progress.connect(func(value: Dictionary):
+		if value.kind=="quest_deferred" and value.session==core.gates.session:
+			if save_picker!=null and save_picker.active():
+				save_picker.set_feedback(value)
+				schedule_render()
+			else:
+				gameplay_hud.notify(value.session,{"key":"session.save_wait","context":value.operation,"text":save_outcome(value)})
 		if not quit_phase.is_empty(): host.call_deferred("advance_shutdown"))
 	core.saves.cleanup_changed.connect(func(result: Dictionary):
 		if result.root != host.controller.storage.adapter.root: return
@@ -1532,7 +1556,11 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 					owner.get_object().interrupted(id)
 				_prompt_owners.erase(id))
 	core.diagnostic.connect(func(reason: String): host.controller.logger.message("WARNING", reason))
-	core.retiring.connect(func(_scope: String): _prompt_owners.clear())
+	core.retiring.connect(func(_scope: String):
+		_prompt_owners.clear()
+		if is_instance_valid(_staged_question):
+			_staged_question.queue_free()
+			_staged_question = null)
 
 func _guild_notice(scope: String, id: String, kind: String) -> void:
 	if not core.factions.current(scope) or gameplay_hud==null: return
@@ -1776,7 +1804,7 @@ func required_save_feedback(value: Dictionary) -> void:
 	# CORE-018 distinguishes ordinary refusals from actual write/load
 	# failures. Never cover a prompt or picker with a shortcut result.
 	if kind in ["missing_quicksave","busy","unsettled"] or (kind == "required_capture_failed" and (core.interactions.has_pending_followups() or not core.corpses.recovery_preparations(scope).is_empty())):
-		if kind in ["unsettled","required_capture_failed"]:
+		if kind in ["unsettled","required_capture_failed"] and value.get("blocker")!="quest_state":
 			feedback = recovery.label("save_wait","Can't save yet. Check Pause for unfinished actions.")
 		if scope == _native_reveal_scope and not scope.is_empty():
 			recovery.notify(scope,"session.quick_blocked",kind,feedback)
@@ -2140,7 +2168,11 @@ func render() -> void:
 	if dungeon_text:
 		if backdrop != null: backdrop.visible = false
 		margin.visible = false
-		if not is_instance_valid(dungeon_message):
+		if is_instance_valid(_staged_question) and _staged_question.layer.id==top_prompt.id:
+			dungeon_message = _staged_question
+			_staged_question = null
+			dungeon_message.reveal_native()
+		elif not is_instance_valid(dungeon_message):
 			dungeon_message = preload("res://scripts/ui/dungeon_message.gd").new()
 			host.add_child(dungeon_message)
 			dungeon_message.open(self,top_prompt,_prompt_owners[top_prompt.id])
@@ -2289,6 +2321,14 @@ func render() -> void:
 		view._sync()
 		return
 	else:
+		# Save feedback was already rendered above with its diagnostic tooltip.
+		if top_window == "message" and not message.is_empty() and message == _save_feedback_text and top_prompt.data.get("text") == message:
+			host.button("OK", func():
+				message = ""
+				windows.close(top_prompt.id))
+			restore_focus()
+			view._sync()
+			return
 		if not showing_inventory:
 			host.label("Active session", 18)
 			host.label("HUD" if core.gates.hud_visible() else "")
@@ -2304,7 +2344,7 @@ func render() -> void:
 			if core.world.projection(state.session).get("state",{}).get("scenario",{}).get("capability") == "dungeon-geometry-native-v1":
 				host.label("Geometry review: source doors are closed; mechanisms, population, treasure and exterior travel are deferred. Walking saves preserve this review composition.",15)
 				host.label(core.world.projection(state.session).state.knowledge.label+"\nPhysical position (metres): "+str(placement.snapshot().position),15)
-			elif m2_walking() and not core.quests.capture_blocked(): host.label("Finish your swing and close inventory before saving." if core.physical.available() else "Save/load is available. Combat, opponents and loot are pending.",15)
+			elif m2_walking(): host.label("Finish your swing and close inventory before saving." if core.physical.available() else "Save/load is available. Combat, opponents and loot are pending.",15)
 			recovery.render_pause(top)
 			if not core.corpses.recovery_preparations(state.session).is_empty(): render_remains_recovery(state.session)
 			host.button("Save",func(): open_save_picker("save"))

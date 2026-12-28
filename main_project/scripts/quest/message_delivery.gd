@@ -90,10 +90,37 @@ func checkpoint() -> Dictionary:
 			"message":m.scope.message,"variant":m.variant,"values":m.values.duplicate(true),"entities":m.entities.duplicate(true)})
 	return {"rows":rows}
 
-func rebuild(rows: Array, instances: Dictionary) -> Dictionary:
+func _cold(packet: Dictionary) -> bool:
+	if packet.is_empty(): return false
+	var r: RefCounted = _runtime.get_ref()
+	var c: RefCounted = r.core()
+	return c.quests==r and r.scope==packet.ticket.scope and r._character==packet.selection.reference.identity.character and r._ticket==packet.content and c.completion.participant_current(c.provider,packet,"ui")
+
+func prepare_native(packet: Dictionary) -> bool:
+	if restored.is_empty(): return pending.is_empty() and active==0
+	if not _cold(packet) or active!=0 or not pending.is_empty(): return false
+	var r: RefCounted = _runtime.get_ref()
+	var plan := rebuild(restored.values(),r._instances,packet)
+	if plan.is_empty() or not _cold(packet): return false
+	if plan.front!=0:
+		var windows: RefCounted = r.ports.shell.get_ref().windows
+		var prepare := func() -> Dictionary:
+			return {"ok":_open(plan.pending[plan.front],"",packet)}
+		var validate := func() -> Dictionary:
+			return {"ok":_cold(packet)}
+		if not windows.present_child("prompt",r.scope,prepare,validate).ok: return false
+		if not windows.settled_prompt(plan.pending[plan.front].prompt): return false
+		if not r.ports.shell.get_ref().stage_quest_prompt(packet,plan.content): return false
+	pending = plan.pending
+	active = plan.front
+	restored.clear()
+	return true
+
+func rebuild(rows: Array, instances: Dictionary, packet := {}) -> Dictionary:
 	var r: RefCounted = _runtime.get_ref()
 	var staged := {}
 	var front := 0
+	var content := {}
 	for row in rows:
 		var q: RefCounted = instances.get(row.instance)
 		if q==null or q.state.resume<0 or not q.state.fault.is_empty() or staged.has(row.instance): return {}
@@ -116,14 +143,15 @@ func rebuild(rows: Array, instances: Dictionary) -> Dictionary:
 			"clue":q.definition.model.get("clues",{}).get(row.message,{}),"answers":answers,"prompt":"",
 			"seen":row.seen,"page":row.page,"pages":row.pages,"status":row.status,"response":""}
 		if row.completed: p.completed = true
-		if not _valid(p,q,""): return {}
-		var result := _project(p,Words.locale(r))
+		if not _valid(p,q,"",packet): return {}
+		var result := _project(p,Words.locale(r),packet)
 		if not result.ok or result.pages.size()!=row.pages: return {}
 		if row.status=="open":
 			if front!=0: return {}
 			front = row.instance
+			content = result
 		staged[row.instance] = p
-	return {"pending":staged,"front":front}
+	return {"pending":staged,"front":front,"content":content}
 
 # Reserve the new layer while the original request still owns its hold.
 # Failure discards the provisional child before any owner is replaced.
@@ -149,59 +177,41 @@ func publish(plan: Dictionary) -> void:
 	shell.windows.retire_layer(old,r.scope)
 	shell.schedule_render()
 
-func _open(p: Dictionary, replacing := "") -> bool:
+func _open(p: Dictionary, replacing := "", packet := {}) -> bool:
 	var r: RefCounted = _runtime.get_ref()
 	var view: RefCounted = r.ports.shell.get_ref()
 	if view==null or view.windows.top().get("id","")!=replacing: return false
-	var content := _project(p,Words.locale(r))
+	var content := _project(p,Words.locale(r),packet)
 	if not content.ok: return false
 	var responses: Array = content.labels.keys()
 	if responses.is_empty(): responses.append("ok")
 	if p.answers.policy!="locked": responses.append(p.answers.policy)
 	var token: String = view.show_prompt({"dungeon":true,"hide_hud":true,"kind":"information" if content.labels.is_empty() else "quest-response",
 		"quest":p.operation,"authored":true,"text":content.text,"responses":responses,"page":p.page,"policy":p.answers.policy},respond)
-	if token=="" or not r.current() or view.windows.top().get("id")!=token: return false
+	if token=="" or (not r.current() and not _cold(packet)) or view.windows.top().get("id")!=token: return false
 	p.prompt = token
 	p.status = "open"
 	p.pages = content.pages.size()
-	if replacing=="":
+	if replacing=="" and packet.is_empty():
 		pending[p.instance] = p
 		active = p.instance
 	return true
 
-func _project(p: Dictionary, lang: String) -> Dictionary:
+func _project(p: Dictionary, lang: String, packet := {}) -> Dictionary:
 	var r: RefCounted = _runtime.get_ref()
 	var m: Dictionary = p.message
 	var presentation: RefCounted = r.ports.shell.get_ref().host.controller.providers.presentation
-	var result := Words.render(r,m,lang,presentation)
+	var cold := _cold(packet)
+	var result := Words.Text.resolve(r._registry,m.scope,m,lang,true,presentation) if cold else Words.render(r,m,lang,presentation)
 	if not result.ok: return result
-	var pages := []
-	var lines := []
-	var line := ""
-	for token in result.tokens:
-		match token.kind:
-			"text": line += token.text
-			"line_break","justify_center","justify_left","page_break":
-				if line!="" or token.kind!="page_break": lines.append([line,token.kind=="justify_center"])
-				line = ""
-				if lines.size()==23 or token.kind=="page_break":
-					if not lines.is_empty(): pages.append(lines)
-					lines = []
-			"record_end": pass
-			_: return {"ok":false}
-	if line!="": lines.append([line,false])
-	if not lines.is_empty(): pages.append(lines)
+	var pages := Words.pages(result.tokens)
 	if pages.is_empty(): return {"ok":false}
-	if p.get("social","")!="":
-		var caution := preload("res://scripts/save/presentation.gd").text(r._registry,lang,"talk.work.save","Accepting this job prevents saving, even after completion.",{},"hud")
-		if pages.back().size()>20: pages.append([])
-		pages.back().append([caution,false])
 	var labels := {}
 	var options: Dictionary = p.answers.branches
 	if p.clue.get("boundary")=="activate": options = {"activate":{"label":"Ask about this"},"ok":{"label":"Close"}}
 	for id in options:
 		var instance := Words.literal(r._registry,m.scope,m.scope.quest,m.scope.message,options[id].label,id)
-		var label := Words.render(r,instance,lang,presentation,true)
+		var label := Words.Text.resolve(r._registry,m.scope,instance,lang,true,presentation,true) if cold else Words.render(r,instance,lang,presentation,true)
 		if not label.ok: return label
 		labels[id] = label.text
 	return {"ok":true,"pages":pages,"labels":labels,"text":result.text,"scope":m.scope.duplicate(),"locale":lang}
@@ -218,10 +228,11 @@ func project(prompt: String, lang: String) -> Dictionary:
 	if not result.ok or result.pages.size()!=p.pages: return {"ok":false}
 	return result
 
-func _valid(p: Dictionary, q: RefCounted, choice: String) -> bool:
+func _valid(p: Dictionary, q: RefCounted, choice: String, packet := {}) -> bool:
 	var r: RefCounted = _runtime.get_ref()
 	var s: Dictionary = q.state
-	if s.resume<0 or not s.fault.is_empty() or not r.current() or r._character!=r.core().saves.current_character(): return false
+	if s.resume<0 or not s.fault.is_empty(): return false
+	if not _cold(packet) and (not r.current() or r._character!=r.core().saves.current_character()): return false
 	var t: Dictionary = q.definition.model.tasks[s.resume]
 	var cursor: Dictionary = s.tasks[t.id]
 	if cursor.dropped or not q.allowed(t) or q.operation_id(t.id,cursor.run,cursor.next-1)!=p.operation: return false
@@ -238,10 +249,15 @@ func _valid(p: Dictionary, q: RefCounted, choice: String) -> bool:
 		if actor!=p.message.scope.actor or person.is_empty(): return false
 		if not person.loaded:
 			if p.status!="deferred": return false
-		elif cursor.claim.incarnation!=people._incarnation or not row.dialogue or row.flags.has("hidden") or row.flags.has("muted"): return false
+		elif cursor.claim.get("incarnation",people._incarnation)!=people._incarnation or row.is_empty() or not row.dialogue or row.flags.has("hidden") or row.flags.has("muted"): return false
 		# A deferred reader may have walked away. Repeat the original MOVE
 		# target/access check at commitment, never on layout or highlight.
-		if p.status=="answered" and (not cursor.claim.has_all(["revision","activation","access"]) or not people.delivery_current(r,cursor.claim)): return false
+		# The open modal quarantines MOVE rays. Only the ensuing task
+		# pass can authorize a branch, after the prompt has surrendered input.
+		if p.status=="answered":
+			if not cursor.claim.has("incarnation"):
+				if not people.renew_delivery(r,cursor.claim): return false
+			elif not cursor.claim.has_all(["revision","activation","access"]) or not people.delivery_current(r,cursor.claim): return false
 	if s.giver!="" and not r.ports.authorized(r.ports.issuer(s.giver),s.get("guild",{}).get("speaker",s.faction)): return false
 	q._read_error = ""
 	return q._matches(r,t,t.has("interaction") or t.has("crossing") or t.has("item_event") or t.has("cast_event")) and q._read_error==""

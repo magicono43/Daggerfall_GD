@@ -245,7 +245,7 @@ binds discovery and the provider checks both before runtime reveal. There
 is no supported deed-dependent geometry to restore early. IMP-060 must
 provide early entitlement checks before any dependent reconstruction.
 Derived labels, views, scope, retry proof and installation revision are
-transient. Active QUEST refusal and separate ITEM custody still apply.
+transient. Apply native QUEST checks and separate ITEM custody.
 
 ## Placed people
 
@@ -313,14 +313,13 @@ closed Talk and rebuild only the derived index on demand. Keep existing
 placed identities. No sign, window, choice, site or quest is reconstructed
 from a roll. Leave the settlement to release the visit.
 
-The QUEST capture refusal below also covers unsettled display, deferred
-terms, picker, decision and follow-up. Controlled reconstruction compares
+The QUEST capture refusal below covers unsettled display, picker and
+live decisions. Retain supported deferred terms and follow-up. Controlled reconstruction compares
 the same live terms, policy and outstanding deliveries at the same clock
 and ticket, without transferring a claim. Social presentation must be closed. The
 [version 6 presentation boundary](../../main_project/scripts/quest/EXECUTION.md#journal-and-resumable-presentation)
 also supports an unanswered in-quest page under its own hold.
-No active or historical quest, one-time acceptance or pending greeting is
-native-save qualified. IMP-038 must bind the content ticket, character and TIME, register QUEST,
+IMP-038 must bind the content ticket, character and TIME, register QUEST,
 NPC, ITEM and WORLD identities, then validate issuer, role, layout, visit,
 reservation, resource and outstanding result links before enabling the
 first supported presentation. Recontact uses a fresh interaction.
@@ -354,10 +353,8 @@ No additional identity allocator or current-speaker reference is restored.
   tone result, allowance, quest permission or presentation state. Unsupported
   quest snapshots remain blocked. See [the runtime contract](../../main_project/scripts/npc/CONVERSATION.md).
 
-IMP-030 Increment 2 adds no native fields. An open, deferred, interrupted
-or answered but unsettled authored prompt belongs to the current QUEST
-session. Active quest capture remains unsupported. Do not overwrite a
-generation or reconstruct a pending decision from native SAVE. Increment 4
+IMP-030 Increment 2 adds no native fields. An interrupted or answered but unsettled authored prompt belongs to
+the current QUEST session. Native restore requires a settled page. Increment 4
 extends controlled reconstruction to [settled unanswered presentation](../../main_project/scripts/quest/EXECUTION.md#journal-and-resumable-presentation).
 Retain earned clues, once flags and journal facts independently of the
 delivery. Reject incomplete displays and unresolved commitments.
@@ -382,7 +379,7 @@ recovery. No inferred occupants, rerolls, catch-up or authorization on
 hydrate. At the next admitted access resolve due work once. Close the
 menu and finish any interrupted generation before saving. The session's
 assigned retry units and open intents are transient. Regional accounts
-remain independent. The IMP-029 quest refusal still applies.
+remain independent. Apply the current IMP-038 boundary.
 [Increment 3](ECON_QUOTE_CONTRACT.md) keeps the active visit capture
 guard through review. No draft, token, payment plan or acceptance
 history crosses a load. ITEM compatibility includes locked trade
@@ -888,7 +885,7 @@ day with TIME. The press digest includes typed regional postings.
 Rebuild wars by area and exclusive price bands without advancing time.
 The [ECON delivery](../../main_project/scripts/time/SCHEDULER.md#regional-exchange)
 blocks capture during partial work. No pending market restore, replay,
-implicit provider or automatic migration. Native QUEST refusal still applies.
+implicit provider or automatic migration. Apply native QUEST checks.
 
 IMP-037 Increment 3 installs `regional-prices-v1` for ordinary play.
 Require the completed absolute day, exactly one integer thousandths
@@ -947,17 +944,16 @@ each inactive membership and explains the loss of access. Use the same
 [discard or cancellable disclosure](SAVE_SLOT_WORKFLOW_CONTRACT.md#native-selection-and-core-confirmation)
 as other native recoveries. Cancellation leaves the current scope intact.
 
-Pending admissions, active initiations and unacknowledged awards are
-unsupported. Native QUEST history still blocks the whole capture even
-after an award. An isolated FACT round trip of a closed opportunity does
+Outstanding admission and award state requires the complete FACT and
+QUEST join. Preserve supported history after an award. An isolated FACT round trip of a closed opportunity does
 not establish joint support. Old required schemas are incompatible.
 
 ## IMP-038 native quest payload
 
 December 27, Increment 1. [Execution](../../main_project/scripts/quest/EXECUTION.md#native-quest-facts)
 and [evidence](evidence/IMP-038-1-PAYLOADS-2026-12-27.md) cover a **payload round trip**.
-The [public refusal](#imp-029-quest-refusal) continues through terminal History.
-No affected player generation can be published or enter reconstruction.
+[Increment 3](evidence/IMP-038-3-RECOVERY-2026-12-27.md) replaces the
+[temporary refusal](#imp-029-quest-refusal) for supported ordinary play.
 [Increment 2](evidence/IMP-038-2-REFERENCES-2026-12-27.md) uses a disposable
 editor catalog and the same preflight and replacement machinery for private
 generations. The player catalog cannot select these files.
@@ -974,7 +970,10 @@ generations. The player catalog cannot select these files.
   obligations in peers. No omission, parse fallback or implicit migration in
   format 2. Keep the original catalog selection, length, digest, CRC, byte,
   element, depth and numeric checks. Diagnostics are bounded.
-* The public coordinator stops at `unsettled / quest_state`. Private DEV-014
+* The public coordinator checks owner eligibility before and after
+  preparation. Only synchronous dispatch can briefly defer an admitted
+  publication. Retain the exact intent, never an incomplete snapshot.
+  Private DEV-014
   reserves a current target, takes the same storage lease, calls the shared
   preparation and collection and uses publication workers in isolated storage.
   MOVE may acknowledge already performed motion under its existing preparation
@@ -993,8 +992,7 @@ generations. The player catalog cannot select these files.
   the original target, scope and authority. Drop obsolete requests. No
   background pending-save queue or automatic save on close. Unsupported
   providers, variants and state outside current participant contracts remain
-  refused. A private candidate with nonempty state fails ordinary preflight
-  with `unsupported_reconstruction` before replacement or Session Restored.
+  refused. Unscoped validation grants no authority to play.
 
 ### Fields and dependencies
 
@@ -1018,7 +1016,7 @@ semantic sequence. Dictionary iteration or translated labels cannot bind an ID.
 | ITEM `items.links, handins, escrow, answers` | Typed unit, quantity, condition, profile, material, custody, usage and ending. Match possession or outstanding transfer, instance and role, destination, source and selected units. Held rewards use quest/reward custody outside inventory under ITEM counters. Check identity disjointness and the exact committed terms and cursor. | A transferred unit can precede its QUEST update. Retain only the pending result until acknowledgement. A claim consumes the exact escrow record once. No inference from current wealth. |
 | QUEST `rewards.work, lines, faults, serial`, ECON `economy`, FACT `standing` | Character and definition, instance/task/run/ordinal, ending or milestone, branch and entry, beneficiary, target, prerequisites, chosen material, award or price, quote and accepted tender. Distinguish closing work and independent post claims. Join posted ITEM result, standing packet, sequence, graph, revision and queued/active recruitment to their owners. | Retain outstanding decisions, assigned rolls and unacknowledged results. On delivery keep earned text, timestamp and structured benefit only. No completed posting tree. FACT retains standing and membership. ITEM retains money and possessions. ECON keeps regional accounts. |
 | QUEST task claims and WORLD `answers` | Authored spell predicate or matched cast ID under MAGIC serial. Transfer identity, command, source, destination, pixel, marker and admission policy, result committed/refused/rejected. Join the saved geographic pixel for committed travel. | Keep through exact branch assignment. No watch index, live session, ticket, run-time callback or transferable authority. |
-| QUEST `presentations, social` and earned entries | Message, variant, arguments, actor, entities, stable answer IDs, policy, page and completion. Retained terms, expiry, follow-up, rumor and learned answer. Journal consumes fallback, message keys, objective and provenance. | Release prompts and choices on resolution, temporary terms on expiry. Preserve earned wording across display edits. Rebuild controls and acquire new scoped holds only in Increment 3. |
+| QUEST `presentations, social` and earned entries | Message, variant, arguments, actor, entities, stable answer IDs, policy, page and completion. Retained terms, expiry, follow-up, rumor and learned answer. Journal consumes fallback, message keys, objective and provenance. | Release prompts and choices on resolution, temporary terms on expiry. Preserve earned wording across display edits. Restore fresh control holds before reveal. Resolve NPC knowledge rolls against earned roles, public clock due times and retained topics in [Talk](../../main_project/scripts/npc/CONVERSATION.md#journal-return-and-pending-presentation). |
 | Existing WORLD, placed conversation, notebook and variant owners | Geographic point, origin, visit, weather, resolved layout, world variant, discovery sources, automap knowledge, notes, annotations, memory and visits. Join the original IDs. The scene host alone does not identify a travel destination. | Continue existing inactive map-only disclosure and provenance rules. An unavailable label cannot establish a live quest site, satisfy a required dependency or confer discovery. No cache snapshots. |
 
 ### Dungeon members and custody
@@ -1040,9 +1038,7 @@ after the book moves from a corpse into player inventory.
 A logical site can be saved before it has residents. Parked physical
 actors, parked corpses, construction in progress, orphaned visit custody,
 unqualified property claims and world variants remain unsupported. Do
-not drop them to force a capture. Joint work must distinguish carried
-visit custody from actors to register and must verify detached resources
-and cleanup across departure before enabling public saves.
+not drop them to force a capture. Re-enter the owning dungeon to restore attached custody before saving.
 
 The [phase-only course](SAVE_RECONSTRUCTION_CONTRACT.md#phase-participant-interface)
 registers character-scoped instances and outcomes, pending orders and site
@@ -1066,6 +1062,18 @@ No saved capability can authorize dispatch. Increment 3 owns eligible
 resumption, UI and recovery, including scoped retry and notice suppression.
 
 ## IMP-029 quest refusal
+
+**Superseded by IMP-038 Increment 3, December 27.** Preserve all required
+facts in format 2, including settled dialogue terms, partial settlement,
+uncertain answers, recovery, History and one-time eligibility. A live
+interaction, open offer decision, unstable page, action in progress,
+unsettled peer or unsupported visit still blocks capture. Detached quest
+foes require returning to their owning dungeon. A settled unanswered page
+can be collected at the owner boundary without granting a save shortcut
+through the modal. Restore it under cover with a fresh hold. See
+[execution](../../main_project/scripts/quest/EXECUTION.md#native-quest-facts)
+and [completion](SAVE_COMPLETION_CONTRACT.md#admission-and-required-work).
+The following records describe the original temporary gates.
 
 **IMP-031 Increment 3.** Keep the last good pre-offer save. Refuse active
 and ended action state, including prompts, watches, matched casts, pending

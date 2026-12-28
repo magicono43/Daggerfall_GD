@@ -432,6 +432,12 @@ func outside(h) -> void:
 		if not await terrain._settle(h): return
 		if not await terrain._place(h,x,-40,0): return
 	if not await terrain._settle(h): return
+	await at_gate(h,false)
+
+func at_gate(h,restored: bool) -> void:
+	var w: RefCounted = h.core.world
+	var terrain := Terrain.new()
+	h.observations.placements = []
 	var routes: Dictionary = w._assembly().registry.point_query("world.arrivals",{"layout":NEAR,"side":"dungeon"})
 	if not routes.ok: h.check("gate lookup",true,routes.ok); return
 	var gate: Dictionary = routes.routes.back().entrance
@@ -458,7 +464,7 @@ func outside(h) -> void:
 	if resources:
 		h.core.quest_members.probe = {"active":true}
 		if not FileAccess.file_exists(h.sandbox.path_join("queue-at-gate")): h.core.enemies.faults.before_commit = _change_original.bind(h)
-	if quest:
+	if quest and not restored:
 		var setup := preload("res://tests/quest_execution_cases.gd")
 		var request := setup.request(h.core,1,setup.PACK+("tower" if resources else "gate"),"",0)
 		var start: Dictionary = runner.start(h.core.provider,request)
@@ -497,6 +503,11 @@ func outside(h) -> void:
 		var token: Dictionary = runner.sites.handle(1,"keep","guide")
 		var binding: Dictionary = runner.view(1).sites.keep
 		h.observations.site_link = [token,binding,w.spatial.context(w._scope),runner.view(1)]
+		if restored:
+			var sentry: Dictionary = runner.view(1).sites.store.links.sentry
+			for source in w.population.state.sources.values():
+				if source.identity.placement==sentry.placement and source.identity.record==sentry.record:
+					h.observations.sentry = [source.duplicate(true),h.core.quest_members.probe.duplicate(true),h.core.enemies._actors.get(source.actor),h.core.enemies.placement._bodies.has(source.actor)]
 		h.check("logical marker on live geometry",true,runner.sites.live(token) and runner.view(1).locals.arrived and runner.view(1).tasks.threshold.run==1)
 		if not h.result().ok: return
 		if resources:
@@ -508,6 +519,9 @@ func outside(h) -> void:
 		if resources:
 			h.check("only detached facts",true,h.core.enemies.quest.parked.size()==2 and h.core.quest_members.rows.is_empty() and h.core.quest_members._bodies.is_empty())
 			h.check("old supply stale","stale",h.core.quest_members.supply(w._scope,-1,[1,"keep","guard"]))
+			if restored:
+				var target: Dictionary = h.core.saves.new_target("Detached")
+				h.check("parked custody refused",true,target.ok and h.core.saves.capture(h.core.saves.save_request(target.target)).kind=="unsupported_reconstruction")
 			if not h.result().ok or not await _outdoor(h): return
 		h.check("unloaded handle obsolete",true,not runner.sites.live(token) and runner.view(1).sites.keep==binding)
 		if not h.result().ok: return
@@ -866,7 +880,7 @@ func _recover_death(h,d: Dictionary) -> bool:
 	h.terminals.clear()
 	await h.save_named("Unsettled Tower",false)
 	var rejection: Dictionary = h.observations["save-Unsettled Tower"]
-	h.check("quest refusal with recovery guidance",true,rejection.get("kind")=="unsettled" and rejection.get("blocker")=="quest_state" and h.shell.save_picker.feedback=="This build cannot save quest progress. Continue playing or load an earlier save.")
+	h.check("unfinished corpse work keeps save closed",true,rejection.get("kind")=="required_capture_failed" and rejection.get("reason","").contains("base/corpse") and h.shell.save_picker.feedback!="")
 	if not h.result().ok: return false
 	if h.shell.save_picker!=null and h.shell.save_picker.active(): h.shell.save_picker.back()
 	h.shell.render()

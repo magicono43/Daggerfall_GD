@@ -12,6 +12,13 @@ static func install_signal(h) -> bool:
 	const Folder := "res://tests/fixtures/quest/GuildSignal/"
 	for file in ["mod.json","signal.json"]:
 		author.write(root.path_join("Mods/GuildSignal/"+file),FileAccess.get_file_as_string(Folder+file))
+	if FileAccess.file_exists(h.sandbox.path_join("item-watch")):
+		var program := "QuestFormat: 1\nQuest: ItemSignal\nStart: giverless deferred repeat\nQRC:\nQBN:\nvariable signaled\ntask watch event\ncondition @quest:cast@1 player-item effects light\noperation @quest:set@1 signaled\n"
+		var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Folder+"mod.json"))
+		manifest.content.append("watch.json")
+		author.write(root.path_join("Mods/GuildSignal/mod.json"),JSON.stringify(manifest))
+		var observer := {"domain":Pack.Inputs.DOMAIN,"path":"packs/guild.signal","operation":"add","entries":[{"id":"signal","value":Pack.Inputs.from_text("quest",program).value}]}
+		author.write(root.path_join("Mods/GuildSignal/watch.json"),JSON.stringify(observer))
 	var base: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Folder+"signal.json"))
 	var source: String = base.entries[0].value.data.text
 	var zip := author.manifest("signal.edits")
@@ -54,7 +61,11 @@ func signal_cast(h) -> void:
 	if not h.result().ok: return
 	var old: Dictionary = casting.ready_context(session,actor)
 	h.check("cancel release",true,casting.cancel(session,actor,old).ok and runtime.view(2).tasks.signal.claim.is_empty())
-	h.check("no book replay",true,runtime.restore(c.provider,session,runtime.snapshot()) and runtime.casts.waiting.size()==2)
+	if not Payload.playing(h):
+		h.check("no book replay",true,runtime.restore(c.provider,session,runtime.snapshot()) and runtime.casts.waiting.size()==2)
+	elif Payload.enabled(h):
+		await Payload.stage(h,"waiting")
+		if not h.result().ok: return
 	var ready: Dictionary = casting.ready(c.magic,selected)
 	var facts := []
 	var gate := {}
@@ -64,9 +75,19 @@ func signal_cast(h) -> void:
 		if not target.ok: return
 		gate.request = c.saves.save_request(target.target)
 		gate.original = gate.request.duplicate(true)
+		if Payload.playing(h): h.terminals.clear()
+	if Payload.playing(h) and Payload.enabled(h):
+		c.saves.progress.connect(func(value):
+			if value.kind=="quest_deferred":
+				gate.waiting = not c._save_capture and c.casting.announcing_release and c.saves.pending()
+				h.observations.wait = value)
 	casting.released.connect(func(e):
 		facts.append([e,casting._flights.has(e.cast),runtime.view(2).tasks.signal.claim,runtime.view(2).tasks.flash.claim])
 		if Payload.enabled(h):
+			if Payload.playing(h):
+				gate.token = c.gates.acquire("quest-test",session,["input"])
+				gate.result = await c.saves.publish(gate.request)
+				return
 			var deferred: Dictionary = Payload.collect(c,gate.request)
 			h.observations.deferred_capture = deferred.get("reason","")
 			h.check("no sampling in release",true,deferred.get("kind")=="unsettled" and not deferred.has("snapshot") and not c._save_capture and not c.saves.pending())
@@ -87,7 +108,13 @@ func signal_cast(h) -> void:
 			await h.frames(1)
 		h.check("matched before next eligible pass",true,casting.frame_ready() and runtime.view(2).tasks.signal.claim==facts[0][2])
 		h.check("same deferred target",gate.original,gate.request)
-		await Payload.stage(h,"signal",gate.request)
+		if Payload.playing(h):
+			for i in 1800:
+				if not c.saves.pending(): break
+				await h.frames(1)
+			load("res://tests/quest_entry_cases.gd").record(h,"signal")
+			h.check("same target at settlement",true,gate.get("result",{}).get("identity")==gate.original.target.identity and gate.get("waiting",false))
+		else: await Payload.stage(h,"signal",gate.request)
 		c.gates.release(gate.token,"quest-test")
 	await h.frames(24)
 	h.check("watches released",{},runtime.casts.waiting)
@@ -231,7 +258,7 @@ func play(h,caller) -> void:
 	h.observations.assigned = q
 	h.check("assigned and disclosed",true,q.get("origin",{}).get("id")==Fast.HOME and q.sites.road.site==destination and w.discovery.exact(session,destination) and q.clocks.due.due>runtime.now() and q.journal==["1010"])
 	h.check("no preview grant",before,possessions())
-	h.check("native refuses active",true,c.saves.capture(c.saves.save_request({})).get("blocker")=="quest_state")
+	h.check("native requires a valid target",true,runtime.has_native_state() and not c.saves.capture(c.saves.save_request({})).ok)
 	if not h.result().ok: return
 	h.check("sheltered",{"ok":true,"sky":""},c.climate.outdoor_sky(session,Fast.HOME))
 	var image: Dictionary = runtime.snapshot()
@@ -326,6 +353,11 @@ func play(h,caller) -> void:
 		h.observations.retry = [runtime.recovery(2),runtime.view(2)]
 		h.check("lost owner after publication",true,runtime.recovery(2).get("kind")=="rejected" and runtime.ports.writes==0 and runtime.view(2).tasks.depart.run==1 and runtime.view(2).journal==["1010"])
 		runtime.ports.blocked = false
+		if Payload.playing(h):
+			w.crossing.finished.disconnect(on_complete)
+			w.crossing.finished.disconnect(done)
+			await Payload.stage(h,"retry")
+			return
 		if not h.result().ok or not await _resolve_in_journal(h,2,"active","retry"): return
 	var covered := false
 	var worst := 0
@@ -418,7 +450,7 @@ func play(h,caller) -> void:
 	h.check("actual earned report",["1010","1013"] if late else ["1010","1013" if road else "1012","1020" if variant else str(1020+SKIES.find(sky))],outcome.journal)
 	h.check("paid once",gold+(0 if late else (11 if variant else 8)),possessions().gold)
 	h.check("released",true,w.crossing._quest_answers.is_empty() and not runtime.occupied(outcome.giver) and c.gates.gameplay_input() and runtime._awake.is_empty())
-	h.check("terminal refusal",true,c.saves.capture(c.saves.save_request({})).get("blocker")=="quest_state")
+	h.check("terminal requires a valid target",true,runtime.has_native_state() and not c.saves.capture(c.saves.save_request({})).ok)
 	if caller.mode=="sky-road": await Payload.stage(h,"road")
 	h.check("terminal reconstruction",true,runtime.restore(c.provider,session,runtime.snapshot()))
 	await _key(h,KEY_K)
@@ -428,7 +460,7 @@ func play(h,caller) -> void:
 	if h.rendered: await h.capture(h.host,"ledger-history")
 	await _key(h,KEY_ESCAPE)
 
-func ordinary(h,gold: int,mode: String) -> int:
+func ordinary(h,gold: int,mode: String,cutoff := {}) -> int:
 	var fast := Fast.new()
 	if mode=="sky-late":
 		var until: int = runtime.view(2).clocks.due.due-runtime.now()
@@ -441,6 +473,14 @@ func ordinary(h,gold: int,mode: String) -> int:
 	if not h.result().ok: return -1
 	await fast.map.press(h,KEY_E)
 	h.check("cancel no fare or reward",true,not c.travel.active() and possessions().gold==gold and runtime.view(2).journal==["1010","1013"])
+	if not cutoff.is_empty():
+		v.close()
+		await h.frames(2)
+		h.check("calendar setup in play",true,c.gates.gameplay_input() and not v.active())
+		if not h.result().ok: return -1
+		var delta: int = cutoff.due+cutoff.offset-runtime.now()-(1800000 if mode=="sky-stop" else h.observations.terms.minutes*60000)
+		if not course._advance(h,delta,"approach-cutoff"): return -1
+		if not await fast.map._open(h,KEY_M,"world"): return -1
 	v.select_place(Fast.AWAY,"picker")
 	var terms: Dictionary = v.dialog.token
 	var start: int = runtime.now()
@@ -456,6 +496,15 @@ func ordinary(h,gold: int,mode: String) -> int:
 	h.check("fare and elapsed only",true,results.size()==1 and results[0][1]-start==(1800000 if stop else terms.minutes*60000) and results[0][2]==gold-terms.gold)
 	if not h.result().ok: return -1
 	await h.frames(18)
+	if not cutoff.is_empty():
+		cutoff.finish = results[0][1]
+		cutoff.kind = results[0][0].kind
+		cutoff.fare = terms.gold
+		cutoff.paid = results[0][2]
+		cutoff.weather = c.climate.view.weather
+		cutoff.outcome = runtime.outcome(2).get("status","active")
+		cutoff.now = runtime.now()
+		return gold-terms.gold
 	if stop:
 		h.check("interrupt no arrival",true,results[0][0].kind=="interrupted" and c.world.presence(session).town!=Fast.AWAY and runtime.view(2).journal==["1010","1013"] and possessions().gold==gold-terms.gold)
 		h.check("interrupted reconstruction",true,runtime.restore(c.provider,session,runtime.snapshot()))

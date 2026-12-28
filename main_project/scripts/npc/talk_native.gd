@@ -23,7 +23,7 @@ static func valid(data: Variant) -> bool:
 			if not Exact.exact(r,["target","until","context"]) or not N.integer(r.until,1,9007199254740991): return false
 			var stamp: Variant = r.context
 			if not Exact.exact(stamp,["target","organization","standing","social","category","quest"]): return false
-			if r.target!=stamp.target or not Geo.valid_ref(r.target) or not Geo.valid_ref(stamp.organization) or stamp.quest!="": return false
+			if r.target!=stamp.target or not Geo.valid_ref(r.target) or not Geo.valid_ref(stamp.organization) or not stamp.quest is String: return false
 			if not N.integer(stamp.category,0,8) or not N.integer(stamp.standing,-100,100) or not N.integer(stamp.social,-100,100): return false
 	return true
 
@@ -35,6 +35,8 @@ static func links(defs: RefCounted, payloads: Dictionary, data: Dictionary) -> b
 	var street: Dictionary = payloads.get("base/civilians",{})
 	var policies := {}
 	var buildings := {}
+	var quests: Dictionary = payloads.get("base/quest",{}).get("state",{})
+	var topics := {}
 	for actor in data:
 		var mobile: bool = street.get("people",{}).has(actor)
 		if mobile==placed.has(actor): return false
@@ -49,6 +51,7 @@ static func links(defs: RefCounted, payloads: Dictionary, data: Dictionary) -> b
 		if m.has("refusal"):
 			if mobile: return false
 			var r: Dictionary = m.refusal
+			if r.context.quest!="" and quests.get("talk",{}).get(actor,{}).get("id")!=r.context.quest: return false
 			var identity := Catalog.read(defs,defs.content_ticket(),"identity",r.target)
 			if not identity.ok or identity.organization!=r.context.organization or r.until<=int(time) or r.until-int(time)>policies[host].duration: return false
 			if payloads.get("base/standing",{}).get("values",{}).get(r.target,0)!=r.context.standing: return false
@@ -58,6 +61,9 @@ static func links(defs: RefCounted, payloads: Dictionary, data: Dictionary) -> b
 			if id.begins_with("topic/"):
 				var topic: Dictionary = policies[host].topics.get(id.trim_prefix("topic/"),{})
 				if topic.is_empty() or topic.kind=="news" or topic.get("expires",0)!=expiry: return false
+			elif id.begins_with("clue/") or id.begins_with("clock/") or id.begins_with("post/"):
+				if topics.is_empty(): topics = _quest_topics(defs,quests)
+				if topics.get(id)!=expiry: return false
 			elif expiry!=0: return false
 			elif id.begins_with("town/"):
 				if id!="town/"+town: return false
@@ -77,3 +83,20 @@ static func links(defs: RefCounted, payloads: Dictionary, data: Dictionary) -> b
 				if buildings[id]!=host: return false
 			else: return false
 	return true
+
+# A roll remembers the speaker's answer, never a right to open a topic.
+# Join to validated QUEST facts once, only if a memory actually needs them.
+static func _quest_topics(defs: RefCounted,quests: Dictionary) -> Dictionary:
+	var result := {}
+	for topic in quests.get("social",{}).get("retained",{}).values():
+		result[topic.id] = 0
+	for v in quests.get("active",[]):
+		for role in v.clues: result["clue/%d/%s"%[v.instance,role]] = 0
+		if v.clocks.is_empty(): continue
+		var source := preload("res://scripts/quest/definition_catalog.gd").read(defs,defs.content_ticket(),"definition",v.definition)
+		if not source.ok: return {}
+		for key in v.clocks:
+			var clock: Dictionary = v.clocks[key]
+			if clock.status=="running" and source.value.model.resources[key].has("display"):
+				result["clock/%d/%s"%[v.instance,key]] = clock.due
+	return result

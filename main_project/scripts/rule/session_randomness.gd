@@ -195,6 +195,15 @@ func stage_quest(owner: Object, packet: Dictionary, saved: Dictionary) -> bool:
 	_candidate.sources.quest = source
 	return source.continuation()==saved
 
+# Compare the same dormant stream on both sides of runtime activation.
+func staged_quest(packet: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not _suspended or not c.completion.participant_current(c.provider,packet,"runtime"): return {}
+	var state := _candidate if _active.is_empty() else _active
+	if state.get("ticket")!=c._operation.random_ticket: return {}
+	var source: RefCounted = state.get("sources",{}).get("quest")
+	return source.continuation() if source!=null else {}
+
 func quest_continuation(scope: String) -> Dictionary:
 	if _active.get("scope")!=scope or not _candidate.is_empty() or _suspended: return {}
 	var source: RefCounted = _active.sources.get("quest")

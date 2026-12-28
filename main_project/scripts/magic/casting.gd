@@ -33,6 +33,7 @@ var last_result := {}
 var _av_sequence := 0 # Scoped notification cursor; no completed-cast receipts.
 var _av_current := {} # Only during synchronous presentation notification.
 var admission_probe := {} # DEV totals for the two release checks only.
+var announcing_release := false
 var release_probe := {} # DEV only, elapsed microseconds for named casters in one interval.
 var _admission_offsets := {} # Newly admitted AI time, until this interval consumes it.
 signal changed(actor: String)
@@ -926,7 +927,11 @@ func _continue_release() -> Dictionary:
 	var visual: Dictionary = _work.av.duplicate(true)
 	_casts[actor].phase = "recovery"; _ready.erase(actor)
 	if actor == c.player_actor and not _work.quote.has("door"): ready_cleared.emit(_scope)
-	_work.clear(); released.emit(event); changed.emit(actor)
+	_work.clear()
+	announcing_release = true
+	released.emit(event)
+	announcing_release = false
+	changed.emit(actor)
 	_cue("release",visual)
 	if not visual.flight: _cue("impact",visual)
 	if actor != c.player_actor and _step.is_empty() and not c.enemies.sensory_actor(_scope,actor).ok: _casts.erase(actor)

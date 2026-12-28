@@ -221,7 +221,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	core.world.crossing.finished.connect(_finished)
 	core.world.crossing.observer = _mark
 	host.get_tree().process_frame.connect(_sample_frame)
-	if DirAccess.dir_exists_absolute(sandbox.path_join("payloads")):
+	if FileAccess.file_exists(sandbox.path_join("resume-quest.json")):
+		await load("res://tests/quest_entry_cases.gd").new().read_player(self)
+	elif DirAccess.dir_exists_absolute(sandbox.path_join("payloads")):
 		if start_scenario():
 			await wait_entry()
 			await frames(6)

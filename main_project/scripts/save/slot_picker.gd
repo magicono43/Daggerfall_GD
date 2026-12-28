@@ -167,6 +167,7 @@ func submit() -> void:
 	if result.get("committed",false) and captured.action in ["new","overwrite"]:
 		selection = {"identity":result.identity.duplicate(true)}
 	if captured.action == "delete" and result.get("committed",false): selection.clear()
+	focus_id = "slot-"+Catalog.key(selection.identity) if not selection.is_empty() else "back"
 	refresh()
 
 func load_selected(origin := "manual") -> Dictionary:
