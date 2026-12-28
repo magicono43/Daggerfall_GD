@@ -17,6 +17,7 @@ const Words = preload("res://scripts/quest/message_text.gd")
 var guild := preload("res://scripts/quest/guild_offers.gd").new(self)
 var social := preload("res://scripts/quest/social_offers.gd").new(self)
 var messages := preload("res://scripts/quest/message_delivery.gd").new(self)
+var opening := preload("res://scripts/quest/opening.gd").new(self)
 var rewards := preload("res://scripts/quest/rewards.gd").new(self)
 var journal := preload("res://scripts/quest/journal.gd").new(self)
 var _core: WeakRef
@@ -66,6 +67,7 @@ func retire(_session: String) -> void:
 	sites = Sites.new(self)
 	episodes.reset()
 	messages.reset()
+	opening = preload("res://scripts/quest/opening.gd").new(self)
 	guild = preload("res://scripts/quest/guild_offers.gd").new(self)
 	social = preload("res://scripts/quest/social_offers.gd").new(self)
 	journal.reset()
@@ -104,7 +106,7 @@ func retire(_session: String) -> void:
 
 func current() -> bool:
 	var c := core()
-	return not scope.is_empty() and c.session_matches(scope) and c.gates.ready and c.actors.definitions==_registry and _registry.content_ticket()==_ticket
+	return not scope.is_empty() and c.session_matches(scope) and (c.gates.ready or opening.current()) and c.actors.definitions==_registry and _registry.content_ticket()==_ticket
 
 func _eligible() -> bool:
 	var c := core()
@@ -112,9 +114,10 @@ func _eligible() -> bool:
 	if c.busy() or c._save_capture or c.world.crossing.busy() or c.rest.active() or c.travel.active(): return false
 	return not c.calendar.pending() and not c.calendar.committing() and c.snapshot().status=="alive"
 
-func _bind(owner: Object, session: String) -> bool:
+func _bind(owner: Object, session: String, permit: RefCounted = null) -> bool:
 	var c := core()
-	if owner==null or owner!=c.provider or session.is_empty() or session!=c.gates.session or not c.gates.ready: return false
+	if owner==null or owner!=c.provider or session.is_empty() or session!=c.gates.session: return false
+	if not c.gates.ready and not (permit==opening and opening.producing and opening.current()): return false
 	if scope.is_empty():
 		var defs: RefCounted = c.actors.definitions
 		if defs==null or defs.content_ticket()<0: return false
@@ -403,6 +406,15 @@ func view(id: int) -> Dictionary:
 func taken(definition: String) -> bool:
 	return _history.has(definition)
 
+## Pending story facts only. Neither target has an executable consumer yet.
+func campaign_handoffs() -> Array:
+	var result := []
+	if not current(): return result
+	var targets := preload("res://scripts/quest/startup_plan.gd").HANDOFFS
+	for key in targets:
+		if _flags.get(key,false): result.append(targets[key])
+	return result
+
 static func refused(kind: String) -> Dictionary:
 	return {"ok":false,"kind":kind,"runtime_available":false}
 
@@ -510,6 +522,7 @@ func initiate(owner: RefCounted, request: Dictionary) -> Dictionary:
 	return _submit(request)
 
 func start(owner: Object, request: Dictionary) -> Dictionary:
+	if request.get("origin") is String and request.origin.begins_with("startup/"): return refused("unauthorized")
 	if request.has("guild") or request.get("origin")=="guild": return refused("unauthorized")
 	if request.get("offer") is Dictionary and (request.offer.has("invitation") or request.offer.has("social") or request.offer.has("guild_job")): return refused("unauthorized")
 	if not request.get("session") is String or not _bind(owner,request.session) or not _shape(request) or request.sequence<1: return refused("unauthorized")
@@ -642,7 +655,7 @@ func _activate(order: int, just_checked := false) -> void:
 	var settled: bool = r.offer.has("social") or r.offer.has("guild_job")
 	if settled and not _eligible(): return
 	var status: String = ports.context(r.duplicate(true),policy.duplicate(),now.timestamp)
-	if scope!=r.session or not _eligible(): return
+	if scope!=r.session or not (_eligible() or (opening.producing and opening.current() and r.origin.begins_with("startup/"))): return
 	if status=="waiting" and policy.attachment=="wait" and r.wait:
 		p.result.kind = "waiting"
 		return
@@ -682,6 +695,19 @@ func _activate(order: int, just_checked := false) -> void:
 		core().placed_people.release_generated(q)
 		_finish(order,"clock_start_failed")
 		return
+	for role in q.definition.model.get("letters",{}):
+		var msg: String = q.definition.model.letters[role]
+		for tokens in q.definition.model.templates[msg].values():
+			for symbol: String in Words.Tokens.references(tokens):
+				if not symbol.begins_with("resource."): continue
+				var place := symbol.substr(9)
+				if q.state.sites.get(place,{}).get("kind")!="building": continue
+				if not core().world.discovery.address_quest(self,q,place):
+					book.index_instance(q,false)
+					_detach(q,true)
+					core().placed_people.release_generated(q)
+					_finish(order,"unavailable_address")
+					return
 	if not core().placed_people.commit_successor(self,q) or not core().items.quest.bind_items(self,q):
 		book.index_instance(q,false)
 		_detach(q,true)
@@ -887,7 +913,7 @@ func talk_context(session: String, actor: String) -> Dictionary:
 
 # The journal already authorizes these clocks for display. No task,
 # participant, undisclosed resource or offer is projected by dialogue.
-func talk_topics(session: String, instance := 0) -> Dictionary:
+func talk_topics(session: String, instance := 0, news := false) -> Dictionary:
 	var rows := {}
 	if session!=scope or not current(): return rows
 	for topic in social.retained.values():
@@ -896,6 +922,15 @@ func talk_topics(session: String, instance := 0) -> Dictionary:
 		if not _instances.has(id): continue
 		var q: RefCounted = _instances[id]
 		if not q.state.closing.is_empty(): continue
+		var topic_spec: Dictionary = q.definition.model.get("dialogue",{})
+		if not topic_spec.is_empty() and q.state.locals[topic_spec.when]:
+			var actor: String = q.state.actors[topic_spec.person]
+			var name: String = core().placed_people.quest_name(scope,actor)
+			var topic := "clue/%d/dialogue.%s"%[id,topic_spec.person]
+			var msg: String = topic_spec.rumor if news else topic_spec.info
+			var entry := Words.earn(self,q,msg,topic+"/"+msg)
+			if name!="" and not entry.is_empty():
+				rows[topic] = {"id":topic,"instance":id,"due":0,"label":name,"answer":entry.fallback,"retained":Words.retain(self,q.definition,entry)}
 		for role: String in q.state.clues:
 			var clue: Dictionary = q.state.clues[role]
 			var fact := Words.resource(self,q,role)

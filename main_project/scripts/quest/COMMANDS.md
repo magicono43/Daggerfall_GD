@@ -2,7 +2,7 @@
 
 [Definition forms](DEFINITIONS.md) · [Dispatch and recovery](EXECUTION.md) · [Pack example](../mod/README.md#the-sky-ledger)
 
-The first 55 rows are the complete production declarations in registry order.
+The first 56 rows are the complete production declarations in registry order.
 `quest-owner` checks their signatures and disjoint dispatch sets. The ID prefix
 names the declaration provider. The host supplies all built-ins. Legacy
 spellings are inspection or parser aliases only. The execution consumer is
@@ -11,6 +11,7 @@ lifetime and verification rules below, including implicit requests.
 
 | Declaration, role and ordered arguments | Owner and protocol | Authority or commit point and evidence |
 | --- | --- | --- |
+| `@quest:if-away@1 operation place task` | QUEST + WORLD • R | Set task on current nonmembership at execution, fail closed without a spatial view • Tutorial 1041 |
 | `@quest:weather@1 condition place sky` | TIME + WORLD • R | Current outdoor membership, committed day and group • Sky |
 | `@quest:cast@1 condition caster filter identifiers` | MAGIC • E | Player learned or item release after cleanup, all listed effects or one spell • Signal |
 | `@quest:transport@1 operation place clock markers exception task task` | WORLD + MOVE • T | Locked Yes, current exterior settlement, declared marker order and spell price waiver only • Sky |

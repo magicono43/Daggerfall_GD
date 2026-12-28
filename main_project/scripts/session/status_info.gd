@@ -89,6 +89,17 @@ func calendar_label(definitions: RefCounted, locale: String, key: String, fallba
 		var translated := Text.literal(read.tokens,{})
 		if not translated.is_empty(): return translated
 	return fallback
+func date_fields(profile: Dictionary, definitions: RefCounted, locale: String, d: Dictionary) -> Dictionary:
+	var i: int = 3 if d.day in [11,12,13] or d.day%10 not in [1,2,3] else d.day%10-1
+	return {"weekday":calendar_label(definitions,locale,"weekday."+str(d.weekday),profile.weekdays[d.weekday]),
+		"day":str(d.day),"ordinal":calendar_label(definitions,locale,"ordinal."+str(i),profile.ordinals[i]),
+		"month":calendar_label(definitions,locale,"month."+str(d.month-1),profile.months[d.month-1])}
+
+func journal_date(definitions: RefCounted, locale: String, d: Dictionary) -> String:
+	var read: Dictionary = definitions.query(Data.DOMAIN,"profiles","default")
+	if not read.ok: return ""
+	return Text.text(definitions,locale,"journal_date","{weekday:string:plain} the {day:string:plain}{ordinal:string:plain} of {month:string:plain}",date_fields(read.record.value,definitions,locale,d),"status")
+
 func query(locale: String) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var state: Dictionary = c.snapshot()
@@ -112,9 +123,8 @@ func query(locale: String) -> Dictionary:
 	var clock: Dictionary = c.calendar.query()
 	if clock.ok:
 		var d: Dictionary = clock.calendar
-		var ordinal_index: int = 3 if d.day in [11,12,13] or d.day%10 not in [1,2,3] else d.day%10-1
-		var ordinal := calendar_label(definitions,locale,"ordinal."+str(ordinal_index),profile.ordinals[ordinal_index])
-		lines.append(text(profile,definitions,locale,"time",{"hour":str(d.hour),"minute":"%02d" % d.minute,"weekday":calendar_label(definitions,locale,"weekday."+str(d.weekday),profile.weekdays[d.weekday]),"day":str(d.day),"ordinal":ordinal,"month":calendar_label(definitions,locale,"month."+str(d.month-1),profile.months[d.month-1]),"year":str(d.year)}))
+		var fields := date_fields(profile,definitions,locale,d)
+		lines.append(text(profile,definitions,locale,"time",fields.merged({"hour":str(d.hour),"minute":"%02d" % d.minute,"year":str(d.year)})))
 	var legal := _section("legal",packet)
 	lines.append(text(profile,definitions,locale,"legal",{"jurisdiction":legal.get("jurisdiction",""),"standing":legal.get("standing","")}) if legal.kind == "known" else text(profile,definitions,locale,"unknown_legal"))
 	var conditions := _section("conditions",packet)

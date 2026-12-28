@@ -238,7 +238,7 @@ func _origin(origin: Dictionary,input: Dictionary,model: Dictionary) -> bool:
 	var original: Dictionary = geography.geography(origin.id)
 	if original.is_empty() or original.merged({"room":origin.room,"host":origin.host})!=origin: return false
 	if input.giver!="": return site and origin.room.size()==5 and origin.room[0]==origin.id and not input.has("settlement")
-	return origin.room.is_empty() and origin.host=="" and input.get("settlement")==origin.id and original.type<=2
+	return origin.room.is_empty() and origin.host=="" and input.get("settlement")==origin.id and Sites.valid_origin(original,input)
 
 func _places(v: Dictionary, model: Dictionary) -> bool:
 	if not v.origin.is_empty():
@@ -261,7 +261,7 @@ func _places(v: Dictionary, model: Dictionary) -> bool:
 		if site.is_empty() or not Sites.accepts(tier,site,v.origin) or b.get("pixel")!=site.pixel or b.get("region")!=site.region or b.get("layout")!=spec.site.get("layout",site.id) or b.get("kind")!=spec.site.kind: return false
 		if not b.get("room") is Array or (tier.get("issuer",false) and b.room!=v.origin.get("room")): return false
 		if not tier.has("resolved") and geography.layouts==null and (spec.site.kind!="settlement" or spec.site.has("layout")): return false
-		var options: Array = geography.expand(site,spec.site,tier,v.origin)
+		var options: Array = geography.options(definitions[v.definition],role,b.tier,site,v.origin)
 		var used_slots: Array = reservations.get(b.site,[])
 		# Compare both sides in the same numeric domain. Integral metre
 		# coordinates normalize to JSON integers. Never round a marker.

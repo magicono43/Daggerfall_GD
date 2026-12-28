@@ -39,6 +39,21 @@ func assigned_name(scope: String, building: Array) -> String:
 	if not current(scope): return ""
 	return _facts().assignments.get(JSON.stringify(building),{}).get("value",{}).get("name","")
 
+## Resolve the addressed inn through the same naming policy as a visit.
+## Naming alone grants no map mark or discovery.
+func address_quest(owner: RefCounted, q: RefCounted, role: String) -> bool:
+	var c: RefCounted = _world.get_ref()._core.get_ref()
+	if owner!=c.quests or not owner.current() or not owner._busy or not current(owner.scope): return false
+	var site: Dictionary = q.state.sites.get(role,{})
+	if site.get("kind")!="building": return false
+	var key: Array = site.room.slice(0,4)
+	var binding := _binding(_registry,"packs/ph#exterior",key,"",site.room[4])
+	if not binding.ok: return false
+	var known: bool = _facts().assignments.has(JSON.stringify(key))
+	if not Names.assign(_registry,_facts(),binding,key).ok: return false
+	if not known: _changed()
+	return assigned_name(owner.scope,key)!=""
+
 func belongs_to(scope: String, character: Variant) -> bool:
 	return current(scope) and character==_facts().character
 

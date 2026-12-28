@@ -11,6 +11,7 @@ var _lists := {}
 var _social := {}
 var _guild := {}
 var _stories := {}
+var _startup := []
 var _commands := Commands.new()
 
 static func read(registry: RefCounted, ticket: int, kind: String, id: String) -> Dictionary:
@@ -57,6 +58,7 @@ func query(request: Dictionary) -> Dictionary:
 	var id: String = request.id
 	var index: Dictionary
 	match request.get("quest_read"):
+		"startup": return {"ok":true,"value":_startup,"ticket":request.ticket}
 		"journal":
 			if not _definitions.has(id): return {"ok":false}
 			var d: Dictionary = _definitions[id]
@@ -176,6 +178,10 @@ func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictiona
 		var value: Dictionary = record.value
 		var origin := context(key,record.fields.data)
 		origin.identity = record.identity
+		if key in [preload("res://scripts/quest/startup_plan.gd").TUTORIAL,preload("res://scripts/quest/startup_plan.gd").STORY]:
+			origin.namespace = "dfu"
+			if record.fields.data.provider.begins_with("@shipped/"):
+				origin.adaptation = "Tutorial.txt" if key.ends_with("022") else "Brisienna.txt"
 		# Dependency authority follows the originating manifest. A patch
 		# cannot lend its own grants or erase the original package's.
 		if not record.get("contributors",[]).is_empty():
@@ -184,6 +190,7 @@ func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictiona
 			origin.mapping = value.mappings[0].trim_prefix("quest:")
 			origin.original = value.input.source
 		var pinned: bool = value.has("input") and (record.fields.data.provider.begins_with("@shipped/") or Common.sha256(value.data.text.to_utf8_buffer()) == value.input.sha256)
+		if origin.has("namespace"): pinned = false
 		var parsed := Parser.new().parse(value.data.text,origin,indexes,_commands,pinned)
 		_inspection[key] = {"metadata":parsed.metadata,"issues":parsed.issues,"warnings":parsed.warnings,"source":origin,"validated":parsed.ok,"runtime_available":false}
 		if parsed.ok:
@@ -250,7 +257,8 @@ func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictiona
 		for name: String in record.fields:
 			if name in ["data","social_v1","guild_v1"] or name.begins_with("entry/"): fields[name] = source(record.fields[name])
 		_lists[key] = {"id":key,"identity":record.identity,"entries":entries,"fields":fields}
-	_check_guild_programs(issues)
+	_startup = preload("res://scripts/quest/startup_plan.gd").build(self,records,issues)
+	_check_registered_programs(issues)
 	# Mirror only actionable validation failures. Inspection-only legacy
 	# records remain in DATA and cannot flood the application trace.
 	var trace := preload("res://scripts/quest/recovery.gd").application
@@ -263,9 +271,10 @@ func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictiona
 
 # Check each required program once across overlapping lists and child starts.
 # _check_starts owns missing links. Runtime still checks live owner readiness.
-func _check_guild_programs(issues: Array) -> void:
+func _check_registered_programs(issues: Array) -> void:
 	var seen := {}
 	var pending := []
+	for row in _startup: pending.append(row.definition)
 	for groups in [_guild,_social]:
 		for entries in groups.values():
 			for row in entries: pending.append(row.quest)
@@ -276,7 +285,7 @@ func _check_guild_programs(issues: Array) -> void:
 		var d: Dictionary = _definitions[id]
 		for step in d.model.get("cleanup",[]):
 			if step not in ["members","item","site"]:
-				_issue(issues,d,d.spans["cleanup:"+step],step,"Unsupported guild cleanup")
+				_issue(issues,d,d.spans["cleanup:"+step],step,"Unsupported quest cleanup")
 		for role in d.model.resources:
 			var resource: Dictionary = d.model.resources[role]
 			var supported := true
@@ -285,14 +294,14 @@ func _check_guild_programs(issues: Array) -> void:
 				"person": supported = resource.has("bound") or resource.get("selector")=="giver"
 				"place": supported = not resource.get("site",{}).is_empty()
 			if not supported:
-				_issue(issues,d,d.spans["resource:"+role],role,"Unsupported guild resource")
+				_issue(issues,d,d.spans["resource:"+role],role,"Unsupported quest resource")
 		for task in d.model.tasks:
 			if task.mode=="event" and not Commands.event_source(task):
-				_issue(issues,d,d.spans["task:"+task.id],task.id,"Unsupported guild event")
+				_issue(issues,d,d.spans["task:"+task.id],task.id,"Unsupported quest event")
 			for i in task.commands.size():
 				var command: Dictionary = task.commands[i]
 				if not Commands.executable(command):
-					_issue(issues,d,d.spans["command:%s:%d"%[task.id,i]].merged({"command":command.id,"command_provider":command.provider,"compatibility":command.version}),command.id,"Unsupported guild command")
+					_issue(issues,d,d.spans["command:%s:%d"%[task.id,i]].merged({"command":command.id,"command_provider":command.provider,"compatibility":command.version}),command.id,"Unsupported quest command")
 				elif command.id in ["@quest:schedule","@quest:link","@quest:follow"]:
 					pending.append(command.args[0].value)
 
@@ -301,6 +310,8 @@ func _issue(issues: Array, d: Dictionary, span: Dictionary, key: String, reason:
 
 func validate_places(read: RefCounted, layouts: RefCounted) -> Array:
 	var site_inputs := preload("res://scripts/data/quest_site_inputs.gd").new(read,layouts)
+	var starters := {}
+	for row in _startup: starters[row.definition] = true
 	var issues := []
 	for d: Dictionary in _definitions.values():
 		for task in d.model.tasks:
@@ -366,6 +377,11 @@ func validate_places(read: RefCounted, layouts: RefCounted) -> Array:
 					if spec.kind!="building":
 						if not t.has("resolved"): t.resolved = {}
 						t.resolved[key] = rows
+					elif starters.has(d.id) and not t.get("issuer",false):
+						# Already decoded for this exact ticket. Keep only the
+						# candidate rooms and slots outside the signed program.
+						if not d.has("startup_sites"): d.startup_sites = {}
+						d.startup_sites[[id,spec.tiers.find(t),key]] = rows
 					if rows.is_empty() or (t.has("regions") and site.region not in t.regions):
 						_issue(issues,d,span,id,"Incompatible type, scope, layout or required slots "+key+" "+str(spec.get("links",{}).keys()))
 						continue
@@ -389,7 +405,7 @@ func _check_stories(issues: Array) -> void:
 			var v: Dictionary = d.model.resources[id]
 			if not v.has("story"): continue
 			var schema: Dictionary = _stories.get(v.story,{})
-			var consumer: String = d.source.identity.package
+			var consumer: String = d.source.get("namespace",d.source.identity.package)
 			var target: String = v.story.get_slice(":",0)
 			if schema.is_empty() or consumer not in schema.readers or (v.access=="write" and consumer not in schema.writers) or (consumer!=target and target not in d.source.get("dependencies",[])):
 				_issue(issues,d,d.spans["resource:"+id],v.story,"Missing or unauthorized story reference")

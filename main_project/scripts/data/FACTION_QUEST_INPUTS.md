@@ -358,11 +358,22 @@ register custom commands or execute package callbacks. Production QUEST
 validation runs separately. FACT interpretation remains with IMP-032.
 
 Source operations never draw live RNG, create actors/quest instances, allocate
-persistent IDs, mutate reputation/membership/politics, register opening quests,
+persistent IDs, mutate reputation/membership/politics, start quests,
 mark acceptance/completion, grant rewards or reset a save. Startup-list membership
 is distinct from CORE-012 mandatory opening content and optional tutorial policy.
 SAVE/FACT/QUEST must validate changed-content compatibility and explicit migrations;
 same ID/name never authorizes state reset, quest restart or repeated rewards.
+
+IMP-036 adds an optional startup_v1 array on quest records and a
+ticket-scoped startup read. See [authoring](../mod/README.md#author-a-quest-pack).
+At shipped ingestion the verified profile digest selects the matching
+[native adaptation](../../content/faction_quest/PROVENANCE.md#opening-adaptations-2026-12-27).
+Retain original input provenance and validate the adapted data. Package
+and loose data patches then win normally. A patch to another field never
+becomes the source of a registration. Validate the final graph before
+publication and keep it separate from the old DFU offer lists. Cache
+validated building candidates for these definitions at the same ticket,
+excluding issuer-dependent expansion. Reservations remain per instance.
 See the [M2 acceptance record](../../../design_docs/development/evidence/M2-ACCEPTANCE-2026-12-22.md)
 for the delivered source-reader scope.
 

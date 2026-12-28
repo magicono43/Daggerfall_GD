@@ -1,0 +1,265 @@
+QuestFormat: 1
+Quest: _BRISIEN
+DisplayName: Lady Brisienna
+Start: giverless deferred once
+QRC:
+Message: 1010
+{date:string:plain}:
+ I am on a mission from the emperor to investigate
+ the shade of King Lysandus. His spirit has been
+ haunting the city of Daggerfall. The emperor
+ himself has charged me with the duty of laying
+ his ghost to rest.
+    There is also the minor matter of a letter
+ he sent to the Queen of Daggerfall. If I should
+ find out what happened to the letter, he would be
+ most appreciative.
+    Before landing in Daggerfall, a sudden storm
+ capsized the ship. I barely made it into this cave.
+<--->
+{date:string:plain}:
+ I am on a mission from the emperor to investigate
+ the shade of King Lysandus. His spirit has been
+ haunting the city of Daggerfall. The emperor
+ himself has charged me with the duty of laying
+ his ghost to rest.
+    There is also the minor matter of a letter
+ he sent to the Queen of Daggerfall. If I should
+ find out what happened to the letter, he would be
+ most appreciative.
+    Before landing in Daggerfall, a sudden storm
+ capsized the ship. I took shelter in a cave and
+ emerged safely outside Privateer's Hold.
+
+Message: 1011
+{date:string:plain}:
+ I met with Lady Brisienna in a tavern room. She
+ told me that the three major powers of the Iliac
+ bay are Daggerfall, Wayrest, and Sentinel. If I
+ am to investigate the mystery of Lysandus' ghost,
+ I should start by speaking with the royal families
+ of these fiefdoms.
+
+Message: 1012
+Lady Magnessen? She's the emmisary of the Blades in Daggerfall.
+<--->
+Lady Magnessen is a part of the set regularly at Castle Daggerfall.
+<--->
+Lady Magnessen was formerly in the employ of Mynisera, when she was Queen.
+
+Message: 1013
+Lady Magnessen once worked for the Queen Mother, but always for the Emperor.
+<--->
+Lady Magnessen is the sister of the Great Knight, leader of the Blades.
+<--->
+I heard Lady Magnessen was accused of spying. Nobody knows where she is now.
+
+Message: 1015
+<ce>Ah, thank you for responding to my letter,
+<ce>{first:string:plain}. I am Lady Brisienna. Let
+<ce>me bring you to date on affairs. The spectre
+<ce>of King Lysandus haunts the streets of
+<ce>Daggerfall at night. Trying to communicate
+<ce>with him is futile. He will occasionally
+<ce>moan the word "Vengeance", but that is the
+<ce>only coherent word I have ever heard him
+<ce>utter. If you are ever in Daggerfall, do not
+<ce>wander the city at night. You are certain to
+<ce>be attacked by his legion of ghosts.
+<ce>
+<ce>It would be probably more gainful to
+<ce>investigate those who might have wronged
+<ce>Lysandus to find the cause behind his torment.
+<ce>I do not know if the royal family of Daggerfall
+<ce>or another person or persons merit more
+<ce>suspicion. The major powers of the Bay,
+<ce>Sentinel, Wayrest, and Daggerfall may be
+<ce>good places to start.
+<ce>(continued...)
+
+Message: 1016
+<ce>In the matter of the letter, the Emperor's
+<ce>agent says that he was unable to hand-deliver
+<ce>it to the Queen because of the war. He hired a
+<ce>courier who supposedly delivered the letter
+<ce>in his stead. We do not even know the name of
+<ce>this courier. Obviously, there is little
+<ce>information of use, but it would be worthwhile
+<ce>to see whether the letter arrived at Castle
+<ce>Daggerfall at all. How you decide to do this
+<ce>is entirely your decision. I will contact you
+<ce>if any new information should surface.
+<ce>
+<ce>I am leaving Daggerfall soon. My position here
+<ce>has been compromised and my life is in danger.
+<ce>Do not mention my name in court. It is more
+<ce>likely to hurt than help. Good luck, and
+<ce>watch your back, {first:string:plain}.
+
+Message: 1020
+Dear {player:string:plain},
+<ce>
+     I heard about your accident at sea, and feared the
+ worst. Now that I've heard you're alive and well, I
+ would like the opportunity to meet with you and discuss
+ our beloved Emperor's mission in the Iliac Bay.
+<ce>
+     Allow me to introduce myself. I am Lady Magnessen,
+ the Emperor's agent in the court of Daggerfall. My
+ position is not so official as an ambassador. None but
+ other agents of the Emperor know of my true affiliation.
+ The Iliac Bay is rife with rebels against the Imperial
+ throne, so your discretion is required.
+<ce>
+     For the purpose of our meeting, I will take a room
+ at an inn, {resource.inn:string:plain} in {destination.inn:string:plain}
+ of Daggerfall, for a month. After that, I will no longer
+ be available. I will expect you as soon as possible.
+<ce>
+<ce>Yours sincerely,
+<ce>
+<ce>Brisienna, Lady Magnessen
+
+Message: 1021
+{player:string:plain},
+<ce>
+     I sent you a letter weeks ago. I only hope
+ it caught up with you. If this one crosses your path
+ after you have visited me on your way to see me in
+ {destination.inn:string:plain} please do not take offense.
+ As I mentioned in the previous letter, I am the
+ Emperor's agent in Daggerfall and it is imperative
+ that I speak with you. I have extend my stay at
+ {resource.inn:string:plain} in {destination.inn:string:plain} for two more weeks.
+<ce>
+ Of course there is the possibility that you have
+ intentionally snubbed me and shirked your duty to
+ the Emperor. I hope that is not the case. If you
+ fail to arrive, I will be forced to assume you are
+ a traitor to his Imperial Majesty, Uriel Septim VII.
+<ce>
+<ce>Yours sincerely,
+<ce>
+<ce>Brisienna, Lady Magnessen
+
+Message: 1022
+{player:string:plain},
+<ce>
+ I waited and you never arrived. I shall report
+ this to the Emperor. If I have my way, you will
+ be barred from service.
+<ce>
+<ce>Lady Magnessen
+
+Message: 1026
+<ce>You are approached by a young page who smiles in
+<ce>recognition and does not ask your name before
+<ce>he hands you a letter addressed to you. To
+<ce>all of your questions, he merely responds
+<ce>with a blank look and a smile.
+<--->
+<ce>A letter is pressed into your hand. You spin
+<ce>to see who gave it to you. You catch a glimpse
+<ce>of livery that vanishes into the crowd.
+<--->
+<ce>A page steps forward saying "Letter for you
+<ce>{player:string:plain}," and hands you a note.
+<--->
+<ce>A courier steps up to you with a letter in
+<ce>hand. "I was told to give this letter to
+<ce>someone fitting your description," says
+<ce>the courier. As you take it, the courier
+<ce>turns and walks quickly away.
+<--->
+<ce>Reaching into your pack for something to
+<ce>eat, you spy a note. It wasn't there before.
+<--->
+<ce>A redfaced courier startles you with a cry of
+<ce>"Letter for {player:string:plain}! Hey that must be
+<ce>you. Here, take this. Gotta go. Other
+<ce>deliveries to be made.
+
+Message: 1025
+<ce>You wake and look around the room. Some hours
+<ce>ago, you were in a boat, en route to Daggerfall,
+<ce>when a storm of supernatural strength boiled
+<ce>over the Iliac Bay like a malefic creature. Your
+<ce>boat was destroyed, but you managed to swim
+<ce>through the churning water to a promontory rock.
+<ce>There you found a cave and escaped the fury of the
+<ce>storm. You had only just lit a small fire when a
+<ce>mudslide sealed you within. Your fear of being
+<ce>buried alive calmed when you saw the corridor
+<ce>leading out of the cavern. Perhaps there is a way
+<ce>out of this cave after all. Once free of the cave,
+<ce>you can begin the Emperor's quest.
+<--->
+<ce>You stand outside the entrance to Privateer's Hold.
+<ce>Some hours ago, you were in a boat, en route to
+<ce>Daggerfall, when a storm of supernatural strength
+<ce>boiled over the Iliac Bay like a malefic creature.
+<ce>Your boat was destroyed, but you managed to swim
+<ce>through the churning water to a promontory rock.
+<ce>There you found a cave and escaped the fury of
+<ce>the storm. Now, safe outside the cave, you can
+<ce>begin the Emperor's quest.
+
+QBN:
+exterior 1010 1025
+variable StartOutside
+letter invitation 1020
+letter reminder 1021
+letter rebuke 1022
+Item invitation bound {"source":"grant","profile":"book-0","quantity":1,"use":"read","ending":"reclaim"}
+Item reminder bound {"source":"grant","profile":"book-0","quantity":1,"use":"read","ending":"reclaim"}
+Item rebuke bound {"source":"grant","profile":"book-0","quantity":1,"use":"read","ending":"reclaim"}
+Place inn site {"kind":"building","tiers":[{"scope":"remote","sites":["packs/classic#place-04329","packs/classic#place-04337"],"type":15}],"links":{"agent":{"role":"person","slots":[{"placement":"interior-placement","record":"record-00456"}]}}}
+Person lady bound {"place":"inn","member":"agent","name":"Lady Brisienna","art":[182,27]}
+Clock invite random 10080 20160 activation
+Clock remind 720:00
+Clock failure 336:00
+Clock close 24:00
+Clock depart 24:00
+cleanup members
+cleanup item
+story backbone dfu:await-quest-257 bool false dfu dfu
+story met dfu:met-lady-brisienna bool false dfu dfu
+variable invited
+dialogue lady invited 1012 1013
+variable late
+reward-v1 refusal penalty standing packs/dfu#faction-352 -15 direct
+task $entry entry
+operation @quest:hide@1 lady
+operation @quest:journal@1 1010
+operation @quest:write@1 backbone
+operation @quest:say@1 1025
+task invite deadline
+operation @quest:start-clock@1 remind
+operation @quest:give@1 invitation
+operation @quest:show@1 lady
+operation @quest:set@1 invited
+operation @quest:say@1 1026
+task remind deadline
+operation @quest:start-clock@1 failure
+operation @quest:give@1 reminder
+operation @quest:say@1 1026
+task failure deadline
+operation @quest:start-clock@1 depart
+operation @quest:set@1 late
+operation @quest:reward@1 refusal
+operation @quest:give@1 rebuke
+operation @quest:say@1 1026
+task meet event consume talk
+condition @quest:clicked@1 lady
+condition @quest:when@1 invited and not met and not late
+operation @quest:start-clock@1 close
+operation @quest:stop-clock@1 remind
+operation @quest:stop-clock@1 failure
+operation @quest:journal@1 1011
+operation @quest:write@1 met
+operation @quest:say@1 1015
+operation @quest:say@1 1016
+task close deadline
+operation @quest:end@1
+task depart deadline
+operation @quest:fail@1

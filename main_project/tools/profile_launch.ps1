@@ -9,6 +9,7 @@ param(
     [switch]$ExtraRegions,
     [switch]$VerboseEngine,
     [string]$TitleSeed,
+    [ValidateSet('timeout','overdue','meeting','city','active','terminal','warning','early','decline','pack','changed')][string]$Opening,
     [ValidateSet('installed','loose')][string]$Gate,
     [ValidateSet('arkay','direct','split')][string]$Biography,
     [ValidateSet('Summary','Detailed','Full')][string]$OutputLevel='Summary'
@@ -33,6 +34,8 @@ New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $identity.files['tests/stock_composition.gd']=(Get-FileHash -LiteralPath "$project/tests/stock_composition.gd").Hash
 if($Stage.StartsWith('created') -or $Stage.StartsWith('traits-')){
+    $identity.files['tests/opening_cases.gd']=(Get-FileHash -LiteralPath "$project/tests/opening_cases.gd").Hash
+    $identity.files['tests/opening_pack.gd']=(Get-FileHash -LiteralPath "$project/tests/opening_pack.gd").Hash
     foreach($path in @('tests/ph_crossing_mods.gd','tests/ph_crossing_cases.gd','tests/ph_movement_cases.gd','tests/ph_lift_cases.gd','tests/fast_travel_cases.gd','tests/placed_cases.gd','tests/map_cases.gd','tests/settlement_cases.gd')){
         $identity.files[$path]=(Get-FileHash -LiteralPath "$project/$path").Hash
     }
@@ -67,8 +70,19 @@ if($Stage -in 'title-read','created-read','traits-read','created-first','created
     if(Test-Path -LiteralPath (Join-Path $TitleSeed 'title-controls.json')){ $members+='title-controls.json' }
     if($Stage -in 'created-read','traits-read','created-first','created-return','created-travel','created-changed'){
         $members=@('created-save.json','user/settings','user/saves')
-        foreach($directory in @('Mods','Overrides')){
-            if(Test-Path -LiteralPath "$TitleSeed/user/$directory"){ $members+="user/$directory" }
+        $fixtureFiles = if($Stage -eq 'created-read'){
+            'Mods/Origin/mod.json','Mods/Origin/regions.json','Mods/Origin/starting.json','Mods/Bank.zip','Overrides/area.json','Overrides/bank.csv','Overrides/later.json','Overrides/spell.json'
+            if($Opening -in 'pack','changed'){
+                'Mods/Daybreak/mod.json','Mods/Daybreak/start.json','Mods/Coastline.zip'
+                if($Opening -eq 'pack'){'Overrides/torch.json'}
+            }
+        }elseif($Stage -ne 'traits-read'){
+            'Mods/WoodlandGate/mod.json','Mods/WoodlandGate/layout.json','Mods/WoodlandGate/arrival.json'
+            if($Stage -ne 'created-changed'){'Overrides/landing.json'}
+        }
+        $fixtureFiles = @($fixtureFiles | ForEach-Object { "user/$_" })
+        foreach($relative in $fixtureFiles){
+            if(Test-Path -LiteralPath "$TitleSeed/$relative" -PathType Leaf){ $members+=$relative }
         }
     }
     if($Stage -in 'created-read','traits-read','created-first','created-return','created-travel','created-changed' -and !(Test-Path -LiteralPath "$TitleSeed/user/saves")){
@@ -83,10 +97,7 @@ if($Stage -in 'title-read','created-read','traits-read','created-first','created
         try{
             foreach($entry in $zip.Entries){
                 $profileFile=$entry.FullName -cmatch '^user/(settings|saves)/[a-zA-Z0-9][a-zA-Z0-9_.-]*$'
-                $creatorFile=$Stage -eq 'created-read' -and $entry.FullName -cmatch '^user/(Mods/(Origin/(mod|regions|starting)\.json|Bank\.zip)|Overrides/(area\.json|bank\.csv|later\.json|spell\.json))$'
-                $gateFile=$Stage -in 'created-first','created-return','created-travel','created-changed' -and $entry.FullName -cmatch '^user/(Mods/WoodlandGate/(mod|layout|arrival)\.json|Overrides/landing\.json)$'
-                if(!$profileFile -and !$creatorFile -and !$gateFile){continue}
-                if($Stage -eq 'created-changed' -and $entry.FullName -ceq 'user/Overrides/landing.json'){continue}
+                if(!$profileFile -and $entry.FullName -cnotin $fixtureFiles){continue}
                 $destination=Join-Path $run $entry.FullName
                 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
                 [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,$destination)
@@ -100,7 +111,7 @@ if($Stage -in 'title-read','created-read','traits-read','created-first','created
         Copy-Item -Recurse -LiteralPath (Join-Path $TitleSeed $relative) -Destination $destination
     }
 }
-foreach($name in @('BlueChalk','ColdDraft','WardRound','HallWork','SkyLedger')){
+foreach($name in @('BlueChalk','ColdDraft','WardRound','HallWork','SkyLedger','Brisienna','Tutorial')){
     $identity.files["content/faction_quest/$name.txt"]=(Get-FileHash -LiteralPath "$project/content/faction_quest/$name.txt").Hash
 }
 if($Stage -eq 'quest-rewards'){
@@ -185,6 +196,8 @@ try {
         $fixturePath=Join-Path $run ($course+'-fixture.json')
         if($ExtraRegions -or ($Stage -eq 'created-read' -and (Test-Path -LiteralPath "$TitleSeed/created-write-fixture.json") -and (Get-Content "$TitleSeed/created-write-fixture.json" -Raw | ConvertFrom-Json).extra_regions)){ $fixture.extra_regions=$true }
         if($Gate){$fixture.gate=$Gate}
+        if($Opening){$fixture.opening=$Opening}
+        if($Stage -eq 'created-read' -and (Test-Path -LiteralPath "$TitleSeed/created-read-result.json")){$fixture.reread=$true}
         if($Stage -in 'created-first','created-return','created-travel','created-changed'){
             if(Test-Path -LiteralPath "$run/user/Mods/WoodlandGate/mod.json"){
                 $fixture.gate=if(Test-Path -LiteralPath "$run/user/Overrides/landing.json"){'loose'}else{'installed'}

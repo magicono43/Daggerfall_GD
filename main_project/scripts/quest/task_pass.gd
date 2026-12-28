@@ -211,6 +211,11 @@ func operation_id(task: String, run: int, ordinal: int) -> String:
 func _perform(runtime: RefCounted, t: Dictionary, s: Dictionary, call: Dictionary, ordinal: int, reconcile: bool) -> Dictionary:
 	var arg: Variant = call.args[0].value if not call.args.is_empty() else null
 	match call.id:
+		"@quest:if-away":
+			var spatial: RefCounted = runtime.core().world.spatial
+			if spatial._view.is_empty(): return {"kind":"rejected"}
+			if not runtime.sites.contains(state.sites[arg],spatial._view,spatial._local_pose):
+				_assign(call.args[1].value,true,s)
 		"@quest:transport": return runtime.transport.perform(self,t,s,call,ordinal)
 		"@quest:reward": return runtime.rewards.perform(self,t,s,ordinal,arg)
 		"@quest:permanent","@quest:forfeit":
@@ -317,6 +322,9 @@ func advance(runtime: RefCounted) -> void:
 				if not pending_deadlines.has(definition.model.tasks[i].id) or _earlier(name,definition.model.tasks[i].id): i = other
 		var t: Dictionary = definition.model.tasks[i]
 		var s: Dictionary = state.tasks[t.id]
+		if runtime.opening.producing and t.mode!="entry" and not (t.mode=="legacy" and s.on):
+			position += 1
+			continue
 		if not allowed(t) and state.resume!=i:
 			wake.erase(i)
 			continue
@@ -519,9 +527,12 @@ func expire(runtime: RefCounted, key: String) -> void:
 	runtime._wake(state.instance)
 	# TIME owns the exact instant. Run only nonblocking, ordered schedule
 	# changes and writes here. Leave UI and effects for the eligible suffix.
-	if not state.fault.is_empty() or state.resume>=0 or pending_deadlines.size()>1: return
+	if not state.fault.is_empty() or state.resume>=0: return
 	var t: Dictionary = definition.model.tasks[_index[key]]
+	var behind: bool = pending_deadlines.size()>1
+	if behind and not _independent_timer(t): return
 	while s.next<t.commands.size():
+		if behind and s.next>0: break
 		var cmd: Dictionary = t.commands[s.next]
 		if cmd.id not in ["@quest:set","@quest:clear","@quest:write","@quest:unset","@quest:start-clock","@quest:stop-clock"]: break
 		if s.next==0: s.run += 1
@@ -539,6 +550,20 @@ func expire(runtime: RefCounted, key: String) -> void:
 		s.on = false
 		wake.erase(_index[key])
 		pending_deadlines.erase(key)
+
+# A covered trip can cross several linked deadlines before the first
+# letter is presented. Only a fresh fixed timer can start ahead of the
+# older suffixes. Never reorder a roll, stop, decision or terminal action.
+func _independent_timer(t: Dictionary) -> bool:
+	if t.commands.is_empty() or t.commands[0].id!="@quest:start-clock": return false
+	var target: String = t.commands[0].args[0].value
+	if state.clocks.has(target) or not definition.model.resources[target].has("duration_ms"): return false
+	for name in pending_deadlines:
+		if name==t.id: continue
+		var earlier: Dictionary = definition.model.tasks[_index[name]]
+		for i in range(state.tasks[name].next,earlier.commands.size()):
+			if earlier.commands[i].id not in ["@quest:give","@quest:show","@quest:set","@quest:say"]: return false
+	return true
 
 # Recurrence has only unconditional local/story assignments. Between two
 # exact deadlines the final assignment by each schedule subsumes its

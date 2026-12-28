@@ -26,6 +26,19 @@ main-story and tutorial source files without offering/executing/registering them
 users to extract packs there, `.gitignore`, and Unity metadata. None is treated
 as a successful empty quest pack.
 
+## Opening adaptations, 2026-12-27
+
+Under the same source and license above, [Tutorial](Tutorial.txt)
+and [Brisienna](Brisienna.txt) adapt [the tutorial](Quests/_TUTOR__.txt)
+and [the invitation](Quests/_BRISIEN.txt) respectively. Preserve the
+original files, credits, profile hashes and assignments. These additional
+files supply version 1 executable programs for those same two records.
+They retain QRC wording and IDs where applicable, rework instructions for
+available controls and the submitted route, and translate QBN tasks into
+owner commands. The invitation uses reviewed regional inn slots and
+minute precision. See [source decisions and limits](../../../design_docs/development/evidence/IMP-036-2-OPENING-2026-12-27.md).
+No new source receipts or third-party libraries.
+
 ## Increment 3 local additions, 2026-12-26
 
 [StreetWatch.txt](StreetWatch.txt) is new project-authored English text and

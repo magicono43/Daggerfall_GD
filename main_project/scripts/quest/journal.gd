@@ -188,11 +188,27 @@ func keys(tab: String) -> Array:
 		for index in r.core().world.readables.annotations(): result.append([tab,index,"map"])
 		return result
 	var active := tab=="active"
+	# The backbone's step 0 supersedes the introductory log. Use the
+	# single earned payload while 999 awaits its real campaign owner.
+	var plan = preload("res://scripts/quest/startup_plan.gd")
+	var mission: bool = r._flags.get("dfu:await-quest-257",false)
+	if active and mission:
+		var id: int = r._latest.get(plan.STORY,0)
+		if id==0:
+			for q in r._instances.values():
+				if q.state.definition==plan.STORY:
+					id = q.state.instance
+					break
+		if id!=0:
+			var state: Dictionary = r._instances[id].state if r._instances.has(id) else r._outcomes[id]
+			if state.earned.has("1010"): result.append([tab,id,"mission"])
 	for id in (r._instances if active else r._outcomes):
 		var s: Dictionary = r._instances[id].state if active else r._outcomes[id]
-		if active and not r.rewards.active.has(id) and not r.rewards.public_lines.has(id) and s.journal.is_empty() and s.fault.is_empty() and not s.clocks.keys().any(func(clock): return r._instances[id].definition.model.resources[clock].has("display")): continue
+		var moved: bool = mission and s.definition==plan.STORY
+		if active and not r.rewards.active.has(id) and not r.rewards.public_lines.has(id) and (s.journal.is_empty() or (moved and s.journal==["1010"])) and s.fault.is_empty() and not s.clocks.keys().any(func(clock): return r._instances[id].definition.model.resources[clock].has("display")): continue
 		result.append([tab,id,"title"])
-		for msg in s.journal: result.append([tab,id,msg])
+		for msg in s.journal:
+			if not moved or msg!="1010": result.append([tab,id,msg])
 		if not active and s.message!="": result.append([tab,id,"summary"])
 	return result
 
@@ -210,7 +226,8 @@ func record(key: Array, words: Dictionary) -> Dictionary:
 		row.search = row.text
 		row.linked = true
 		return row
-	var active: bool = key[0]=="active"
+	var active: bool = key[0]=="active" and r._instances.has(id)
+	if msg=="mission": msg = "1010"
 	var s: Dictionary = r._instances[id].state if active else r._outcomes[id]
 	var d := {}
 	if active: d = r._instances[id].definition

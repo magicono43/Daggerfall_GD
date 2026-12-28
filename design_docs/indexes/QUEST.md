@@ -5,7 +5,7 @@
 Open the feature ID for its full record. Check the [decision log](../design/GAMEPLAY_DECISIONS.md)
 for amendments and cross-references. The IMP identifies the backlog owner.
 
-[IMP-036 Increment 1 · Interim release before opening quests](../development/evidence/IMP-036-1-STARTS-2026-12-27.md#construction-lifetime-and-restore)
+[IMP-036 Increment 1 · Both starts accepted](../development/evidence/IMP-036-1-STARTS-2026-12-27.md#user-acceptance) · [Increment 2 · Opening quests and presentation](../development/handoffs/IMP-036-INCREMENT-2-PROMPT.md) · [Opening evidence](../development/evidence/IMP-036-2-OPENING-2026-12-27.md)
 
 [IMP-036 delivery sequence](../development/tasks/IMP-036.md#delivery-sequence) · [Opening quest order](../development/STARTUP_CONTENT_REVIEW.md#opening-trace)
 

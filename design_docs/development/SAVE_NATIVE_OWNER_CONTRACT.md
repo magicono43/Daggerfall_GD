@@ -968,6 +968,19 @@ not establish joint support. Old required schemas are incompatible.
 
 ## IMP-038 native quest payload
 
+[IMP-036 opening continuation](evidence/IMP-036-2-OPENING-2026-12-27.md)
+uses the existing envelope. Capture stays blocked throughout creation.
+Save the issued PH origin, chosen inn and members, item identities,
+clock cutoffs, local StartOutside, journal facts, outcomes, history and
+typed story state through the ordinary owner joins. Resolve readable
+letters by active instance and bound item under the checked definition.
+The two outstanding flags dfu:await-quest-255 and dfu:await-quest-257
+belong to QUEST until their respective real successors take responsibility.
+Keep dfu:met-lady-brisienna as a separate story fact. No startup driver,
+offer callback, registration queue or synthetic child is saved. An older
+character with no opening retains that state. Active program mismatches
+follow the existing preflight refusal and leave the original file intact.
+
 December 27, Increment 1. [Execution](../../main_project/scripts/quest/EXECUTION.md#native-quest-facts)
 and [evidence](evidence/IMP-038-1-PAYLOADS-2026-12-27.md) cover a **payload round trip**.
 [Increment 3](evidence/IMP-038-3-RECOVERY-2026-12-27.md) replaces the

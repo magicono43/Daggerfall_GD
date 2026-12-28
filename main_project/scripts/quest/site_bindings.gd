@@ -19,7 +19,7 @@ var _supplying := false
 # A logical reservation never asks it to mutate or suppress an occupant.
 func bind_placement(owner: Object, session: String, provider: RefCounted) -> bool:
 	var r: RefCounted = _runtime.get_ref()
-	if r!=r.core().quests or not r._bind(owner,session) or _participant!=null or provider==null: return false
+	if r!=r.core().quests or not r._bind(owner,session,r.opening) or _participant!=null or provider==null: return false
 	var release := "cleanup" if provider==r.core().quest_members else "release_member"
 	for method in ["inspect_slot","commit_member",release]:
 		if not provider.has_method(method): return false
@@ -76,13 +76,12 @@ func supply(owner: RefCounted, id: int, place: String, name: String) -> String:
 func _supply(owner: RefCounted, q: RefCounted, place: String, name: String) -> String:
 	var r: RefCounted = _runtime.get_ref()
 	var b: Dictionary = q.state.sites[place]
-	var spec: Dictionary = q.definition.model.resources[place].site
 	var inputs := _inputs()
 	var used := _used(q.state.instance)
 	for key in q.state.sites:
 		if key!=place: used.append(q.state.sites[key])
 	var key := place+"/"+name
-	for row in inputs.expand(inputs.geography(b.site),spec,spec.tiers[b.tier],q.state.origin):
+	for row in inputs.options(q.definition,place,b.tier,inputs.geography(b.site),q.state.origin):
 		if row.room!=b.room: continue
 		var choices: Array = row.options[name].duplicate()
 		if not choices.has(b.links[name]): break
@@ -177,8 +176,13 @@ func origin(request: Dictionary, model: Dictionary) -> Dictionary:
 	if key.is_empty() and not needed: return {}
 	if not Geo.valid_ref(key): return {"error":"missing_origin"}
 	var site: Dictionary = _inputs().geography(key)
-	if site.is_empty() or (room.is_empty() and site.type>2): return {"error":"invalid_origin"}
+	if site.is_empty() or (room.is_empty() and not valid_origin(site,request)): return {"error":"invalid_origin"}
 	return site.merged({"room":room,"host":host})
+
+static func valid_origin(site: Dictionary, request: Dictionary) -> bool:
+	if site.type<=2: return true
+	# The special origin belongs only to the scoped fresh-entry request.
+	return request.get("origin","").begins_with("startup/") and request.get("sequence")==0 and site.id==preload("res://scripts/quest/startup_plan.gd").HOLD and site.type==4 and site.dungeon!=255 and site.region=="packs/classic#region-17"
 
 static func accepts(t: Dictionary, site: Dictionary, source: Dictionary) -> bool:
 	if t.has("sites") and site.id not in t.sites: return false
@@ -284,7 +288,7 @@ func generate(q: RefCounted, staged: Dictionary) -> String:
 				var site: Dictionary = candidate if candidate is Dictionary else search.geography(key)
 				if site.is_empty(): return "unresolved_site"
 				if not accepts(tier,site,q.state.origin): continue
-				for row in search.expand(site,spec,tier,q.state.origin):
+				for row in search.options(q.definition,id,i,site,q.state.origin):
 					var b := reserve(row,used)
 					if b.has("incomplete"): return "unresolved_site"
 					if b.is_empty(): blocked = true
@@ -328,7 +332,7 @@ func validate(q: RefCounted, used: Array, staged := {}) -> bool:
 		var site: Dictionary = search.geography(b.site)
 		if site.is_empty() or not accepts(tier,site,q.state.origin): return false
 		var found := false
-		for row in ([staged[id]] if staged.has(id) else search.expand(site,spec,tier,q.state.origin)):
+		for row in ([staged[id]] if staged.has(id) else search.options(q.definition,id,b.tier,site,q.state.origin)):
 			if reserve(row,used,b.links).merged({"tier":b.tier})==b:
 				found = true
 				break
@@ -348,12 +352,11 @@ func relocate(owner: Object, session: String, id: int, place: String, name: Stri
 	var q: RefCounted = r._instances[id]
 	var b: Dictionary = q.state.sites.get(place,{})
 	if not b.get("links",{}).has(name) or not q.state.closing.is_empty() or not q.state.fault.is_empty(): return false
-	var spec: Dictionary = q.definition.model.resources[place].site
 	var inputs := _inputs()
 	var used := _used(id)
 	for key in q.state.sites:
 		if key!=place: used.append(q.state.sites[key])
-	for row in inputs.expand(inputs.geography(b.site),spec,spec.tiers[b.tier],q.state.origin):
+	for row in inputs.options(q.definition,place,b.tier,inputs.geography(b.site),q.state.origin):
 		if row.room!=b.room: continue
 		for slot in row.options[name]:
 			if slot.index!=index or slot.mode=="replace" or b.links[name].mode=="replace": continue

@@ -69,10 +69,9 @@ to finish world setup and make both approved starts playable. New Game
 defaults to the deep cave. Capture the saved outside option at submission.
 An exterior start begins at the actual entrance without having traversed
 the dungeon. The [delivery sequence](tasks/IMP-036.md#delivery-sequence)
-permits control on both paths before the opening quests arrive in
-Increment 2. Keep the final queue and adaptation below unchanged.
+permitted control before opening quests for Increment 1 only.
 
-[Implemented starts and grant review](evidence/IMP-036-1-STARTS-2026-12-27.md) use the
+[Accepted starts and grant review](evidence/IMP-036-1-STARTS-2026-12-27.md#user-acceptance) use the
 positive `creation/start_in_dungeon` preference. Uncheck it to start at
 the published entrance. An unvisited exterior uses the normal discovery,
 standing, accounts and daily sky. No starting dungeon population, map or
@@ -80,12 +79,23 @@ departure is generated. Native continuation restores these facts without
 dispatching opening content. The insertion point in
 [CORE](../../main_project/scripts/session/session_lifecycle.gd) follows
 the native completion branch and precedes fresh success.
+[Increment 2](handoffs/IMP-036-INCREMENT-2-PROMPT.md) replaces that interim release
+on both fresh routes. Existing characters retain their saved state.
+See [execution, recovery and targeted checks](evidence/IMP-036-2-OPENING-2026-12-27.md).
+The two native programs retain the pinned IDs. Tutorial decline or
+completion earns the Curse handoff. Story initialization earns the
+backbone handoff and retains one visible Emperor mission. Neither
+downstream script is executable here.
 
 ## Opening trace
 
 StartNewCharacter initializes accounts/houses, regional data and weather, then starts _TUTOR__ before _BRISIEN. The source releases pause before those starts; the approved target retains entry gating through immediate presentations.
 
-_TUTOR__ immediately prompts 1010. Accepting executes immediate 1012 and starts the next tutorial timer. _BRISIEN initializes its journal entry and immediately says 1025. This establishes invocation and script action order. Exact rendered queue order between the accepted tutorial continuation and already queued main-story message requires a controlled sequence fixture.
+`_TUTOR__` prompts 1010. Accepting arms its first lesson timer and
+queues 1012. `_BRISIEN` initializes its journal entry and says 1025.
+The [created-entry fixture](../../main_project/tests/created_entry_cases.gd)
+checks the visible order by definition and message, including the
+accepted continuation behind the already queued story.
 
 _BRISIEN's invitation clock has a 7–14 day range. Its reminders and later events retain authored timers and must not be awaited or accelerated at startup.
 
@@ -93,7 +103,11 @@ Approved deterministic immediate queue: tutorial accept/decline, main-story open
 
 ## Approved exterior adaptation
 
-Preserve the storm/Emperor mission context but replace claims that the player is currently sealed inside the cave with an explicit already-outside version. Keep general controls, equipment, spell and save guidance using effective binding labels. Replace the throne/lever and escape-door instructions with context-appropriate exterior orientation. Show travel guidance without requiring a dungeon-exit event. Preserve later city-entry trigger behavior. Exact replacement wording remains authoring work subject to this approved content policy.
+The saved creation branch selects [storm and mission wording](../../main_project/content/faction_quest/Brisienna.txt)
+and [orientation and controls](../../main_project/content/faction_quest/Tutorial.txt).
+Use live binding labels. The outside character can travel without a visit.
+After 1041, check actual PH presence and observe exit if still inside.
+The separate 1045 edge requires a committed city arrival.
 
 ## M3 initialization gap
 

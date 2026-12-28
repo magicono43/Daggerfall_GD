@@ -111,6 +111,31 @@ func can_read(record: Dictionary) -> bool:
 	var a: RefCounted = _owner.get_ref()
 	return current(record) and links[a._id_key(record.id)].use=="read"
 
+func letter(record: Dictionary, locale: String, body := false) -> Dictionary:
+	if not can_read(record): return {}
+	var a: RefCounted = _owner.get_ref()
+	var r: RefCounted = a._core.get_ref().quests
+	var link: Dictionary = links[a._id_key(record.id)]
+	var q: RefCounted = r._instances.get(link.instance)
+	if q==null or q.state.objects.get(link.role)!=record.id: return {}
+	var msg: String = q.definition.model.get("letters",{}).get(link.role,"")
+	if msg=="": return {}
+	var title := preload("res://scripts/save/presentation.gd").text(a.definitions,locale,"letter","Letter",{},"quest-items")
+	var edition := {"title":title,"author":"","letter":msg,"sections":[]}
+	if not body: return edition
+	var words = preload("res://scripts/quest/message_text.gd")
+	var message := words.prepare(r,q,msg,"letter/"+link.role)
+	var rendered := words.render(r,message,locale)
+	if not rendered.ok: return {"error":true}
+	for page in words.pages(rendered.tokens):
+		var lines := PackedStringArray()
+		var centers := []
+		for line in page:
+			if line[1]: centers.append(lines.size())
+			lines.append(line[0])
+		edition.sections.append({"anchor":msg,"lines":lines,"centers":centers})
+	return edition
+
 func _matches(record: Dictionary, id: int, role: String) -> bool:
 	if record.is_empty() or not current(record): return false
 	var a: RefCounted = _owner.get_ref()

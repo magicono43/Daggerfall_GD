@@ -217,6 +217,9 @@ func temporary_valid(record: Dictionary) -> Dictionary:
 	return {"ok":true}
 func retire_identity(key: String) -> void: _stored.erase(key)
 func disclosure(record: Dictionary, locale := "en") -> Dictionary:
+	if record.kind=="book" and record.state.quest:
+		var letter: Dictionary = authority().quest.letter(record,locale)
+		if not letter.is_empty(): return {"ok":true,"applicable":true,"name":letter.title,"info":letter.title}
 	if record.state.enchanted and authority().enchantments.validate(record): return authority().enchantments.disclosure(record)
 	if record.get("category") != "semantic" and record.kind in ["book","map","recipe","potion"]:
 		var read: Dictionary = authority().definition(record.profile)

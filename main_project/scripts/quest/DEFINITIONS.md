@@ -71,7 +71,10 @@ sources. Missing or unavailable requested entries fail the read.
   prefix. Existing stock rows remain visible with their individual status.
   An explicit new reference cannot use this exception. The only validated
   pinned script is `packs/dfu#quest-001`. Neither historical list grants
-  an offer. The original [A Watchful Eye](../../content/faction_quest/StreetWatch.txt)
+  an offer. Two [adapted programs](../../content/faction_quest/PROVENANCE.md#opening-adaptations-2026-12-27)
+  also pass under quest-021 and quest-022. Their final winners must pass
+  complete validation. Raw quest-255 and quest-257 stay inspection-only.
+  The original [A Watchful Eye](../../content/faction_quest/StreetWatch.txt)
   and three social lists are required shipped additions, as are the
   [hall list](../../content/faction_quest/HallWork.txt) and its four jobs.
 * All reads report `runtime_available=false`. Generation must bind concrete
@@ -386,6 +389,19 @@ parse and never resolve by filename. See the [record of checks](../../../design_
 
 ## Timed authoring
 
+The [opening examples](../../content/faction_quest/Brisienna.txt) add
+three native declarations before tasks. `exterior 1010 1025` selects
+variant 1 outside and 0 inside from the creation local `variable StartOutside`.
+Each listed message must have those two variants. `letter invitation 1020`
+joins a readable, reclaimed grant to an existing message. `dialogue lady
+invited 1012 1013` projects the named person into information and rumor
+topics while the availability variable is true. Reference live controls
+with `{key.forward:string:plain}`, a selected settlement with
+`{destination.inn:string:plain}`, its building with
+`{resource.inn:string:plain}` and the earned date with `{date:string:plain}`.
+Use the current action IDs. Keep reference types, controls and variants
+intact when translating.
+
 Use `QuestFormat: 1` for the additions below. The import subset retains
 fixed `Clock cutoff 01:30`, `start timer cutoff`, `stop timer cutoff`,
 `cutoff task:`, `start quest Name`, `end quest` and `fail quest`.
@@ -496,7 +512,10 @@ cleanup site
 * Omit `links` for a site-only goal. Each named member in the object is
   scoped to this instance and place. Give its `role` as `person`, `item` or
   `foe`, optional positive integer `capacity` (default one) and a nonempty
-  ordered `slots` array. Use a placement and record for a quest marker
+  ordered `slots` array. For a shared building interior use
+  `"placement":"interior-placement"` to resolve the matched building's
+  actual placement. The record and interior building must still agree.
+  Use a placement and record for a quest marker
   (199/11 person or foe, 199/18 item). Only an exclusive foe slot can
   request `replace:true` on a fixed or random enemy record. A `point`
   requires a bounded room and a finite in-bounds XYZ triple. See the

@@ -361,6 +361,7 @@ func quest_people(selector: Dictionary) -> Array:
 	return result
 
 func quest_name(scope: String, actor: String) -> String:
+	if scope==_scope and generated.has(actor): return people[actor].name
 	if scope!=_scope or quest_person(actor).is_empty(): return ""
 	return people[actor].name
 

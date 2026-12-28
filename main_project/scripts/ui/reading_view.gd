@@ -63,6 +63,8 @@ func _check() -> Dictionary:
 	if _owner.get_ref() == null or not shell.windows.layers().any(func(entry: Dictionary): return entry.id == _target.layer and entry.scope == scope):
 		return {"ok":false,"kind":"stale_ui"}
 	var result: Dictionary = shell.core.items.resolve_use(_owner.get_ref(),_target)
+	if edition.has("letter"):
+		return {"ok":result.ok and result.window=="reader" and shell.core.items.quest.letter(result.record,_locale).get("letter")==edition.letter}
 	return {"ok":true} if result.ok and result.window == "reader" and result.payload.work == edition.work.record else {"ok":false,"kind":"stale_item"}
 
 func active() -> bool:
@@ -340,7 +342,7 @@ func move_page(delta: int, wheel := false) -> void:
 	if not current(): close(); return
 	var next := clampi(page+delta,0,pages.size()-1)
 	if next == page: return
-	if not _target.is_empty() and not shell.core.world.readables.remember(self,next): close(); return
+	if not _target.is_empty() and not edition.has("letter") and not shell.core.world.readables.remember(self,next): close(); return
 	page = next
 	_notice = ""
 	if not (_history and wheel): _sound("open" if _history else "turn")

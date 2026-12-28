@@ -384,6 +384,41 @@ No package code or custom command activation is added.
 
 ## Author a quest pack
 
+**Automatic New Game registration.** See the complete folder, ZIP, CSV
+and loose examples in [opening_pack.gd](../../tests/opening_pack.gd).
+Use the faction-quest inputs capability and add this field beside
+`data` on a quest value in the same envelope.
+
+```json
+{
+  "startup_v1": [
+    {"id":"watch","definition":"packs/daybreak#watch","after":["brisienna"]},
+    {"id":"chart","definition":"packs/daybreak#chart","after":["watch"],"required":true}
+  ]
+}
+```
+
+Supply both definitions in this example. Patch the entire array to
+change registrations. An empty array removes those additions. Provide
+manifest dependencies for foreign targets and prerequisite providers.
+IDs and targets must each be unique. Unknown fields, broken references,
+duplicates and cycles reject the candidate. Built-ins are tutorial
+(optional quest-022, repeatable) and brisienna (required quest-021,
+once). Replace their programs at the same IDs. Keep one-time policy in
+the definition. No script hook or LaunchQuest replacement is involved.
+
+Use giverless programs with a nonempty entry. Keep immediate work local
+to the quest, including journal, story, clocks, visibility, messages,
+locked prompts and forward legacy answer tasks. Put consequences and
+world interaction on later deadlines and events. Full command admission
+still applies. Dependencies run first, then content order and stable ID.
+An optional activation failure warns once. A blocked registration uses
+its own requirement, so a required dependent can prevent play. A fault
+after commitment enters covered recovery. Adding registrations never
+retrofits a saved character. Keep active definitions compatible or
+restore the previous provider before retrying a load.
+
+
 See [messages and answers](../quest/DEFINITIONS.md#messages-and-answers)
 and [the Lantern locale fixture](../../tests/quest_play_cases.gd). Add
 `text-catalog-v1` capability and include your CSV in `content`. For a

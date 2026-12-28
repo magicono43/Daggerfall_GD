@@ -1,0 +1,378 @@
+QuestFormat: 1
+Quest: _TUTOR__
+DisplayName: Tutorial
+Start: giverless deferred repeat
+QRC:
+Message: 1010
+<ce>Daggerfall has an updated tutorial.
+<ce>It will teach you the basics of gameplay.
+<ce>Make sure to take notes on the info it presents.
+<ce>Do you want to use this tutorial?
+
+Message: 1012
+<ce>Page 1
+<ce>
+<ce>The very first thing you want to do is to check
+<ce>your keybinds. Press Escape and click on Controls.
+<ce>The most important ones for now are your movement
+<ce>({key.forward:string:plain}, {key.strafe_left:string:plain}, {key.backward:string:plain}, {key.strafe_right:string:plain})
+<ce>and your Swing Weapon ({key.attack:string:plain}). Attacking
+<ce>may involve holding the Swing Weapon button down
+<ce>and moving the mouse, clicking the Swing Weapon
+<ce>button, or holding it down. Check your melee mode
+<ce>in Controls.
+<ce>
+<ce>Make sure your binds are acceptable.
+<ce>Another message will appear as game time passes.
+
+Message: 1013
+<ce>Page 2
+<ce>
+<ce>Now open your inventory ({key.inventory:string:plain}). Equip any armor
+<ce>available to you, and the best weapon you have.
+<ce>"Best weapon" refers to a weapon that your character
+<ce>is skilled in, or is made of a very strong material
+<ce>(such as Elven or Dwarven).
+<ce>
+<ce>(Press No to end tutorial.)
+
+Message: 1015
+<ce>Page 3
+<ce>
+<ce>Equipping a weapon requires a short delay.
+<ce>When it's ready, use Ready Weapon ({key.ready_weapon:string:plain}).
+<ce>You can also use your fists if your Hand-to-Hand
+<ce>skill is high. Practice some attacks with the
+<ce>Swing Weapon button ({key.attack:string:plain}).
+<ce>
+<ce>(Press No to end tutorial.)
+
+Message: 1020
+<ce>Page 4
+<ce>
+<ce>Rest ({key.rest:string:plain}) when you need to regain health,
+<ce>stamina or magicka. Those indicators are at the
+<ce>bottom left of the screen. You don't need to rest
+<ce>right now, but remember it for later.
+<ce>
+<ce>(Press No to end tutorial.)
+
+Message: 1025
+<ce>Page 5
+<ce>
+<ce>Characters with magic available can also try
+<ce>casting spells, though enemies will often resist
+<ce>your spells. Open your spellbook ({key.spellbook:string:plain})
+<ce>and select a spell to ready it.
+<ce>
+<ce>Some spells require a target, and others are
+<ce>cast automatically on yourself. Use Activate
+<ce>({key.activate:string:plain}) to cast a targeted spell.
+<ce>Use Recast ({key.recast:string:plain}) to ready the last spell again.
+<ce>
+<ce>(Press No to end tutorial.)
+
+Message: 1030
+<ce>Page 6
+<ce>
+<ce>If you haven't saved the game yet, do so now.
+<ce>Press Escape and click on Save Game.
+<ce>You can also use Quicksave ({key.quicksave:string:plain}).
+<ce>
+<ce>(Press No to end tutorial.)
+
+Message: 1031
+<ce>Page 7
+<ce>
+<ce>Your first step to escape this cave is to exit
+<ce>this room. Go down the hallway opposite the campfire.
+<ce>After the turn, you will find a door resembling
+<ce>a brick wall. Use Activate ({key.activate:string:plain}) to open it.
+<ce>Beyond, you will see a small room with a rat
+<ce>and a treasure pile on an altar.
+<ce>
+<ce>Activate the pile to open the inventory.
+<ce>Use Remove to take items for yourself.
+<ce>You can also loot enemy corpses after killing them,
+<ce>but the rat will have no treasure.
+<ce>
+<ce>(Press No to end tutorial.)
+<--->
+<ce>Page 7
+<ce>
+<ce>You have already left the cave. At the start,
+<ce>the entrance to Privateer's Hold is behind you.
+<ce>Turn around to find the entrance if you want
+<ce>to explore the dungeon.
+<ce>
+<ce>Use Activate ({key.activate:string:plain}) to open doors, search
+<ce>treasure piles and loot fallen enemies.
+<ce>
+<ce>(Press No to end tutorial.)
+
+Message: 1035
+<ce>Page 8
+<ce>
+<ce>Continue through the dungeon. You can choose
+<ce>to fight or escape from the enemies.
+<ce>
+<ce>You will need weapons made of stronger materials
+<ce>to hit some monsters. The upcoming imp can't be hurt
+<ce>with iron weapons. You need steel or stronger.
+<ce>Your fists will also work, but you need
+<ce>a high Hand-to-Hand skill to succeed.
+<ce>
+<ce>(Press No to end tutorial.)
+<--->
+<ce>Page 8
+<ce>
+<ce>Before exploring a dungeon, check your equipment.
+<ce>Some monsters cannot be hurt with iron weapons.
+<ce>A steel weapon or better will help against imps.
+<ce>You can also use your fists if your Hand-to-Hand
+<ce>skill is high.
+<ce>
+<ce>(Press No to end tutorial.)
+
+Message: 1040
+<ce>Page 9
+<ce>
+<ce>Some monsters are stronger than you. If an enemy
+<ce>is giving you a lot of trouble, run away and
+<ce>leave it behind. You don't gain experience from
+<ce>killing enemies, so a strong enemy gives no more
+<ce>experience than a weak one.
+<ce>
+<ce>(Press No to end tutorial.)
+
+Message: 1041
+<ce>Page 10
+<ce>
+<ce>Some objects can be clicked on. In the main hall
+<ce>of this dungeon, you will find a throne and a lever
+<ce>next to it. Activate the lever ({key.activate:string:plain}) to raise
+<ce>the throne like an elevator. Other dungeons have
+<ce>objects such as wheels and secret switches.
+<ce>
+<ce>To escape, look for a dark stone archway set into
+<ce>a wall, about the same height as you. Activate it
+<ce>to exit the dungeon and enter the outdoors.
+<ce>
+<ce>(Press No to end tutorial.)
+<--->
+<ce>Page 10
+<ce>
+<ce>You began just outside Privateer's Hold, facing
+<ce>away from the entrance. You can set out for town
+<ce>without going back inside.
+<ce>
+<ce>Choose Yes for advice on traveling across the bay.
+<ce>
+<ce>(Press No to end tutorial.)
+
+Message: 1042
+<ce>Page 11
+<ce>
+<ce>The world of Daggerfall is immense and generally
+<ce>can't be traveled in real time.
+<ce>
+<ce>Open the travel map ({key.travel:string:plain}).
+<ce>Select the region of Daggerfall and use Find
+<ce>to look for Daggerfall.
+<ce>Check the travel time and cost before setting out.
+<ce>You do not want to arrive in Daggerfall City at night.
+<ce>
+<ce>(Press No to end tutorial.)
+
+Message: 1045
+<ce>Page 12
+<ce>
+<ce>Find a townsperson nearby. Select Dialogue
+<ce>({key.talk_mode:string:plain}), then activate the person ({key.activate:string:plain}).
+<ce>Use the conversation window to ask for directions.
+<ce>If a person is unfriendly or doesn't know,
+<ce>find another peasant.
+<ce>
+<ce>Ask again to see if they can mark the building
+<ce>on your map. This helps in a large city.
+<ce>
+<ce>(Press No to end tutorial.)
+
+Message: 1047
+<ce>Page 13
+<ce>
+<ce>The conversation window also has options for
+<ce>finding people and asking for news.
+<ce>Look at the topics available when you speak
+<ce>to someone. Ask about work to look for local quests.
+<ce>
+<ce>(Press No to end tutorial.)
+
+Message: 1048
+<ce>Page 14
+<ce>
+<ce>If you have gained treasure, you may want to sell it.
+<ce>Look for a pawn shop, general store or armorsmith.
+<ce>Use Info mode ({key.info_mode:string:plain}) and activate buildings
+<ce>to learn what they are from a distance.
+<ce>
+<ce>Check the time ({key.status:string:plain}). If the shops are still
+<ce>closed, use Rest ({key.rest:string:plain}) to loiter until they open.
+<ce>Loitering advances the tutorial clock.
+<ce>
+<ce>(Press No to end tutorial.)
+
+Message: 1050
+<ce>Page 15
+<ce>
+<ce>Most characters want to join at least one guild.
+<ce>As you rise in rank in a guild, you get more benefits.
+<ce>To rise in rank, you must improve skills the guild
+<ce>cares about and perform quests on a regular basis
+<ce>to improve your reputation with them.
+<ce>
+<ce>Spellcasters should consider the Mages Guild.
+<ce>Fighters can join the Fighters Guild and a knightly
+<ce>order. You can also pick a temple to join.
+<ce>
+<ce>(Press No to end tutorial.)
+
+Message: 1055
+<ce>Page 16
+<ce>
+<ce>The last task of all is to find a quest.
+<ce>Daggerfall's quests are radiant, choosing locations
+<ce>around you as places where things will happen.
+<ce>
+<ce>Doing quests for guilds will help you increase
+<ce>in rank with them. After joining a guild,
+<ce>look for someone inside the guild building
+<ce>who can offer you a quest.
+<ce>Accept or reject the quest you are given.
+<ce>
+<ce>(Press No to end tutorial.)
+
+Message: 1056
+<ce>Page 17
+<ce>
+<ce>Many quests will send you to other towns.
+<ce>Check the quest log in your journal ({key.journal:string:plain}).
+<ce>Look for a map link or open the travel map
+<ce>({key.travel:string:plain}) and choose the location yourself.
+<ce>
+<ce>You can also find quests among townspeople.
+<ce>Try talking to people in taverns or shops.
+<ce>Asking for work can lead you to questgivers.
+<ce>
+<ce>(Press No to end tutorial.)
+
+Message: 1057
+<ce>This is the end of the tutorial. Daggerfall is a game with many
+<ce>unique and intricate mechanics, so learn from other players
+<ce>about the game's quirks. You can also add mods to the game
+<ce>once you understand the basic mechanics.
+<ce>
+<ce>Welcome to your new obsession...
+
+QBN:
+exterior 1031 1035 1041
+variable StartOutside
+story curse dfu:await-quest-255 bool false dfu dfu
+variable travel
+variable arrived
+Place hold site {"kind":"dungeon","layout":"packs/ph#privateers-hold","tiers":[{"scope":"fixed","sites":["packs/classic#place-04310"]}]}
+Clock page1 00:02
+Clock page2 00:03
+Clock page3 00:02
+Clock page4 00:01
+Clock page5 00:02
+Clock page6 00:03
+Clock page7 00:09
+Clock page8 00:01
+Clock page9 00:01
+Clock page12 00:09
+Clock page13 00:03
+Clock page14 00:02
+Clock page15 00:02
+Clock page17 00:02
+task $entry entry
+operation @quest:prompt@1 1010 yes yes1 no stop
+task yes1 legacy
+operation @quest:start-clock@1 page1
+operation @quest:say@1 1012
+task page1 deadline
+operation @quest:prompt@1 1013 yes yes2 no stop
+task yes2 legacy
+operation @quest:start-clock@1 page2
+task page2 deadline
+operation @quest:prompt@1 1015 yes yes3 no stop
+task yes3 legacy
+operation @quest:start-clock@1 page3
+task page3 deadline
+operation @quest:prompt@1 1020 yes yes4 no stop
+task yes4 legacy
+operation @quest:start-clock@1 page4
+task page4 deadline
+operation @quest:prompt@1 1025 yes yes5 no stop
+task yes5 legacy
+operation @quest:start-clock@1 page5
+task page5 deadline
+operation @quest:prompt@1 1030 yes yes6 no stop
+task yes6 legacy
+operation @quest:start-clock@1 page6
+task page6 deadline
+operation @quest:prompt@1 1031 yes yes7 no stop
+task yes7 legacy
+operation @quest:start-clock@1 page7
+task page7 deadline
+operation @quest:prompt@1 1035 yes yes8 no stop
+task yes8 legacy
+operation @quest:start-clock@1 page8
+task page8 deadline
+operation @quest:prompt@1 1040 yes yes9 no stop
+task yes9 legacy
+operation @quest:start-clock@1 page9
+task page9 deadline
+operation @quest:prompt@1 1041 yes yes10 no stop
+task yes10 legacy
+operation @quest:set@1 travel
+operation @quest:if-away@1 hold escape
+task left event
+condition @quest:exit@1 hold
+condition @quest:when@1 travel
+operation @quest:set@1 escape
+task escape legacy
+operation @quest:prompt@1 1042 yes yes11 no stop
+task yes11 legacy
+operation @quest:clear@1 travel
+task arrival event
+condition @quest:enter-type@1 exterior 0
+condition @quest:when@1 not arrived
+operation @quest:prompt@1 1045 yes yes12 no stop
+task yes12 legacy
+operation @quest:set@1 arrived
+operation @quest:start-clock@1 page12
+task page12 deadline
+operation @quest:prompt@1 1047 yes yes13 no stop
+task yes13 legacy
+operation @quest:start-clock@1 page13
+task page13 deadline
+operation @quest:prompt@1 1048 yes yes14 no stop
+task yes14 legacy
+operation @quest:start-clock@1 page14
+task page14 deadline
+operation @quest:prompt@1 1050 yes yes15 no stop
+task yes15 legacy
+operation @quest:start-clock@1 page15
+task page15 deadline
+operation @quest:prompt@1 1055 yes yes16 no stop
+task yes16 legacy
+operation @quest:prompt@1 1056 yes yes17 no stop
+task yes17 legacy
+operation @quest:start-clock@1 page17
+task page17 deadline
+operation @quest:say@1 1057
+operation @quest:set@1 stop
+task stop legacy
+operation @quest:write@1 curse
+operation @quest:end@1

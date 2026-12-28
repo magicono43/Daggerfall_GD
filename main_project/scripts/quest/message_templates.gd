@@ -35,7 +35,12 @@ static func compile(model: Dictionary, native: bool) -> Dictionary:
 		if spec.has("display"):
 			for i in spec.display.size(): clocks[spec.display[i]] = i
 	var symbols := ["player","first","speaker","town","region","time"]
+	if native:
+		symbols.append("date")
+		for action in preload("res://scripts/input/binding_configuration.gd").inventory():
+			symbols.append("key."+action)
 	for role in model.resources:
+		if model.resources[role].kind=="place": symbols.append("destination."+role)
 		if model.resources[role].kind in ["place","person","item"]: symbols.append("resource."+role)
 	var allowed := symbols.map(func(s):return s+":string:plain")
 	model.templates = {}
@@ -63,6 +68,19 @@ static func compile(model: Dictionary, native: bool) -> Dictionary:
 		var variants: Dictionary = model.templates.get(id,{})
 		if variants.is_empty() or variants.values().any(func(tokens):return not Tokens.references(tokens).has("resource."+role)):
 			result.issues.append({"span":"clue:"+id,"target":role,"reason":"Every clue variant must name its resource"})
+	if model.has("exterior") and model.resources.get("StartOutside",{}).get("kind")!="variable":
+		result.issues.append({"span":"exterior","target":"StartOutside","reason":"Expected the creation context variable"})
+	if model.has("dialogue"):
+		var row: Dictionary = model.dialogue
+		if model.resources.get(row.person,{}).get("kind")!="person" or model.resources.get(row.when,{}).get("kind")!="variable" or not model.templates.has_all([row.info,row.rumor]):
+			result.issues.append({"span":"dialogue","target":row.person,"reason":"Expected a person, availability variable and two valid messages"})
+	for id in model.get("exterior",[]):
+		if model.templates.get(id,{}).keys()!=["0","1"] or model.exterior.count(id)!=1:
+			result.issues.append({"span":"exterior","target":id,"reason":"Expected interior and exterior variants"})
+	for role in model.get("letters",{}):
+		var b: Dictionary = model.resources.get(role,{}).get("bound",{})
+		if b.get("source")!="grant" or b.get("use")!="read" or b.get("ending")!="reclaim" or not model.templates.has(model.letters[role]):
+			result.issues.append({"span":"letter:"+role,"target":role,"reason":"Expected readable grant and letter text"})
 	var earned := {}
 	var choices := {}
 	for task in model.tasks:

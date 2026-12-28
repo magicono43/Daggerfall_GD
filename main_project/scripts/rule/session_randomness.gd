@@ -178,7 +178,11 @@ func source(scope: String, consumer: Object, purpose: String) -> Dictionary:
 func _check(scope: String, consumer: Object, purpose: String, epoch: int) -> Dictionary:
 	if _disposed or _active.is_empty() or epoch != _epoch or scope != _active.scope or scope != _gates.session:
 		return {"ok": false, "error": "stale_random_source"}
-	if _suspended or not _gates.ready or not _gates.safe:
+	var opening := false
+	if not _gates.ready and purpose=="quest" and _core!=null:
+		var c: RefCounted = _core.get_ref()
+		opening = c!=null and c.quests==consumer and c.quests._busy and c.quests.opening.producing and c.quests.opening.current()
+	if _suspended or (not _gates.ready and not opening) or not _gates.safe:
 		return {"ok": false, "error": "random_session_not_ready"}
 	if not is_instance_valid(consumer) or not _consumers.has(consumer.get_instance_id()):
 		return {"ok": false, "error": "random_consumer_not_bound"}

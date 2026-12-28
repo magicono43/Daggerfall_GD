@@ -172,6 +172,7 @@ func source_entries(storage: StartupStorageAdapter, provider: String, root: Stri
 				continue
 		if mods != null and relative.get_extension().to_lower()=="json" and "data.faction-quest-inputs-v1" in mods.available()[provider].capabilities:
 			source.quest_dependencies = mods.available()[provider].dependencies.map(func(d): return d.id)
+			source.quest_order = plan.get("order",[]).find(provider)
 		var read: Dictionary = mods.read_package_file(provider, relative) if mods != null else read_file(storage, root, relative)
 		result.append({"source": source, "read": read})
 	result.sort_custom(func(a: Dictionary, b: Dictionary): return str(a.source.file) < str(b.source.file))

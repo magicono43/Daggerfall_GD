@@ -92,9 +92,12 @@ static func _quest_topics(defs: RefCounted,quests: Dictionary) -> Dictionary:
 		result[topic.id] = 0
 	for v in quests.get("active",[]):
 		for role in v.clues: result["clue/%d/%s"%[v.instance,role]] = 0
-		if v.clocks.is_empty(): continue
+		if v.clocks.is_empty() and not v.get("locals") is Dictionary: continue
 		var source := preload("res://scripts/quest/definition_catalog.gd").read(defs,defs.content_ticket(),"definition",v.definition)
 		if not source.ok: return {}
+		var dialogue: Dictionary = source.value.model.get("dialogue",{})
+		if not dialogue.is_empty() and v.get("locals") is Dictionary and v.locals.get(dialogue.when,false):
+			result["clue/%d/dialogue.%s"%[v.instance,dialogue.person]] = 0
 		for key in v.clocks:
 			var clock: Dictionary = v.clocks[key]
 			if clock.status=="running" and source.value.model.resources[key].has("display"):

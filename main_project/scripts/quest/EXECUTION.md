@@ -6,7 +6,47 @@ for ordinary sessions. The shell supplies presentation. CORE retirement
 releases the observer, actors, task state, requests, ticket and all derived
 indexes. The session provider is the admission authority. A data pack has no
 start capability. New, load and setup never infer a start from a list or a
-filename. Opening registration belongs to IMP-036.
+filename. See [registration](../mod/README.md#author-a-quest-pack).
+
+## Created character opening
+
+After the [entry checks](../session/M2_ENTRY.md), the current creation
+operation permits only its [driver](opening.gd) to bind QUEST before
+ready. RULE requires the same owner, busy producer and quest purpose.
+Ordinary eligibility stays false. Submit one immediate, sequence-zero,
+giverless request per eligible registration. Validate the full chain
+and commit through normal activation, notification, site, custody and
+history owners. PH is an explicit regional origin at generation and
+restore. Missing optional activation produces one warning, blocks its
+dependents and consumes no history. A required failure aborts the entry.
+
+Drive entry and forward enabled branches through TaskPass. Seal the
+producer list before opening a window. Each outstanding operation resumes
+after its own prompt token closes. The first tutorial continuation follows
+the story and precedes extras. Hold no QUEST interval and do not change
+the cadence remainder. Finish only with a sealed batch, no producers,
+outstanding messages, continuations or answers, the original stack and
+unchanged clock. Discard the driver on completion or retirement.
+
+On the first story pass arm invitation, earn 1010, set
+`dfu:await-quest-257` and present 1025. Project that same earned line
+once as the ongoing Emperor mission through active and terminal states.
+Remove the introductory presentation from the story log. The first
+pass applies even outside. Waiting for a PH exit would skip the persistent
+task's first body. After 7–14 days reveal the inn appointment, notify and
+give the invitation. Use the same appointment for the 30-day reminder and
+14-day final deadline. Meeting stops the deadlines, earns 1011 and
+`dfu:met-lady-brisienna`, and presents 1015/1016. Failure commits −15
+standing and the last letter. Both routes close after another day.
+
+Tutorial No at any offer or acknowledgment of 1057 sets
+`dfu:await-quest-255`. A missing tutorial earns nothing. QUEST projects
+the two booleans through `campaign_handoffs()` to stable definitions
+packs/dfu#quest-257 (999) and packs/dfu#quest-255 (977). Keep only each
+outstanding fact until a real campaign consumer commits that start and
+takes over its obligations, including the mission journal. Neither is
+scheduled here. [Native continuation](#native-quest-facts) restores the
+facts without running the driver.
 
 ## Admission
 
@@ -546,6 +586,12 @@ waiting for a UI decision. The admitted subset has no blocking mid-trip
 choice. The exact deadline remains a committed fact while the UI is covered.
 A claim must still qualify at task intake. A rejected delivery rechecks
 conditions. An uncertain one must reconcile before considering a retry.
+
+Multiple letter cutoffs can fall inside a covered journey. A fresh
+fixed timer at the head of a later expiry can start at its own cutoff
+when all older pending suffixes contain only give, show, set or say.
+Keep the rest of that expiry queued in due order. Never advance a
+random draw, stop or terminal decision past an older pending action.
 
 Rest and travel process destination-only recurrence across their whole
 activity. Each settlement call handles one selected occurrence or one

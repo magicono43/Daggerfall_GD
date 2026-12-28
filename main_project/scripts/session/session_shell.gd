@@ -2149,7 +2149,7 @@ func render() -> void:
 	var margin: MarginContainer = host.panel.get_parent().get_parent()
 	var top_window: String = windows.top().get("window","")
 	var top_prompt := windows.top()
-	var dungeon_text: bool = top_window == "prompt" and top_prompt.data.get("dungeon",false) and quit_phase.is_empty() and not core.busy()
+	var dungeon_text: bool = top_window == "prompt" and top_prompt.data.get("dungeon",false) and quit_phase.is_empty() and (not core.busy() or (core.quests.opening.current() and core.quests.messages.current(top_prompt.id)))
 	if is_instance_valid(dungeon_message) and (not dungeon_text or dungeon_message.layer.id != top_prompt.id):
 		dungeon_message.hide()
 		dungeon_message.queue_free()

@@ -240,6 +240,28 @@ func _qbn(line: String) -> void:
 	var words := line.replace("\t"," ").split(" ",false)
 	if words.is_empty(): return
 	var key := words[0].to_lower()
+	if _native and key=="dialogue":
+		if words.size()!=5 or _model.has("dialogue"):
+			_error("malformed",line,"dialogue person availability-variable information rumor")
+			return
+		_model.dialogue = {"person":words[1],"when":words[2],"info":words[3],"rumor":words[4]}
+		_spans.dialogue = _span
+		return
+	if _native and key=="exterior":
+		if _model.has("exterior") or words.size()<2:
+			_error("malformed",line,"one exterior message list")
+			return
+		_model.exterior = Array(words.slice(1))
+		_spans.exterior = _span
+		return
+	if _native and key=="letter":
+		if not _model.has("letters"): _model.letters = {}
+		if words.size()!=3 or _model.letters.has(words[1]):
+			_error("malformed",line,"letter item message")
+			return
+		_model.letters[words[1]] = words[2]
+		_spans["letter:"+words[1]] = _span
+		return
 	if _native and key=="reward-v1":
 		if not _model.has("rewards"): _model.rewards = {}
 		var branch := words[1] if words.size()>1 else ""
@@ -383,7 +405,7 @@ func _declare(kind: String, words: PackedStringArray) -> void:
 			value.policy = mode
 			value.limit = number(words[4]) if mode=="replay" else 0
 		"story","use":
-			var package: String = _context.get("identity",{}).get("package","")
+			var package: String = _context.get("namespace",_context.get("identity",{}).get("package",""))
 			var target := selector.get_slice(":",0)
 			if selector.count(":")!=1 or not Paths.valid_id(target) or not Paths.valid_id(selector.get_slice(":",1)):
 				_error("malformed",selector,"package:key")
@@ -735,6 +757,11 @@ func _validate_actions() -> void:
 			var detail := {"command":cmd.id,"command_provider":cmd.provider,"compatibility":cmd.version}
 			if cmd.id in ["@quest:weather","@quest:cast","@quest:transport"]: _model.actions = true
 			match cmd.id:
+				"@quest:if-away":
+					var next: String = args[1].value
+					if not _model.resources.get(args[0].value,{}).has("site") or not _model.tasks.any(func(t):return t.id==next and t.mode=="legacy" and not t.has("interaction")):
+						_error("malformed",next,"bound place and local branch task",detail)
+					assignments[next] = true
 				"@quest:set","@quest:clear": assignments[args[0].value] = true
 				"@quest:prompt","@quest:promptmulti":
 					for choice in args[1].value.branches:
@@ -767,7 +794,7 @@ func _validate_actions() -> void:
 						task.transport = true
 						_model.transport = true
 	for task in _model.tasks:
-		if _model.has("transport") and task.mode=="legacy" and not task.commands.any(func(c):return c.role=="condition"):
+		if (_model.has("transport") or _model.has("exterior")) and task.mode=="legacy" and not task.commands.any(func(c):return c.role=="condition"):
 			task.assigned_only = true
 		if task.mode=="event" and not _commands.event_source(task):
 			_span = _spans["task:"+task.id]

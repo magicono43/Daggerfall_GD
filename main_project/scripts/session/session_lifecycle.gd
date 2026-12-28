@@ -962,6 +962,7 @@ func bind_item_restore_participants(value: Dictionary, services: Array) -> Dicti
 	return bound
 
 func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
+	if _operation.has("opening"): return false
 	if _defer_completion("complete_readiness", value, result):
 		return true
 	if not _matches(value, "initializing"):
@@ -1179,13 +1180,38 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_operation.native_runtime_ready = true
 		return true
 	if _operation.intent.get("selection",{}).has("creation"):
-		# Increment 2 inserts the immediate opening queue before this release.
-		var pose: Dictionary = placement.snapshot()
-		if not world.playable(value.scope) or not pose.has("shape") or not placement.prepared_capsule_current(pose,pose.shape) or not provider.created_view_ready(value.scope,pose) or not economy.ready(value.scope,world._state.knowledge.discovery.character) or not world.regional(value.scope).ok:
-			_operation.entry_failure = "The starting position or region changed during loading."
-			_commit({"ready":false,"phase":"replacement"},_operation.entry_failure)
-			_cleanup_scope(_state.session,"failure")
-			return true
+		if not _created_ready(value):
+			return _opening_failed("The starting position or region changed during loading.")
+		_operation.opening = quests.opening
+		quests.opening.begin(self,value,result.get("opening",{}))
+		return true
+	return _publish_ready()
+
+func _created_ready(value: Dictionary) -> bool:
+	var pose: Dictionary = placement.snapshot()
+	return world.playable(value.scope) and pose.has("shape") and placement.prepared_capsule_current(pose,pose.shape) and provider.created_view_ready(value.scope,pose) and economy.ready(value.scope,world._state.knowledge.discovery.character) and world.regional(value.scope).ok
+
+func _opening_failed(reason: String) -> bool:
+	_operation.entry_failure = reason
+	_commit({"ready":false,"phase":"replacement"},reason)
+	_cleanup_scope(_state.session,"failure")
+	return true
+
+func finish_opening(owner: RefCounted, value: Dictionary, reason: String) -> void:
+	if owner!=quests.opening or not owner.current() or ticket()!=value: return
+	if reason!="":
+		_opening_failed(reason)
+		return
+	if not owner.sealed or owner.producing or owner._continuation!="" or not owner._waiting.is_empty() or not owner._queue.is_empty() or not quests.messages.pending.is_empty(): return
+	if not _created_ready(value) or not quests.current() or saves.current_character()!=quests._character:
+		_opening_failed("The starting location or character changed during the opening.")
+		return
+	_operation.erase("opening")
+	quests.opening = preload("res://scripts/quest/opening.gd").new(quests)
+	provider._mark("readiness")
+	_publish_ready()
+
+func _publish_ready() -> bool:
 	items._fresh_inventory.clear() # Its only consumer was this covered initialization.
 	_fresh_enemy_ticket.clear()
 	_fresh_enemy_declaration.clear()

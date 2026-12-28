@@ -88,7 +88,7 @@ static func _news(npc: RefCounted) -> Dictionary:
 		var row: Dictionary = npc.policy.topics[id]
 		if row.kind=="news" and eligible(npc,row): pool[id] = row
 	var s: Dictionary = npc.speaker
-	for row in npc.core().quests.talk_topics(s.session).values():
+	for row in npc.core().quests.talk_topics(s.session,0,true).values():
 		pool[row.id] = row
 	for row in npc.core().quests.social.rumors.values():
 		if eligible(npc,row): pool[row.id] = row

@@ -41,6 +41,7 @@ func enqueue(op: Dictionary) -> bool:
 		if not output.ok: return false
 		var status: String = r.ports.shell.get_ref().gameplay_hud.notify(r.scope,{"key":"quest.notice","context":op.id,"text":output.text})
 		return status not in ["invalid","stale"]
+	if r.opening.current(): return r.opening.enqueue(p)
 	if not _open(p):
 		if r.current() and p.message.values.values().all(func(value):return value!=null):
 			p.status = "failed"
@@ -192,7 +193,7 @@ func _open(p: Dictionary, replacing := "", packet := {}) -> bool:
 	p.prompt = token
 	p.status = "open"
 	p.pages = content.pages.size()
-	if replacing=="" and packet.is_empty():
+	if (replacing=="" or r.opening.current()) and packet.is_empty():
 		pending[p.instance] = p
 		active = p.instance
 	return true
@@ -201,6 +202,8 @@ func _project(p: Dictionary, lang: String, packet := {}) -> Dictionary:
 	var r: RefCounted = _runtime.get_ref()
 	var m: Dictionary = p.message
 	var presentation: RefCounted = r.ports.shell.get_ref().host.controller.providers.presentation
+	for symbol: String in m.values:
+		if symbol.begins_with("key."): m.values[symbol] = Words.binding_label(r,symbol)
 	var cold := _cold(packet)
 	var result := Words.Text.resolve(r._registry,m.scope,m,lang,true,presentation) if cold else Words.render(r,m,lang,presentation)
 	if not result.ok: return result
@@ -276,6 +279,7 @@ func shown(prompt: String, page: int, sender: Control) -> bool:
 		return true
 	var q: RefCounted = r._instances[active]
 	if not _valid(p,q,""):
+		if r.opening.current(): r.opening.call_deferred("_fail","Opening conditions changed. Retry Begin Game.")
 		p.status = "stale"
 		p.prompt = ""
 		active = 0
@@ -313,6 +317,7 @@ func respond(reply: Dictionary) -> Dictionary:
 		elif not r.social.answer(p,reply.response): return {"ok":false}
 		pending.erase(active)
 		active = 0
+		if r.opening.current(): r.opening.answered(p,reply.prompt)
 		return {"ok":true}
 	var q: RefCounted = r._instances[active]
 	var id: String = reply.response
@@ -335,6 +340,10 @@ func respond(reply: Dictionary) -> Dictionary:
 	p.prompt = ""
 	active = 0
 	if p.answers.branches.is_empty() and p.status=="answered": pending.erase(p.instance)
+	if r.opening.current() and p.status!="answered":
+		r.opening.call_deferred("_fail","Opening response expired. Retry Begin Game.")
+		return {"ok":true}
+	if r.opening.current(): r.opening.answered(p,reply.prompt)
 	return {"ok":true}
 
 ## Called on layer withdrawal, including before the first page was built.
@@ -342,6 +351,9 @@ func interrupted(prompt: String) -> void:
 	var p: Dictionary = pending.get(active,{})
 	if p.get("prompt")!=prompt: return
 	var r: RefCounted = _runtime.get_ref()
+	if r!=null and r.opening.current():
+		r.opening.call_deferred("_fail","Opening presentation was interrupted. Retry Begin Game.")
+		return
 	if p.has("social"):
 		if p.social!="" and r!=null: r.social.answer(p,p.answers.policy)
 		if p.has("return_visit") and r!=null: r.core().placed_people.guild.close()

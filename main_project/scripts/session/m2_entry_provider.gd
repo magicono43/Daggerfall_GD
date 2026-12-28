@@ -49,6 +49,8 @@ func _prepare_created(ticket: Dictionary, intent: Dictionary) -> Dictionary:
 	if intent.mode != "new" or not core.creation.authentic(intent,core.actors.definitions):
 		return unavailable("This creation submission has changed. Return to the overview or restart.")
 	var selected: Dictionary = intent.selection.creation
+	var opening := preload("res://scripts/quest/opening.gd").prepare(core.actors.definitions,selected.start.in_dungeon)
+	if not opening.ok: return unavailable(opening.reason)
 	var site := scenario()
 	var table: Dictionary = core.actors.definitions.query(Scenario.DOMAIN,"catalog",Scenario.Grants.KEY)
 	if not site.ok or not table.ok: return unavailable("Privateer's Hold or the starting grants are unavailable.")
@@ -70,7 +72,7 @@ func _prepare_created(ticket: Dictionary, intent: Dictionary) -> Dictionary:
 	if not plan.ok: return plan
 	if not _current(ticket,"preflight"): return unavailable("Entry operation changed.")
 	_entry = {"ticket":ticket.duplicate(true),"scenario":v,"route":v.route,"started":started,
-		"player":player,"kit":plan.kit,"grants":plan.grants,"identity":Scenario.created_identity(site.record,selected.start.in_dungeon),"awaiting_intro":true}
+		"player":player,"opening":opening,"kit":plan.kit,"grants":plan.grants,"identity":Scenario.created_identity(site.record,selected.start.in_dungeon),"awaiting_intro":true}
 	if not entrance.is_empty():
 		_entry.entrance = entrance
 		_entry.route = entrance.arrival
@@ -127,7 +129,7 @@ func _prepare_m2(ticket: Dictionary) -> void:
 	var v: Dictionary = _entry.scenario
 	if _entry.has("player"):
 		var core := lifecycle()
-		if not core.creation.authentic(core.last_intent,core.actors.definitions):
+		if not core.creation.authentic(core.last_intent,core.actors.definitions) or _entry.opening.registry!=core.actors.definitions or _entry.opening.version!=core.actors.definitions.content_ticket() or _entry.opening.inside!=core.last_intent.selection.creation.start.in_dungeon:
 			core.complete_preflight(ticket,unavailable("The submitted character has changed. Restart creation."))
 			return
 	var ui: Dictionary = shell.validate_native_ui()
@@ -399,6 +401,8 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 			result = core.world.treasure.initialize(self,ticket)
 			_mark("treasure")
 			if result.ok and not core.world.treasure.records.is_empty(): _inventory_services.append({"role":"dungeon-treasure","owner":"WORLD","lifetime":"session","required":true,"ready":true,"provider":core.world,"item_contexts":core.world.treasure.contexts()})
+		if result.ok and _entry.has("opening"):
+			result = core.placed_people.arrive(_entry.layout,"exterior" if outside else "dungeon")
 		if result.ok: result = shell.prepare_fresh_entry(self,ticket,v.actor.actor,_entry.layout,appearance)
 		if result.ok:
 			result = arrival_lighting(ticket.scope,"exterior",_entry.layout,ticket) if outside else _prepare_lighting(v.lighting,_entry.layout,ticket.scope)
@@ -419,10 +423,11 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 				if mechanisms.motion_provider != null: _inventory_services.append(mechanisms.motion_provider.service_binding())
 			var actor: Dictionary = core.actors.service_binding(ticket.scope); actor.player_actor = v.actor.actor
 			timings.entry_usec = Time.get_ticks_usec()-int(_entry.started)
+			var opening: Dictionary = _entry.get("opening",{})
 			_entry.clear() # Captured preparation has been delivered to its owners.
-			core.complete_readiness(ticket,{"ok":true,"services":_inventory_services+[actor,core.world.interaction_service(),shell.ground.service_binding(ticket.scope),motion.time_binding(),motion.trait_binding()]})
+			core.complete_readiness(ticket,{"ok":true,"opening":opening,"services":_inventory_services+[actor,core.world.interaction_service(),shell.ground.service_binding(ticket.scope),motion.time_binding(),motion.trait_binding()]})
 			_inventory_services.clear()
-			_mark("readiness")
+			_mark("readiness" if opening.is_empty() else "opening")
 			return
 	if _current(ticket,"initializing"):
 		if _profile_entry: timings.initialization_failure = result.duplicate(true)

@@ -90,10 +90,11 @@ through `326fe0e6` and [Increment 2, references](evidence/IMP-038-2-REFERENCES-2
 through `e24dcac2` that day. The user accepted
 [Increment 3, recovery and UI, and parent IMP-038](evidence/IMP-038-3-RECOVERY-2026-12-27.md#user-acceptance)
 through `426e6c3b` on December 27. Unsupported custody and unsafe interactions
-remain blocked. The user selected [IMP-036 Increment 1, both starting locations](handoffs/IMP-036-INCREMENT-1-PROMPT.md)
-as the next playable slice. [Both starts](evidence/IMP-036-1-STARTS-2026-12-27.md)
-are implemented for review. Increment 2 adds the opening quests before
-release. Increment 1, parent IMP-036 and M3 still await acceptance.
+remain blocked. The user accepted [IMP-036 Increment 1, both starting locations](evidence/IMP-036-1-STARTS-2026-12-27.md#user-acceptance)
+through `c9161ecf` that day. [Increment 2, opening quests and presentation](handoffs/IMP-036-INCREMENT-2-PROMPT.md)
+is [implemented for user review](evidence/IMP-036-2-OPENING-2026-12-27.md).
+CORE holds both fresh starts through the last immediate answer.
+Increment 2 acceptance, parent IMP-036 and M3 remain open.
 Keep the remaining [environment](tasks/IMP-035.md), spell, effect,
 [opening](tasks/IMP-036.md#delivery-sequence) and joint integration
 obligations in M3. [M4](MILESTONES.md#m4) retains the wider

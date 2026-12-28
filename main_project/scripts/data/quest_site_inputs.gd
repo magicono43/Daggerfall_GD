@@ -107,7 +107,10 @@ func _block(id: String) -> Dictionary:
 func _slot(plan: Dictionary, b: Dictionary, slot: Dictionary, role: String) -> Dictionary:
 	if slot.has("point"):
 		return {"mode":"point","position":slot.point,"frame":Frame.FRAME}
-	var p: Dictionary = plan.placements.get(slot.placement,{})
+	# A shared RMB interior can occur at different placements in each
+	# settlement. Resolve relative to the actual matched building.
+	var pid: String = b.room[2] if b.kind=="building" and slot.placement=="interior-placement" else slot.placement
+	var p: Dictionary = plan.placements.get(pid,{})
 	if p.is_empty(): return {}
 	var block := _block(p.block)
 	var r: Dictionary = block.get("records",{}).get(slot.record,{})
@@ -159,6 +162,17 @@ func _entrance(site: Dictionary, b: Dictionary) -> bool:
 				var routes := preload("res://scripts/data/classic_dungeon_portals.gd").resolve(layouts,registry,site.id,_doors)
 				return routes.get("connected",false)
 	return false
+
+# Only ticket-validated, issuer-independent rows are reusable. The caller
+# still checks current geography, reservations, marker and member identity.
+func options(definition: Dictionary, role: String, index: int, site: Dictionary, origin: Dictionary) -> Array:
+	if site.is_empty(): return []
+	var frozen: Variant = definition.get("startup_sites",{}).get([role,index,site.id])
+	if frozen!=null:
+		candidates += 1
+		return frozen
+	var spec: Dictionary = definition.model.resources[role].site
+	return expand(site,spec,spec.tiers[index],origin)
 
 func expand(site: Dictionary, spec: Dictionary, t: Dictionary, origin: Dictionary) -> Array:
 	candidates += 1

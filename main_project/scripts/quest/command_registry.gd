@@ -6,7 +6,7 @@ const TYPES := ["symbol","task","clock","item","person","place","foe","message",
 # The fixed interpreter and the owner ports have disjoint, explicit routes.
 # Adding a declaration alone cannot make a command executable.
 const LOCAL := ["when","set","clear","start-clock","stop-clock","restart-clock","before","expired","window",
-	"schedule","end","fail","write","unset","latest","journal","link","follow"]
+	"schedule","end","fail","write","unset","latest","journal","link","follow","if-away"]
 const EXTERNAL := ["present-type","enter-type","exit-type","present","enter","exit","reveal",
 	"permanent","forfeit","used","recovered","dropped","carrying","has-item","has-category","give","deliver",
 	"hide","show","mute","unmute","move-person","clicked","reward","standing","reaction","power","political",
@@ -21,6 +21,7 @@ static func event_source(task: Dictionary) -> bool:
 	return int(task.has("interaction"))+int(task.has("crossing"))+int(task.has("item_event"))+int(task.has("cast_event"))==1
 
 const BUILTINS := [
+	["if-away","operation",["place","task"],[]],
 	["weather","condition",["place","sky"],[]],
 	["cast","condition",["caster","filter","identifiers"],[]],
 	["transport","operation",["place","clock","markers","exception","task","task"],[]],

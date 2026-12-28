@@ -181,9 +181,8 @@ static func _site_types(r: RefCounted,q: RefCounted) -> bool:
 		var binding: Dictionary = q.state.sites[role]
 		if binding.links.is_empty() and not binding.has("bounds"): continue
 		if inputs==null: inputs = r.sites._inputs()
-		var spec: Dictionary = q.definition.model.resources[role].site
 		var matched := false
-		for row in inputs.expand(inputs.geography(binding.site),spec,spec.tiers[binding.tier],q.state.origin):
+		for row in inputs.options(q.definition,role,binding.tier,inputs.geography(binding.site),q.state.origin):
 			if row.room!=binding.room: continue
 			if binding.has("bounds") and not preload("res://scripts/data/actor_input_formats.gd").equal_input(row.get("bounds"),binding.bounds): continue
 			var links := {}

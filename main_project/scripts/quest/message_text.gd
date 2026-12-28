@@ -71,6 +71,7 @@ static func prepare(r: RefCounted, q: RefCounted, msg: String, operation: String
 	var s: Dictionary = q.state
 	var variants: Dictionary = q.definition.model.templates[msg]
 	var variant := int(variants.keys()[posmod((s.definition+"/"+operation).hash(),variants.size())])
+	if msg in q.definition.model.get("exterior",[]): variant = int(s.locals.StartOutside)
 	var tokens: Array = variants[str(variant)]
 	var scope := {"quest":s.definition,"instance":s.instance,"session":r.scope,"character":r._character,
 		"actor":actor if actor!="" else s.giver,"operation":operation,"message":msg,"variant":variant}
@@ -89,6 +90,14 @@ static func prepare(r: RefCounted, q: RefCounted, msg: String, operation: String
 			var site := Places.geography(r._registry,town) if town!="" else {}
 			if symbol=="region" and site.has("region"): site = Places.geography(r._registry,site.region)
 			values[symbol] = site.get("name")
+		elif symbol.begins_with("key."):
+			values[symbol] = binding_label(r,symbol)
+		elif symbol.begins_with("destination."):
+			var role := symbol.trim_prefix("destination.")
+			var site: Dictionary = s.sites.get(role,{})
+			values[symbol] = Places.geography(r._registry,site.get("site","")).get("name")
+		elif symbol=="date":
+			values.date = r.core().status_info.journal_date(r._registry,locale(r),r.core().calendar.query().calendar)
 		elif symbol=="time":
 			var date := Calendar.decode(r.now())
 			values.time = "%02d:%02d"%[date.hour,date.minute]
@@ -100,6 +109,15 @@ static func prepare(r: RefCounted, q: RefCounted, msg: String, operation: String
 	var instance := Text.prepare(r._registry,scope,COLLECTION,Templates.key(s.definition,msg),variant,tokens,values,q.definition.source)
 	instance.entities = entities
 	return instance
+
+static func binding_label(r: RefCounted, symbol: String) -> String:
+	var config: Dictionary = r.ports.shell.get_ref().host.controller.controls.effective()
+	var action: Dictionary = config.actions[symbol.trim_prefix("key.")]
+	var labels := PackedStringArray()
+	for family in ["keyboard","controller"]:
+		for value in action[family]:
+			if not value.is_empty(): labels.append(preload("res://scripts/input/binding_configuration.gd").label(value))
+	return " / ".join(labels) if not labels.is_empty() else preload("res://scripts/input/binding_configuration.gd").label({})
 
 static func render(r: RefCounted, instance: Dictionary, lang: String, presentation: RefCounted = null, caption := false) -> Dictionary:
 	var scope: Dictionary = instance.scope

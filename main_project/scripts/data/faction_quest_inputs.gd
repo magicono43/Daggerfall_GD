@@ -205,6 +205,16 @@ func _generate_baseline(direct: bool, _cache: RefCounted = null) -> Array:
 		else:
 			var data: Dictionary = decoded.data.duplicate(true)
 			data.text = decoded.text
+			# Only adapt the two reviewed receipts, before any package or loose
+			# contribution. Preserve the original receipt and mapping.
+			var adaptation: String = {
+				"1794af2325d2014f461777b0595a52ee6eb96635d2145ea7b0b8b9a0eb759390":"Brisienna.txt",
+				"fae5eda739a6c5a827b5c67c38ba4a9454a110d07fc772bdb662b265e458bbc5":"Tutorial.txt"
+			}.get(descriptor.sha256,"")
+			if adaptation!="":
+				var adapted := Formats.decode("quest",FileAccess.get_file_as_bytes(ROOT+adaptation),ROOT+adaptation)
+				if not adapted.ok: return bundle_failure(adapted)
+				data = adapted.data
 			if descriptor.kind == "list":
 				data.targets = {}
 				for row: Dictionary in data.rows:
@@ -281,7 +291,9 @@ static func valid_ref(target: Variant) -> bool:
 func validate_record(_id: String, record: Dictionary) -> String:
 	if record.get("schema") != VERSION or record.get("kind") not in ["faction","quest","list","table","borders"]: return "Unsupported faction/quest schema or kind."
 	for field: String in record:
-		if field=="guild_v1" and record.kind=="list":
+		if field=="startup_v1" and record.kind=="quest":
+			if not record[field] is Array: return "Expected startup registrations."
+		elif field=="guild_v1" and record.kind=="list":
 			var why := Edits.validate_guild(record)
 			if why!="": return why
 		elif field=="social_v1" and record.kind=="list":

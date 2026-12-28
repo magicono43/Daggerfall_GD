@@ -85,6 +85,10 @@ func use(shell: RefCounted, owner: Object, target: Dictionary, resolved: Diction
 			if message.is_empty() or not label.ok: return failure(Data.message(registry,locale,"unavailable"))
 			return {"ok":true,"kind":"read-recipe","message":label.name+"\n"+message}
 		"reader":
+			if checked.record.state.quest:
+				var letter: Dictionary = shell.core.items.quest.letter(checked.record,locale,true)
+				if letter.has("error"): return failure(Data.message(registry,locale,"unavailable"))
+				if not letter.is_empty(): return _open(shell,owner,target,letter,{})
 			var key: String = checked.payload.work
 			var edition: Dictionary = registry.point_query(Data.DOMAIN,{"op":"edition","id":key,"locale":locale})
 			if not edition.ok: return failure(Data.message(registry,locale,"unavailable"))

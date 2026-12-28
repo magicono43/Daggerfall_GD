@@ -20,8 +20,16 @@ draw against the pending new-session source only for this TIME owner and
 ticket. Normal draws still require their existing authority.
 
 CORE verifies the committed capsule, camera, regional and account bindings
-and exterior sky before release. Increment 2 must run the immediate queue
-here on fresh creation only. Neither start activates an opening quest yet.
+and exterior sky before release. [Increment 2](../../../design_docs/development/evidence/IMP-036-2-OPENING-2026-12-27.md)
+checks the registration plan and required definitions at preflight.
+Keep the submitted draft, route, registry and ticket through intro and
+bind the committed character after regional and service checks. Native
+completion returns first. Only fresh creation installs [the QUEST
+driver](../quest/opening.gd) in the current operation. Reveal the prepared
+camera behind one dialog over the creator. CORE rechecks ownership,
+pose, view, region, character and accounts after the final continuation.
+One success releases entry holds. On required failure restore the cover,
+retire owners and retry with a new operation after cleanup succeeds.
 
 **IMP-037 Increment 1.** Both the creator and the authored scenario use
 [ECON accounts](../econ/accounts.gd). During gated initialization CHAR
@@ -38,7 +46,7 @@ CORE retirement releases the regional facts even if provider cleanup stalls.
 
 The player [native profile](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#regional-accounts)
 restores this required owner. [Full IMP-036](../../../design_docs/development/tasks/IMP-036.md)
-must use the same initializer and grant boundary. Account readiness conveys
+uses the same initializer and grant boundary. Account readiness conveys
 no market, travel or property service authority.
 
 **IMP-025 Increment 1.** Both fresh paths bind [WORLD's current frame](../world/ARRIVALS.md#current-frame)
@@ -55,8 +63,8 @@ shared with the PH fixture. The cave landing resolves `new-game-opening` →
 and actual capsule. North is the approved DFU baseline. No ordinary door
 or exterior fallback is substituted. The opening clock, map, AI, audio,
 lighting, player, inventory and HUD join under cover. CORE releases its
-holds after readiness. The PH-only `ph-created-interior-v1` origin defers
-the campaign systems listed in [IMP-036](../../../design_docs/development/tasks/IMP-036.md).
+holds after readiness. The PH-only `ph-created-interior-v1` origin
+remains separate from the submitted route and quest participation.
 The [entry record](../../../design_docs/development/evidence/PH-22-CREATED-ENTRY-2026-12-21.md)
 covers lifetimes, controls, provenance and compatibility. The dated
 instructions below describe earlier deliveries.
@@ -145,7 +153,7 @@ required definitions and disabled combat. Native completion selects the validate
 saved capability, not the new title default. Fresh generations use current native formats; older P2/P3 compatibility evidence
 below describes historical versions. Current restore preserves physical state,
 jump high-waters and held-input
-quarantine. New Game still opens the creator; full opening/grants remain M3.
+quarantine. New Game opens the creator and follows the fresh path above.
 
 Living-enemy saves retain current observations, physical state and cooldown/cadence.
 Completed attacks, assigned past numeric outcomes and delivery receipts are released. Finish a swing or settle required
@@ -180,8 +188,8 @@ uses P3. Walking-only saves keep their validated capability.
 Normal `project.godot` startup publishes `session.scenarios:catalog#m2-walking-room`
 and `layout.inputs:packs/m2#opening-room`. The title's **Start M2 Encounter**
 submits a captured `new` selection through the existing CORE lifecycle and
-`m2_entry_provider.gd`. New Game still opens the creator; full opening/grants and
-quests remain IMP-036/M3. Ordinary play uses the existing persistent development
+`m2_entry_provider.gd`. New Game uses the creator and opening above.
+Ordinary play uses the existing persistent development
 storage policy. No fixture flag, test scripts, generated package or `.runs` input
 is needed to play.
 
