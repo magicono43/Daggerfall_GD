@@ -323,6 +323,9 @@ func configure_composition(pixelated: bool, raster: Vector2i, ui_scale: float, d
 		_sample.queue_free(); _sample = null; _viewport = null
 	_last_packet.clear()
 
+static func warning_hidden(config: Dictionary, warning: bool, simulating: bool, now: float) -> bool:
+	return warning and config.get("blink",false) and simulating and int(now*4)%2 == 1
+
 func _process(_delta: float) -> void:
 	# Expire even while pause/menus/HUD hide prevent drawing or domain updates.
 	var now := Time.get_ticks_msec()/1000.0
@@ -357,7 +360,8 @@ func _process(_delta: float) -> void:
 	var vitals_only: bool = shell.windows.top().get("window") == "rest"
 	if not vitals_only and not _pending_skills.is_empty(): _show_skill_gains()
 	var routine_rows := notices.rows()
-	var packet := {"profile":profile,"frame":frame,"dock":_dock,"scale":scale_,"aim":look.get("aim",frame.get_center()),"aim_valid":look.get("ok",false),"heading":look.get("heading",0.0),"cardinal":look.get("cardinal","N"),"crosshair":composition.configuration.crosshair,"compass":composition.configuration.compass,"mode":core.interactions.mode,"mode_label":_mode_labels.get(core.interactions.mode,core.interactions.mode.capitalize()),"minimal":minimal,"vitals":vitals,"vital_config":config,"effects":ui.passive_effects if config.get("effects_visible",true) else [],"effect_total":ui._order.size(),"textures":_textures,"routine":routine_rows[0] if not routine_rows.is_empty() else "","announcement":notices.text_for(notices.announcement),"font":font,"fallback_font":fallback}
+	var blink: bool = warning_hidden(config,ui.has_warning,ui.has_warning and core.gates.simulation(),now)
+	var packet := {"blink_off":blink,"profile":profile,"frame":frame,"dock":_dock,"scale":scale_,"aim":look.get("aim",frame.get_center()),"aim_valid":look.get("ok",false),"heading":look.get("heading",0.0),"cardinal":look.get("cardinal","N"),"crosshair":composition.configuration.crosshair,"compass":composition.configuration.compass,"mode":core.interactions.mode,"mode_label":_mode_labels.get(core.interactions.mode,core.interactions.mode.capitalize()),"minimal":minimal,"vitals":vitals,"vital_config":config,"effects":ui.passive_effects if config.get("effects_visible",true) else [],"effect_total":ui._order.size(),"textures":_textures,"routine":routine_rows[0] if not routine_rows.is_empty() else "","announcement":notices.text_for(notices.announcement),"font":font,"fallback_font":fallback}
 	if core.world.residency.waiting(): packet.announcement = core.world.residency.loading
 	elif not _quest_notice.is_empty() or not core.quests.episodes.notices.is_empty():
 		_announce_quest(core.quests,packet,now,vitals_only)

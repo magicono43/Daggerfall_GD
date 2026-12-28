@@ -48,6 +48,7 @@ func install_periodic_models(root: String, package: Dictionary, extra: Array) ->
 			if spec[0] == "fixed": component_.settings.magnitude.base_max = 9
 			extra.append(authored("periodic-"+spec[0]+("-"+suffix if not suffix.is_empty() else ""),"self","fire" if spec[0] == "damage" else "magic",[component_]))
 	extra.append(authored("periodic-zero","self","magic",[periodic_component("pulse-extend",2,0)]))
+	extra.append(authored("periodic-cohort","self","magic",[periodic_component("pulse-independent",2,6),periodic_component("pulse-independent",2,6)]))
 	extra.append(authored("periodic-lethal","self","fire",[periodic_component("pulse-damage",12,6)]))
 	write(root.path_join("models.json"),JSON.stringify({"domain":"magic.timed","path":"profiles","operation":"add","entries":models}))
 	write(root.path_join("costs.json"),JSON.stringify({"domain":"magic.casting","path":"profiles","operation":"add","entries":costs}))
@@ -70,16 +71,18 @@ func clear_periodic() -> void:
 	var ids: Array = core.timed_effects._states.get(core.player_actor,{}).keys()
 	if not ids.is_empty(): selected_remove(ids,"clear-periodic-"+str(core.timed_effects._serial))
 func native_checks() -> void:
+	check("visit prepared before snapshot",true,core.automap.ensure().ok)
 	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 	var actor: String = core.player_actor
 	check("native initial health setup",true,set_pool(actor,"health",20).ok)
-	await cast_checked("periodic-extend"); await cast_checked("periodic-damage")
+	await cast_checked("periodic-extend"); await cast_checked("periodic-extend"); await cast_checked("periodic-damage")
 	var next: int = periodic_rows().map(func(r: Dictionary): return int(r.periodic.next_ms)).min()
 	check("native writer settles a real pulse",true,advance_to(next))
+	refill()
 	var expected := current_timed_facts()
 	check("captured periodic payload stays inside native JSON domain",true,preload("res://scripts/save/bounded_json.gd").plain(expected.effects))
 	check("settled periodic native state validates",true,core.timed_effects.persistence.save_validate(expected.effects).ok)
-	check("periodic format is explicit v3","magic-timed-native-v3",expected.effects.schema)
+	check("periodic format is explicit v5","magic-timed-native-v5",expected.effects.schema)
 	var invalid: Dictionary = expected.effects.duplicate(true)
 	invalid.states[actor].values()[0].periodic.magnitude = {}
 	check("malformed captured magnitude rejects safely",false,core.timed_effects.persistence.save_validate(invalid).ok)
@@ -94,6 +97,8 @@ func native_checks() -> void:
 	write(sandbox.path_join("periodic-native-expected.json"),JSON.stringify(preload("res://scripts/save/bounded_json.gd").normalize(expected),"",true,true))
 	if shell.save_picker.active(): shell.save_picker.back()
 	if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
+	var reference := elapsed_reference(false)
+	write(sandbox.path_join("pulse-reference.json"),JSON.stringify(reference,"",true,true))
 	_native_origin = core.snapshot().session; _pause_native = true
 	var count: int = outcomes.size(); var starts: int = ai_starts.size()
 	await load_slot(slot)
@@ -129,7 +134,38 @@ func native_reader() -> void:
 	check("fresh process restores exact current periodic facts",expected,current_timed_facts())
 	check("fresh process replays no health operation",[],outcomes)
 	check("fresh process replays no cast",[],ai_starts)
-	await restored_pulse_check()
+	var reference: Dictionary = preload("res://scripts/save/bounded_json.gd").new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("pulse-reference.json")))
+	check("sequential reference available",true,reference.ok)
+	if reference.ok: check("budgeted cold run matches uninterrupted play",reference.value,elapsed_reference(true))
+
+func elapsed_reference(budgeted: bool) -> Dictionary:
+	var t: RefCounted = core.timed_effects
+	# GAD-06 starts a new stream on load. Count only the compared interval.
+	var initial: int = core.randomness.snapshot().sources.magic.logical_count
+	check("fresh load starts without resampling" if budgeted else "two startups and one genuine pulse",0 if budgeted else 6,initial)
+	var count := outcomes.size()
+	var due: int = periodic_rows().map(func(r): return t._pulse_due(r)).min()
+	check("first post-save pulse",true,advance_to(due))
+	check("no replay or lost phase",count+1,outcomes.size())
+	# Begin another real effect after the first boundary. Compare the
+	# same loiter interval one dispatch at a time and at ordinary budget.
+	selected_remove([effect_rows("pulse-damage")[0].id],"release-damage")
+	check("staggered cast",true,begin_spell("periodic-independent").ok and tick(200).ok and tick(100).ok)
+	retire_fixture_enemy()
+	var scheduler: RefCounted = core.calendar.scheduler
+	var normal: int = scheduler.budget
+	if budgeted: scheduler.budget = 1
+	var result := drive_rest()
+	scheduler.budget = normal
+	var trace := []
+	for event: Dictionary in outcomes.slice(count):
+		trace.append([event.effect,event.tick,event.cast,event.actual,event.requested])
+	check("all merged and staggered lifetimes settle",true,periodic_rows().is_empty() and t.capture_ready() and not core.calendar.pending())
+	var clock: Dictionary = core.calendar.query()
+	check("two draws for each genuine payload",34,int(core.randomness.snapshot().sources.magic.logical_count)-initial)
+	return {"facts":current_timed_facts(),"terminal":result.terminal,"trace":trace,
+		"timestamp":str(clock.timestamp),"fraction":clock.fraction,"draws":int(core.randomness.snapshot().sources.magic.logical_count)-initial}
+
 func retry_checks() -> void:
 	var actor: String = core.player_actor; var scope: String = core.snapshot().session
 	check("retry health setup",true,set_pool(actor,"health",20).ok)
@@ -266,6 +302,18 @@ func timing_checks() -> void:
 			check(policy+" preserves source identity",old.id,rows[0].id)
 			check(policy+" preserves next phase",old.periodic,rows[0].periodic)
 			check(policy+" lifetime uses its declared rule",true,int(rows[0].expires_ms) == int(old.expires_ms)+60000 if policy == "extend" else int(rows[0].expires_ms) > int(old.expires_ms))
+			var timed: RefCounted = core.timed_effects
+			check(policy+" preserves both owners",2,rows[0].portions.size())
+			var view: Dictionary = timed.disclosed_effects(core.snapshot().session,actor)
+			check(policy+" owners have inspectable deadlines",true,view.groups.any(func(g): return not g.compact and g.components.size()==2 and g.components[1].id == rows[0].portions[1].id and g.components[1].lifetime.contains("queued") == (policy == "extend")))
+			var captured: Dictionary = timed.persistence.capture_state()
+			check(policy+" merged state validates",true,timed.persistence.save_validate(captured).ok)
+			captured.states[actor][old.id].portions[1].id = rows[0].portions[0].id
+			check(policy+" forged ownership fails",false,timed.persistence.save_validate(captured).ok)
+			selected_remove([rows[0].portions[1].id],"drop-"+policy)
+			var surviving: Dictionary = periodic_rows()[0]
+			check(policy+" leaves exact original deadline and phase",[old.expires_ms,old.expires_fraction,old.periodic],[surviving.expires_ms,surviving.expires_fraction,surviving.periodic])
+			check(policy+" releases consumed portion",1,surviving.portions.size())
 		elif policy == "independent":
 			check("independent has two live contributions",2,rows.size())
 			check("independent grants its own initial payload",count+1,outcomes.size())
@@ -321,6 +369,19 @@ func timing_checks() -> void:
 	check("damage stops loiter at its actual pulse",int(hit.periodic.next_ms),int(core.calendar.query().timestamp))
 	check("interrupted loiter has one health pulse",count+1,outcomes.size())
 	clear_periodic()
+	await cast_checked("periodic-cohort")
+	var due_sample := cost_start()
+	count = outcomes.size()
+	check("coincident pulses settle",true,advance_to(int(periodic_rows()[0].periodic.next_ms)))
+	cost_end("pair",due_sample)
+	check("two genuine pulses",count+2,outcomes.size())
+	clear_periodic()
+	for i in 12:
+		if not await cast_checked("periodic-independent"): return
+		if i in [0,11]: effect_costs("sources-"+str(i+1))
+	var sample := cost_start()
+	clear_periodic()
+	cost_end("retire",sample)
 func open_rest_checked(label_: String) -> bool:
 	var clock: Dictionary = core.calendar.query(); var pools: Dictionary = core.actors.vital_projection(core.snapshot().session,core.player_actor).current
 	var random: Dictionary = core.randomness.snapshot()

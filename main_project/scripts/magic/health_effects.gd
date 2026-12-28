@@ -326,9 +326,14 @@ func _allowed(caster: String, target: String, effect: String, profile: Dictionar
 	if profile.action in c.timed_effects.Rules.TRAVERSAL and target!=c.player_actor: return false
 	return preload("res://scripts/data/spell_delivery.gd").accepts(policy,relation,effect)
 
+const CounterPolicy = preload("res://scripts/magic/countermagic.gd")
+const Local = preload("res://scripts/magic/local_delivery.gd")
+static func delivery_key(ticket: Dictionary) -> String:
+	return ticket.get("return_id",ticket.get("cast",""))
 func _ticket(payload: Dictionary) -> Dictionary:
 	var ticket := {"session":payload.session,"cast":payload.cast,"receiver":ID}
 	if payload.has("event"): ticket["event"] = payload.event
+	if payload.has("return_path"): ticket["return_id"] = Local.key(payload.return_path)
 	return ticket
 func delivery_prepare(payload: Dictionary, delivery: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
@@ -341,8 +346,8 @@ func _prepare(payload: Dictionary, delivery: Dictionary) -> Dictionary:
 	for entry: Dictionary in payload.selection.settings.effects:
 		var checked := validate_component(entry,int(payload.power.level))
 		if not checked.ok: return checked
-	var id: String = payload.cast
 	var ticket := _ticket(payload)
+	var id := delivery_key(ticket)
 	if _pending.has(id):
 		return {"ok":true,"ticket":ticket} if _pending[id].ticket == ticket and _pending[id].hash == _hash(payload) else fail("Changed prepared delivery identity.")
 	_pending[id] = {"ticket":ticket,"hash":_hash(payload),"door":compatible.door,"budget":int(payload.get("budget",payload.payment.debit)),"phase":"prepared","kind":delivery.kind,"target":0,"entry":0,"current":{},"outcome":{}}
@@ -353,14 +358,14 @@ func delivery_restore(ticket: Dictionary, payload: Dictionary, flight: Dictionar
 	return _prepare(payload,flight)
 func delivery_commit(ticket: Dictionary, payload: Dictionary, delivery: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
-	var state: Dictionary = _pending.get(ticket.get("cast",""),{})
+	var state: Dictionary = _pending.get(delivery_key(ticket),{})
 	if _busy or state.is_empty() or state.ticket != ticket or state.hash != _hash(payload) or not c.casting.effect_request_current(payload): return fail("Current exact prepared effect delivery required.")
 	if state.phase == "done": return {"ok":true,"budget":state.budget}
 	if not delivery.get("targets") is Array or not delivery.get("origin") is Array: return fail("Checked frozen recipient delivery required.")
 	if state.phase == "prepared":
 		state["delivery"] = delivery.duplicate(true); state.phase = "running"
 	elif state.delivery != delivery: return fail("An unfinished impact cannot reacquire or change recipients.")
-	_busy = true; _active = payload.cast
+	_busy = true; _active = delivery_key(ticket)
 	var result: Variant = _run(state,payload)
 	_busy = false; _active = ""
 	if result is Dictionary and result.get("ok",false): result["budget"] = state.budget
@@ -374,10 +379,14 @@ func _run(state: Dictionary, payload: Dictionary) -> Dictionary:
 		_finish(state)
 		return {"ok":true}
 	while state.target < state.delivery.targets.size():
-		if payload.session != c.snapshot().session or _pending.get(payload.cast) != state: return fail("The effect delivery's scope retired.")
+		if payload.session != c.snapshot().session or _pending.get(_active) != state: return fail("The effect delivery's scope retired.")
 		var target: String = state.delivery.targets[state.target]
 		# Drinking validates the living actor and carried unit through CHAR
 		# and ITEM. No spatial sweep or spell contact is involved.
+		if payload.has("return_path") and state.current.is_empty():
+			var path: Dictionary = payload.return_path
+			state.entry = int(path.component)
+			state.current = {"phase":"applicability","operation":"effect-"+Hash.digest_plain([_active,target]),"target":target,"sender":path.sender,"reflector":path.sender,"bounces":int(path.bounces)}
 		if state.entry == 0 and state.current.is_empty() and not payload.has("potion") and state.delivery.get("kind") != "trap" and not payload.has("contact"):
 			var contact: Dictionary = c.casting.world.recipient_current(payload.caster,state.delivery,target)
 			if not contact.ok: return contact
@@ -394,13 +403,14 @@ func _run(state: Dictionary, payload: Dictionary) -> Dictionary:
 				state["feedback"] = {"observed":observed}
 			var result := _entry(state,payload,entry)
 			if not result.ok: return result
+			if result.get("redirect",false): continue
 			var resolution := {"session":payload.session,"cast":payload.cast,"caster":payload.caster,"target":state.current.get("target",target),"effect":entry.effect,"kind":result.get("kind","applied")}
 			resolution.merge(state.feedback)
 			state.erase("feedback")
 			if result.has("reason"): resolution["reason"] = result.reason
 			state.current.clear(); state.entry += 1
 			resolved.emit(resolution)
-			if result.get("terminal",false): state.entry = spell.effects.size()
+			if payload.has("return_path") or result.get("terminal",false): state.entry = spell.effects.size()
 			if c.snapshot().status == "dead":
 				_finish(state)
 				return {"ok":true,"kind":"session-terminal"}
@@ -433,7 +443,9 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		if profile.action in c.timed_effects.Rules.TRAVERSAL and work.target != c.player_actor: return {"ok":true,"kind":"unsupported-actor-traversal"}
 		var defender: Dictionary = c.actors.magic_defender(payload.session,work.target,_policy)
 		if not defender.ok: return defender
-		if Math.hard_immune(defender,profile.action): return {"ok":true,"kind":"immune"}
+		var rules := _counter_policy()
+		if not rules.ok: return rules
+		if Math.hard_immune(defender,profile.action) and CounterPolicy.permits(rules.value,payload,entry.effect,"immunity"): return {"ok":true,"kind":"immune"}
 		if profile.action == "paralysis" and c.timed_effects.statuses(work.target).free_action: return {"ok":true,"kind":"protected"}
 		if profile.get("family") == "social":
 			var eligible: Dictionary = c.timed_effects.utility.social_eligible(work.target,profile)
@@ -470,26 +482,39 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 			work.defense_index += 1
 			if intercepted.kind == "resistance": return {"ok":true,"kind":"resisted"}
 			if intercepted.kind == "absorption":
+				if intercepted.amount == 0: return {"ok":true,"kind":"absorbed"}
 				work["action"] = "recover"; work["pool"] = "magicka"; work["amount"] = intercepted.amount; work["raw"] = intercepted.amount; work["percentage"] = 100; work["absorbed"] = true; work["resolution"] = "absorbed"; work.phase = "intake"
 				break
 			if intercepted.kind == "reflection":
-				if payload.has("trap"): return {"ok":true,"kind":"reflected"} # No living caster at the trap.
-				state.feedback["reflected"] = true
-				var destination: String = work.get("sender",payload.caster)
-				if not c.actors._actors.has(destination):
-					if destination in c.enemies.sensory_roster(payload.session) or (destination == c.player_actor and c.snapshot().status == "alive"): return fail("A valid reflected recipient lacks its required CHAR effect/resource provider.")
-					return {"ok":true,"kind":"reflection-dissipated"}
-				var recipient: Dictionary = c.actors.vital_projection(payload.session,destination)
-				if not recipient.ok: return recipient
-				if recipient.zero_health: return {"ok":true,"kind":"reflection-dissipated"}
-				var prior: String = work.target; var bounces := int(work.get("bounces",0))+1; var operation: String = work.operation
-				work.clear(); work.merge({"phase":"applicability","operation":operation+"-return","target":destination,"sender":prior,"bounces":bounces,"reflector":prior})
-				return _entry(state,payload,entry)
+				work.phase = "reflect"
+				break
 		if work.phase == "defenses": work.phase = "chance"
+	if work.phase == "return-launched": return {"ok":true,"kind":"reflected"}
+	if work.phase == "reflect":
+		if payload.has("trap"): return {"ok":true,"kind":"reflected"} # No living caster at the trap.
+		state.feedback["reflected"] = true
+		var destination: String = work.get("sender",payload.caster)
+		if _fault("missing_return_provider") or not c.actors._actors.has(destination):
+			if destination in c.enemies.sensory_roster(payload.session) or (destination == c.player_actor and c.snapshot().status == "alive"): return fail("A valid reflected recipient lacks its required CHAR effect/resource provider.")
+			return {"ok":true,"kind":"reflection-dissipated"}
+		var recipient: Dictionary = c.actors.vital_projection(payload.session,destination)
+		if not recipient.ok: return recipient
+		if recipient.zero_health: return {"ok":true,"kind":"reflection-dissipated"}
+		var rules := _counter_policy()
+		if not rules.ok: return rules
+		if rules.value.has("physical_return") and payload.selection.has("schema") and c.casting.cast_id(payload.cast,c.casting._serial):
+			var launched := Local.launch_return(c.casting,state,payload,destination,rules.value.physical_return)
+			if not launched.ok or launched.kind != "reflected": return launched
+			work.phase = "return-launched"
+			if _fault("after_return"): return fail("Return launch awaits acknowledgement.")
+			return launched
+		var prior: String = work.target; var bounces := int(work.get("bounces",0))+1; var operation: String = work.operation
+		work.clear(); work.merge({"phase":"applicability","operation":"effect-"+Hash.digest_plain([operation,bounces]),"target":destination,"sender":prior,"bounces":bounces,"reflector":prior})
+		return {"ok":true,"redirect":true}
 	if work.phase == "chance":
 		# Timed POWERS consume Chance as captured strength at admission.
 		# Only ordinary on-cast checks take a roll here.
-		if (not payload.has("potion") or payload.potion.on_cast_chance) and entry.settings.has("chance") and profile.action not in c.timed_effects.Rules.POWERS and profile.action not in ["dispel-magic","identify","soul-trap","banish"]:
+		if (not payload.has("potion") or payload.potion.on_cast_chance) and entry.settings.has("chance") and CounterPolicy.permits(_counter_policy().value,payload,entry.effect,"chance") and profile.action not in c.timed_effects.Rules.POWERS and profile.action not in ["dispel-magic","identify","soul-trap","banish"]:
 			var rolled := _roll(1,100)
 			if not rolled.ok: return rolled
 			work["chance"] = {"roll":rolled.value,"percent":Math.chance(entry.settings.chance,int(payload.power.level))}
@@ -505,6 +530,7 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 				if not rolled.ok: return rolled
 				work["elemental_roll"] = rolled.value
 			if work.has("elemental_roll") and int(work.elemental_roll) <= int(work.elemental_chance): return {"ok":true,"kind":"resisted"}
+		if saving and CounterPolicy.permits(_counter_policy().value,payload,entry.effect,"save"):
 			var save_bit := save_flags(profile,spell.element)
 			var saved := Math.save_score(work.defender,save_bit,_policy.save,int(profile.save_modifier))
 			if saved.early: percentage = 0
@@ -629,11 +655,11 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		if not admission.ok: return admission
 		if not admission.allowed: return {"ok":true,"kind":"ineligible","reason":admission.get("reason","Resource operation unsupported for this actor.")}
 		var applied_result: Dictionary = c.actors.vital_intake(self,work.request)
-		if payload.session != c.snapshot().session or _pending.get(payload.cast) != state: return fail("The committed effect's scope retired.")
+		if payload.session != c.snapshot().session or _pending.get(_active) != state: return fail("The committed effect's scope retired.")
 		if not applied_result.get("ok",false): return applied_result
 		if _fault("after_intake"): return fail("Committed intake awaits exact-result recovery.")
 		work["result"] = applied_result; work.phase = "resource-settle"
-		if work.get("absorbed",false) and work.target == payload.caster: state.budget -= int(work.amount)
+		if work.get("absorbed",false) and work.target == payload.caster: state.budget = maxi(0,int(state.budget)-int(work.amount))
 	if work.phase == "resource-settle":
 		var settled: Dictionary = resource_settle(work.request,work.result)
 		if not settled.ok: return settled
@@ -768,13 +794,13 @@ func perception_outcome(scope: String, id: String) -> Dictionary:
 		clue = _core.get_ref().sensing.impact_area(self,scope,event.target,point)
 	return {"ok":true,"session":scope,"id":id,"settled":true,"victim":event.target,"attacker":event.caster,"clue":clue,"provenance":"Committed MAGIC/CHAR outcome and available impact area"}
 func delivery_finish(ticket: Dictionary) -> Dictionary:
-	var state: Dictionary = _pending.get(ticket.get("cast",""),{})
+	var state: Dictionary = _pending.get(delivery_key(ticket),{})
 	if _busy or (not state.is_empty() and (state.ticket != ticket or state.phase != "done")): return fail("Exact fulfilled delivery required before release.")
-	_pending.erase(ticket.get("cast","")); return {"ok":true}
+	_pending.erase(delivery_key(ticket)); return {"ok":true}
 func delivery_cancel(ticket: Dictionary) -> Dictionary:
-	var state: Dictionary = _pending.get(ticket.get("cast",""),{})
+	var state: Dictionary = _pending.get(delivery_key(ticket),{})
 	if _busy or (not state.is_empty() and (state.ticket != ticket or state.phase == "running")): return fail("Unfinished committed work cannot be canceled.")
-	_pending.erase(ticket.get("cast","")); return {"ok":true}
+	_pending.erase(delivery_key(ticket)); return {"ok":true}
 func retire(scope: String) -> void:
 	potions.retire(scope)
 	for id in _pending.keys():

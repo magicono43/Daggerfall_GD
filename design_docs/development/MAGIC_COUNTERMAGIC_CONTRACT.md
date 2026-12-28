@@ -69,7 +69,7 @@ sender is its previous reflector; original offensive attribution stays unchanged
 This distinction permits finite back-and-forth returns without confusing them
 with a direct self cast.
 
-Each eligible active source contributes chance. The highest eligible chance wins
+Each eligible rolled ward contributes chance. The highest eligible chance wins
 with stable application-order ties, producing one effect-based attempt.
 Absorption evaluates that source's captured Chance settings at the current
 defender's level. Reflection and resistance retain accepted power captured at
@@ -92,7 +92,7 @@ counters as well as Shield/Elemental Resistance. A new unmergeable contribution
 is not useful when full. The existing matching-source `extend`/`refresh`/`replace`
 exception remains, with the ordinary early-refresh policy still applied.
 
-Absorption prices one incoming entry through the ordinary cost quote using the
+Stock absorption prices one incoming entry through the ordinary cost quote using the
 recipient's current relevant skills and the incoming target multiplier, with the
 configured normal minimum. It requires full free capacity and, when the recipient
 is the original caster, full remaining actual-debit budget. It commits immediate
@@ -100,21 +100,38 @@ CHAR magicka recovery before the next entry. Effect absorption precedes career
 absorption. [Career absorption](evidence/PH-22-CAREER-TRAITS-2026-12-21.md)
 applies to Destruction entries only. General is always eligible. Light means
 daytime outside and Darkness means indoors or night. The committed local site
-and TIME determine eligibility. The check adds no random draw. Persistent and
-transformation sources have separate readiness obligations.
+and TIME determine eligibility. The check adds no random draw. An eligible
+equipped absorption power is the last deterministic fallback. It never ranks
+as a rolled ward. Transformations remain outside the delivered providers.
 
-Reflection returns only the intercepted entry directly to the immediately
+Stock reflection returns only the intercepted entry directly to the immediately
 preceding sender. It retains captured offense, original caster, separate reflector
 and bounded count. It creates no projectile, area, payment or practice operation.
 Return admission uses current defenses. Missing/dead recipients dissipate; a
 required owner/context failure is recovery. Elemental Resistance remains at its
 existing separate save stage. Ordinary saves are not Spell Resistance.
 
+**IMP-058, December 28.** [Authoring](../../main_project/content/magic/README.md)
+defines independent gate, valuation, source, clock and return options.
+MAGIC captures the selected decision through CHAR acknowledgement. It
+advances the stage cursor only after assignment. A missing required return
+provider resumes at the same destination. At the limit ordinary admission
+continues. Traps have no living sender. Physical return applies to released
+casting tickets, including item casts. Direct contact adapters keep their own
+delivery mode. Start at the reflector eye, aim at the previous sender's
+current capsule centre once, then advance from the next flight step.
+Use a straight swept sphere. First solid, intervening actor or physical-only
+person blocks, a miss continues until obstruction or expiry. Never redirect
+damage to the blocker. Geography and save restrictions match local flights.
+No blast, second release, practice, item wear, payment, Recast or QUEST event.
+At acknowledgement mirror the one remaining self balance to unresolved
+siblings. No completed branch, feedback or recovery receipt survives.
+
 ## Current sources, Cure and Dispel
 
 Timed records now retain `origin:{kind:"spell",bundle:<cast>,level:<power>}`.
 This is provenance of a surviving gameplay contribution, not completed cast
-history. Compatible extension keeps the incumbent's origin. A new contribution
+history. Compatible extension keeps live owners in consumption order. A new contribution
 receives its current cast bundle. Shipped models explicitly declare
 `dispellable:true`; absent custom permission is protected. Paralysis declares
 independent `curable` eligibility, including suppressed contributions.
@@ -151,12 +168,12 @@ casting and effect owners.
 | Active counter contribution | MAGIC; current defense, HUD, AI utility, native participant | Actual source removal, expiry, recipient/session retirement |
 | Origin bundle/power | MAGIC; current eligibility/selection and native reconstruction | With its last surviving contribution; no separate bundle history |
 | Entry stage/chance/current sender/bounce count | Health delivery; exact outstanding interception/intake/recovery | Entry settles; direct chains do not retain completed ancestors |
-| Shared original-caster refund budget | Health delivery; all entries/return paths of current delivery | Delivery settles/releases; no completed refund journal |
+| Shared original-caster refund budget | MAGIC holds the current balance across recipients, penetration, fields and returns. The receiver commits changes and casting carries them to outstanding local events. | Last unresolved delivery settles or retires |
 | Paid choice and selected removal | Counter helper; stock UI and exact timed removal | Cancel, ordinary result, fulfilled removal or session retirement |
 
-Timed native format is `magic-timed-native-v4`, requiring current spell provenance
-and counter Chance settings/power. Older formats deliberately fail with explicit
-configuration recovery; no historical migration is introduced. Native load restores
+The current `magic-timed-native-v5` format retains v4's spell provenance
+and counter Chance settings and power. Older formats require the original
+configuration and compatible build. No migration is supplied. Native load restores
 current sources, remaining clocks and captured chance without cast, rolls, costs,
 refunds, fresh source activation or reopening a picker. In-flight released payloads
 use existing casting reconstruction; mid-interception/intake and unresolved choices

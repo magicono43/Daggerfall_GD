@@ -29,8 +29,10 @@ through `2335bf4c` that day. Both fresh starts now run the
 [opening quests](handoffs/IMP-036-INCREMENT-2-PROMPT.md) before releasing
 control. M3 remains open.
 
-The [consolidated IMP-033 prompt](handoffs/IMP-033-REMAINING-WORK-PROMPT.md)
-now has [targeted delivery, learning and spellbook evidence](evidence/IMP-033-DELIVERY-2026-12-28.md). Parent review remains open.
+The user [accepted IMP-033](evidence/IMP-033-DELIVERY-2026-12-28.md#user-acceptance)
+through `0ecff3dd` on December 28. The [consolidated IMP-058 prompt](handoffs/IMP-058-REMAINING-WORK-PROMPT.md)
+covers effect defense, lifetime, restoration and HUD work. See the
+[integrated evidence for review](evidence/IMP-058-DELIVERY-2026-12-28.md).
 Paid spell settlement stays with IMP-046.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance) through `a3c543cf`.**

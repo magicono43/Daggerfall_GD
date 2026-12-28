@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('basic','npc','removal','interception','native','native-reader','review','composition','zero-value','invalid','invalid-model')][string]$Stage='basic',
+    [ValidateSet('basic','npc','removal','interception','admission','physical-review','physical','physical-reader','native','native-reader','review','composition','zero-value','invalid','invalid-model')][string]$Stage='basic',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=240
@@ -10,17 +10,17 @@ $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.runs/magic-counter-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{};classic_sources=[ordered]@{}}
-foreach($source in @('SPOP.RCI','ART_PAL.COL','FONT0003.FNT','SPBK00I0.IMG','ICON00I0.IMG','MASK04I0.IMG','SPELLS.STD','MAGIC.DEF','DAGGER.SND','FIRE00C6.CIF','FRST00C6.CIF','POIS00C6.CIF','SHOK00C6.CIF','MJIC00C6.CIF')){
+foreach($source in @('CLASS16.CFG','SPOP.RCI','ART_PAL.COL','FONT0003.FNT','SPBK00I0.IMG','ICON00I0.IMG','MASK04I0.IMG','SPELLS.STD','MAGIC.DEF','DAGGER.SND','FIRE00C6.CIF','FRST00C6.CIF','POIS00C6.CIF','SHOK00C6.CIF','MJIC00C6.CIF')){
     $sourcePath=Join-Path $ClassicSource $source
     if(Test-Path -LiteralPath $sourcePath){$identity.classic_sources[$source]=(Get-FileHash -LiteralPath $sourcePath).Hash}
 }
 $cases=@('magic_counter','magic_timed','magic_health','magic_casting','magic_selection','ph_character_sheet','replacement_fixture','ph_status','ph_geometry','m2_persistence','m2_entry','text','mod')
 $inputs=@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})
 foreach($case in $cases){$casePath=Join-Path $project ('tests/'+$case+$(if($case -eq 'replacement_fixture'){'.gd'}else{'_cases.gd'}));$inputs+=Get-Item -LiteralPath $casePath}
-$inputs+=@(Get-Item $PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")
+$inputs+=@(Get-Item "$project/tests/effect_gear.gd",$PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")
 foreach($entry in $inputs){$identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash}
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
-$courses=if($Stage -eq 'native'){@('native','native-reader')}else{@($Stage)}
+$courses=if($Stage -eq 'physical'){@('physical','physical-reader')}elseif($Stage -eq 'native'){@('native','native-reader')}else{@($Stage)}
 foreach($course in $courses){
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='magic-counter-v1';stage=$course;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary PH / real paid casts and impacts / explicit scoped COMBAT and MOVE consumers'}}
     $fixturePath=Join-Path $run ($course+'-fixture.json')

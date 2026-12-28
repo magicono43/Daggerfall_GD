@@ -298,3 +298,17 @@ replace the default bounds and thresholds in both live and restored data.
 On a cadence of N whole days, due day numbers are multiples of N. Other
 days close after politics without changing values, bands or draw counts.
 The calendar head still tracks every midnight. Increment 4 owns settlement.
+
+## IMP-058 effect deadlines
+
+MAGIC indexes the earliest live expiration, portion boundary, held
+maintenance or periodic payload by actor and simulation eligibility.
+Expiry at the same instant precedes a pulse. Re-query after each
+publication. Only live owners and the exact unfinished dispatch survive
+a yield. The [timed effect contract](../../../design_docs/development/MAGIC_TIMED_EFFECTS_CONTRACT.md)
+defines FIFO extension, parallel refresh and phase retention.
+Calendar-relative freeze shifts all outstanding endpoints by actual
+simulated elapsed time. Gameplay units use the locked normal rate and
+the fractional carry, independent of how quickly the interval is
+simulated. No wall clock or offline progress. Preserve the existing
+condition, object, outdoor, career, QUEST and FACT tie ordering.

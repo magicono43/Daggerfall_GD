@@ -50,7 +50,7 @@ if($Stage.StartsWith('created') -or $Stage.StartsWith('traits-')){
             $identity.files[$path]=(Get-FileHash -LiteralPath "$project/$path").Hash
         }
     }
-    foreach($path in @('tests/created_entry_cases.gd','tests/title_cases.gd','tests/m2_persistence_cases.gd','tests/creation_identity_ui_cases.gd','tests/creation_biography_ui_cases.gd','tests/creation_cinematic_cases.gd')){
+    foreach($path in @('tests/created_entry_cases.gd','tests/effect_gear.gd','tests/title_cases.gd','tests/m2_persistence_cases.gd','tests/creation_identity_ui_cases.gd','tests/creation_biography_ui_cases.gd','tests/creation_cinematic_cases.gd')){
         $identity.files[$path]=(Get-FileHash -LiteralPath "$project/$path").Hash
     }
 }

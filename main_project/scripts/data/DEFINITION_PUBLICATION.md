@@ -567,3 +567,14 @@ before preparation. Its complete validated opening, weekday/anchor, seasons and
 rate use this existing transaction and lock; fixed calendar units/epoch cannot
 be overridden. See [TIME](../time/README.md) for schema bounds, precision,
 compatibility, provenance and recovery. No publication/omission policy changes.
+
+## Effect policy inputs
+
+The [IMP-058 authoring contract](../../content/magic/README.md#imp-058--interception-and-continuation)
+uses the existing counter and timed profile domains. Both replace an
+entire nested value on patch. Validate order, gates, limits, profiles and
+reference kinds before locking. For incoming-effect and continuation
+references use the contributor for the top-level value field, including
+its recovery token. A later patch to provenance leaves attribution
+unchanged. The installed negative and repaired candidate are recorded
+in [the review](../../../design_docs/development/evidence/IMP-058-DELIVERY-2026-12-28.md).

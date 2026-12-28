@@ -1609,3 +1609,12 @@ Omitted properties use [these defaults](../data/merchant_policy.gd).
   `inventory.letter` through normal media targets. Localize
   `talk.trade.letterOfCredit`, `letter`, `issuer`, `issuer-<id>` and
   `remaining` in the HUD collection. Observer failures cannot undo a sale.
+
+## Effect customization
+
+See [the supported effect policies](../../content/magic/README.md#imp-058--interception-and-continuation).
+An enabled folder, dependent ZIP and loose overrides participate in
+the ordinary DATA candidate. Unsupported execution, timing or geometry
+rejects the candidate. Alternate clocks need explicit compatible IDs.
+A content lock never hot-swaps active behavior. No script privilege,
+filesystem capability or migration hook is added.

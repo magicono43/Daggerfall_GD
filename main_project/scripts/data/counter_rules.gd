@@ -15,9 +15,7 @@ func validate_record(id: String, v: Dictionary) -> String:
 	if not D.keys(v,["schema","kind","value","provenance"]) or v.schema != VERSION or not v.provenance is Dictionary or v.provenance.is_empty(): return "Complete counter schema/provenance required."
 	var p: Variant = v.value
 	if id == "default" and v.kind == "policy":
-		if not D.keys(p,["reflection_limit","order","permissions"]) or not D.N.integer(p.reflection_limit,0,16) or not D.strings(p.order,["absorption","reflection","resistance"]) or "absorption" not in p.order or "reflection" not in p.order or not p.permissions is Dictionary: return "Finite reflection limit and explicit stage order required."
-		for effect in p.permissions:
-			if not D.IDs.valid_id(effect) or not (D.keys(p.permissions[effect],["absorption","reflection"]) or D.keys(p.permissions[effect],["absorption","reflection","resistance"])) or not p.permissions[effect].values().all(func(x): return x is bool): return "Independent effect defense permissions required."
+		if not valid_policy(p): return "Finite reflection limit and explicit stage order required. Check independent gates, valuation, sources and return geometry."
 	elif v.kind == "effect":
 		var fields := ["action","school","recipients","save_modifier"]
 		if p is Dictionary and p.get("action") == "recall": fields.append("recall")
@@ -34,7 +32,7 @@ func validate_references(resources: Dictionary) -> Array:
 		var v: Dictionary = rows[id].value
 		if v.kind == "policy":
 			for effect in v.value.permissions:
-				if effects.get(effect,{}).get("value",{}).get("kind") != "effect": issues.append({"source":id,"target":effect,"reason":"Counter permission references missing effect."})
+				if effects.get(effect,{}).get("value",{}).get("kind") != "effect": issues.append(reference_issue(rows[id],effect,"Counter permission references missing effect."))
 			continue
 		var d: Dictionary = effects.get(id,{}).get("value",{})
 		var components: Array = ["chance"] if v.value.action == "dispel-magic" else []
@@ -45,3 +43,40 @@ func validate_references(resources: Dictionary) -> Array:
 		var definition: Dictionary = effects[id].value
 		if definition.get("kind") == "effect" and definition.get("provider") in ["magic.cure-paralysis","magic.dispel-magic","magic.recall"] and rows.get(id,{}).get("value",{}).get("kind") != "effect": issues.append({"source":id,"reason":"Reserved counter provider requires its explicit qualified model."})
 	return issues
+
+const STAGES := ["absorption","reflection","resistance"]
+const SOURCES := ["ward","career","persistent"]
+const ORIGINS := ["spell","item","potion","trap","contact"]
+const GATES := ["chance","save","immunity","absorption","reflection","resistance"]
+const SCHOOLS = preload("res://scripts/data/casting_rules.gd").SCHOOLS
+
+static func valid_policy(p: Variant) -> bool:
+	if not p is Dictionary: return false
+	var fields := ["reflection_limit","order","permissions"]
+	for name in ["source_order","sources","absorption","physical_return"]:
+		if p.has(name): fields.append(name)
+	if not D.keys(p,fields) or not D.N.integer(p.reflection_limit,0,16): return false
+	if not D.strings(p.order,STAGES) or "absorption" not in p.order or "reflection" not in p.order: return false
+	if not D.strings(p.get("source_order",SOURCES),SOURCES): return false
+	if not p.permissions is Dictionary or not p.get("sources",{}) is Dictionary: return false
+	for effect in p.permissions:
+		var gates: Variant = p.permissions[effect]
+		if not D.IDs.valid_id(effect) or not gates is Dictionary or not D.strings(gates.keys(),GATES) or not gates.values().all(func(x): return x is bool): return false
+	for origin in p.get("sources",{}):
+		var gates: Variant = p.sources[origin]
+		if origin not in ORIGINS or not gates is Dictionary or not D.strings(gates.keys(),GATES) or not gates.values().all(func(x): return x is bool): return false
+	if p.has("absorption"):
+		var a: Variant = p.absorption
+		if not D.keys(a,["schools","self","value","capacity","refund"]) or not D.strings(a.schools,SCHOOLS) or not a.self is bool: return false
+		if not (a.value is String and a.value == "normal") and not D.N.integer(a.value,1,1000000000): return false
+		if a.capacity not in ["full","partial","cancel"] or a.refund not in ["debit","uncapped"]: return false
+	if p.has("physical_return"):
+		if not D.keys(p.physical_return,["speed","radius","lifetime_ms"]) or not preload("res://scripts/data/spell_delivery.gd").check(p.physical_return).is_empty(): return false
+	return true
+
+# A later patch to provenance must not take ownership of a nested value.
+static func reference_issue(row: Dictionary, target: String, reason: String) -> Dictionary:
+	var source: Dictionary = row.fields.value
+	var token: String = source.get("token","")
+	return {"source":row.identity.local,"provider":source,"record":"value","reason":reason,"target":target,
+		"referring":row.identity,"token":token,"omittable":not token.is_empty() and not str(source.provider).begins_with("@shipped/")}

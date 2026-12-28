@@ -654,11 +654,11 @@ through `2335bf4c` that day. Both fresh starts now run the
 [opening quests](handoffs/IMP-036-INCREMENT-2-PROMPT.md) before releasing
 control. M3 remains open.
 The accepted opening uses the delivered spell, effect and weather
-services. [Targeted spell delivery in Burgley](evidence/IMP-033-DELIVERY-2026-12-28.md) does not qualify the combined trip.
-The [consolidated IMP-033 assignment](handoffs/IMP-033-REMAINING-WORK-PROMPT.md),
-[IMP-058](tasks/IMP-058.md), [IMP-034](tasks/IMP-034.md),
-[IMP-035](tasks/IMP-035.md) and the combined scenarios below retain
-their own gates.
+services. The user [accepted IMP-033](evidence/IMP-033-DELIVERY-2026-12-28.md#user-acceptance)
+through `0ecff3dd` on December 28. The Burgley checks cover targeted
+spell delivery. The [IMP-058 integration](evidence/IMP-058-DELIVERY-2026-12-28.md),
+[IMP-034](tasks/IMP-034.md), [IMP-035](tasks/IMP-035.md) and the combined
+scenarios below retain their own gates.
 
 **Playable locations and maps.** Use a created character in ordinary play.
 Leave PH, walk to a real stock settlement, inspect a building, enter and

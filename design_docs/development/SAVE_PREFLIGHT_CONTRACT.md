@@ -201,3 +201,27 @@ separate disclosure, even when discard confirmation is suppressed.
 Cancel retires the preparation. Continue or the reading timer must still
 pass current ticket, content, owner, lease and selection checks. Repair
 unavailable required bindings before retrying the unchanged generation.
+
+## Active effect clocks
+
+IMP-058, December 28. MAGIC validates current v5 contributions, phase,
+percentage, ownership, suppression and finite pools against locked providers.
+A compatible `continue_from` timing ID must resolve to the original declared
+timing record. Rebuild the comparison model from current DATA with that ID
+and timing. Require exact equality and signature, version, source kind,
+links and supported gameplay rate. Do not execute a saved policy. Equipment
+keeps its exact definition and maintenance rules. An earlier equipped row
+without its required slot needs its original build. No migration is supplied.
+When incompatible, restore the original configuration and retry the preserved
+generation. Fail before replacement. After replacement use CORE recovery.
+Reconstruction does no application, payment, award or activation. Report
+saved timing in details and use current timing only for new applications.
+
+**Conversion proposal only, gated on separate user authorization.** At
+the captured TIME instant compute remaining duration and next-pulse offset
+in the saved clock with fractional carry. Preserve elapsed fraction of the
+interval and remaining fractional units, convert once through the captured
+normal rate to the destination clock and use checked rational arithmetic.
+A shared grid with no exact mapping, unsupported cadence, overflow or
+incompatible freeze semantics requires configuration restoration. Never
+reset, round into an extra payload or overwrite the original generation.

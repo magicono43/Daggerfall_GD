@@ -62,7 +62,7 @@ func _roll(entry: Dictionary, level: int, progress: Dictionary) -> Dictionary:
 
 ## Only genuine handoffs populate the source. Removing it freezes remaining
 ## maintenance/reroll time and magnitude on the individual possession.
-func prepare(actor: String, incoming: Dictionary, changes: Dictionary) -> Dictionary:
+func prepare(actor: String, incoming: Dictionary, changes: Dictionary, slot := "") -> Dictionary:
 	var owner: RefCounted = _owner.get_ref()
 	var c := core()
 	var timed: RefCounted = c.timed_effects
@@ -81,7 +81,11 @@ func prepare(actor: String, incoming: Dictionary, changes: Dictionary) -> Dictio
 		var next: Dictionary = changes[r.origin.item]
 		if next.state.equipped:
 			# A slot move can displace another source but is not a new equip.
-			if next.id == incoming.get("id"): already_active = true
+			if next.id == incoming.get("id"):
+				already_active = true
+				if r.origin.slot != slot:
+					r.origin.slot = slot
+					changed = true
 			continue
 		if r.origin.trigger == "held" and next.condition > 0:
 			next.state.resources.merge({"held-power":int(r.power),"held-level":int(r.origin.level),"held-until":maxi(1,int(r.origin.reroll)-now),"held-due":maxi(1,int(r.expires_ms)-now),"held-rest":int(r.origin.rest)},true)
@@ -102,13 +106,13 @@ func prepare(actor: String, incoming: Dictionary, changes: Dictionary) -> Dictio
 			order += 1
 			var key: String = owner.items().collections._key(incoming.id)
 			var origin := {"kind":"equipment","bundle":"equipped-"+incoming.id.number+"-"+str(i),"level":int(context.level),"item":key,"power":profile.signature,"trigger":power.trigger}
+			origin["slot"] = slot
 			var id := "timed-"+str(order)
 			var record := {"id":id,"order":order,"caster":actor,"spell":power.spell if power.trigger == "held" else incoming.state.provenance.enchantment,"component":i,"effect":read.entry.effect,"variant":read.entry.variant,"source":Hash.digest([key,profile.signature,i]),"power":0,"percentage":100,"origin":origin,"model":read.model,"signature":Hash.digest(read.model),"expires_ms":Calendar.MAX,"expires_fraction":0}
 			match power.trigger:
 				"skill": record.power = 15
 				"absorption":
 					record.power = 100
-					record["counter"] = {"chance":{"base":100,"plus":0,"per_level":1},"level":int(context.level)}
 				"held":
 					var calculated: int = int(power.equip_base)*(110-int(context.skills[read.model.school]))/100
 					var cost := maxi(5,calculated)
@@ -210,6 +214,8 @@ func native_links(payloads: Dictionary) -> bool:
 		for r: Dictionary in states[actor].values():
 			if r.origin.kind != "equipment": continue
 			var source: Dictionary = sources.get(r.source,{})
+			var placement: Dictionary = actors.get(actor,{}).get("items",{}).get(r.origin.get("item",""),{})
+			if source.is_empty() or placement.get("id") != source.id or placement.get("slot") != r.origin.get("slot"): return false
 			if source.is_empty() or not actors.get(actor,{}).get("items",{}).has(source.key) or r.caster != actor or r.origin.item != source.key or r.origin.power != source.signature or r.component != source.index or r.origin.trigger != source.power.trigger: return false
 			if r.origin.bundle != "equipped-"+source.id.number+"-"+str(source.index) or r.percentage != 100 or r.expires_fraction != 0: return false
 			var definition := _definition(source.power)

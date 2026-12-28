@@ -1363,11 +1363,11 @@ func confirm_actor_death(scope: String, authority: RefCounted, actor: String, ev
 	_commit({"status":"dead","ready":false},"authoritative CHAR death","confirmed_death")
 	return true
 
-func disclosed_effects(scope: String, actor: String) -> Dictionary:
+func disclosed_effects(scope: String, actor: String, labels := {}) -> Dictionary:
 	if scope != _state.session or scope.is_empty() or _effects_binding == null: return {}
 	var provider: Object = _effects_binding.get_ref()
 	if provider == null or not provider.has_method("disclosed_effects"): return {}
-	var result: Variant = provider.disclosed_effects(scope,actor)
+	var result: Variant = provider.disclosed_effects(scope,actor,labels) if provider == timed_effects else provider.disclosed_effects(scope,actor)
 	return result.duplicate(true) if result is Dictionary else {}
 
 func disclosed_effects_revision(scope: String, actor: String) -> int:

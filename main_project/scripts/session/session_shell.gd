@@ -402,6 +402,13 @@ func open_status(stock_fallback := false) -> Dictionary:
 	var read: Dictionary = core.actors.definitions.query("ui.status","profiles","default")
 	if not read.ok: return read
 	var selected: String = "stock.status-v1" if stock_fallback else read.record.value.view
+	# Keep the mapped Status action and custom views. With disclosed effects
+	# the stock shortcut goes straight to the complete list.
+	if selected == "stock.status-v1" and not stock_fallback:
+		vitals_view.refresh()
+		if not vitals_view._model.get("effects",{}).get("groups",[]).is_empty():
+			vitals_view.open_details()
+			return {"ok":windows.top().get("window") == "vitals_details"}
 	if status_view.get_meta("provider","") != selected:
 		var created: Dictionary = host.controller.providers.status_views.create(selected)
 		if not created.ok:
@@ -1619,6 +1626,7 @@ func synchronize_startup() -> void:
 		if effective.has(id) and core.world != null and core.world.population != null:
 			if core.world.population.apply_settings({id:effective[id]}):
 				_npc_preferences_loaded = core.sensing.apply_settings({"npc/infighting":effective.get("npc/infighting",false),"npc/enhanced_combat_ai":effective.get("npc/enhanced_combat_ai",true)})
+	vitals_view.locale = host.controller.providers.presentation.locale
 	vitals_view.media = host.controller.providers.get("media")
 	vitals_view.spellbook_art = host.controller.providers.get("spellbook_art")
 	if host.controller.providers.get("layouts") != null and dungeon_assembly == null:
@@ -2246,8 +2254,9 @@ func render() -> void:
 		view._sync()
 		return
 	if windows.top().get("window") == "vitals_details":
-		host.label("Vitals and disclosed effects")
-		host.button("Close details",vitals_view.close_details)
+		host.label(vitals_view.effect_text.title)
+		host.button(vitals_view.effect_text.close,vitals_view.close_details)
+		host.button(vitals_view.effect_text.status,func(): vitals_view.close_details(); open_status(true))
 		restore_focus()
 		return
 	if windows.top().get("window") == "controls":
@@ -2343,7 +2352,7 @@ func render() -> void:
 		elif top.window == "pause":
 			host.label("Paused", 24)
 			host.button("Resume", func(): windows.close(top.id))
-			host.button("Vitals and effects",func(): windows.close(top.id); vitals_view.open_details())
+			host.button(vitals_view.effect_text.menu,func(): windows.close(top.id); vitals_view.open_details())
 			if core.world.projection(state.session).get("state",{}).get("scenario",{}).get("capability") == "dungeon-geometry-native-v1":
 				host.label("Geometry review: source doors are closed; mechanisms, population, treasure and exterior travel are deferred. Walking saves preserve this review composition.",15)
 				host.label(core.world.projection(state.session).state.knowledge.label+"\nPhysical position (metres): "+str(placement.snapshot().position),15)

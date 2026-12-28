@@ -114,3 +114,31 @@ Control's `visible` property alone does not establish that it paints on screen.
 Gameplay effect restoration, actual equipment/career sources, native SAVE and
 real breath consumption/drowning remain with their named owners. This view does
 not make those unavailable integrations ready.
+
+## Active effects and Status
+
+December 28, IMP-058. With disclosed effects the stock Status action
+(default H) opens full details. Escape returns. The Status control there
+opens location and condition messages. Without effects, Status retains
+its ordinary message flow. A registered Status replacement keeps its
+entry point. Pause still offers Vitals and effects.
+
+Group related visible components by their current bundle, preserving
+separate copies, effective and suppressed state, spent Shield pool,
+equipment dependency and timing units. Identified held powers are
+detail-only. Never expose hidden actor names, undisclosed conditions or
+unknown item powers. Current inventory revision participates when an
+equipment link exists. A personal icon change invalidates the view.
+Fallback art and overflow affect only compact slots.
+An extended or refreshed timer keeps its combined expiry and a separate
+detail row for each remaining cast. Show the original order and time
+until each share ends. Later extension windows are queued. Refresh
+windows count down together. These details consume no compact slots.
+
+The model supplies warning thresholds. Compare simultaneous expiration
+cohorts as a unit, including surviving strongest reserves. Default steady
+warnings remain visible under pause. An optional boolean `blink` on
+`actor.baseline/vitals/player` alternates the stock minimal warning
+slot every 250 ms during simulation. Preserve the slot and full details.
+Localized `hud/effects.*` labels are read at bind. No gameplay owner
+subscribes to presentation time, visibility or inspection.

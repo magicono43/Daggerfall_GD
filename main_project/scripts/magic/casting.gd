@@ -190,7 +190,7 @@ func effect_request_current(payload: Dictionary) -> bool:
 		if c.health_effects.potions.payload_current(payload): return true
 		if c.items.enchantments.payload_current(payload): return true
 	if payload.get("session") != _scope or _scope != _core.get_ref().snapshot().session or payload.get("receiver") != _receiver_id: return false
-	var flight: Dictionary = _flights.get(payload.get("cast"),{})
+	var flight: Dictionary = _flights.get(Local.key(payload.return_path) if payload.has("return_path") else payload.get("cast"),{})
 	if not flight.is_empty(): return flight.payload == payload and not _step.is_empty()
 	return _busy and _casts.get(payload.get("caster"),{}).get("id") == payload.get("cast")
 func effect_restore_current(payload: Dictionary) -> bool:
@@ -673,7 +673,7 @@ func advance(packet: Dictionary) -> Dictionary:
 	if not _step.is_empty() or not _work.is_empty(): return fail("release_recovery","Finish the outstanding interval first.")
 	if _casts.is_empty() and _flights.is_empty(): _packet = int(packet.interval); return {"ok":true}
 	var actors: Array = _casts.keys(); actors.sort()
-	_step = {"packet":packet.duplicate(true),"flights":_flights.keys(),"flight_index":0,"actors":actors,"actor_index":0,"actor_phase":"start"}
+	_step = {"packet":packet.duplicate(true),"flights":_ordered_flights(),"flight_index":0,"actors":actors,"actor_index":0,"actor_phase":"start"}
 	return _recover(_run_step())
 func _recover(result: Dictionary) -> Dictionary:
 	if result.get("kind") == "retired_interval": return result
@@ -688,6 +688,17 @@ func retry_timing() -> Dictionary:
 		if _casts.has(_immediate) and _casts[_immediate].recovery_ns == 0: _casts.erase(_immediate)
 		_immediate = ""
 	return _recover(result)
+func _ordered_flights() -> Array:
+	var ids := _flights.keys()
+	# Native object order is not an execution order. Use numeric cast
+	# order then the stable branch key, with the original event first.
+	if ids.size() > 1:
+		ids.sort_custom(func(a,b):
+			var left: String = _flights[a].payload.cast
+			var right: String = _flights[b].payload.cast
+			return a < b if left == right else int(left.trim_prefix("cast-")) < int(right.trim_prefix("cast-")))
+	return ids
+
 func _run_step() -> Dictionary:
 	var ns: int = _step.packet.elapsed_ns
 	var packet: Dictionary = _step.packet
@@ -906,6 +917,7 @@ func deliver_item_release(owner: Object, work: Dictionary) -> Dictionary:
 
 func _direct_delivery(work: Dictionary) -> Dictionary:
 	var delivered := _receive("delivery_commit",[work.prepared.ticket,work.payload.duplicate(true),work.delivery.duplicate(true)])
+	if delivered.ok and not _flights.is_empty(): Local.publish_budget(self,work.payload.cast,int(delivered.get("budget",0)))
 	if delivered.ok and work.get("delivery",{}).get("profile",{}).has("field"):
 		work["field"] = {"active":{"payload":work.payload.duplicate(true),"prepared":work.prepared.duplicate(true)},"delivery":work.delivery,"budget":delivered.get("budget",0)}
 	return delivered
@@ -1059,26 +1071,33 @@ func validate_native(p: Dictionary, actors: Dictionary) -> Dictionary:
 					if not D.N.integer(value[key],0,120000000000): return fail("invalid_casting_state","Invalid eligible phase timing.")
 				if value.elapsed_ns >= value.windup_ns+value.recovery_ns and value.phase == "recovery": return fail("invalid_casting_state","Completed recovery must be released.")
 				if (value.phase == "windup" and (value.elapsed_ns >= value.windup_ns or p.ready.get(actor,{}).get("selection") != selection)) or (value.phase == "recovery" and value.elapsed_ns < value.windup_ns): return fail("invalid_casting_state","Saved casting phase is incoherent.")
+	var balances := {}
 	for id: String in p.flights:
 		var f: Variant = p.flights[id]
-		if not cast_id(id,int(p.serial)) or not D.keys(f,["payload","prepared","flight","remaining_ns"]) or not D.N.integer(f.remaining_ns,1,60000000000): return fail("invalid_casting_state","Complete live released flight required.")
+		if not D.keys(f,["payload","prepared","flight","remaining_ns"]) or not D.N.integer(f.remaining_ns,1,60000000000): return fail("invalid_casting_state","Complete live released flight required.")
 		var flight: Variant = f.flight
 		if not flight is Dictionary or not numeric_vector(flight.get("position")): return fail("invalid_casting_state","Invalid saved local position.")
 		if flight.get("kind")!="field" and (not numeric_vector(flight.get("direction")) or absf(Local.Geo.point(flight.direction).length()-1.0)>0.00001): return fail("invalid_casting_state","Saved direction must be normalized.")
 		if not f.payload is Dictionary: return fail("invalid_casting_state","Missing payload.")
 		var repeated: bool = f.payload.has("event")
-		if not D.keys(f.prepared,["ok","ticket"]) or f.prepared.ok!=true or not D.keys(f.prepared.ticket,["session","cast","receiver"]+(["event"] if repeated else [])) or f.prepared.ticket.cast!=id or f.prepared.ticket.receiver!=p.receiver: return fail("invalid_casting_state","Required released delivery ticket mismatch.")
-		if not D.keys(f.payload,["session","cast","caster","selection","power","controlled","receiver","payment","effect_rules"]+(["event","budget"] if repeated else [])) or f.payload.cast!=id or f.payload.receiver!=p.receiver or f.payload.controlled!=_controlled or not D.keys(f.payload.payment,["cost","debit"]): return fail("invalid_casting_state","Complete captured source/power/payment required.")
+		var returning: bool = f.payload.has("return_path")
+		if not cast_id(f.payload.get("cast"),int(p.serial)) or (returning and (not repeated or _controlled)): return fail("invalid_casting_state","Invalid live flight identity.")
+		var paid: String = f.payload.cast
+		if not D.keys(f.prepared,["ok","ticket"]) or f.prepared.ok!=true or not D.keys(f.prepared.ticket,["session","cast","receiver"]+(["event"] if repeated else [])+(["return_id"] if returning else [])) or f.prepared.ticket.cast!=paid or f.prepared.ticket.receiver!=p.receiver: return fail("invalid_casting_state","Required released delivery ticket mismatch.")
+		if not D.keys(f.payload,["session","cast","caster","selection","power","controlled","receiver","payment","effect_rules"]+(["event","budget"] if repeated else [])+(["return_path"] if returning else [])) or (not returning and paid!=id) or f.payload.receiver!=p.receiver or f.payload.controlled!=_controlled or not D.keys(f.payload.payment,["cost","debit"]): return fail("invalid_casting_state","Complete captured source/power/payment required.")
 		for amount in f.payload.payment.values():
 			if not D.N.integer(amount,0,1000000000): return fail("invalid_casting_state","Invalid captured payment domain.")
 		if f.payload.payment.debit > f.payload.payment.cost or not f.payload.controlled is bool or not f.payload.effect_rules is String or (_controlled and f.payload.effect_rules != ""): return fail("invalid_casting_state","Invalid captured payment or effect-rule context.")
 		if repeated and (not D.N.integer(f.payload.event,1,9007199254740990) or f.prepared.ticket.event!=f.payload.event or not D.N.integer(f.payload.budget,0,f.payload.payment.debit)): return fail("invalid_casting_state","Invalid pending delivery identity or absorption budget.")
 		if f.prepared.ticket.session != f.payload.session or not D.IDs.valid_id(f.payload.session): return fail("invalid_casting_state","Required released scope attribution mismatch.")
-		if cast_ids.has(id) and cast_ids[id] != f.payload.caster: return fail("invalid_casting_state","Released flight/cast attribution mismatch.")
+		if cast_ids.has(paid) and cast_ids[paid] != f.payload.caster: return fail("invalid_casting_state","Released flight/cast attribution mismatch.")
 		if not valid_selection_shape(f.payload.selection) or not flight.has("kind") or not flight.has("mode") or f.payload.selection.session!=f.payload.session: return fail("invalid_casting_state","Missing release attribution.")
 		var locked := delivery_policy(f.payload.selection.spell)
-		if locked.is_empty() or not Local.valid_object(f,locked): return fail("incompatible_payload","Required delivery profile or local progress changed.")
-		if f.payload.selection.actor != f.payload.caster or f.payload.selection.settings.get("target") != flight.mode: return fail("invalid_casting_state","Captured caster/target attribution mismatch.")
+		var terms := [f.payload.get("budget",f.payload.payment.debit),f.payload.payment,f.payload.caster,f.payload.selection,f.payload.power]
+		if balances.has(paid) and balances[paid] != terms: return fail("invalid_casting_state","Conflicting cast-wide refund or release terms.")
+		balances[paid] = terms
+		if locked.is_empty() or not (Local.valid_return(self,id,f) if returning else Local.valid_object(f,locked)): return fail("incompatible_payload","Required delivery profile or local progress changed.")
+		if f.payload.selection.actor != f.payload.caster or (not returning and f.payload.selection.settings.get("target") != flight.mode): return fail("invalid_casting_state","Captured caster/target attribution mismatch.")
 		if _item(f.payload.selection) and (not _core.get_ref().items.enchantments.valid_source(f.payload.selection) or f.payload.payment != {"cost":0,"debit":0}): return fail("incompatible_payload","Released item power changed.")
 		var door := ""
 		if not _controlled:
@@ -1138,7 +1157,7 @@ func retire(scope: String) -> void:
 	if scope != _scope: return
 	if _hold != 0: _core.get_ref().gates.release(_hold,"magic-release"); _hold = 0
 	var tickets := {}
-	for flight: Dictionary in _flights.values(): tickets[flight.payload.cast] = flight.prepared.ticket
+	for flight: Dictionary in _flights.values(): tickets[flight.prepared.ticket.get("return_id",flight.payload.cast)] = flight.prepared.ticket
 	if not _work.is_empty(): tickets[_work.cast.id] = _work.prepared.ticket
 	for ticket: Dictionary in tickets.values(): _receive("delivery_cancel",[ticket])
 	_scope = ""; _ready.clear(); _casts.clear(); _last.clear(); _flights.clear(); _work.clear(); _step.clear(); _immediate = ""; _serial = 0; _automatic_sequence = 0; _packet = -1; _busy = false

@@ -1,11 +1,47 @@
 extends "res://tests/magic_health_cases.gd"
 ## Full ordinary adapters/geometry and real casting; only the encounter data is isolated.
 var ai_starts := [] # Verification observations, not gameplay history.
+func cost_start() -> Array:
+	return [int(core.randomness.snapshot().sources.get("magic",{}).get("logical_count",0)),OS.get_static_memory_usage(),Time.get_ticks_usec()]
+
+func cost_end(label: String, sample: Array) -> void:
+	var elapsed := Time.get_ticks_usec()-int(sample[2])
+	var delta := OS.get_static_memory_usage()-int(sample[1])
+	if not observations.has("effect_cost"): observations.effect_cost = {}
+	observations.effect_cost[label] = {"us":elapsed,"net_bytes":delta,"draws":int(core.randomness.snapshot().sources.get("magic",{}).get("logical_count",0))-int(sample[0]),"live":core.timed_effects._states.get(core.player_actor,{}).size(),"pending":core.health_effects._pending.size()}
+
+func effect_costs(label: String) -> void:
+	var a: RefCounted = core.timed_effects
+	var scope: String = core.snapshot().session
+	var actor: String = core.player_actor
+	var packet := {"reason":"eligible-simulation","endpoint":core.calendar.query().timestamp}
+	var peak := 0
+	var sample := cost_start()
+	for i in 128:
+		var t := Time.get_ticks_usec()
+		a.calendar_facade.next_due(packet)
+		a.disclosed_effects_revision(scope,actor)
+		peak = maxi(peak,Time.get_ticks_usec()-t)
+	cost_end(label+"-idle128",sample)
+	observations.effect_cost[label+"-idle128"].peak_us = peak
+	sample = cost_start()
+	var groups := 0
+	for i in 16: groups = a.disclosed_effects(scope,actor).groups.size()
+	cost_end(label+"-hud16",sample)
+	observations.effect_cost[label+"-hud16"].groups = groups
 func started(event: Dictionary) -> void:
 	ai_starts.append({"actor":event.actor,"cast":event.cast,"spell":core.casting._casts.get(event.actor,{}).get("selection",{}).get("spell","")})
 func result() -> Dictionary:
 	var r := super.result(); r.fixture = "magic-timed-v1"; r.stage = stage; return r
-func configure(h: Control) -> void: super.configure(h)
+func configure(h: Control) -> void:
+	super.configure(h)
+	# The writer committed a classic path. Install before automatic startup
+	# publication, while the registry is still unlocked.
+	if h.fixture.fixture == "magic-timed-v1" and stage in ["native-reader","native-changed"]:
+		var patch: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/timed.json")).entries.filter(func(e): return e.id == "fortify-strength")[0].value.value
+		patch.timing = "calendar-seconds"
+		if stage == "native-reader": patch["continue_from"] = ["rounds"]
+		write(sandbox.path_join("user/Overrides/continuation.json"),JSON.stringify({"domain":"magic.timed","path":"profiles","operation":"patch","entries":[{"id":"fortify-strength","value":{"value":patch}}]}))
 func install_timed() -> void:
 	var root: String = host.controller.mods.root.path_join("Mods/Timed")
 	var package := manifest("timed.fixture")
@@ -35,7 +71,7 @@ func install_timed() -> void:
 		extra.append(spell)
 	var aid: Dictionary = authored("timed-aid","touch","magic",[{"effect":"free-action","variant":"free-action.default","settings":{"duration":{"base":1,"plus":0,"per_level":1}}}])
 	extra.append(aid)
-	if stage in ["native","native-reader"]:
+	if stage in ["native","native-reader","native-changed"]:
 		package.capabilities.append("data.magic-casting-v1"); package.content.append("native-costs.json")
 		var costs := []
 		for id in ["paralysis","free-action"]:
@@ -243,7 +279,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		check("missing required clock rejects the complete candidate",true,str(host.controller.prepared_content).contains("Required timed clock profile absent"))
 		return result()
 	if not host.controller.prepared_content.ok: observations.publication_failure = host.controller.prepared_content; return result()
-	host.controller.continue_to_menu("save" if stage in ["native","native-reader"] else "run"); host.render(); shell.synchronize_startup()
+	host.controller.continue_to_menu("save" if stage in ["native","native-reader","native-changed"] else "run"); host.render(); shell.synchronize_startup()
 	core.provider = HealthEntry.new(shell); core.provider.laboratory = lab; lab.core = weakref(core)
 	core.health_effects.applied.connect(observe); core.health_effects.resolved.connect(resolved)
 	core.casting.started.connect(started)
@@ -257,6 +293,17 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	check("normal PH geometry enters with isolated encounter",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.entry_failure = {"state":core.snapshot(),"timings":core.provider.timings,"message":shell.message,"reason":observations.get("entry_reason","")}; return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
+	if stage == "native-changed":
+		var previous: String = core.snapshot().session
+		var before := current_timed_facts()
+		var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join("timed-native-expected.json")))
+		check("different unlocked configuration","calendar-seconds",core.timed_effects.model("fortify-strength").value.timing)
+		await load_slot(saved.identity)
+		observations.refusal = core._receipts.get(core.last_intent.get("id",""),{})
+		check("refused before replacing live session",true,core.snapshot().ready and core.snapshot().session == previous and before == current_timed_facts())
+		check("restoration guidance",true,preload("res://scripts/save/presentation.gd").outcome(observations.refusal.result,core.magic.definitions,"en").contains("original"))
+		check("clock mismatch identifies active effects",true,str(observations.refusal).contains("base/active-effects"))
+		return result()
 	if stage == "npc":
 		await timed_npc_checks()
 		core.gates.release(hold,"casting-test"); hold = 0; await return_title(); return result()
@@ -536,6 +583,7 @@ func timed_native_checks() -> void:
 		refill(); check("native timed cast starts "+spell,true,begin_spell(spell).ok)
 		check("native timed cast releases "+spell,true,tick(200).ok)
 		check("native timed recovery settles "+spell,true,tick(80).ok)
+	refill() # Fund the post-load cast before saving. No restored pool setup.
 	var expected: Dictionary = current_timed_facts()
 	native_rejection_checks(expected.effects)
 	observations.native_validation = core.timed_effects.persistence.save_validate(expected.effects)
@@ -587,13 +635,16 @@ func native_rejection_checks(p: Dictionary) -> void:
 	check("native rejects unmarked orphan control state",false,core.magic.persistence.save_validate_links({"base/magic":{"active_effects":false},"base/active-effects":p}).ok)
 	check("rejected validation changes no live effects",p,persistence.capture_state())
 func timed_cold_reader() -> void:
+	var clock_start := Time.get_ticks_usec()
 	var decoded: Dictionary = preload("res://scripts/save/bounded_json.gd").new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("timed-native-expected.json")))
 	check("fresh-process native evidence decodes",true,decoded.ok)
 	if not decoded.ok: return
 	var expected: Dictionary = decoded.value
 	_native_origin = ""; _pause_native = true
-	await load_slot(expected.identity)
+	var identity: Dictionary = expected.identity
+	await load_slot(identity)
 	check("fresh-process timed native restore ready",true,core.snapshot().ready)
+	observations.cold_us = Time.get_ticks_usec()-clock_start
 	if not core.snapshot().ready:
 		observations.cold_failure = {"state":core.snapshot(),"message":shell.message,"receipt":core._receipts.get(core.last_intent.get("id",""),{})}; return
 	expected.erase("identity")
@@ -602,5 +653,57 @@ func timed_cold_reader() -> void:
 	check("fresh process has no synthetic cast startup",[],ai_starts)
 	check("fresh process preserves active suppression",false,core.casting.conditions(core.player_actor).paralyzed)
 	check("fresh process preserves suppressed paralysis",1,effect_rows("paralysis").size())
+	var timed: RefCounted = core.timed_effects
+	observations.clock_model = core.magic.definitions.query("magic.timed","profiles","fortify-strength")
+	check("current timing wins new applications","calendar-seconds",timed.model("fortify-strength").value.timing)
+	check("saved timing retained","rounds",effect_rows("fortify-strength")[0].model.timing)
+	var view: Dictionary = timed.disclosed_effects(core.snapshot().session,core.player_actor)
+	check("continued timing disclosed",true,str(view.groups).contains("saved timing"))
+	# Deliberately lose optional art through a detached projection. A missing
+	# texture must keep the slot and cannot mutate the resumed payload.
+	var ui: Control = shell.vitals_view
+	ui.refresh()
+	var missing: Array = view.groups.duplicate(true)
+	missing[0].icon = "res://tests/absent-optional-effect.png"
+	check("missing art projection ready",true,ui._prepare_compact(missing,ui._binding))
+	check("generic icon retains active slot",true,ui.passive_effects.any(func(row): return row.id == missing[0].id and row.texture == null))
+	check("fallback cannot alter active facts",expected,current_timed_facts())
+	ui._prepare_compact(view.groups,ui._binding)
+	await replacement_failure(identity,expected)
+	if not core.snapshot().ready: return
 	await until_expiry()
 	check("fresh-process timers finish",{},core.timed_effects._states)
+	check("renew after saved expiry with actual funds",true,begin_spell("starter-fortify-strength").ok and tick(200).ok)
+	var current := effect_rows("fortify-strength")
+	check("new application follows the new clock",true,current.size()==1 and current[0].model.timing=="calendar-seconds")
+
+func replacement_failure(identity: Dictionary, expected: Dictionary) -> void:
+	var original: String = core.snapshot().session
+	var point: Vector3 = shell.placement.frame_position()
+	var injected := [false]
+	var obstruct := func(_ticket: Dictionary):
+		if injected[0]: return
+		injected[0] = true
+		var body := StaticBody3D.new()
+		var collider := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(4,4,4)
+		collider.shape = box
+		body.add_child(collider)
+		shell.dungeon_assembly._live.add_child(body)
+		body.global_position = point
+	shell.dungeon_assembly.geometry_committed.connect(obstruct)
+	await load_slot(identity)
+	shell.dungeon_assembly.geometry_committed.disconnect(obstruct)
+	check("replacement collision is real",true,injected[0])
+	check("failed replacement cannot release play",true,not core.snapshot().ready and not core.gates.simulation())
+	if core.snapshot().ready: return
+	check("failed replacement retires active effects",true,core.timed_effects._states.is_empty() and core.health_effects._pending.is_empty())
+	check("explicit CORE menu recovery",true,core.recover_menu())
+	shell.render()
+	_native_origin = original; _pause_native = true
+	await load_slot(identity)
+	check("preserved generation retries after obstruction removal",true,core.snapshot().ready)
+	if core.snapshot().ready:
+		check("repair restores same active facts",expected,current_timed_facts())
+		check("recovery causes no new effect or cast",true,outcomes.is_empty() and ai_starts.is_empty())

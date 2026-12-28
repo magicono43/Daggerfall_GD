@@ -271,3 +271,16 @@ frame even when occupying another site. Use the player's destination
 coverage. Prove eligible physical contacts with MOVE and keep uncovered
 records dormant. A failed required contact during activation uses covered
 recovery. Do not expand terrain demand for dormant possessions.
+
+## Effect continuation
+
+For [IMP-058](tasks/IMP-058.md), apply [active clock preflight](SAVE_PREFLIGHT_CONTRACT.md#active-effect-clocks)
+and validate every live flight branch against the same paid release,
+remaining debit and locked local profile. Reject inconsistent keys,
+destinations, mode, weights, component, bounce count or phase. An
+unacknowledged impact or refund blocks capture. MAGIC rebuilds current
+contributions and deadline indexes, ITEM supplies verified equipment
+links, CHAR restores the corresponding current limits, and the fresh HUD
+reads the resulting revision. Do not replay rolls, impacts, notifications,
+maintenance or grant any replacement resources. The original actor can
+have left after an independent release. A required linked unit cannot.

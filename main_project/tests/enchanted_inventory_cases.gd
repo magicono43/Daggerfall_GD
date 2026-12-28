@@ -295,6 +295,9 @@ func _ring(h: RefCounted) -> bool:
 		request.merge({"request":"paired-slot-adjustment","action":"equip","id":current.id,"item_revision":current.revision,"equipment_revision":inv._equipment.revision,"slot":"ring-second","displace":true},true)
 		if _error(h,"Move equipped ring to other slot",c.items.equipment.execute(owner,request)): return false
 		if _error(h,"Release adjustment delivery",c.items.equipment.release_delivery(owner,request)): return false
+		var linked: Array = before.values().filter(func(r): return r.origin.get("item") == c.items._id_key(current.id))
+		h.check("Only the moved unit changes placement",true,linked.size() == 1 and linked[0].origin.slot == "ring-first")
+		for r: Dictionary in linked: r.origin.slot = "ring-second"
 		h.check("Slot change preserves the existing contribution",true,before == c.timed_effects._states[actor])
 		h.check("Slot change has no activation charge",current.condition,record("regular-035").condition)
 		h.check("Slot change has no activation draw",true,cursor == c.randomness.snapshot().sources)

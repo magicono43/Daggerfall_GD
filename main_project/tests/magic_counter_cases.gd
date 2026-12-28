@@ -26,6 +26,7 @@ func install_timed() -> void:
 	var models := [{"id":"counter-protected","value":protected}]
 	var external: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/timed.json")).entries.filter(func(e: Dictionary): return e.id == "fortify-strength")[0].value
 	external.value.save_modifier = -10000
+	if stage.begins_with("physical"): external.value.stacking = "strongest"
 	models.append({"id":"counter-external-fortify","value":external})
 	var external_def: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/timed_spells.json")).entries.filter(func(e: Dictionary): return e.id == "fortify-strength")[0].value
 	external_def.variants = ["counter-external-fortify.default"]; external_def.classic = []
@@ -79,7 +80,6 @@ func install_timed() -> void:
 			costs.append({"id":id,"value":{"schema":"magic-casting-v1","kind":"effect","value":{"school":"restoration","components":{"duration":{"offset":0,"a":0,"b":1},"chance":{"offset":0,"a":0,"b":1}},"fixed":0},"provenance":{"fixture":"Actual affordable strongest counter source with independent permissions"}}})
 	if stage == "composition": costs.append({"id":"composition-fill","value":{"schema":"magic-casting-v1","kind":"effect","value":{"school":"restoration","components":{"duration":{"offset":0,"a":0,"b":1}},"fixed":0},"provenance":{"fixture":"Actual independent source-cap boundary"}}})
 	if stage == "invalid-model": costs.append({"id":"missing-counter-model","value":{"schema":"magic-casting-v1","kind":"effect","value":{"school":"restoration","components":{},"fixed":5},"provenance":{"fixture":"Complete cost/definition deliberately lacks required counter model"}}})
-	write(root.path_join("costs.json"),JSON.stringify({"domain":"magic.casting","path":"profiles","operation":"add","entries":costs}))
 	var cheap := []
 	for pair in [["paralysis","thaumaturgy",["duration","chance"]],["free-action","restoration",["duration"]],["spell-absorption","restoration",["duration","chance"]],["spell-reflection","thaumaturgy",["duration","chance"]],["dispel-magic","mysticism",["chance"]]]:
 		var parts := {}
@@ -89,6 +89,13 @@ func install_timed() -> void:
 	# A loose policy changes a meaningful supported choice and wins the package.
 	write(root.path_join("policy.json"),JSON.stringify({"domain":"magic.counter","path":"profiles","operation":"patch","entries":[{"id":"default","value":{"value":{"reflection_limit":2,"order":["reflection","absorption"],"permissions":{}}}}]}))
 	if stage == "review": write(host.controller.mods.root.path_join("Overrides/counter-policy.json"),JSON.stringify({"domain":"magic.counter","path":"profiles","operation":"patch","entries":[{"id":"default","value":{"value":{"reflection_limit":1,"order":["absorption","reflection"],"permissions":{"counter-hit":{"absorption":false,"reflection":true}}}}}]}))
+	if stage.begins_with("physical"):
+		var bolt: Dictionary = extra.filter(func(row): return row.id == "counter-bolt")[0]
+		bolt.value.element = "magic"
+		bolt.value.effects = [component("counter-hit",3),timed_component("counter-external-fortify",32,6),component("counter-hit",4)]
+		install_returns(host.controller.mods.root,stage=="physical-review")
+	if stage == "admission": install_admission(root,package,extra,definition,costs)
+	write(root.path_join("costs.json"),JSON.stringify({"domain":"magic.casting","path":"profiles","operation":"add","entries":costs}))
 	write(root.path_join("spells.json"),JSON.stringify({"domain":Magic.DOMAIN,"path":"catalog","operation":"add","entries":extra}))
 	write(root.path_join("purposes.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"add","entries":[{"id":"counter-external-bolt","value":{"schema":"npc-spellcasting-v1","kind":"spell","purpose":"harm","provenance":{"fixture":"Zero-loss hostile plus external buff provenance fixture"}}},{"id":"counter-bolt","value":{"schema":"npc-spellcasting-v1","kind":"spell","purpose":"harm","provenance":{"fixture":"Real enemy bolt through production executor"}}},{"id":"counter-npc-reflect","value":{"schema":"npc-spellcasting-v1","kind":"spell","purpose":"buff-self","provenance":{"fixture":"Real full reflector for finite bounce test"}}}]}))
 	var assigned := ["enemy-spell-absorption","enemy-spell-reflection","enemy-cure-paralysis"] if stage == "npc" else ["counter-bolt","counter-external-bolt","counter-npc-reflect","enemy-spell-absorption","enemy-spell-reflection","enemy-cure-paralysis"]
@@ -102,6 +109,252 @@ func install_timed() -> void:
 	write(root.path_join("mod.json"),JSON.stringify(package))
 	host.controller.mods.rescan()
 	if not host.controller.mods.pending().entries.any(func(e: Dictionary): return e.id == "counter.fixture" and e.enabled): host.controller.mods.edit("counter.fixture","toggle")
+	if stage.begins_with("physical") and not host.controller.mods.pending().entries.any(func(e): return e.id == "return.fixture" and e.enabled): host.controller.mods.edit("return.fixture","toggle")
+func install_admission(root: String, package: Dictionary, extra: Array, definition: Dictionary, costs: Array) -> void:
+	var miss := definition.duplicate(true)
+	miss.components = ["magnitude","chance"]
+	miss.variants = ["counter-miss.default"]
+	extra.append({"id":"counter-miss","value":miss})
+	var gate := component("counter-miss",99)
+	gate.settings.chance = {"base":0,"plus":0,"per_level":1}
+	extra.append(authored("counter-mass","area-self","fire",[gate,component("counter-hit",3)]))
+	var model := {"action":"damage","school":"destruction","recipients":"living-any","save_modifier":-10000}
+	package.content.append_array(["miss.json","mass.json"])
+	write(root.path_join("miss.json"),JSON.stringify({"domain":"magic.health","path":"profiles","operation":"add","entries":[{"id":"counter-miss","value":{"schema":"magic-health-v1","kind":"effect","value":model,"provenance":{"fixture":"Genuine 0 percent check"}}}]}))
+	var cost: Dictionary = costs.filter(func(x): return x.id == "counter-hit")[0].duplicate(true)
+	cost.id = "counter-miss"
+	cost.value.value.components.chance = {"offset":0,"a":0,"b":1}
+	costs.append(cost)
+	var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/casting.json")).entries[0].value.value
+	policy.spells["counter-mass"] = {"automatic":true,"npc_mode":"full","delivery":{"caster":true,"area_radius":4,"recipients":["self","enemy","ally","peaceful"]}}
+	write(root.path_join("mass.json"),JSON.stringify({"domain":"magic.casting","path":"profiles","operation":"patch","entries":[{"id":"default","value":{"value":policy}}]}))
+	write(root.path_join("policy.json"),JSON.stringify({"domain":"magic.counter","path":"profiles","operation":"patch","entries":[{"id":"default","value":{"value":{"reflection_limit":1,"order":["absorption","reflection","resistance"],"permissions":{"counter-miss":{"reflection":false}}}}}]}))
+
+func admission_checks() -> void:
+	await cast_checked("counter-self-absorb")
+	clear_sources()
+	var npc: String = core.enemies.sensory_roster(core.snapshot().session)[0]
+	core.enemies.placement._bodies[npc].node.global_position = shell.placement.frame_position()+Vector3.BACK*2
+	var ctx: Dictionary = core.casting.world.context()
+	var origin: Vector3 = ctx.poses[npc].eye
+	var aim := {"origin":origin,"direction":origin.direction_to(ctx.poses[core.player_actor].position)}
+	var started := npc_selection(npc,"counter-npc-reflect",aim)
+	if started.ok: started = attempt_cast(npc)
+	if not started.ok: observations.start_error = started
+	check("enemy sets its own ward",true,started.ok and tick(200).ok and tick(100).ok)
+	if not started.ok: return
+	var hp := health()
+	refill()
+	var before: int = core.randomness.snapshot().sources.magic.logical_count
+	var hits: int = outcomes.size()
+	check("two-recipient cast starts",true,begin_spell("counter-mass").ok)
+	core.health_effects.faults.missing_return_provider = true
+	check("missing required return provider holds work",false,tick(200).ok)
+	check("assigned branch resumes",true,retry_stock_timing())
+	check("one chance failure per original recipient",2,resolutions.filter(func(e): return e.kind=="chance-failed").size())
+	check("two independent impacts",hits+2,outcomes.size())
+	check("self area and returned entry reach original payer",hp-6,health())
+	check("two failed chance draws, one reflection, two saves and four magnitude draws",before+9,int(core.randomness.snapshot().sources.magic.logical_count))
+	check("no lingering decisions",true,core.health_effects.capture_ready() and core.health_effects._pending.is_empty())
+	check("release settles",true,tick(100).ok)
+
+func install_returns(root: String, invalid := false) -> void:
+	var package := manifest("return.fixture")
+	package.dependencies = [{"id":"counter.fixture","version":"1.0.0"}]
+	package.content = ["policy.json","overlap.json","vitals.json","career.json"]
+	package.capabilities = ["data.magic-counter-v1","data.magic-timed-v1","data.actor-baseline-v1","data.actor-inputs-v1"]
+	var source: String = host.fixture.classic_source.path_join("CLASS16.CFG")
+	var career: Dictionary = preload("res://scripts/data/actor_input_formats.gd").decode("career-cfg-v1",FileAccess.get_file_as_bytes(source),source).records.career
+	career.erase("kind")
+	career.flags.spell_absorption = 4
+	var flags := {"domain":"actor.inputs","path":"catalog","operation":"patch","entries":[{"id":"class-16","value":{"data":career}}]}
+	var vitals := {"domain":"actor.baseline","path":"vitals","operation":"patch","entries":[{"id":"player","value":{"blink":true}}]}
+	var labels := "schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\n"
+	write(root.path_join("Overrides/effects.csv"),labels+"text-catalog-v1,text-token-v1,hud,en,effects.suppressed,replace,en,false,false,,false,Dormant\n")
+	var fortify: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/timed.json")).entries.filter(func(e): return e.id == "fortify-strength")[0].value.value
+	fortify.stacking = "strongest"
+	var absorb: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/counter_models.json")).entries[0].value.value
+	absorb.counter.self = true
+	var overlap := {"domain":"magic.timed","path":"profiles","operation":"patch","entries":[{"id":"fortify-strength","value":{"value":fortify}}]}
+	overlap.entries.append({"id":"spell-absorption","value":{"value":absorb}})
+	var policy := {"reflection_limit":1,"order":["reflection","resistance","absorption"],"permissions":{"counter-external-fortify":{"reflection":false}},
+		"source_order":["persistent","career","ward"],"sources":{"spell":{"save":false}},
+		"physical_return":{"speed":80,"radius":0.45,"lifetime_ms":6000},
+		"absorption":{"schools":["destruction"],"self":true,"value":9,"capacity":"partial","refund":"debit"}}
+	if invalid: policy.permissions["unknown-spell-effect"] = {"chance":false}
+	var patch := {"domain":"magic.counter","path":"profiles","operation":"patch","entries":[{"id":"default","value":{"value":policy}}]}
+	preload("res://tests/mod_cases.gd").new().archive(root.path_join("Mods/Returns.zip"),{"mod.json":JSON.stringify(package),"policy.json":JSON.stringify(patch),"overlap.json":JSON.stringify(overlap),"vitals.json":JSON.stringify(vitals),"career.json":JSON.stringify(flags)})
+	patch.entries[0].value = {"provenance":{"fixture":"Loose attribution only"}}
+	write(root.path_join("Overrides/credit.json"),JSON.stringify(patch))
+
+func rejected_policy_checks() -> void:
+	const Rules = preload("res://scripts/data/counter_rules.gd")
+	var controller: RefCounted = host.controller
+	var failures: Array = controller.prepared_content.get("issues",[])
+	observations.policy_issues = failures
+	check("unrelated loose provenance does not steal ZIP diagnosis",true,failures.any(func(issue): return issue.get("target")=="unknown-spell-effect" and issue.get("provider",{}).get("provider")=="return.fixture" and issue.omittable))
+	check("rejected whole candidate",true,not controller.prepared_content.ok and controller.providers.magic_data._index.is_empty())
+	install_returns(controller.mods.root,false)
+	controller.mods.rescan()
+	controller.check_content()
+	check("repair publishes complete candidate",true,controller.prepared_content.ok)
+	if not controller.prepared_content.ok: return
+	controller.continue_to_menu("run")
+	var registry: RefCounted = controller.providers.definitions
+	var read: Dictionary = registry.query("magic.counter","profiles","default")
+	check("later provenance survives repair","@loose",read.record.winner.provider)
+	check("resolved values still belong to dependency","return.fixture",read.record.fields.value.provider)
+	var policy: Dictionary = read.record.value.value
+	for patch: Dictionary in [{"order":["absorption","reflection","absorption"]},{"source_order":["ward","ward"]},{"reflection_limit":17},{"sources":{"trap":{"unknown":true}}},{"physical_return":{"speed":1,"radius":0.1,"lifetime_ms":0}},{"absorption":policy.absorption.merged({"value":1000000001},true)},{"absorption":policy.absorption.merged({"refund":"debit-twice"},true)}]:
+		check("reject "+str(patch),false,Rules.valid_policy(policy.merged(patch,true)))
+	check("active publication refuses replacement","locked",registry.preparation_gate().kind)
+	check("locked values preserved",read.record.value,registry.query("magic.counter","profiles","default").record.value)
+
+func link_checks(ring: String) -> void:
+	var items: RefCounted = core.items
+	var actor: String = core.player_actor
+	var active: Dictionary = core.timed_effects.persistence.capture_state()
+	var inputs := {"base/time":core.calendar.query(),"base/active-effects":active,
+		"base/item":{"possessions":[items._possessions[ring]],"native":{"equipment":{"actors":items.equipment._actors}}}}
+	var provider: RefCounted = items.enchantments.held
+	check("actual equipped unit and slot",true,provider.native_links(inputs))
+	var row: Dictionary = active.states[actor].values().filter(func(r): return r.origin.kind=="equipment")[0]
+	var slot: String = row.origin.slot
+	row.origin.slot = "wrong-ring"
+	check("wrong slot rejected",false,provider.native_links(inputs))
+	row.origin.slot = slot
+	row.origin.item = "item:999999"
+	check("wrong unit rejected",false,provider.native_links(inputs))
+	var tie: Dictionary = core.timed_effects._states[actor].duplicate(true)
+	var stronger: Dictionary = tie.values().filter(func(r): return r.effect=="counter-external-fortify")[0]
+	tie[row.id].power = stronger.power
+	check("reroll tie retains effective incumbent",true,stronger.id in core.timed_effects.effective_ids(tie) and row.id not in core.timed_effects.effective_ids(tie))
+	var loss: Dictionary = core.timed_effects.warning_losses(tie,core.timed_effects.effective_ids(tie),false)
+	check("equal held reserve covers loss",false,loss.has(stronger.id))
+
+func persistent_checks() -> void:
+	const Gear = preload("res://tests/effect_gear.gd")
+	clear_sources()
+	var item: String = await Gear.equip(self,"dfu-item-133","regular-022")
+	if item.is_empty(): return
+	await cast_checked("counter-custom-absorb")
+	var actor: String = core.player_actor
+	var source: Dictionary = core.health_effects.counter.chance(actor,"spell-absorption",{"school":"destruction"},true)
+	check("real persistent capability kept distinct",true,source.persistent == Gear.active(core,item).id and source.source == effect_rows("review-absorption")[0].id)
+	set_pool(actor,"health",40); set_pool(actor,"magicka",20)
+	var count: int = core.randomness.snapshot().sources.magic.logical_count
+	check("persistent-first two-component cast",true,begin_spell("counter-budget").ok and tick(200).ok)
+	check("persistent spends no roll and shares one refund",[20,33,count+2],[mana(),health(),int(core.randomness.snapshot().sources.magic.logical_count)])
+	check("persistent recovery",true,tick(100).ok)
+
+func physical_checks(reader := false) -> void:
+	const Gear = preload("res://tests/effect_gear.gd")
+	var file := sandbox.path_join("returns.json")
+	if not reader:
+		check("current automap ready",true,core.automap.ensure().ok)
+		var actor: String = core.player_actor
+		var scope: String = core.snapshot().session
+		var npc: String = core.enemies.sensory_roster(scope)[0]
+		var policy: Dictionary = core.health_effects.counter.policy().value
+		check("dependent policy survives loose provenance",true,policy.has("physical_return"))
+		if not policy.has("physical_return"): return
+		await cast_checked("counter-custom-absorb")
+		set_pool(actor,"health",40); set_pool(actor,"magicka",20)
+		var start := cost_start()
+		check("partial budget cast",true,begin_spell("counter-budget").ok and tick(200).ok)
+		check("partial nine-point quote takes the five-point debit once",[20,33],[mana(),health()])
+		cost_end("partial",start)
+		check("finish partial cast",true,tick(100).ok)
+		clear_sources()
+		var ring: String = await Gear.equip(self)
+		if ring.is_empty(): return
+		await cast_checked("counter-self-reflect")
+		core.enemies.placement._bodies[npc].node.global_position = shell.placement.frame_position()+Vector3.BACK*3
+		var ctx: Dictionary = core.casting.world.context()
+		observations.poses = [ctx.poses[npc].position,ctx.poses[actor].position]
+		var origin: Vector3 = ctx.poses[npc].eye
+		var aim := {"origin":origin,"direction":(ctx.poses[actor].position-origin).normalized()}
+		var before: int = core.actors.vital_projection(scope,npc).current.health
+		check("actual mixed enemy bolt",true,npc_selection(npc,"counter-bolt",aim).ok and attempt_cast(npc).ok and tick(200).ok)
+		core.health_effects.faults.after_return = true
+		check("lost return acknowledgement",false,tick(110).ok)
+		check("unfinished impact cannot save",false,core.health_effects.capture_ready())
+		var draws: int = core.randomness.snapshot().sources.magic.logical_count
+		check("one branch survives the fault",1,core.casting._flights.values().filter(func(f): return f.payload.has("return_path")).size())
+		check("resume exact launch",true,retry_stock_timing())
+		check("second branch draws once and unreflected fortification draws twice",draws+3,int(core.randomness.snapshot().sources.magic.logical_count))
+		check("one unreflected sibling",1,effect_rows("counter-external-fortify").size())
+		check("two independent returns",2,core.casting._flights.size())
+		if core.casting._flights.size() != 2: return
+		link_checks(ring)
+		var native: Dictionary = core.casting.native_state()
+		var canonical: Dictionary = preload("res://scripts/save/bounded_json.gd").normalize(native.duplicate(true))
+		var verified: Dictionary = core.casting.validate_native(canonical,core.magic._actors)
+		check("canonical returns preflight",true,verified.ok)
+		if not verified.ok:
+			observations.invalid = [verified,canonical.flights.values()[0],policy]
+			return
+		var bad := native.duplicate(true)
+		bad.flights.values()[0].payload.budget += 1
+		check("incoherent sibling rejected",false,core.casting.validate_native(bad,core.magic._actors).ok)
+		if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
+		var slot := await save_named("In flight")
+		check("return generation committed",true,not slot.is_empty())
+		if slot.is_empty(): observations.save_failure = [shell.message,core.casting.validate_native(native,core.magic._actors)]; return
+		write(file,JSON.stringify({"slot":slot,"npc":npc,"health":before,"keys":native.flights.keys(),"ring":ring,"power":Gear.active(core,ring).power,"condition":core.items._possessions[ring].condition}))
+		if shell.save_picker.active(): shell.save_picker.back()
+		if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
+	var expected: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
+	if reader:
+		_native_origin = ""; _pause_native = true
+		await load_slot(expected.slot)
+		check("cold load reaches ready without refunds or casts",true,core.snapshot().ready and outcomes.is_empty() and ai_starts.is_empty())
+		if not core.snapshot().ready: observations.load_failure = [shell.message,core.snapshot()]; return
+	var held := Gear.active(core,expected.ring)
+	check("same suppressed power without new wear",true,not held.is_empty() and held.power == expected.power and core.items._possessions[expected.ring].condition == expected.condition and held.id not in core.timed_effects.effective_ids(core.timed_effects._states[core.player_actor]))
+	shell.vitals_view.refresh()
+	check("configured blink and localized suppression",true,shell.vitals_view._configuration.get("blink",false) and shell.vitals_view._details.get_children().any(func(label): return label.text.contains("Dormant")))
+	var hud = preload("res://scripts/ui/gameplay_hud.gd")
+	var config: Dictionary = shell.vitals_view._configuration
+	check("quarter-second warning alternates and freezes visible",[false,true,false,false],
+		[hud.warning_hidden(config,true,true,0.249),hud.warning_hidden(config,true,true,0.25),
+		hud.warning_hidden(config,true,true,0.5),hud.warning_hidden(config,true,false,0.25)])
+	check("same two unresolved paths",true,core.casting._flights.has_all(expected.keys))
+	for f: Dictionary in core.casting._flights.values():
+		observations.lane = core.casting.world.flight(f.payload.return_path.sender,f.flight,0.5)
+		var pose: Dictionary = core.casting.world.context().poses[expected.npc]
+		observations.npc = [pose.position,pose.eye,pose.shape.height,pose.shape.radius]
+		observations.live_path = [f.payload.return_path,f.flight]
+	for i in 12:
+		if core.casting._flights.is_empty(): break
+		if not tick(60).ok: break
+	var current: Dictionary = core.actors.vital_projection(core.snapshot().session,expected.npc)
+	check("previous sender receives both components",int(expected.health)-7,current.get("current",{}).get("health"))
+	check("all return work released",true,core.casting._flights.is_empty() and core.health_effects._pending.is_empty())
+
+	var winner := effect_rows("counter-external-fortify")
+	if not winner.is_empty(): selected_remove([winner[0].id],"remove-stronger")
+	check("held source resumes",true,not held.is_empty() and held.id in core.timed_effects.effective_ids(core.timed_effects._states[core.player_actor]))
+	await Gear.remove(self,expected.ring)
+	if not reader:
+		await persistent_checks()
+		return
+	# Replay only the saved boundary, this time losing the previous sender.
+	_native_origin = core.snapshot().session; _pause_native = true
+	await load_slot(expected.slot)
+	check("departure branch restores original returns",true,core.snapshot().ready and core.casting._flights.has_all(expected.keys))
+	if not core.snapshot().ready: return
+	retire_fixture_enemy()
+	var preserved := effect_rows("counter-external-fortify")
+	check("independent contribution keeps departed attribution",true,preserved.size()==1 and preserved[0].caster==expected.npc)
+	var prior := outcomes.size()
+	var hp := health()
+	for i in 8:
+		if core.casting._flights.is_empty(): break
+		if not tick(1000).ok: break
+	check("no collateral recipient or impact on missing sender",true,prior==outcomes.size() and health()==hp)
+	check("lost returns retire",true,core.casting._flights.is_empty() and core.health_effects._pending.is_empty())
+
 func clear_sources() -> void:
 	var ids: Array = core.timed_effects._states.get(core.player_actor,{}).keys()
 	if not ids.is_empty(): selected_remove(ids,"counter-clear-"+str(core.timed_effects._revision))
@@ -209,11 +462,15 @@ func interception_checks() -> void:
 	var before: int = mana()
 	check("budgeted paid spell starts",true,begin_spell("counter-budget").ok)
 	core.health_effects.faults.after_intake = true
+	var sample := cost_start()
 	check("committed absorption can lose acknowledgement",false,tick(200).ok)
 	check("unfinished absorption has no popup",false,"Spell was absorbed." in shell.gameplay_hud.notices.rows())
 	var after_refund: int = mana(); var retained: Dictionary = core.randomness.snapshot()
 	check("same incoming entry retry settles",true,retry_stock_timing())
+	cost_end("mixed-retry",sample)
 	check("one committed absorption popup",["Spell was absorbed."],shell.gameplay_hud.notices.rows().filter(func(row): return row.begins_with("Spell was absorbed.")))
+	if DisplayServer.get_name() != "headless":
+		await frames(3); await shot("absorption-feedback")
 	check("retry cannot refund twice",after_refund,mana())
 	check("retry continues remaining magnitude exactly once",int(retained.sources.magic.logical_count)+2,int(core.randomness.snapshot().sources.magic.logical_count))
 	check("original caster shares actual debit refund cap",before,mana())
@@ -247,6 +504,8 @@ func interception_checks() -> void:
 	check("fulfilled defense work releases",{},core.health_effects._pending)
 	check("attribution retains original caster",npc,outcomes[-1].caster)
 	check("reflector retained separately",actor,outcomes[-1].reflector)
+	if DisplayServer.get_name() != "headless":
+		await frames(3); await shot("reflection-feedback")
 	ctx = core.casting.world.context(); origin = ctx.poses[npc].eye
 	aim = {"origin":origin,"direction":(ctx.poses[actor].position-origin).normalized()}
 	check("real enemy reflector readies",true,npc_selection(npc,"counter-npc-reflect",aim).ok)
@@ -265,6 +524,7 @@ func interception_checks() -> void:
 	check("two bounces terminate at configured limit",before-7,health())
 	check("finite return chain retains count",2,outcomes[-1].return_count)
 	check("finite chain leaves no processing tree",{},core.health_effects._pending)
+	effect_costs("one")
 	clear_sources()
 func composition_checks() -> void:
 	var actor: String = core.player_actor
@@ -411,6 +671,9 @@ func counter_native_checks(reader := false) -> void:
 func run(h: Control, input: Dictionary) -> Dictionary:
 	configure(h); host.set_physics_process(false); install_timed()
 	host.controller.select_folder(input.classic_source)
+	if stage == "physical-review":
+		rejected_policy_checks()
+		return result()
 	check("complete current counter content validates",stage not in ["invalid","invalid-model"],host.controller.prepared_content.ok)
 	if stage in ["invalid","invalid-model"]:
 		observations.publication_failure = host.controller.prepared_content
@@ -418,10 +681,13 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		check("invalid counter candidate publishes no partial catalog",true,host.controller.providers.magic_data._index.is_empty())
 		return result()
 	if not host.controller.prepared_content.ok: observations.publication_failure = host.controller.prepared_content; return result()
-	host.controller.continue_to_menu("save" if stage in ["native","native-reader"] else "run"); host.render(); shell.synchronize_startup()
+	host.controller.continue_to_menu("save" if stage in ["native","native-reader","physical","physical-reader"] else "run"); host.render(); shell.synchronize_startup()
 	core.provider = HealthEntry.new(shell); core.provider.laboratory = lab; lab.core = weakref(core)
 	core.health_effects.applied.connect(observe); core.health_effects.resolved.connect(resolved); core.casting.started.connect(started)
 	core.state_changed.connect(entry_state); core.state_changed.connect(hold_native)
+	if stage == "physical-reader":
+		await physical_checks(true)
+		return result()
 	if stage == "native-reader":
 		await counter_native_checks(true)
 		return result()
@@ -430,6 +696,8 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	if not core.snapshot().ready: observations.entry_failure = {"state":core.snapshot(),"message":shell.message}; return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
 	match stage:
+		"physical": await physical_checks()
+		"admission": await admission_checks()
 		"basic": await basic_checks()
 		"interception": await interception_checks()
 		"review": await review_checks()

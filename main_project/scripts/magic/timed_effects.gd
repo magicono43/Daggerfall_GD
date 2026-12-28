@@ -6,6 +6,7 @@ var career: RefCounted = preload("res://scripts/magic/career_passives.gd").new(s
 var utility: RefCounted
 var attribute_damage: RefCounted
 var shields: RefCounted
+const Shares = preload("res://scripts/magic/lifetime_shares.gd")
 const HealthMath = preload("res://scripts/rule/effect_health_math.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Clock = preload("res://scripts/time/calendar_clock.gd")
@@ -63,6 +64,7 @@ func model(id: String) -> Dictionary:
 		var read: Dictionary = registry.query(Rules.DOMAIN,"profiles",id)
 		if not read.ok or read.record.value.kind != "effect": return fail("Qualified timed model absent: "+id)
 		var p: Dictionary = preload("res://scripts/save/bounded_json.gd").normalize(read.record.value.value)
+		p.erase("continue_from") # Support lists belong to preflight, never saved behavior.
 		var timing: Dictionary = registry.query(Rules.DOMAIN,"profiles",p.timing)
 		if not timing.ok or timing.record.value.kind != "timing": return fail("Required timing profile absent.")
 		p["timing_profile"] = preload("res://scripts/save/bounded_json.gd").normalize(timing.record.value.value)
@@ -113,6 +115,26 @@ static func stat_rows(records: Dictionary) -> Array:
 		result.append({"id":id,"kind":"attribute","target":r.model.attribute,"value":int(r.power)})
 		if r.model.cap_bonus > 0: result.append({"id":id+"-cap","kind":"cap","target":r.model.attribute,"value":int(r.model.cap_bonus)})
 	return result
+static func group_key(r: Dictionary) -> String:
+	var key: String = r.model.action+"/"+r.model.attribute
+	if r.model.action in Rules.PERIODIC: key += "/"+preload("res://scripts/magic/resource_effects.gd").pool(r.model)
+	if r.model.action == "elemental-resistance": key += "/"+r.model.element
+	if r.model.action == "shield":
+		var coverage: Array = r.model.shield.coverage.duplicate()
+		coverage.sort()
+		key += "/"+JSON.stringify(coverage)
+	return key
+
+# A held reroll can catch a later winner. Keep that incumbent on an equal
+# score across publications and restore. Fixed sources already use order.
+static func retain_winners(records: Dictionary) -> void:
+	var active := []
+	for r: Dictionary in records.values():
+		if r.model.stacking != "strongest" or r.model.action != "fortify": continue
+		if active.is_empty(): active = effective_ids(records)
+		if r.id in active: r["winner"] = true
+		else: r.erase("winner")
+
 static func effective_ids(records: Dictionary) -> Array:
 	var winners := {}; var result := []
 	var ids: Array = records.keys(); ids.sort_custom(func(a, b): return int(records[a].order) < int(records[b].order))
@@ -123,12 +145,13 @@ static func effective_ids(records: Dictionary) -> Array:
 		# entry/defender. Keep candidates for countermagic.chance to filter first;
 		# a global captured-power winner can suppress the only eligible ward.
 		if r.model.action in Rules.COUNTERS or r.model.stacking != "strongest": result.append(id); continue
-		var key: String = r.model.action+"/"+r.model.attribute
-		if r.model.action in Rules.PERIODIC: key += "/"+preload("res://scripts/magic/resource_effects.gd").pool(r.model)
-		if r.model.action == "elemental-resistance": key += "/"+r.model.element
-		if r.model.action == "shield":
-			var coverage: Array = r.model.shield.coverage.duplicate(); coverage.sort(); key += "/"+JSON.stringify(coverage)
-		if not winners.has(key) or comparison_strength(r) > comparison_strength(records[winners[key]]): winners[key] = id
+		var key := group_key(r)
+		if not winners.has(key):
+			winners[key] = id
+			continue
+		var prior: Dictionary = records[winners[key]]
+		var difference := comparison_strength(r)-comparison_strength(prior)
+		if difference > 0 or (difference == 0 and r.get("winner",false)): winners[key] = id
 	result.append_array(winners.values())
 	return result
 static func comparison_strength(record: Dictionary) -> float:
@@ -162,7 +185,7 @@ func _refresh_live(actor: String) -> void:
 			"silence": flags.silenced = true
 			"free-action": flags.free_action = true
 	flags.paralyzed = flags.paralyzed and not flags.free_action
-	_live[actor] = {"status":flags,"concealment":hidden,"traversal":preload("res://scripts/magic/traversal.gd").from_records(records)}
+	_live[actor] = {"equipment":records.values().any(func(row): return row.origin.kind == "equipment"),"status":flags,"concealment":hidden,"traversal":preload("res://scripts/magic/traversal.gd").from_records(records)}
 ## Only current periodic harm on the observer itself. No hit history.
 func suffering_element(actor: String, element: String) -> bool:
 	var records: Dictionary = _states.get(actor,{})
@@ -211,6 +234,7 @@ func _publish_change(actor: String, records: Dictionary, operation: String, dama
 	if _change.is_empty():
 		if not ready() or _revision >= 9007199254740990: return fail("Retired effect scope or exhausted source cursor.")
 		_revision += 1
+		retain_winners(records)
 		var damage_records: Dictionary = attribute_damage._states.get(actor,{}) if damage == null else damage
 		var before: Array = numeric_rows(_states.get(actor,{}),attribute_damage._states.get(actor,{})); var after: Array = numeric_rows(records,damage_records)
 		_change = {"actor":actor,"operation":operation,"records":records,"damage":damage_records,"numeric":before != after or permanent != null,"published":false,"breathing_before":has_capability(_states.get(actor,{}),"water-breathing"),"breath_end":preload("res://scripts/magic/traversal.gd").from_records(_states.get(actor,{})).breath_end}
@@ -287,7 +311,7 @@ func ai_useful(scope: String, caster: String, target: String, entry: Dictionary,
 		for r: Dictionary in _states.get(target,{}).values():
 			# The stable effect ID is part of _source. Delay hashing the full
 			# learned component until a contribution can actually match it.
-			if r.effect != entry.effect: continue
+			if r.effect != entry.effect or r.model != p: continue
 			if now < 0:
 				now = _core.get_ref().calendar.query().timestamp
 				if not source.is_empty(): source_key = _source(source,entry,100,component)
@@ -329,7 +353,9 @@ func _source(payload: Dictionary, entry: Dictionary, percentage: int, component:
 func incumbent(payload: Dictionary, entry: Dictionary, percentage: int, component: int) -> Dictionary:
 	var key := _source(payload,entry,percentage,component)
 	for r: Dictionary in _states.get(payload.get("target",""),{}).values():
-		if r.source == key: return r
+		if r.source == key:
+			var current := model(entry.effect)
+			if current.ok and r.model == current.value: return r
 	return {}
 func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String, power: int, percentage: int, operation: String, component: int, raw: int) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
@@ -357,6 +383,10 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 		_application = {"operation":operation,"result":{"ok":true,"kind":"protected","accepted":false,"actual":0}}; return _application.result.duplicate(true)
 	var measured := duration(entry,int(payload.power.level))
 	if not measured.ok: return measured
+	# Numeric duration and magnitude share one retained RULE-017 result.
+	# Binary controls retain their full status on any positive save result.
+	if p.action in Rules.PERIODIC or p.action in ["fortify","shield","elemental-resistance"] or p.action in Rules.COUNTERS:
+		measured.units = HealthMath.scaled(int(measured.units),percentage)
 	if measured.units == 0:
 		_application = {"operation":operation,"result":{"ok":true,"kind":"zero-duration","accepted":false,"actual":0}}; return _application.result.duplicate(true)
 	var span := _span(measured.units,p.timing_profile)
@@ -374,7 +404,8 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 	for id: String in records:
 		# A compatible language recast extends the first captured bonus, even
 		# after a level change. Other sources retain their own provenance.
-		var same_language: bool = p.action == "comprehend-languages" and records[id].effect == entry.effect and records[id].variant == entry.variant and records[id].caster == payload.caster
+		if records[id].model != p or records[id].origin.kind == "equipment": continue
+		var same_language: bool = p.action == "comprehend-languages" and records[id].origin.kind == ("potion" if payload.has("potion") else "spell") and records[id].component == component and records[id].effect == entry.effect and records[id].variant == entry.variant and records[id].caster == payload.caster
 		if records[id].source == source or same_language: matched = id; break
 	var extended := false
 	var merge: bool = not matched.is_empty() and p.stacking in ["extend","refresh"]
@@ -385,6 +416,10 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 			if span.whole > Calendar.MAX-int(old.expires_ms)-1: return _ordinary_application(operation,"lifetime-limit")
 			expires = int(old.expires_ms)+int(span.whole)+(int(old.expires_fraction)+int(span.fraction))/Clock.FRACTION_SCALE
 			expires_fraction = (int(old.expires_fraction)+int(span.fraction))%Clock.FRACTION_SCALE
+		if old.get("portions",[]).size() >= 128 and Shares.matching(old,payload.cast,source).is_empty(): return _ordinary_application(operation,"contribution-limit")
+		if _serial >= 9007199254740990: return _ordinary_application(operation,"identity-exhausted")
+		_serial += 1
+		Shares.add(old,payload,source,expires,expires_fraction,_serial)
 		if expires > int(old.expires_ms) or (expires == int(old.expires_ms) and expires_fraction > int(old.expires_fraction)):
 			extended = true
 			old.expires_ms = expires; old.expires_fraction = expires_fraction
@@ -535,6 +570,17 @@ func remove_contributions(owner: Object, request: Dictionary) -> Dictionary:
 		for id: String in request.ids:
 			if records.has(id) and records[id].origin.kind != "equipment": records.erase(id); removed.append(id)
 			elif damage.has(id) and (owner == c.provider or (owner == c.health_effects.counter and damage[id].dispellable and damage[id].source.kind == "spell")): damage.erase(id); removed.append(id)
+		if owner == c.health_effects.counter or owner == c.provider:
+			var clock: Dictionary = c.calendar.query()
+			for id: String in records.keys():
+				var row: Dictionary = records[id]
+				if not row.has("portions"): continue
+				var selected := []
+				for portion: Dictionary in row.portions:
+					if portion.id in request.ids: selected.append(portion.id)
+				if selected.is_empty(): continue
+				if not Shares.remove(row,selected,int(clock.timestamp),int(clock.fraction)): records.erase(id)
+				removed.append_array(selected)
 		_removal = {"request":request.duplicate(true),"records":records,"damage":damage,"removed":removed}
 	elif _removal.request != request: return fail("Another removal still needs its consumer.")
 	if _removal.has("result"): return _removal.result.duplicate(true)
@@ -561,7 +607,7 @@ func calendar_schedule_current(scope: String, version: int) -> bool: return scop
 func _due(r: Dictionary) -> int: return int(r.expires_ms)+(1 if int(r.expires_fraction) > 0 else 0)
 func _pulse_due(r: Dictionary) -> int:
 	return int(r.periodic.next_ms)+(1 if int(r.periodic.next_fraction) > 0 else 0) if r.has("periodic") else Calendar.MAX
-func _event_due(r: Dictionary) -> int: return mini(_due(r),_pulse_due(r))
+func _event_due(r: Dictionary) -> int: return mini(Shares.due(r) if r.has("portions") else _due(r),_pulse_due(r))
 func calendar_next_due(packet: Dictionary) -> Dictionary:
 	return calendar_facade.next_due(packet)
 func calendar_due_current(packet: Dictionary) -> Dictionary:
@@ -608,7 +654,14 @@ func _advance_actor(packet: Dictionary, work: Dictionary) -> Dictionary:
 		var records: Dictionary = _states.get(actor,{}).duplicate(true)
 		var removed := false
 		for id: String in records.keys():
-			if _due(records[id]) <= int(packet.timestamp) and (packet.reason == "eligible-simulation" or records[id].model.timing_profile.simulated != "freeze"): records.erase(id); removed = true
+			var row: Dictionary = records[id]
+			if packet.reason != "eligible-simulation" and row.model.timing_profile.simulated == "freeze": continue
+			if _due(row) <= int(packet.timestamp):
+				records.erase(id)
+				removed = true
+			elif row.has("portions") and Shares.due(row) <= int(packet.timestamp):
+				if not Shares.remove(row,[],int(packet.timestamp),0): records.erase(id)
+				removed = true
 		if removed or not _change.is_empty():
 			var published := _publish(actor,records,"expiry-"+str(packet.operation)+"-"+actor)
 			if not published.ok: return published
@@ -719,7 +772,7 @@ func drain_retirements() -> Dictionary:
 func disclosed_effects_revision(scope: String, actor: String) -> int:
 	if scope != _scope or actor != _core.get_ref().player_actor: return -1
 	var clock: Dictionary = _core.get_ref().calendar.query()
-	var stamp := [_revision,_core.get_ref().magic.book_revision(actor),_core.get_ref().conditions.disclosed_effects_revision(scope,actor),_core.get_ref().object_spells.prepared_projection(),int(clock.timestamp)/1000]
+	var stamp := [_revision,_core.get_ref().items.inventory_revision() if _live.get(actor,{}).get("equipment",false) else 0,_core.get_ref().magic.book_revision(actor),_core.get_ref().conditions.disclosed_effects_revision(scope,actor),_core.get_ref().object_spells.prepared_projection(),int(clock.timestamp)/1000]
 	if stamp != _hud_stamp:
 		_hud_stamp = stamp; _hud_revision = (_hud_revision+1)%1000000000
 	return _hud_revision
@@ -732,9 +785,18 @@ func warning_losses(records: Dictionary, effective: Array, free_action: bool) ->
 	for id: String in effective:
 		var r: Dictionary = records[id]
 		if r.model.action == "paralysis" and free_action: continue
-		var due := _due(r)
+		var due := Calendar.MAX if r.get("origin",{}).get("kind") == "equipment" else _due(r)
 		if not cohorts.has(due): cohorts[due] = []
 		cohorts[due].append(r)
+	# Strongest-only reserves age while suppressed. Count a genuine
+	# resumption only if it survives the same expiration cohort.
+	var reserves := {}
+	for row: Dictionary in records.values():
+		if row.model.stacking != "strongest" or row.model.action in Rules.COUNTERS or row.id in effective: continue
+		if row.model.action == "shield" and row.shield.remaining == 0: continue
+		var group := group_key(row)
+		if not reserves.has(group): reserves[group] = []
+		reserves[group].append(row)
 	var times := cohorts.keys(); times.sort(); times.reverse()
 	var later := {}; var losses := {}
 	var level := {}
@@ -743,6 +805,13 @@ func warning_losses(records: Dictionary, effective: Array, free_action: bool) ->
 		for r: Dictionary in cohorts[due]:
 			var p: Dictionary = r.model
 			var action: String = p.action
+			if p.stacking == "strongest" and action not in Rules.COUNTERS:
+				var next := -INF
+				for row: Dictionary in reserves.get(group_key(r),[]):
+					if row.get("origin",{}).get("kind") == "equipment" or _due(row) > due:
+						next = maxf(next,comparison_strength(row))
+				if next < comparison_strength(r): losses[r.id] = "expires" if next == -INF else "weakens"
+				continue
 			# Independent pulses, stat contributions, light sources and shield
 			# pools are additive. Another source cannot supply their lost amount.
 			if action in Rules.PERIODIC or action in ["fortify","shield","light"]:
@@ -753,11 +822,16 @@ func warning_losses(records: Dictionary, effective: Array, free_action: bool) ->
 				keys = [action+"/"+p.element]; strength = float(r.power)
 			elif action in Rules.COUNTERS:
 				keys.clear()
+				# A ward limited to one origin or effect cannot cover a broader
+				# ward. The wildcard also covers a later narrower comparison.
 				for school: String in p.counter.schools:
-					keys.append(action+"/"+school)
-					if p.counter.self and action != "spell-resistance": keys.append(action+"/self/"+school)
+					for origin: String in p.counter.get("sources",preload("res://scripts/data/counter_rules.gd").ORIGINS):
+						var category := action+"/"+school+"/"+origin+"/"
+						for effect: String in p.counter.get("effects",["*"]):
+							keys.append(category+effect)
+							if p.counter.self and action != "spell-resistance": keys.append("self/"+category+effect)
 				strength = float(r.power)
-				if action == "spell-absorption":
+				if r.has("counter") and preload("res://scripts/magic/countermagic.gd").live_level(p):
 					var c: RefCounted = _core.get_ref()
 					if level.is_empty(): level = c.actors.magic_context(_scope,c.player_actor,[])
 					if not level.ok: losses[r.id] = "expires"; continue
@@ -776,19 +850,58 @@ func warning_losses(records: Dictionary, effective: Array, free_action: bool) ->
 				strength = comparison_strength(r)
 			elif action == "water-breathing":
 				keys = [action+"/"+p.traversal.reserve]
+			if action in Rules.COUNTERS and strength <= 0: continue
 			var other := false
 			for key: String in keys:
-				other = other or later.has(key)
+				var remaining: float = later.get(key,-INF)
+				if action in Rules.COUNTERS:
+					remaining = maxf(remaining,later.get(key.left(key.rfind("/")+1)+"*",-INF))
+				other = other or remaining > -INF
 				if action == "elemental-resistance":
 					if strength > 0 and later.get(key,0) < 100: losses[r.id] = "expires"
 					cohort[key] = float(cohort.get(key,later.get(key,0)))+strength
 				else:
-					if later.get(key,-INF) < strength: losses[r.id] = "expires"
+					if remaining < strength: losses[r.id] = "expires"
 					cohort[key] = maxf(strength,cohort.get(key,later.get(key,-INF)))
 			if other and losses.has(r.id): losses[r.id] = "weakens"
 		later.merge(cohort,true)
 	return losses
-func disclosed_effects(scope: String, actor: String) -> Dictionary:
+func _lifetime(r: Dictionary, left: int, text: Dictionary) -> String:
+	var unit: Dictionary = _span(1,r.model.timing_profile)
+	var unit_ms: int = maxi(1,int(unit.get("whole",1)))
+	var remaining: int = left/unit_ms+(1 if left%unit_ms > 0 else 0)
+	var units := "round" if remaining == 1 else "rounds"
+	if r.model.timing_profile.alignment != "shared":
+		var seconds: int = left/1000+(1 if left%1000 > 0 else 0)
+		if r.model.timing_profile.clock == "gameplay":
+			var rate: int = _core.get_ref().calendar.query().rate_units
+			var remainder: int = (left%rate)*1000
+			seconds = (left/rate)*1000+remainder/rate+(1 if remainder%rate > 0 else 0)
+		remaining = seconds
+		units = ("gameplay-" if r.model.timing_profile.clock == "gameplay" else "")+("second" if seconds == 1 else "seconds")
+	return str(remaining)+" "+text.get(units,units.replace("-"," "))
+
+func _disclose_portions(groups: Dictionary, spells: Dictionary, actor: String, r: Dictionary, text: Dictionary, label: String, now: int, suppressed: bool) -> void:
+	# One effective timer, separately addressable casts. Each group here
+	# belongs to one merged timer, so a long spell cannot crowd out another.
+	var rows := []
+	var index := 0
+	for part: Dictionary in r.portions:
+		var name: String = text.get("unknown","Magical effect")
+		if r.caster == actor and r.origin.kind == "spell":
+			if not spells.has(part.spell): spells[part.spell] = _core.get_ref().magic.definition(part.spell)
+			if spells[part.spell].ok: name = spells[part.spell].spell.name
+		var end: int = int(part.end)+(1 if int(part.fraction) else 0)
+		var queued: bool = index > 0 and r.model.stacking == "extend"
+		index += 1
+		var lifetime := _lifetime(r,maxi(0,end-now),text)
+		if queued: lifetime = text.get("queued","queued, ends in")+" "+lifetime
+		rows.append({"id":part.id,"label":hud_label(str(index)+" · "+name),"lifetime":lifetime,
+			"effective":not suppressed and not queued,"suppressed":suppressed,"warning":false})
+	var key: String = "portions/"+r.id
+	groups[key] = {"id":key,"label":hud_label(label+" · "+text.get("shares","Contributions")),"icon":"","compact":false,"components":rows}
+
+func disclosed_effects(scope: String, actor: String, text := {}) -> Dictionary:
 	var revision := disclosed_effects_revision(scope,actor)
 	if revision < 0: return {}
 	var c: RefCounted = _core.get_ref()
@@ -797,57 +910,62 @@ func disclosed_effects(scope: String, actor: String) -> Dictionary:
 	var effective := effective_ids(records)
 	var flags := statuses(actor)
 	var groups := {}
+	var spells := {}
+	var labels := {}
+	var current_profiles := {}
 	var losses := {}
 	var checked_loss := false
 	var ids: Array = records.keys(); ids.sort_custom(func(a,b): return int(records[a].order) < int(records[b].order))
 	for id: String in ids:
 		var r: Dictionary = records[id]
-		# DFU's held bundles have no spell icon. Keep hidden item properties
-		# out of the status popup as well.
-		if r.origin.kind == "equipment": continue
-		var key: String = r.source
+		var equipment: bool = r.origin.kind == "equipment"
+		var item_label: String = c.items.enchantments.equipped_label(actor,r.origin.item) if equipment else ""
+		if equipment and item_label.is_empty(): continue
+		var key: String = r.origin.bundle
 		if not groups.has(key):
-			var spell: Dictionary = c.magic.definition(r.spell) if r.origin.kind != "potion" else {"ok":false}
-			var disclosed: bool = r.caster == actor and spell.ok
-			# The active source already captures the learned entry digest.
-			# Forgetting a copy must never borrow another copy's appearance.
+			if not spells.has(r.spell) and not equipment and r.origin.kind == "spell": spells[r.spell] = c.magic.definition(r.spell)
+			var spell: Dictionary = spells.get(r.spell,{"ok":false})
+			var disclosed: bool = r.caster == actor and spell.ok and not equipment and r.origin.kind == "spell"
 			var matches := func(entry: String, fingerprint: String) -> bool:
 				var source := {"caster":actor,"selection":{"entry":entry,"fingerprint":fingerprint},"power":{"level":r.origin.level}}
 				return r.source==_source(source,r,r.percentage,r.component)
-			var choice: Variant = c.magic.personal_icon(actor,r.spell,matches) if disclosed and r.origin.kind=="spell" else null
+			var choice: Variant = c.magic.personal_icon(actor,r.spell,matches) if disclosed else null
 			if choice == null and disclosed and r.model.get("spell_icon",false): choice = spell.spell.icon
 			var icon := "spellbook:"+JSON.stringify(choice) if choice != null else ""
-			groups[key] = {"id":key,"label":hud_label(spell.spell.name) if disclosed else "Magical effect","icon":icon,"compact":true,"components":[]}
-		var read: Dictionary = c.magic.definitions.query(D.DOMAIN,"catalog",r.effect)
+			var label: String = hud_label(spell.spell.name) if disclosed else text.get("unknown","Magical effect")
+			if equipment: label = hud_label(item_label)
+			groups[key] = {"id":key,"label":label,"icon":icon,"compact":not equipment,"components":[]}
+		if not labels.has(r.effect):
+			var read: Dictionary = c.magic.definitions.query(D.DOMAIN,"catalog",r.effect)
+			labels[r.effect] = hud_label(read.record.value.label) if read.ok else r.effect.capitalize()
+		if equipment:
+			var active: bool = id in effective
+			groups[key].components.append({"id":id,"label":labels[r.effect],"lifetime":text.get("equipped","while equipped"),"effective":active,"suppressed":not active,"warning":false})
+			continue
 		var left: int = maxi(0,_due(r)-now)
-		var unit: Dictionary = _span(1,r.model.timing_profile)
-		var unit_ms: int = maxi(1,int(unit.get("whole",1)))
-		var remaining: int = left/unit_ms+(1 if left%unit_ms > 0 else 0)
-		var lifetime: String = str(remaining)+(" round" if remaining == 1 else " rounds")
-		if r.model.timing_profile.alignment != "shared":
-			var seconds: int = left/1000+(1 if left%1000 > 0 else 0)
-			if r.model.timing_profile.clock == "gameplay":
-				var rate: int = c.calendar.query().rate_units
-				var remainder: int = (left%rate)*1000
-				seconds = (left/rate)*1000+remainder/rate+(1 if remainder%rate > 0 else 0)
-			lifetime = str(seconds)+(" gameplay second" if seconds == 1 else " gameplay seconds") if r.model.timing_profile.clock == "gameplay" else str(seconds)+(" second" if seconds == 1 else " seconds")
+		var lifetime := _lifetime(r,left,text)
 		var suppressed: bool = id not in effective or (r.model.action == "paralysis" and flags.free_action)
-		var warning: bool = remaining <= int(r.model.warning_units) and not suppressed
+		var threshold := _span(int(r.model.warning_units),r.model.timing_profile)
+		var warning: bool = not suppressed and int(r.model.warning_units)>0 and threshold.ok and left <= int(threshold.whole)+(1 if threshold.fraction else 0)
 		if warning:
 			if not checked_loss:
 				losses = warning_losses(records,effective,flags.free_action)
 				checked_loss = true
 			warning = losses.has(id)
-			if warning: lifetime = losses[id]+" in "+lifetime
-		if r.model.action == "shield": lifetime = "%d/%d absorption; %s" % [r.shield.remaining,r.shield.starting,lifetime]
-		if r.model.action == "elemental-resistance": lifetime = "%d%% cancellation; %s" % [r.power,lifetime]
-		groups[key].components.append({"id":id,"label":hud_label(read.record.value.label) if read.ok else r.effect,"lifetime":lifetime,"effective":not suppressed,"suppressed":suppressed,"warning":warning})
+			if warning: lifetime = text.get(losses[id],losses[id]+" in")+" "+lifetime
+		if r.model.action == "shield": lifetime = "%d/%d %s, %s" % [r.shield.remaining,r.shield.starting,text.get("absorption","absorption"),lifetime]
+		if r.model.action == "elemental-resistance": lifetime = "%d%% %s, %s" % [r.power,text.get("cancellation","cancellation"),lifetime]
+		if not current_profiles.has(r.effect): current_profiles[r.effect] = _models.get(r.effect,{}).get("timing",r.model.timing)
+		if current_profiles[r.effect] != r.model.timing: lifetime += " ("+text.get("saved","saved timing")+")"
+		groups[key].components.append({"id":id,"label":labels[r.effect],"lifetime":lifetime,"effective":not suppressed,"suppressed":suppressed,"warning":warning})
+		if r.get("portions",[]).size() > 1:
+			_disclose_portions(groups,spells,actor,r,text,labels[r.effect],now,suppressed)
 	for r: Dictionary in attribute_damage._states.get(actor,{}).values():
 		# Condition knowledge controls its own symptoms and labels. Numeric
 		# ownership must not disclose a hidden infection through this projection.
 		if r.source.kind == "condition": continue
-		var key: String = "attribute/"+r.source.kind+"/"+r.source.id
-		if not groups.has(key): groups[key] = {"id":key,"label":hud_label(r.source.label),"icon":"","compact":true,"components":[]}
+		var key: String = r.source.bundle
+		if not groups.has(key): groups[key] = {"id":key,"label":hud_label(r.source.label) if r.source.caster == actor else text.get("unknown","Magical effect"),"icon":"","compact":true,"components":[]}
 		groups[key].components.append({"id":r.id,"label":r.attribute.capitalize(),"lifetime":("+" if r.kind == "bonus" else "−")+str(r.remaining)+("; until source ends" if r.kind == "bonus" else "; healable" if r.healable else "; protected"),"effective":true,"suppressed":false,"warning":false})
 	var disclosed: Array = groups.values()
 	for action: String in c.object_spells._prepared:
@@ -884,6 +1002,7 @@ func time_committed(event: Dictionary) -> void:
 		for r: Dictionary in _states[actor].values():
 			if r.model.timing_profile.simulated == "freeze":
 				r.expires_ms += elapsed
+				for part: Dictionary in r.get("portions",[]): part.end += elapsed
 				if r.has("periodic"): r.periodic.next_ms += elapsed
 				moved = true
 		if moved: _reindex(actor)

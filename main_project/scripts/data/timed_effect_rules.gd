@@ -31,6 +31,9 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		if p is Dictionary and p.get("action") in COUNTERS: fields.append("counter")
 		if p is Dictionary and p.get("action") in TRAVERSAL: fields.append("traversal")
 		if p is Dictionary and p.get("action") in UTILITY: fields.append_array(preload("res://scripts/data/utility_rules.gd").fields(p.action))
+		if p is Dictionary and p.has("continue_from"):
+			if not D.ids(p.continue_from) or p.continue_from.is_empty() or p.get("timing") in p.continue_from: return "Distinct supported timing IDs required."
+			fields.append("continue_from")
 		if p is Dictionary and p.has("spell_icon") and p.spell_icon is bool: fields.append("spell_icon")
 		if p is Dictionary and p.has("dispellable"): fields.append("dispellable")
 		if p is Dictionary and p.has("curable"): fields.append("curable")
@@ -45,7 +48,14 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		if p.has("curable") and (p.action != "paralysis" or not p.curable is bool): return "Only paralysis has an explicit cure permission."
 		if p.has("dispellable") and not p.dispellable is bool: return "Explicit dispellability must be boolean."
 		if p.action in COUNTERS:
-			if not D.keys(p.counter,["self","schools"]) or not p.counter.self is bool or not D.strings(p.counter.schools,preload("res://scripts/data/casting_rules.gd").SCHOOLS): return "Explicit interception source permissions required."
+			var keys := ["self","schools"]
+			if p.counter is Dictionary:
+				for key in ["scaling","sources","effects"]:
+					if p.counter.has(key): keys.append(key)
+			if not D.keys(p.counter,keys) or not p.counter.self is bool or not D.strings(p.counter.schools,preload("res://scripts/data/casting_rules.gd").SCHOOLS): return "Explicit interception source permissions required."
+			if p.counter.get("scaling","captured") not in ["captured","defender"]: return "Unknown defense scaling."
+			if p.counter.has("sources") and not D.strings(p.counter.sources,preload("res://scripts/data/counter_rules.gd").ORIGINS): return "Unknown defense source."
+			if p.counter.has("effects") and (not D.ids(p.counter.effects) or p.counter.effects.is_empty()): return "Explicit eligible effects required."
 		if p.action in TRAVERSAL:
 			var reason: String = preload("res://scripts/magic/traversal_profiles.gd").validate(p)
 			if not reason.is_empty(): return reason
@@ -70,8 +80,14 @@ func validate_references(resources: Dictionary) -> Array:
 		var v: Dictionary = rows[id].value
 		if v.kind != "effect": continue
 		var p: Dictionary = v.value
+		for effect in p.get("counter",{}).get("effects",[]):
+			if effects.get(effect,{}).get("value",{}).get("kind") != "effect": issues.append(preload("res://scripts/data/counter_rules.gd").reference_issue(rows[id],effect,"Missing incoming defense effect."))
 		var definition: Dictionary = effects.get(id,{}).get("value",{})
-		if rows.get(p.timing,{}).get("value",{}).get("kind") != "timing": issues.append({"source":id,"reason":"Required timed clock profile absent."})
+		for clock in p.get("continue_from",[]):
+			var old: Dictionary = rows.get(clock,{}).get("value",{})
+			if old.get("kind") != "timing" or (old.value.clock == "gameplay" and float(resources.get("time.calendar:policy",{}).get("records",{}).get("world",{}).get("value",{}).get("rate",0)) < 1.0):
+				issues.append(preload("res://scripts/data/counter_rules.gd").reference_issue(rows[id],clock,"Unsupported continuation clock."))
+		if rows.get(p.timing,{}).get("value",{}).get("kind") != "timing": issues.append(preload("res://scripts/data/counter_rules.gd").reference_issue(rows[id],p.timing,"Required timed clock profile absent."))
 		elif rows[p.timing].value.value.clock == "gameplay" and float(resources.get("time.calendar:policy",{}).get("records",{}).get("world",{}).get("value",{}).get("rate",0)) < 1.0: issues.append({"source":id,"reason":"Gameplay-second timing requires calendar rate >=1 in this millisecond-clock slice; slower rates need the finer chronological bridge."})
 		var required := ["duration","chance"] if p.action in POWERS else ["duration","magnitude"] if p.action in ["fortify","shield"] or p.action in PERIODIC else ["duration"]
 		var components: Array = definition.get("components",[]).duplicate()

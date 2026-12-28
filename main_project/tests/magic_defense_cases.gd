@@ -273,8 +273,10 @@ func defense_npc_checks() -> void:
 	observations.ai_starts = ai_starts.duplicate(true)
 func defense_native_checks(reader := false) -> void:
 	if not reader:
+		check("current visit prepared before native capture",true,core.automap.ensure().ok)
 		await cast_checked("starter-shield"); await cast_checked("starter-resist-fire")
 		physical.hit(core.player_actor,9); check("native damage result releases",true,physical.release().ok)
+		refill() # Reserve magicka for the real damaging cast after load.
 		var expected := current_timed_facts()
 		check("settled defense native state validates",true,core.timed_effects.persistence.save_validate(expected.effects).ok)
 		var bad: Dictionary = expected.effects.duplicate(true); bad.states[core.player_actor].values()[0].shield.remaining = 999

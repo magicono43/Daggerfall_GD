@@ -41,6 +41,7 @@ const FALLBACKS := {
 	"duplicate_identity":"This save contains conflicting stable identities. Choose another save or repair its owner data.",
 	"unresolved_reference":"A required saved reference cannot resolve. Restore compatible content or choose another save.",
 	"invalid_quest":"Saved quest data is incompatible. Restore the required quests and commands or choose another save.",
+	"invalid_timed_native":"Active effects could not be restored. Restore the original effect and timing settings, restart and retry this save.",
 	"invalid_save":"This save contains invalid or unsupported owner data. Inspect its diagnostic and choose another save or compatible content.",
 	"malformed_archive":"The save archive is malformed or incomplete. Restore the exact file or choose another save.",
 	"stale_candidate":"Prepared save input changed or retired. Retry with a fresh selection.",

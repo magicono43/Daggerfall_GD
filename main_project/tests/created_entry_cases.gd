@@ -1323,7 +1323,52 @@ func street_spell(doors: RefCounted, travel: RefCounted) -> Dictionary:
 		check("forgotten source leaves independent flight",true,core.magic.forget(intent,true).ok and c._flights.has(release.cast))
 	return release
 
+func departure_effects() -> String:
+	const Gear = preload("res://tests/effect_gear.gd")
+	var ring: String = await Gear.equip(self)
+	if ring.is_empty(): return ""
+	var scope: String = core.snapshot().session
+	var grant := {"spell":"starter-spell-absorption","source":"created-course","protected":false}
+	var learned: Dictionary = core.magic.learn(core.provider,scope,grant)
+	check("ward learned at departure",true,learned.ok)
+	if not learned.ok: return ring
+	var intent: Dictionary = core.magic.capture(scope,"player",learned.entries[0]).intent
+	observations.ward = {"quote":core.magic.current_quote(intent),"before":core.actors.vital_projection(scope,"player").current}
+	await tap(KEY_F)
+	var view: Control = shell.spellbook_view
+	check("F opens book at departure",true,view.active())
+	if not view.active(): return ring
+	view.highlight(intent.entry)
+	await tap(KEY_ENTER)
+	if core.casting.readied("player"):
+		var click := InputEventMouseButton.new()
+		click.position = host.get_viewport_rect().get_center()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		host.get_viewport().push_input(click,true)
+		await frames(2)
+		click.pressed = false
+		host.get_viewport().push_input(click,true)
+	for i in 180:
+		if not effect_wards().is_empty(): break
+		await frames(1)
+	await frames(18)
+	observations.ward["after"] = core.actors.vital_projection(scope,"player").current
+	check("real ward and equipped item overlap",true,effect_wards().size()==1 and not Gear.active(core,ring).is_empty())
+	await tap(KEY_H)
+	check("H reaches all effects","vitals_details",shell.windows.top().get("window"))
+	await tap(KEY_ESCAPE)
+	check("Escape returns from details",true,shell.windows.top().is_empty())
+	observations.ward["ring"] = Gear.active(core,ring).duplicate(true)
+	observations.ward["condition"] = core.items._possessions[ring].condition
+	return ring
+
+func effect_wards() -> Array:
+	return core.timed_effects._states.get("player",{}).values().filter(func(r): return r.effect == "spell-absorption")
+
 func travel_before_entry(doors: RefCounted) -> void:
+	const Gear = preload("res://tests/effect_gear.gd")
+	var ring := await departure_effects()
 	doors.check("unvisited source",true,core.world.outdoors() and core.world.visit.unvisited(core.world._state))
 
 	var travel := preload("res://tests/fast_travel_cases.gd").new()
@@ -1342,6 +1387,11 @@ func travel_before_entry(doors: RefCounted) -> void:
 		await frames(1)
 	observations.travel = [core.travel.projection(),w.presence(w._scope)]
 	if w.presence(w._scope).town != travel.AWAY: return
+	if not ring.is_empty() and observations.has("ward"):
+		var held := Gear.active(core,ring)
+		observations.ward["arrival"] = held.duplicate(true)
+		check("travel expires temporary ward",[],effect_wards())
+		check("wear and phase advance in transit",true,not held.is_empty() and held.id==observations.ward.ring.id and int(held.expires_ms)>int(observations.ward.ring.expires_ms) and core.items._possessions[ring].condition<observations.ward.condition)
 	if core.quests._instances.has(1) and core.quests.view(1).definition==OpeningCases.Plan.TUTORIAL:
 		var later := OpeningCases.new()
 		later.h = self
@@ -1377,6 +1427,9 @@ func travel_before_entry(doors: RefCounted) -> void:
 		if not resumed.is_empty():
 			var current: Dictionary = core.casting._flights.get(release.cast,{})
 			check("resumed independent motion",true,current.is_empty() or current.remaining_ns<resumed.remaining_ns)
+	if not ring.is_empty() and core.snapshot().ready:
+		check("travelled held source reconstructed",true,not Gear.active(core,ring).is_empty())
+		await Gear.remove(self,ring)
 	check("unvisited after travelled reload",true,core.snapshot().ready and w._scope!=scope and w.presence(w._scope).town==travel.AWAY and w.visit.settled_outside(w))
 	check("only earned room exploration",true,not memory.maps.is_empty() and Equal.equal_input(memory,core.automap.memory.state))
 	if not release.is_empty() and core.snapshot().ready:

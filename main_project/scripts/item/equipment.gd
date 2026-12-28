@@ -583,7 +583,7 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 		incoming.revision += 1
 		incoming.state.equipped = true
 		plan[c._key(incoming.id)] = incoming
-	var held: Dictionary = a.enchantments.held.prepare(r.actor,incoming,plan)
+	var held: Dictionary = a.enchantments.held.prepare(r.actor,incoming,plan,placement.get("slot",""))
 	if not held.ok: return held
 	var transition := {"contract":TRANSITION,"provider":auth.equipment.provider,"session":r.session,"operation":key,"actor":r.actor,"inventory":r.inventory.duplicate(true),"layout":r.layout,"action":r.action,"before":before.items.duplicate(true),"outgoing":outgoing,"incoming":incoming.duplicate(true),"placement":placement.duplicate(true),"hand_role":mapping.value.hand_role,"actor_revision":traits.revision,"phase":"prepare"}
 	var protection := _protection_plan(r,before,plan,incoming)

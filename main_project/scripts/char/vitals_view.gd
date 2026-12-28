@@ -19,6 +19,36 @@ var _model: Dictionary = {}
 var _binding := 0
 var _refreshing := false
 var capacity := 8
+const EFFECT_TEXT := {
+	"title":"Vitals and disclosed effects",
+	"close":"Close details",
+	"menu":"Vitals and effects",
+	"status":"Status",
+	"shares":"Contributions",
+	"queued":"queued, ends in",
+	"details":"Vitals and effects details",
+	"unavailable":"Effects projection unavailable",
+	"suppressed":"suppressed",
+	"effective":"effective",
+	"inactive":"inactive",
+	"warning":"expiry warning",
+	"equipped":"while equipped",
+	"saved":"saved timing",
+	"unknown":"Magical effect",
+	"round":"round",
+	"rounds":"rounds",
+	"second":"second",
+	"seconds":"seconds",
+	"gameplay-second":"gameplay second",
+	"gameplay-seconds":"gameplay seconds",
+	"expires":"expires in",
+	"weakens":"weakens in",
+	"absorption":"absorption",
+	"cancellation":"cancellation"
+}
+var locale := "en"
+var effect_text := EFFECT_TEXT.duplicate()
+var has_warning := false
 var _configuration: Dictionary = {}
 var _details_scroll: ScrollContainer
 var _details_window := ""
@@ -202,6 +232,8 @@ func bind(session: String, identity: String) -> bool:
 	actor = identity
 	core.gates.hud_bound = true
 	_configuration = config.record.value.duplicate(true)
+	for key: String in EFFECT_TEXT:
+		effect_text[key] = preload("res://scripts/save/presentation.gd").text(core.actors.definitions,locale,"effects."+key,EFFECT_TEXT[key],{},"hud")
 	capacity = int(_configuration.capacity)
 	_invalidate_layout()
 	custom_minimum_size.x = _configuration.width
@@ -230,6 +262,8 @@ func retire(session: String) -> void:
 	_icons = {}
 	_compact = []
 	passive_effects = []
+	has_warning = false
+	effect_text = EFFECT_TEXT.duplicate()
 	_model = {}
 	_configuration = {}
 	_effects_revision = -2
@@ -347,7 +381,7 @@ func _refresh_current(binding: int) -> void:
 	if not _current(binding): return
 	var changed := false
 	if revision != _effects_revision:
-		var disclosed: Dictionary = core.disclosed_effects(scope,actor) if revision >= 0 else {}
+		var disclosed: Dictionary = core.disclosed_effects(scope,actor,effect_text) if revision >= 0 else {}
 		if not _current(binding): return
 		var available: bool = groups_valid(disclosed) and disclosed.revision == revision
 		if not available: disclosed = {"schema":"disclosed-effects-v1","revision":0,"groups":[]}
@@ -444,6 +478,7 @@ func _prepare_compact(disclosed: Array, binding: int) -> bool:
 	_order = order
 	_compact = compact
 	passive_effects = passive
+	has_warning = not passive.is_empty() and passive[0].warning
 	return true
 
 func _resolve_icon(key: String) -> Dictionary:
@@ -471,7 +506,7 @@ func _resolve_icon(key: String) -> Dictionary:
 func _update_buttons() -> void:
 	var overflow := maxi(0,_order.size()-_display_capacity)
 	_model.overflow = overflow
-	var title := "Vitals and effects details"
+	var title: String = effect_text.details
 	if not _effects.visible and _model.effects_available: title = "+%d  " % _order.size()+title
 	if _status.text != title: _status.text = title
 	var count := mini(_display_capacity,_compact.size())
@@ -500,11 +535,11 @@ func _update_buttons() -> void:
 
 func _update_details(groups: Array, available: bool) -> void:
 	var lines := []
-	if not available: lines.append("Effects projection unavailable")
+	if not available: lines.append(effect_text.unavailable)
 	for group: Dictionary in groups:
 		lines.append(group.label)
 		for c: Dictionary in group.components:
-			lines.append("%s: %s (%s)%s" % [c.label,c.lifetime,"suppressed" if c.suppressed else ("effective" if c.effective else "inactive")," — expiry warning" if c.effective and c.warning else ""])
+			lines.append("%s: %s (%s)%s" % [c.label,c.lifetime,effect_text.suppressed if c.suppressed else (effect_text.effective if c.effective else effect_text.inactive)," — "+effect_text.warning if c.effective and c.warning else ""])
 	var total := VITALS.size()+lines.size()
 	if total != _details.get_child_count(): effect_rebuilds += 1
 	_trim(_details,total)

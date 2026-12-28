@@ -178,6 +178,7 @@ func draw_effects(rect: Rect2) -> void:
 	var count := mini(slots,model.effects.size())
 	for i in count:
 		var effect: Dictionary = model.effects[i]
+		if effect.warning and model.get("blink_off",false): continue
 		var r := Rect2(rect.position+Vector2(i*(side+2*model.scale),0),Vector2(side,side))
 		if effect.texture != null: draw_texture_rect(effect.texture,r,false)
 		else: draw_text("◆",r,color_for("effects"),maxi(12,roundi(8*model.scale)))

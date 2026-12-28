@@ -113,6 +113,12 @@ func validate(record: Dictionary) -> bool:
 		if not held.valid_frozen(p,s.resources): return false
 	return true
 
+func equipped_label(actor: String, unit: String) -> String:
+	if not items().equipment._actors.get(actor,{}).get("items",{}).has(unit): return ""
+	var r: Dictionary = items()._possessions.get(unit,{})
+	if r.is_empty() or not r.state.knowledge.identity or not r.state.equipped: return ""
+	return disclosure(r).get("name","")
+
 func disclosure(record: Dictionary) -> Dictionary:
 	if not validate(record): return fail()
 	return _describe(record)

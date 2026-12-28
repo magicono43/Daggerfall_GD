@@ -87,10 +87,10 @@ The bounded bridge dispatches at whole game milliseconds, rounding a fractional
 deadline upward by less than1ms. Gameplay-relative profiles require normal
 calendar rate >=1; shared alignment with simulated freeze is rejected. Frozen
 relative profiles shift by actual explicit simulated elapsed time and still age
-under ordinary eligible time. Changed timing/model definitions reject native
-preflight. Active gameplay timers also require their captured normal rate;
-configuration restoration is supported by explicit rejection, while conversion /
-profile migration and sub-millisecond dispatch remain deferred MAGIC-008 work.
+under ordinary eligible time. Changed definitions require the original
+configuration except for [declared clock continuation](SAVE_PREFLIGHT_CONTRACT.md#active-effect-clocks).
+Gameplay timers require their captured normal rate. Conversion and
+sub-millisecond dispatch remain deferred.
 
 Default compatible recasts extend one contribution from the same stable source:
 caster, learned-entry identity, spell fingerprint, effect/variant, captured level,
@@ -101,12 +101,36 @@ their settings differ; compatible recasts extend/refresh each matching component
 This ordinal is within the immutable fingerprinted spell, not a UI/book/catalog
 display position. Replacement and selective removal affect only that component.
 Source identity is the learned source, not a completed cast receipt. Different
-sources remain separate. Cross-source duration merging is unsupported until its
-constituent allocation contract exists. Refresh, replacement, independent and
+sources remain separate except for compatible same-caster language bonuses
+at the same ordinal. Refresh, replacement, independent and
 strongest policies are explicit; strongest retains weaker aging contributions
 and keeps the existing winner on ties. Removal recomputes surviving state.
 
-There are at most128 current contributions per recipient. A full live-state
+**IMP-058, December 28.** Use the same positive RULE-017 retention for
+numeric power and numeric duration (fortification, periodic, Shield,
+elemental and counter wards), truncated towards zero without a minimum.
+Binary controls and utility keep their declared full effect. A zero
+duration creates no owner. Compatible extension consumes oldest time first.
+Each unconsumed portion retains its bundle, source, level, spell and exact
+deadline. Removing a portion closes its remaining gap, preserving the next
+pulse. Refresh runs constituent clocks in parallel and uses the greatest
+surviving endpoint. Cure can remove the entire qualifying status. Dispel
+addresses only the selected bundle's live portions. Discard consumed
+portions at the indexed deadline and on removal. A replacement gets fresh
+power, startup and phase only after validation. A suppressed periodic
+source advances without accumulating missed payloads.
+
+Group strongest sources by action and attribute, additionally by periodic
+pool, elemental channel or normalized Shield coverage when applicable.
+Use intake units for periodic comparison, speed for movement (slower
+descent wins), starting capacity for Shield and retained power otherwise.
+Held fortification can reroll. Preserve the effective incumbent on a tie,
+then stable order. Compare contextual counter candidates at impact.
+Commit the complete surviving CHAR projection in one change.
+
+There are at most 128 current contributions per recipient and at most 128
+live portions per merged timer. Adjacent field samples can extend the
+same portion. Distinct intervening owners retain FIFO order. A full live-state
 domain, exhausted identity space or unsupported modifier sum yields a classified
 ordinary no-effect result; unsafe prepared duration/magnitude rejects before
 payment. This is a bound on useful current effects, not a completed-action cap.
@@ -181,8 +205,8 @@ not invent universal Dispel or Cure Paralyzation eligibility.
 
 The [timed mod review](evidence/MAGIC-TIMED-MOD-SUPPORT-2026-12-09.md) repairs
 component/source identity and enemy usefulness. Component-aware native v2 was
-introduced by that repair; current active-effect payloads use
-`magic-timed-native-v3`, adding captured periodic power/next phase. V1/v2 timed
+introduced by that repair. V3 added captured periodic power and next phase.
+Current active effects use `magic-timed-native-v5`. V1 through v4 timed
 payloads require their original compatible build/configuration or a separately
 supported migration. No silent conversion, deletion or activation replay is
 supplied. V1's merged records cannot generally recover independent components.

@@ -99,6 +99,15 @@ static func exposure(now: int, site: Dictionary, policy: Dictionary) -> Dictiona
 	return {"sun":day and site.outside and not site.prison,"holy":site.holy,
 		"light":day and site.outside,"regen_light":day and not site.dungeon}
 
+func defender_light(actor: String) -> Dictionary:
+	var c: RefCounted = _owner.get_ref()._core.get_ref()
+	if actor == c.player_actor: return {"ok":true,"light":in_light()}
+	# The only other qualified defenders are members of the resident
+	# dungeon encounter. Never project the travelling player's daylight.
+	if c.enemies.sensory_actor(scope,actor,true).ok:
+		return {"ok":true,"light":false}
+	return _owner.get_ref().fail("The defender requires a committed site.")
+
 func in_light() -> bool:
 	if scope.is_empty() or not _site.outside: return false
 	var c: RefCounted = _owner.get_ref()._core.get_ref()

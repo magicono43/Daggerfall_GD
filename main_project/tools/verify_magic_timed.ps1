@@ -20,7 +20,7 @@ foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -R
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
-$courses=if($Stage -eq 'native'){@('native','native-reader')}else{@($Stage)}
+$courses=if($Stage -eq 'native'){@('native','native-changed','native-reader')}else{@($Stage)}
 foreach($course in $courses){
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='magic-timed-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='checked PH fixture / stock spellbook / affected controls'}}
     $fixturePath=Join-Path $run ($course+'-fixture.json')

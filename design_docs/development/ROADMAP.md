@@ -95,9 +95,11 @@ through `c9161ecf` and [Increment 2 and parent IMP-036](evidence/IMP-036-2-OPENI
 through `2335bf4c` that day. Both fresh starts now run the
 [opening quests](handoffs/IMP-036-INCREMENT-2-PROMPT.md) before releasing
 control. M3 remains open.
-The remaining M3 tasks are [spellcasting](tasks/IMP-033.md)
-([assignment](handoffs/IMP-033-REMAINING-WORK-PROMPT.md) and [targeted evidence](evidence/IMP-033-DELIVERY-2026-12-28.md)),
-[effect defense and lifetime](tasks/IMP-058.md), [effect families](tasks/IMP-034.md)
+On December 28 the user [accepted IMP-033](evidence/IMP-033-DELIVERY-2026-12-28.md#user-acceptance)
+through `0ecff3dd`. The remaining M3 tasks are
+[effect defense, lifetime and restoration](tasks/IMP-058.md)
+([delivery for review](evidence/IMP-058-DELIVERY-2026-12-28.md)),
+[effect families](tasks/IMP-034.md)
 and [environment and playback](tasks/IMP-035.md). See the
 [joint milestone checks](MILESTONES.md#m3). [M4](MILESTONES.md#m4) retains the wider
 travel integrations. CORE-009 and DEV-007 retain their existing deferrals.

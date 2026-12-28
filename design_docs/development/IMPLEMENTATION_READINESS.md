@@ -894,7 +894,8 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 | IMP-038 Increment 3 and parent | [Playable recovery and UI](evidence/IMP-038-3-RECOVERY-2026-12-27.md#user-acceptance) accepted through `426e6c3b`. Wider qualification remains open. |
 | IMP-036 Increment 1 | [Both starting locations](evidence/IMP-036-1-STARTS-2026-12-27.md#user-acceptance) accepted through `c9161ecf` within the [agreed scope](tasks/IMP-036.md#delivery-sequence). |
 | [IMP-036 Increment 2 and parent](evidence/IMP-036-2-OPENING-2026-12-27.md#user-acceptance) | Accepted through `2335bf4c`. Both starts integrate QUEST-004 and CORE-012 before play. Wider spell, effect and environment requirements and M3 joint checks remain open. |
-| [IMP-033 remaining work](handoffs/IMP-033-REMAINING-WORK-PROMPT.md) | [Targeted implementation and mod review](evidence/IMP-033-DELIVERY-2026-12-28.md) cover targeting, fields, learning and book views. Acceptance, paid service and joint checks remain open. |
+| [IMP-033](evidence/IMP-033-DELIVERY-2026-12-28.md#user-acceptance) | Accepted through `0ecff3dd` on December 28. Paid services and joint checks remain separate. |
+| [IMP-058 delivery](evidence/IMP-058-DELIVERY-2026-12-28.md) | Both prerequisites accepted. Integrated defense, lifetime, restoration and HUD ready for review. Joint family and enchantment checks and acceptance remain open. |
 
 The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).
 Earlier dated readiness statements describe their original scopes.

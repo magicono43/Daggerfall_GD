@@ -1,5 +1,6 @@
 extends RefCounted
 ## Current timed state only. Restore links actors and CHAR's applied projection.
+const Shares = preload("res://scripts/magic/lifetime_shares.gd")
 const VERSION := "magic-timed-native-v5"
 const D = preload("res://scripts/magic/definitions.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
@@ -18,6 +19,7 @@ func capture_state() -> Dictionary:
 	for records: Dictionary in states.values():
 		for r: Dictionary in records.values():
 			r.expires_ms = str(r.expires_ms)
+			for part: Dictionary in r.get("portions",[]): part.end = str(part.end)
 			if r.has("periodic"): r.periodic.next_ms = str(r.periodic.next_ms)
 	return {"schema":VERSION,"states":states,"damage":a.attribute_damage._states.duplicate(true),"damage_serial":a.attribute_damage._serial,"mod_revisions":a._mod_revisions.duplicate(),"serial":a._serial,"revision":a._revision,"rate_units":a._core.get_ref().calendar.query().rate_units}
 func save_capture(request: Dictionary) -> Dictionary:
@@ -29,6 +31,22 @@ static func timestamp(v: Variant) -> bool:
 	for i in v.length():
 		if v.unicode_at(i) < 48 or v.unicode_at(i) > 57: return false
 	return true
+# Compare against a complete provider built from the locked registry. A
+# serialized timing body is evidence to compare, never a provider to install.
+func compatible_model(a: RefCounted, r: Dictionary, current: Dictionary) -> bool:
+	if not r.model is Dictionary or Hash.digest(r.model) != r.signature: return false
+	if current == r.model: return true
+	if r.origin.kind == "equipment" or not D.IDs.valid_id(r.model.get("timing")): return false
+	var registry: RefCounted = a._core.get_ref().magic.definitions
+	var read: Dictionary = registry.query(a.Rules.DOMAIN,"profiles",r.effect)
+	if not read.ok or r.model.timing not in read.record.value.value.get("continue_from",[]): return false
+	var saved: Dictionary = registry.query(a.Rules.DOMAIN,"profiles",r.model.timing)
+	if not saved.ok or saved.record.value.kind != "timing": return false
+	var alternate := current.duplicate()
+	alternate.timing = r.model.timing
+	alternate.timing_profile = preload("res://scripts/save/bounded_json.gd").normalize(saved.record.value.value)
+	return alternate == r.model
+
 func save_validate(p: Dictionary) -> Dictionary:
 	if p.get("schema") != VERSION: return fail("Unsupported active-source format: v5 current timed and attribute contributions are required; older formats need their original configuration or a separately supported migration.")
 	if not D.keys(p,["schema","states","damage","damage_serial","mod_revisions","serial","revision","rate_units"]) or p.schema != VERSION or not p.states is Dictionary or p.states.size() > 4096 or not p.mod_revisions is Dictionary or not D.N.integer(p.serial,0,9007199254740990) or not D.N.integer(p.revision,0,9007199254740990) or not D.N.integer(p.rate_units,1,1000000000000): return fail("Complete bounded current timed state required.")
@@ -41,15 +59,18 @@ func save_validate(p: Dictionary) -> Dictionary:
 		for id in p.states[actor]:
 			var r: Variant = p.states[actor][id]
 			var fields := ["id","order","caster","spell","component","effect","variant","source","origin","power","percentage","model","signature","expires_ms","expires_fraction"]
+			if r is Dictionary and r.has("portions"): fields.append("portions")
+			if r is Dictionary and r.has("winner"): fields.append("winner")
 			if r is Dictionary and r.has("bonus"): fields.append("bonus")
 			if r is Dictionary and r.has("counter"): fields.append("counter")
 			if r is Dictionary and r.has("periodic"): fields.append("periodic")
 			if r is Dictionary and r.has("shield"): fields.append("shield")
-			if not D.keys(r,fields) or id != r.id or all_ids.has(id) or not D.N.integer(r.order,1,p.serial) or id != "timed-"+str(int(r.order)) or not D.IDs.valid_id(r.caster) or not D.IDs.valid_id(r.spell) or not D.N.integer(r.component,0,2147483646) or not D.IDs.valid_id(r.effect) or not D.IDs.valid_id(r.variant) or not r.source is String or r.source.length() != 64 or not D.N.integer(r.power,0,1000000000) or not D.N.integer(r.percentage,1,100) or not timestamp(r.expires_ms) or not D.N.integer(r.expires_fraction,0,999999999999): return fail("Invalid captured contribution identity/power/clock.")
+			if not D.keys(r,fields) or id != r.id or all_ids.has(id) or not D.N.integer(r.order,1,p.serial) or id != "timed-"+str(int(r.order)) or not D.IDs.valid_id(r.caster) or not D.IDs.valid_id(r.spell) or not D.N.integer(r.component,0,2147483646) or not D.IDs.valid_id(r.effect) or not D.IDs.valid_id(r.variant) or not r.source is String or r.source.length() != 64 or not r.source.is_valid_hex_number() or not D.N.integer(r.power,0,1000000000) or not D.N.integer(r.percentage,1,100) or not timestamp(r.expires_ms) or not D.N.integer(r.expires_fraction,0,999999999999): return fail("Invalid captured contribution identity/power/clock.")
 			if not r.origin is Dictionary or not D.IDs.valid_id(r.origin.get("bundle")) or not D.N.integer(r.origin.get("level"),1,1000000): return fail("Current effect bundle provenance required.")
 			var equipped: bool = r.origin.get("kind") == "equipment"
 			if equipped:
-				var origin_fields := ["kind","bundle","level","item","power","trigger"]
+				var origin_fields := ["kind","bundle","level","item","power","trigger","slot"]
+				if not D.IDs.valid_id(r.origin.get("slot")): return fail("Required equipped slot missing.")
 				if r.origin.get("trigger") == "held":
 					if not timestamp(r.origin.get("reroll")) or not D.N.integer(r.origin.get("rest"),0,14): return fail("Held spell clock is missing.")
 					origin_fields.append_array(["reroll","rest"])
@@ -63,19 +84,20 @@ func save_validate(p: Dictionary) -> Dictionary:
 				var skill: Dictionary = a._core.get_ref().items.enchantments.held._definition({"trigger":"skill"})
 				model = {"ok":true,"value":skill.model}
 			else: model = a.model(r.effect)
-			if not model.ok or model.value != r.model or Hash.digest(r.model) != r.signature: return fail("Required effect/timing provider changed.")
+			if not model.ok or not compatible_model(a,r,model.value): return fail("Required effect/timing provider changed. Restore the original effect and timing configuration, then retry.")
+			if r.has("portions") and not Shares.valid(r,all_ids,timestamp,int(p.serial)): return fail("Invalid constituent ownership or deadline.")
 			var periodic: bool = r.model.action in preload("res://scripts/data/timed_effect_rules.gd").PERIODIC
 			if periodic != r.has("periodic"): return fail("Periodic captured context required only for periodic models.")
 			if (r.model.action == "shield") != r.has("shield"): return fail("Only Shield sources retain finite capacity.")
 			if r.has("shield") and (not D.keys(r.shield,["starting","remaining"]) or not D.N.integer(r.shield.starting,1,1000000000) or int(r.shield.starting) != int(r.power) or not D.N.integer(r.shield.remaining,0,int(r.shield.starting)) or (int(r.shield.remaining) == 0 and r.model.shield.depletion == "expire")): return fail("Valid unspent Shield capacity required; restore never refills it.")
 			if r.model.action == "elemental-resistance" and not D.N.integer(r.power,1,100): return fail("Elemental cancellation contribution must be a positive percentage.")
-			if (r.model.action in preload("res://scripts/data/timed_effect_rules.gd").COUNTERS) != r.has("counter"): return fail("Interception source captured chance required.")
+			if (not equipped and r.model.action in preload("res://scripts/data/timed_effect_rules.gd").COUNTERS) != r.has("counter"): return fail("Only rolled wards retain captured chance.")
 			if (r.model.action == "comprehend-languages") != r.has("bonus"): return fail("Language bonus requires captured settings.")
 			if r.has("bonus") and (r.caster != actor or int(r.percentage) != 100 or not D.settings_reason({"chance":r.bonus},["chance"]).is_empty() or int(r.power) != Math.language_score(r.bonus,int(r.origin.level))): return fail("Captured language bonus disagrees with release power.")
 			if r.has("counter") and (not D.keys(r.counter,["chance","level"]) or not D.settings_reason({"chance":r.counter.chance},["chance"]).is_empty() or not D.N.integer(r.counter.level,1,1000000) or int(r.counter.level) != int(r.origin.level) or int(r.power) != Math.scaled(Math.chance(r.counter.chance,int(r.counter.level)),int(r.percentage))): return fail("Captured interception power/settings disagree.")
 			if periodic:
 				var context: Variant = r.periodic
-				if not D.keys(context,["level","magnitude","element","cast","fixed_raw","next_ms","next_fraction","sequence","utility_source"]) or not D.N.integer(context.level,1,1000000) or not D.settings_reason({"magnitude":context.magnitude},["magnitude"]).is_empty() or not preload("res://scripts/rule/effect_health_math.gd").magnitude_bound(context.magnitude,int(context.level)) or context.element not in D.ELEMENTS or not D.IDs.valid_id(context.cast) or not D.N.integer(context.fixed_raw,0,1000000000) or not timestamp(context.next_ms) or not D.N.integer(context.next_fraction,0,999999999999) or not D.N.integer(context.sequence,0,9007199254740990) or not context.utility_source is String or context.utility_source.length() != 64: return fail("Safe captured periodic power, attribution and next phase required.")
+				if not D.keys(context,["level","magnitude","element","cast","fixed_raw","next_ms","next_fraction","sequence","utility_source"]) or not D.N.integer(context.level,1,1000000) or not D.settings_reason({"magnitude":context.magnitude},["magnitude"]).is_empty() or not preload("res://scripts/rule/effect_health_math.gd").magnitude_bound(context.magnitude,int(context.level)) or context.element not in D.ELEMENTS or context.cast != r.origin.bundle or int(context.level) != int(r.origin.level) or not D.N.integer(context.fixed_raw,0,1000000000) or not timestamp(context.next_ms) or not D.N.integer(context.next_fraction,0,999999999999) or not D.N.integer(context.sequence,0,9007199254740990) or not context.utility_source is String or context.utility_source.length() != 64: return fail("Safe captured periodic power, attribution and next phase required.")
 				var magnitude: Dictionary = context.magnitude
 				if not Pools.magnitude_bound({"settings":{"magnitude":magnitude}},int(context.level),r.model) or not Pools.to_intake(int(r.power),r.model).ok: return fail("Captured periodic power exceeds the selected CHAR pool's intake domain.")
 				var low := Math.magnitude(magnitude,int(context.level),int(magnitude.base_min),int(magnitude.plus_min))
@@ -86,6 +108,12 @@ func save_validate(p: Dictionary) -> Dictionary:
 				var rate: Dictionary = a._core.get_ref().calendar.definitions.query("time.calendar","policy","world")
 				if not rate.ok or int(round(float(rate.record.value.rate)*1000000)) != int(p.rate_units): return fail("Gameplay timers require their original normal rate; explicit timing conversion is not yet qualified.")
 			all_ids[id] = true
+		var winners := []
+		for row: Dictionary in p.states[actor].values():
+			if not row.has("winner"): continue
+			if row.model.action != "fortify" or row.model.stacking != "strongest" or not row.winner is bool or not row.winner: return fail("Invalid effective incumbent.")
+			if winners.is_empty(): winners = a.effective_ids(p.states[actor])
+			if row.id not in winners: return fail("Conflicting effective incumbents.")
 	var recipients: Array = p.states.keys()
 	for actor: String in p.damage:
 		if actor not in recipients: recipients.append(actor)
@@ -93,9 +121,10 @@ func save_validate(p: Dictionary) -> Dictionary:
 		if not preload("res://scripts/magic/timed_effects.gd").numeric_rows(p.states.get(actor,{}),p.damage.get(actor,{})).is_empty() and not D.N.integer(p.mod_revisions.get(actor),1,p.revision): return fail("Applied CHAR source revision required.")
 		var bundles := {}
 		for r: Dictionary in p.states.get(actor,{}).values():
-			var identity := {"caster":r.caster,"level":int(r.origin.level)}
-			if bundles.has(r.origin.bundle) and bundles[r.origin.bundle] != identity: return fail("One current spell bundle requires coherent captured provenance.")
-			bundles[r.origin.bundle] = identity
+			for part: Dictionary in r.get("portions",[r.origin]):
+				var identity := {"caster":r.caster,"level":int(part.level)}
+				if bundles.has(part.bundle) and bundles[part.bundle] != identity: return fail("One current spell bundle requires coherent captured provenance.")
+				bundles[part.bundle] = identity
 		for r: Dictionary in p.damage.get(actor,{}).values():
 			if r.source.kind != "spell": continue
 			var identity := {"caster":r.source.caster,"level":int(r.source.level)}
@@ -140,7 +169,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	for actor: String in recipients:
 		if not chars.has(actor) or chars[actor].record.current.health <= 0: return fail("Active effects require their current living recipient.")
 		for r: Dictionary in p.states.get(actor,{}).values():
-			if int(r.expires_ms)+(1 if int(r.expires_fraction) > 0 else 0) <= int(clock.get("timestamp","0")): return fail("Expired contribution cannot be captured as active.")
+			if Shares.due(r) <= int(clock.get("timestamp","0")): return fail("Expired contribution cannot be captured as active.")
 			if r.has("periodic") and int(r.periodic.next_ms)+(1 if int(r.periodic.next_fraction) > 0 else 0) <= int(clock.get("timestamp","0")): return fail("Settle every due periodic payload before native capture.")
 		var rows: Array = preload("res://scripts/magic/timed_effects.gd").numeric_rows(p.states.get(actor,{}),p.damage.get(actor,{}))
 		var expected := {} if rows.is_empty() else {"schema":"magic-modifiers-v1","revision":int(p.mod_revisions[actor]),"contributions":rows}
@@ -178,6 +207,8 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		for records: Dictionary in a._states.values():
 			for r: Dictionary in records.values():
 				r.order = int(r.order); r.component = int(r.component); r.power = int(r.power); r.percentage = int(r.percentage); r.expires_ms = int(r.expires_ms); r.expires_fraction = int(r.expires_fraction)
+				for part: Dictionary in r.get("portions",[]):
+					part.end = int(part.end); part.fraction = int(part.fraction); part.level = int(part.level)
 				if r.has("shield"): r.shield.starting = int(r.shield.starting); r.shield.remaining = int(r.shield.remaining)
 				if r.has("periodic"):
 					for key in ["level","fixed_raw","next_ms","next_fraction","sequence"]: r.periodic[key] = int(r.periodic[key])

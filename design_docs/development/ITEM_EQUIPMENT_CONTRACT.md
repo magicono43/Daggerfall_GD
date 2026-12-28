@@ -482,3 +482,19 @@ suite; `-SmokeTest` exercises the actual stock equip/remove controls and compact
 its copied build. Automated input is not physical mouse/keyboard/controller or
 human visual acceptance. Broad regressions and exports remain the final IMP-018
 checkpoint, except explicitly selected affected-boundary checks in the evidence.
+
+## Effect links for equipped powers
+
+IMP-058, December 28. ITEM supplies the chosen slot when preparing
+continuous MAGIC contributions. A same-unit slot change updates the
+dependent placement, with no additional activation or payment. A held
+source keeps its roll, remaining four-minute maintenance interval,
+six-hour reroll and simulated wear remainder on removal. Fifteen
+simulated maintenance instants spend one unit of condition. Existing
+independently released effects continue. An equipped absorption power
+is a deterministic capability after eligible wards and career by
+default. Only identified, currently equipped units provide labels.
+SAVE matches actor, typed unit, condition, placement, resolved power,
+component and source signature in both directions before readiness.
+The [effect checks](evidence/IMP-058-DELIVERY-2026-12-28.md) use actual
+Inventory requests following explicitly controlled grants.

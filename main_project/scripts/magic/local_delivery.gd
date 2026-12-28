@@ -34,7 +34,7 @@ static func valid_object(active: Dictionary, p: Dictionary) -> bool:
 	if p.has("pierce"):
 		keys.append("hits")
 		if not D.ids(f.get("hits")) or f.hits.size()>p.pierce or f.hits.size()!=event or active.payload.caster in f.hits: return false
-	elif event!=0: return false
+	elif event!=0 and not active.payload.has("return_path"): return false
 	return D.keys(f,keys) and f.kind=="flight" and f.mode in ["area-range","projectile"] and f.ok==true and active.remaining_ns<=int(p.lifetime_ms)*MS and f.speed==p.speed and f.radius==p.radius
 
 static func launch(work: Dictionary) -> Dictionary:
@@ -117,11 +117,17 @@ static func _sample(owner: RefCounted, active: Dictionary) -> Dictionary:
 
 static func _travel(owner: RefCounted, active: Dictionary) -> Dictionary:
 	var step := mini(active.remaining_step,active.remaining_ns)
-	var contact: Dictionary = owner.world.flight(active.payload.caster,active.flight,float(step)/SECOND)
+	var path: Dictionary = active.payload.get("return_path",{})
+	var contact: Dictionary = owner.world.flight(path.get("sender",active.payload.caster),active.flight,float(step)/SECOND)
 	if not contact.ok: return contact
 	if contact.impact:
-		var qualified: Dictionary = owner.world.qualify(contact.delivery,active.payload.caster,active.payload.selection.settings)
-		if not qualified.ok: return qualified
+		if path.is_empty():
+			var qualified: Dictionary = owner.world.qualify(contact.delivery,active.payload.caster,active.payload.selection.settings)
+			if not qualified.ok: return qualified
+		else:
+			# No collateral hit, retargeting, blast or new distribution.
+			if contact.delivery.targets != [path.destination]: contact.delivery.targets = []
+			contact.delivery["weights"] = {path.destination:path.weight}
 		step = clampi(roundi(contact.elapsed*SECOND),0,step)
 		active["impact"] = {"delivery":contact.delivery,"through":contact.get("through",false)}
 	active.flight = contact.flight
@@ -149,17 +155,73 @@ static func _commit(owner: RefCounted, active: Dictionary) -> Dictionary:
 		if not result.ok: return owner.fail("impact_recovery","Released impact requires its exact-ticket recovery.")
 		impact["committed"] = true
 		impact["budget"] = int(result.get("budget",0))
-		if not impact.get("expired",false):
+		if not impact.get("expired",false) and not payload.has("return_path"):
 			owner._cue("impact",{"session":payload.session,"cast":payload.cast,"caster":payload.caster,"spell":payload.selection.spell,"element":payload.selection.settings.element,"mode":active.flight.mode,"point":impact.delivery.origin.duplicate(),"source":[],"flight":true,"event":payload.get("event",0)})
 	var finished: Dictionary = owner._receive("delivery_finish",[ticket])
 	if not finished.ok: return owner.fail("impact_cleanup_recovery","Impact cleanup remains unfinished.")
 	active.erase("impact")
+	if owner._flights.size() > 1: publish_budget(owner,payload.cast,impact.budget)
 	if active.flight.kind=="field" or impact.get("through",false):
 		_next(active,impact.budget)
 	elif active.flight.get("profile",{}).has("field"):
 		field(owner,active,impact.delivery,impact.budget)
-	else: owner._flights.erase(payload.cast)
+	else: owner._flights.erase(ticket.get("return_id",payload.cast))
 	return {"ok":true}
+
+## Returns use an independent flight key, but retain the original paid cast,
+## selection and component ordinal. Only a contact acquires receiver work.
+static func key(path: Dictionary) -> String:
+	return "return-"+preload("res://scripts/data/variant_resolution.gd").digest_plain([path.chain,int(path.bounces)])
+
+static func launch_return(owner: RefCounted, state: Dictionary, payload: Dictionary, destination: String, profile: Dictionary) -> Dictionary:
+	var w: Dictionary = state.current
+	var ctx: Dictionary = owner.world.context()
+	if not ctx.ok: return ctx
+	if not ctx.poses.has(destination): return {"ok":true,"kind":"reflection-dissipated"}
+	if not ctx.poses.has(w.target): return owner.fail("return_recovery","Missing reflector pose.")
+	var start: Vector3 = ctx.poses[w.target].eye
+	var direction := start.direction_to(ctx.poses[destination].position)
+	if direction.is_zero_approx(): return {"ok":true,"kind":"reflection-dissipated"}
+	var old: Dictionary = payload.get("return_path",{})
+	var path := {"recipient":old.get("recipient",state.target),"chain":old.get("chain",w.operation),"sender":w.target,"destination":destination,
+		"component":state.entry,"bounces":int(w.get("bounces",0))+1,
+		"weight":state.delivery.get("weights",{}).get(w.target,1.0)}
+	var id := key(path)
+	if owner._flights.has(id): return owner.fail("return_recovery","Duplicate live return.")
+	var copy := payload.duplicate(true)
+	copy["return_path"] = path
+	copy["event"] = int(payload.get("event",0)) if not old.is_empty() else int(payload.get("event",0))+1
+	copy["budget"] = state.budget
+	var ticket := {"cast":payload.cast,"session":payload.session,"receiver":payload.receiver,"event":copy.event,"return_id":id}
+	var f := {"ok":true,"kind":"flight","mode":"projectile","position":Geo.vector(start),"direction":Geo.vector(direction),
+		"radius":profile.radius,"speed":profile.speed,"area_radius":0,"profile":profile.merged({"area_radius":0})}
+	owner._flights[id] = {"payload":copy,"prepared":{"ok":true,"ticket":ticket},"flight":f,"remaining_ns":int(profile.lifetime_ms)*MS}
+	return {"ok":true,"kind":"reflected"}
+
+static func valid_return(owner: RefCounted, id: String, active: Dictionary) -> bool:
+	var p: Dictionary = active.payload
+	var path: Variant = p.return_path
+	if not D.keys(path,["recipient","chain","sender","destination","component","bounces","weight"]): return false
+	var read: Dictionary = owner._core.get_ref().health_effects._counter_policy()
+	if not read.ok or not read.value.has("physical_return"): return false
+	if not p.selection.settings.get("effects") is Array or not D.N.integer(path.recipient,0,9007199254740990): return false
+	if not D.N.integer(path.bounces,1,read.value.reflection_limit) or not D.N.integer(path.component,0,p.selection.settings.get("effects",[]).size()-1): return false
+	var expected := "effect-"+preload("res://scripts/data/variant_resolution.gd").digest_plain([p.cast,int(p.event)-1,path.recipient,path.component])
+	if not path.chain is String or path.chain != expected: return false
+	if not D.IDs.valid_id(path.sender) or not D.IDs.valid_id(path.destination) or path.sender == path.destination: return false
+	if not D.IDs.valid_id(path.chain) or not path.chain.begins_with("effect-") or key(path) != id or active.prepared.ticket.return_id != id: return false
+	if not preload("res://scripts/data/casting_rules.gd").number(path.weight,0,1): return false
+	if (path.destination if int(path.bounces)%2 else path.sender) != p.caster: return false
+	var profile: Dictionary = read.value.physical_return.merged({"area_radius":0})
+	return active.flight.mode == "projectile" and not active.flight.has("door") and valid_object(active,profile)
+
+## The current event owns the balance during settlement. Mirror it only to
+## unresolved siblings at acknowledgement, before another event can run.
+static func publish_budget(owner: RefCounted, cast: String, amount: int) -> void:
+	var policy: Dictionary = owner._core.get_ref().health_effects._counter_policy()
+	if not policy.get("value",{}).has("physical_return"): return
+	for other: Dictionary in owner._flights.values():
+		if other.payload.cast == cast and other.payload.has("budget"): other.payload.budget = amount
 
 static func advance(owner: RefCounted, id: String, ns: int) -> Dictionary:
 	if not owner._flights.has(id) or ns<=0: return {"ok":true}

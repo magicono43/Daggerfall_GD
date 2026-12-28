@@ -19,9 +19,8 @@ func policy() -> Dictionary:
 	var r: Dictionary = core().magic.definitions.query(Rules.DOMAIN,"profiles","default")
 	if not r.ok: return r
 	# Preserve the relative order and permissions of pre-resistance v1 mods.
-	var p: Dictionary = r.record.value.value
+	var p: Dictionary = preload("res://scripts/save/bounded_json.gd").normalize(r.record.value.value.duplicate(true))
 	if not p.order.has("resistance"):
-		p = p.duplicate(true)
 		p.order.append("resistance")
 	return {"ok":true,"value":p}
 func capture_ready() -> bool: return _choice.is_empty() and _removing.is_empty()
@@ -30,56 +29,107 @@ func _close() -> void:
 	_choice.clear()
 	var held := _hold; _hold = 0
 	if held != 0: core().gates.release(held,"dispel-choice")
+static func origin(payload: Dictionary) -> String:
+	for kind in ["potion","trap","contact"]:
+		if payload.has(kind): return kind
+	return "item" if payload.selection.get("source",{}).get("kind") == "item" else "spell"
+
+static func permits(policy_value: Dictionary, payload: Dictionary, effect: String, gate: String) -> bool:
+	if not policy_value.get("permissions",{}).get(effect,{}).get(gate,true): return false
+	return not policy_value.has("sources") or policy_value.sources.get(origin(payload),{}).get(gate,true)
+
+static func live_level(p: Dictionary) -> bool:
+	return p.counter.get("scaling","defender" if p.action == "spell-absorption" else "captured") == "defender"
+
 func chance(actor: String, action: String, incoming: Dictionary, self_cast: bool) -> Dictionary:
-	var c := core(); var records: Dictionary = c.timed_effects._states.get(actor,{})
+	var c := core()
+	var records: Dictionary = c.timed_effects._states.get(actor,{})
 	var level := {}
-	var best := 0; var source := ""
-	# Counter eligibility precedes strongest selection. No full status sort or
-	# caster skill projection for an absent or captured-power defense.
+	var best := 0
+	var source := ""
+	var persistent := ""
 	for id: String in records:
 		var r: Dictionary = records[id]
-		if r.model.action != action or incoming.school not in r.model.counter.schools or (self_cast and not r.model.counter.self): continue
+		if r.model.action != action: continue
+		var filter: Dictionary = r.model.counter
+		if incoming.school not in filter.schools or (self_cast and not filter.self): continue
+		if filter.has("sources") and incoming.get("origin","spell") not in filter.sources: continue
+		if filter.has("effects") and incoming.get("effect","") not in filter.effects: continue
+		if r.origin.get("trigger") == "absorption":
+			if persistent.is_empty() or r.order < records[persistent].order: persistent = id
+			continue
 		var amount := int(r.power)
-		if action == "spell-absorption":
+		if live_level(r.model):
 			if level.is_empty():
 				level = c.actors.magic_context(c.snapshot().session,actor,[])
 				if not level.ok: return level
 			amount = Math.scaled(Math.chance(r.counter.chance,int(level.level)),int(r.percentage))
-		if source.is_empty() or amount > best or (amount == best and r.order < records[source].order): best = amount; source = id
-	return {"ok":true,"percent":best,"source":source}
+		if source.is_empty() or amount > best or (amount == best and r.order < records[source].order):
+			best = amount
+			source = id
+	# Public availability includes deterministic equipment, never a rolled ward.
+	return {"ok":true,"percent":100 if source.is_empty() and not persistent.is_empty() else best,"source":source,"persistent":persistent}
+
+static func refund(vital: Dictionary, value: int, self_cast: bool, budget: int, rules: Dictionary) -> int:
+	var room := int(vital.maximum.magicka)-int(vital.current.magicka)
+	var capacity: String = rules.get("capacity","full")
+	var available := mini(value,room)
+	if self_cast and rules.get("refund","debit") == "debit": available = mini(available,budget)
+	if value <= 0 or (capacity == "full" and available < value): return -1
+	return available if available > 0 or capacity == "cancel" else -1
+
 func intercept(state: Dictionary, payload: Dictionary, entry: Dictionary, profile: Dictionary, stage: String, policy_value: Dictionary) -> Dictionary:
-	var h: RefCounted = _owner.get_ref(); var c := core(); var w: Dictionary = state.current
-	var permissions: Dictionary = policy_value.permissions.get(entry.effect,{})
-	if not permissions.get(stage,true): return {"ok":true,"kind":"continue"}
-	if stage == "resistance" and payload.selection.settings.target == "self": return {"ok":true,"kind":"continue"}
-	if stage == "reflection" and (int(w.get("bounces",0)) >= int(policy_value.reflection_limit) or w.target == w.get("sender",payload.caster)): return {"ok":true,"kind":"continue"}
+	var h: RefCounted = _owner.get_ref()
+	var c := core()
+	var w: Dictionary = state.current
+	var skip := {"ok":true,"kind":"continue"}
+	if not permits(policy_value,payload,entry.effect,stage): return skip
+	if stage == "resistance" and payload.selection.settings.target == "self": return skip
+	var same_sender: bool = w.target == w.get("sender",payload.caster)
+	if stage == "reflection" and (int(w.get("bounces",0)) >= int(policy_value.reflection_limit) or same_sender): return skip
 	if not w.has("interceptions"): w.interceptions = {}
-	if w.interceptions.has(stage): return w.interceptions[stage].duplicate(true)
-	var q := chance(w.target,"spell-"+stage,profile,w.target == w.get("sender",payload.caster))
+	if w.interceptions.has(stage): return w.interceptions[stage]
+	var rules: Dictionary = policy_value.get("absorption",{})
+	var sources: Array = ["ward"]
+	var career := false
+	if stage == "absorption":
+		if not rules.is_empty() and (profile.school not in rules.schools or (same_sender and not rules.self)): return skip
+		sources = policy_value.get("source_order",Rules.SOURCES)
+		var flags := int(w.defender.career.spell_absorption)
+		if "career" in sources and flags and (profile.school == "destruction" or not rules.is_empty()):
+			if flags & 4: career = true
+			else:
+				var site: Dictionary = c.timed_effects.career.defender_light(w.target)
+				if not site.ok: return site
+				career = (flags & (1 if site.light else 2)) != 0
+	var q := chance(w.target,"spell-"+stage,{"school":profile.school,"origin":origin(payload),"effect":entry.effect},same_sender)
 	if not q.ok: return q
+	if not career and (q.source.is_empty() or "ward" not in sources) and (q.persistent.is_empty() or "persistent" not in sources): return skip
 	var amount := 0
-	# Pricing a component and checking refund capacity only matter if an
-	# incumbent or the current career ability can receive that refund.
-	var career: bool = stage == "absorption" and absorbs(profile.school,int(w.defender.career.spell_absorption),c.timed_effects.career.in_light())
-	if stage == "absorption" and (not q.source.is_empty() or career):
-		var single: Dictionary = payload.selection.settings.duplicate(true); single.effects = [entry]
-		var value: Dictionary = c.casting.quote(w.target,single)
-		if not value.ok: return value
-		amount = maxi(int(h._policy.absorption_minimum),int(value.cost))
+	if stage == "absorption":
+		var price: Variant = rules.get("value","normal")
+		if price is String:
+			var single: Dictionary = payload.selection.settings.duplicate()
+			single.effects = [entry]
+			var value: Dictionary = c.casting.quote(w.target,single)
+			if not value.ok: return value
+			price = maxi(int(h._policy.absorption_minimum),int(value.cost))
 		var v: Dictionary = c.actors.vital_projection(payload.session,w.target)
 		if not v.ok: return v
-		if not refund_fits(v,amount,w.target == payload.caster,int(state.get("budget",0))):
-			w.interceptions[stage] = {"ok":true,"kind":"continue"}; return w.interceptions[stage]
-	var accepted := false
-	if not q.source.is_empty():
-		var roll: Dictionary = h._roll(1,100)
-		if not roll.ok: return roll
-		accepted = int(roll.value) <= int(q.percent)
-		q["roll"] = roll.value
-	# Try deterministic career absorption after the incumbent, without another draw.
-	if career: accepted = true
-	var result := {"ok":true,"kind":stage if accepted else "continue","amount":amount,"source":q.source,"decision":q}
-	w.interceptions[stage] = result.duplicate(true)
+		amount = refund(v,int(price),w.target == payload.caster,int(state.budget),rules)
+		if amount < 0: return skip
+	var winner := ""
+	for kind: String in sources:
+		if kind == "ward" and not q.source.is_empty():
+			var roll: Dictionary = h._roll(1,100)
+			if not roll.ok: return roll
+			q["roll"] = roll.value
+			if int(roll.value) <= int(q.percent): winner = q.source
+		elif kind == "career" and career: winner = "career"
+		elif kind == "persistent": winner = q.persistent
+		if not winner.is_empty(): break
+	var result := {"ok":true,"kind":stage if not winner.is_empty() else "continue","amount":amount,"source":winner,"decision":q}
+	w.interceptions[stage] = result
 	return result
 static func refund_fits(vital: Dictionary, amount: int, self_cast: bool, budget: int) -> bool:
 	return amount > 0 and int(vital.maximum.magicka)-int(vital.current.magicka) >= amount and (not self_cast or budget >= amount)
@@ -93,12 +143,13 @@ func bundles(scope: String, actor: String) -> Dictionary:
 	var groups := {}
 	for r: Dictionary in c.timed_effects._states.get(actor,{}).values():
 		if not r.model.get("dispellable",false) or r.origin.kind != "spell": continue
-		var key: String = r.origin.bundle
-		if not groups.has(key):
-			var spell: Dictionary = c.magic.definition(r.spell)
-			groups[key] = {"id":key,"label":spell.spell.name if spell.ok and r.caster == actor else "External magical effect","caster":r.caster,"level":int(r.origin.level),"components":[]}
-		if groups[key].caster != r.caster or groups[key].level != int(r.origin.level): return fail("Mixed source provenance within one dispellable bundle.")
-		groups[key].components.append(r.id)
+		for part: Dictionary in r.get("portions",[r.origin]):
+			var key: String = part.bundle
+			if not groups.has(key):
+				var spell: Dictionary = c.magic.definition(part.get("spell",r.spell))
+				groups[key] = {"id":key,"label":spell.spell.name if spell.ok and r.caster == actor else "External magical effect","caster":r.caster,"level":int(part.level),"components":[]}
+			if groups[key].caster != r.caster or groups[key].level != int(part.level): return fail("Mixed source provenance within one dispellable bundle.")
+			groups[key].components.append(part.get("id",r.id))
 	for r: Dictionary in c.timed_effects.attribute_damage._states.get(actor,{}).values():
 		if not r.dispellable or r.source.kind != "spell": continue
 		var key: String = r.source.bundle

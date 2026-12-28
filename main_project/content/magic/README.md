@@ -817,3 +817,97 @@ owner adapter with consequence, lifetime and persistence qualification. Current
 SAVE rejects unfinished player collapse/incapacity. See the
 [consequence contract](../../../design_docs/development/MAGIC_RESOURCE_CONSEQUENCES_CONTRACT.md)
 and [independent review/repair evidence](../../../design_docs/development/evidence/MAGIC-RESOURCES-CONDITIONS-MOD-REVIEW-2026-12-10.md).
+
+## IMP-058 · Interception and continuation
+
+Use a normal enabled package with `data.magic-counter-v1` and/or
+`data.magic-timed-v1` capabilities. Ship a complete nested `value`
+when patching a profile. A top-level `provenance` patch preserves the
+prior value, its effective rules and its responsibility for invalid
+references. Keep dependencies explicit. Loose files load last. Restart
+after changes. Locked sessions retain their published providers.
+
+This example replaces the default policy body. It uses a fixed quote of
+nine points and a partial refund. Delete optional fields to return to
+their defaults.
+
+```json
+{
+  "domain": "magic.counter",
+  "path": "profiles",
+  "operation": "patch",
+  "entries": [{
+    "id": "default",
+    "value": {
+      "value": {
+        "order": ["reflection", "resistance", "absorption"],
+        "reflection_limit": 1,
+        "permissions": {"fortify-strength": {"reflection": false}},
+        "sources": {"item": {"chance": false}},
+        "source_order": ["persistent", "career", "ward"],
+        "absorption": {
+          "schools": ["destruction"], "self": true,
+          "value": 9, "capacity": "partial", "refund": "debit"
+        },
+        "physical_return": {"speed": 8, "radius": 0.05, "lifetime_ms": 6000}
+      }
+    }
+  }]
+}
+```
+
+- `order` is unique and includes absorption and reflection. Legacy
+  two-stage orders append resistance. Source order is a nonempty unique
+  subset of `ward`, `career`, `persistent`, in that order by default.
+  The first success wins. A rolled ward and an absorbing item are separate.
+- Each known effect ID in `permissions` or origin in `sources` may disable
+  any of `chance`, `save`, `immunity`, `absorption`, `reflection`,
+  `resistance` independently. Use booleans. Omitted gates allow ordinary
+  processing. Either denial wins. Origins are `spell`, `item`, `contact`,
+  `potion`, `trap`. Existing recipe permissions, applicability, living
+  targets, free action, elemental protection and physical intake still
+  apply. Free casting confers no bypass. Caster-only spells skip ordinary
+  saves and Spell Resistance. A blast including its caster keeps its mode.
+- On a timed ward keep `counter.schools` and `counter.self`. Optional
+  `sources` and `effects` narrow it before ranking. `scaling` can be
+  `defender` (default absorption) or `captured` (default reflection and
+  resistance). Use the actual defender level or the retained power.
+  An on-cast Chance draws once even at 0 or 100. A defensive Chance
+  component describes strength. Special actions keep their own decision.
+- `absorption` is optional. If provided include all five fields. School
+  and self eligibility also respect the selected ward. `normal` quotes
+  one component at the target's current skill, target multiplier and
+  minimum. A fixed value is an integer from 1 to 1,000,000,000.
+  `full` needs the entire amount before rolling. `partial` needs some
+  room and available budget. `cancel` also intercepts at zero recovery.
+  `debit` caps self recovery across all contacts and returns at the
+  original payment, zero for a free cast. Only explicit `uncapped`
+  removes that debit cap. CHAR still bounds recovery.
+- Reflection limit is 0–16. Omit `physical_return` for direct response.
+  With a profile use positive checked flight settings in metres,
+  metres per second and milliseconds. Radius 0.001–4, speed 0.01–500,
+  lifetime 1–60,000. Aim once at the prior sender.
+  First intervening contact dissipates the component. No splash or
+  extra payment. Same-location save retains only unfinished local work.
+- In `magic.timed`, keep a supported clock ID in `timing`. To allow
+  old active rounds when switching a model to `calendar-seconds`,
+  set `"continue_from":["rounds"]` on its complete value. Keep the
+  original timing profile available and unchanged. No other behavior
+  may change. Existing effects finish under their saved timing and
+  new casts use the current clock. No conversion is implemented.
+  Independent, strongest, replace, refresh and extend remain separate.
+  Extension consumes oldest first. Refresh clocks run concurrently.
+  Details list the surviving portions of a merged timer. Adjacent
+  extension samples from one field share an owner. A merged timer can
+  retain up to 128 live portions. Refusing a further distinct portion
+  leaves the existing timer and charge unchanged.
+  Dispel removes the chosen bundle's remaining share. Equipment uses
+  the actual unit and slot. Its maintenance runs even while suppressed.
+- Use `warning_units` in the model's own units. Zero disables warnings.
+  A `data.actor-baseline-v1` patch of `actor.baseline`, path `vitals`,
+  ID `player`, can set `"blink":true`. The stock compact warning then
+  alternates every 250 ms during simulation. Paused icons and details
+  stay readable. Translate `effects.*` tokens in the `hud` catalog.
+  Fallback icons have no gameplay significance.
+
+See [targeted fixtures and limits](../../../design_docs/development/evidence/IMP-058-DELIVERY-2026-12-28.md).

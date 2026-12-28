@@ -105,6 +105,17 @@ func warning_checks() -> void:
 	check("capped remaining strength and equivalent detection cover the loss",false,warnings.has("resist-fire") or warnings.has("detect-enemy"))
 	warnings = timed.warning_losses(records,["resist-fire","detect-enemy"],false)
 	check("suppressed replacements cannot hide real loss",true,warnings.has_all(["resist-fire","detect-enemy"]))
+	var ward: Dictionary = timed.model("spell-reflection").value
+	var narrow := ward.duplicate(true)
+	narrow.counter["effects"] = ["paralysis"]
+	narrow.counter["sources"] = ["spell"]
+	var pair := {"first":{"id":"first","model":ward,"power":50,"expires_ms":1000,"expires_fraction":0},
+		"last":{"id":"last","model":narrow,"power":50,"expires_ms":2000,"expires_fraction":0}}
+	check("narrow ward leaves a loss",true,timed.warning_losses(pair,pair.keys(),false).has("first"))
+	pair.first.model = narrow; pair.last.model = ward
+	check("later broad coverage suffices",false,timed.warning_losses(pair,pair.keys(),false).has("first"))
+	pair.last.expires_ms = 1000
+	check("simultaneous loss warns both",true,timed.warning_losses(pair,pair.keys(),false).has_all(pair.keys()))
 	var queue := preload("res://scripts/ui/hud_notices.gd").new()
 	queue.bind(scope,shell.gameplay_hud.profile.notices)
 	for line: String in ["Spell effect failed.","No effect.","No effect."]:
@@ -159,10 +170,71 @@ func active_checks() -> void:
 		var step := tick(500)
 		if not step.ok: observations.warning_step = step; check("warning clock",true,false); return
 	var view: Dictionary = core.timed_effects.disclosed_effects(scope,actor)
-	var enemy: Array = view.groups.filter(func(g): return g.id == first.source)
+	var enemy: Array = view.groups.filter(func(g): return g.id == first.origin.bundle)
 	check("active Treasure leaves Enemy expiry warning",true,later and enemy.size() == 1 and enemy[0].components[0].warning and enemy[0].components[0].lifetime == "expires in 1 round")
 	if DisplayServer.get_name() != "headless":
 		await frames(2); await shot("staggered-warning")
+	for id in ["starter-free-action","starter-light","starter-water-walking","starter-water-breathing","starter-shield","starter-detect-magic","starter-spell-absorption","starter-spell-reflection"]:
+		if shell.vitals_view._order.size() > shell.vitals_view.capacity: break
+		if not await cast_checked(id): return
+		await frames(2)
+	var ui: Control = shell.vitals_view
+	check("full list exceeds compact capacity",true,ui._order.size()>ui.capacity and ui.passive_effects.size()==ui.capacity)
+	await shot("active-overflow")
+	var facts := current_timed_facts()
+	await press(KEY_H); shell.deliver_input(); await frames(3)
+	check("H reaches full list","vitals_details",shell.windows.top().get("window"))
+	check("details visible and focused",true,shell.vitals_view._details_scroll.is_visible_in_tree() and host.get_viewport().gui_get_focus_owner()!=null)
+	await shot("active-details")
+	var scroll: ScrollContainer = ui._details_scroll
+	for i in 22:
+		var wheel := InputEventMouseButton.new()
+		wheel.position = scroll.get_global_rect().get_center()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN; wheel.pressed = true
+		host.get_viewport().push_input(wheel,true)
+	await frames(3)
+	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	check("overflow reaches final row",true,scroll.scroll_vertical > 0 and bar.value >= bar.max_value-bar.page-1)
+	await shot("active-tail")
+	await press(KEY_ESCAPE); shell.deliver_input(); await frames(3)
+	check("Escape returns",true,shell.windows.top().is_empty())
+	check("inspection is inert",facts,current_timed_facts())
+	var baseline: Dictionary = host.controller.controls.effective()
+	var remap := baseline.duplicate(true)
+	remap.actions.status.keyboard[0] = {"kind":"key","code":KEY_P}
+	remap.actions.status.controller[0] = {"kind":"button","code":JOY_BUTTON_LEFT_STICK}
+	check("remap effect inspection",true,shell.action_input.configure(remap))
+	await press(KEY_H); shell.deliver_input()
+	check("old binding stays idle",true,shell.windows.top().is_empty())
+	await press(KEY_P); shell.deliver_input()
+	check("mapped status reaches details","vitals_details",shell.windows.top().get("window"))
+	await frames(2)
+	select_control("Status"); await frames(3)
+	check("ordinary status still reachable","status-info",shell.windows.top().get("window"))
+	for step in 2:
+		if not shell.status_view.active(): break
+		await press(KEY_ESCAPE); shell.deliver_input(); await frames(2)
+	check("ordinary status returns to play",true,shell.windows.top().is_empty())
+	var prior: int = shell.action_input.selected_controller
+	shell.action_input.connection_changed(42,true)
+	check("select connected test controller",true,shell.action_input.select_controller(42))
+	for down: bool in [true,false]:
+		var event := InputEventJoypadButton.new()
+		event.device = 42; event.button_index = JOY_BUTTON_LEFT_STICK; event.pressed = down
+		host.get_viewport().push_input(event)
+		await frames(2); shell.deliver_input()
+	check("selected pad reaches details","vitals_details",shell.windows.top().get("window"))
+	shell.action_input.select_controller(prior)
+	shell.action_input.connection_changed(42,false)
+	if shell.windows.top().get("window") == "vitals_details":
+		await press(KEY_ESCAPE); shell.deliver_input()
+	shell.action_input.configure(baseline)
+	for step in 16:
+		if effect_rows("detect-enemy").is_empty(): break
+		if not tick(500).ok: break
+	await frames(3)
+	check("expired icon releases while later magic remains",true,effect_rows("detect-enemy").is_empty() and first.origin.bundle not in ui._order and not ui._order.is_empty())
+	await frames(3); await shot("after-expiry")
 
 func book() -> void:
 	presentation_checks()
@@ -177,6 +249,12 @@ func book() -> void:
 		check("learned stable spell "+id,true,not intent.is_empty())
 		if intent.is_empty(): return
 		var quote: Dictionary = core.casting.selection_quote(intent)
+		# Controlled expert projection for expensive classic recipes. Keep
+		# authored prices, school practice and real payment.
+		if quote.ok and quote.cost > mana():
+			core.actors._actors[actor].derived.skills[school].live = 110
+			observations.book[id+"-skill"] = 110
+			quote = core.casting.selection_quote(intent)
 		check("affordable "+id,true,quote.ok and quote.cost <= mana())
 		if not quote.ok or quote.cost > mana(): observations.failure = quote; return
 		var before := mana(); var uses := practice(school)

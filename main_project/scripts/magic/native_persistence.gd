@@ -17,7 +17,7 @@ func save_revision(_scope: String) -> String:
 func save_capture(request: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref()
 	if c.casting.dungeon_pending(): return fail("Wait for the dungeon spell to resolve.")
-	if not c._save_capture or request.get("session") != c.snapshot().session or not a._handoff.is_empty() or not a._learning.is_empty() or not c.casting._work.is_empty() or not c.casting._step.is_empty() or not c.casting._immediate.is_empty() or not c.casting._admission_offsets.is_empty() or not c.health_effects.capture_ready(): return fail("Settled current MAGIC capture required.")
+	if not c._save_capture or request.get("session") != c.snapshot().session or not a._handoff.is_empty() or not a._learning.is_empty() or not c.casting._work.is_empty() or not c.casting._step.is_empty() or not c.casting._immediate.is_empty() or not c.casting._admission_offsets.is_empty() or not c.health_effects.capture_ready(): return fail("Wait for the spell or effect to finish resolving, then save again.")
 	var actors: Dictionary = a._actors.duplicate(true)
 	if not actors.has(c.player_actor): actors[c.player_actor] = a._state(c.player_actor).duplicate(true)
 	var payload := {"schema":VERSION,"serial":a._serial,"actors":actors,"casting":c.casting.native_state(),"active_effects":c.timed_effects.has_effects()}

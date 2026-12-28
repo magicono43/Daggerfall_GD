@@ -420,7 +420,8 @@ qualifications also apply to the audit waves and task cards.
 | [IMP-038 Increment 3 and parent](evidence/IMP-038-3-RECOVERY-2026-12-27.md#user-acceptance) · accepted | Playable quest and world restoration through `426e6c3b` supplies the native continuation path for [IMP-036](tasks/IMP-036.md#delivery-sequence). |
 | [IMP-036 Increment 1](evidence/IMP-036-1-STARTS-2026-12-27.md#user-acceptance) · accepted | The two starts through `c9161ecf` use the delivered spell, effect and local climate services. |
 | [IMP-036 Increment 2 and parent](evidence/IMP-036-2-OPENING-2026-12-27.md#user-acceptance) · accepted | Both starts through `2335bf4c` use real QUEST activation and IMP-038 restoration. The opening uses the delivered portions of IMP-033/035/058. Their wider obligations remain open. |
-| [IMP-033 remaining work](handoffs/IMP-033-REMAINING-WORK-PROMPT.md) · [targeted integration](evidence/IMP-033-DELIVERY-2026-12-28.md) | Review the created town cast, installed profiles and service boundary. IMP-058 still requires IMP-033. IMP-046 retains paid spell settlement. |
+| [IMP-033](evidence/IMP-033-DELIVERY-2026-12-28.md#user-acceptance) · accepted | Casting through `0ecff3dd` satisfies IMP-058's remaining prerequisite. IMP-046 retains paid spell settlement. |
+| [IMP-058 delivery](evidence/IMP-058-DELIVERY-2026-12-28.md) · for review | Builds on accepted IMP-023 and IMP-033. IMP-034 still requires IMP-058. |
 
 For the M3 trip, IMP-026 means through Increment 2, IMP-035 means the
 required environment and IMP-059 means the playable travel scope. Finish
