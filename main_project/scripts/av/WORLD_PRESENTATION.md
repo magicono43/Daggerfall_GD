@@ -1,5 +1,104 @@
 # World presentation — IMP-024 Increment 1
 
+## Seasonal exterior art
+
+[Shipped rules](../../content/av/exterior.json) use the existing
+`data.world-presentation-v1` capability and catalog. See the
+[installed examples and gameplay checks](../../tests/seasonal_cases.gd).
+An author can patch the calendar separately with `data.calendar-clock-v1`.
+
+```json
+{
+  "domain":"time.calendar","path":"policy","operation":"patch",
+  "entries":[{"id":"world","value":{"seasons":{
+    "winter":355,"spring":80,"summer":160,"fall":250
+  }}}]
+}
+```
+
+Save the contribution as `calendar.json` beside this `mod.json` in
+`Mods/LateWinter/` under the active profile root. Enable the package
+before creating a character. A ZIP uses the same files at its root.
+
+```json
+{
+  "manifest_version":1,"id":"latewinter","name":"Late Winter",
+  "version":"1.0.0","content":["calendar.json"],
+  "capabilities":["data.calendar-clock-v1"]
+}
+```
+
+Replace all four distinct whole days (1–360). Starts are inclusive at
+midnight. The most recent start wraps across year end. This example
+leaves day 340 in fall. A changed calendar requires a compatible character.
+[Weather rows](../time/ENVIRONMENT.md) control precipitation separately.
+
+For example, give the Daggerfall region a different winter ground,
+vegetation and one roof record. Use a new ID once, then patch that ID.
+
+```json
+{
+  "domain":"av.world-presentation","path":"catalog","operation":"add",
+  "entries":[{"id":"daggerfall-winter","value":{
+    "schema":"world-presentation-v1","kind":"exterior",
+    "region":"packs/classic#region-17",
+    "ground":{"winter":103},"nature":{"winter":507},
+    "models":{"winter":{"169/0":369}},
+    "tint":{"winter":[0.9,1,0.95]},
+    "provenance":{"source":"Example regional winter"}
+  }}]
+}
+```
+
+To ship both examples, list the second file in `content` and add
+`data.world-presentation-v1` to `capabilities`. A dependent package can
+patch that record by ID. Loose contributions in `Overrides/` are last.
+An unsupported source record can fail a required view during preparation.
+Check the real site's floor, model and scenery records on every selected
+bank. A live locked profile requires a new publication to change art.
+
+Each rule selects **one** category, climate, region or site. For the
+latter three use a stable geography reference of the corresponding kind.
+Duplicate selectors, unknown references, empty choices and unknown seasons
+are errors. One required category record per published stock category
+supplies `all` values for ground, nature, base and snow. A patch replaces
+each named field in full. Resolve category, exact climate, region, then
+placed site, with `all` followed by the current season at each level.
+Missing fields inherit. No region means no regional overlay. Each model
+key inherits independently across these levels. Generated terrain uses
+its own pixel, including any street fallback. LOC uses the placed site's
+geography. Origin shifts change neither.
+
+- `ground` selects a classic archive 0–499, `nature` selects 500–511.
+  Only compatible records work. The selected images must exist at use.
+  `tint` is a generated foliage RGB multiplier from 0 through 2 per
+  channel. Stock uses white. Exact scenery profiles take precedence,
+  followed by a modded original profile and then the selected classic flat.
+- `base` is the building family offset (0 through 400 in hundreds).
+  `snow` enables the winter increment on eligible model sets.
+  `exterior-models` defines remapped families, exact fixed archives and
+  dry sets. The pinned record exceptions are in
+  [the resolver](../data/exterior_art.gd). An explicit `models` map wins
+  even over those defaults. Use up to 256 original `archive/record` keys
+  per season, archives 0–511 and records 0–127. Each value supplies the
+  destination archive, keeping the record. Map to the source archive for
+  an explicit unchanged surface. Mesh UVs still use original dimensions.
+- Shipped PH, Gothway and automatically derived street art follow this
+  policy. A custom v1 location assembly keeps its fixed choices. Opt in
+  with `"seasonal_art":true` and a nature source, or set false to pin
+  the authored layout. Opt-in delegates classic model slots to the seasonal
+  policy. Use site overrides for deliberate substitutions. Nonclassic
+  meshes, people, lights, markers and interiors keep their own sources.
+
+The locked catalog owns the selector index. WORLD holds one shared
+ground texture set per selected archive and one material per resident
+climate/region pair. Last release drops the bank. The LOC root retains
+only current material and billboard bindings, source keys and anchors
+until retirement. Updates stage privately against the current AV preset.
+Stock plant placements remain stable. Optional trees keep the scheduler.
+SAVE stores no art or history. A reader resolves from compatible content,
+the restored location and TIME before exposure.
+
 ## Generated terrain
 
 [Terrain display](terrain_display.gd) shares materials and static
@@ -12,18 +111,19 @@ color toward the configured ground at nadir.
 
 | Appearance input | Stock rendering |
 | --- | --- |
-| `tile` | 0 bed, 1 beach, 2 meadow, 3 rock. Use records 0–3 of the host ground archive (PH 302), frame 0. Higher symbolic slots reuse that bank modulo four with an extra stable hue. |
+| `tile` | 0 bed, 1 beach, 2 meadow, 3 rock. Use records 0–3 of the pixel’s resolved ground archive, frame 0. Higher symbolic slots reuse that bank modulo four with an extra stable hue. |
 | `turns` | Quarter turns of the shared four-repeat lattice UV. Select the dominant interpolated axis, X first on ties. |
 | `material` | Stock names retain neutral tint. Winter cools and amber warms. Other symbolic names use a deterministic hue. |
 | `transition` | Weight the four layers and normalize in the shader. Stock water, beach, grass and rock use 1, 1.35, 1.2 and 1.8. Other names get a deterministic positive weight. |
 
-The classic image reader uses the user's read-only game files. Missing
-optional ground art uses a flat per-slot fallback. Water has its own
-translucent plane. The original RMB retains its authored tiles and
-required scenery. Its `nature_border` and `nature_archive` choose the
-generated billboard palette. Preserve record order and repeated choices.
-An empty palette suppresses this optional artwork. Skip missing optional
-trees. Sample one static frame with the resolved pivot and size. Scrub
+The classic image reader uses the user's read-only game files. Required
+ground and placed scenery must load under cover. Water retains its own
+translucent plane. The original RMB retains authored tile IDs and UVs.
+A host's `nature_border` chooses generated records in order with repeats.
+Seasonal hosts without a border use records 1–31. Fixed v1 hosts without
+a border suppress generated artwork. Missing optional classic records
+appear in the omission diagnostics for that bank. Selected profiles must
+load. Sample one static frame with the resolved pivot and size. Scrub
 and aquatic profiles use 18% scale. One fixed-Y MultiMesh batch per
 profile per cell, 520 m visibility range. No animated plant logic,
 script permission, new asset format or interactive vegetation.
@@ -187,9 +287,9 @@ preserving original geometry without requiring imported tangent attributes.
 root's materials. Stale settings/content revisions fail. It never replaces nodes,
 door transforms, interaction points, collision or saved identities.
 
-LOC's already-validated dungeon palette/material slots remain the actual climate
-imagery consumer. New season/daylight/fog projections and restored context handoffs
-remain real-provider integration obligations; this module does not invent them.
+LOC retains the dungeon and interior palettes. The exterior view projects
+the resolved climate reference and TIME season to the model surface policy.
+Daylight, lamps and windows retain their existing environment owners.
 
 ## Decorative billboards
 

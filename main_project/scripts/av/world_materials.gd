@@ -243,9 +243,9 @@ func bind_root(root: Node, context: Dictionary = {}) -> Dictionary:
 		_bindings[node.get_instance_id()] = update
 		if not node.tree_exited.is_connected(_queue_prune): node.tree_exited.connect(_queue_prune)
 	return {"ok":true}
-func prepare(node: MeshInstance3D, originals: Array, context: Dictionary, preset: Dictionary) -> Dictionary:
+func prepare(node: MeshInstance3D, originals: Array, context: Dictionary, preset: Dictionary, replacement := {}) -> Dictionary:
 	if node.has_meta("world_palette"):
-		var palette: Dictionary = node.get_meta("world_palette")
+		var palette: Dictionary = node.get_meta("world_palette") if replacement.is_empty() else replacement
 		var built := AV.dungeon_material(palette,preset)
 		if not built.ok: return built
 		var emission := PackedVector3Array(); emission.resize(128)
@@ -260,6 +260,8 @@ func prepare(node: MeshInstance3D, originals: Array, context: Dictionary, preset
 			if not surface.ok:
 				if surface.get("kind") == "missing": continue
 				return surface
+			for variant in surface.value.variants:
+				if variant.when.has("season"): palette.seasonal_variants = true
 			var probe := StandardMaterial3D.new()
 			var region: Vector4 = palette.regions[index]
 			probe.albedo_texture = ImageTexture.create_from_image(palette.image.get_region(Rect2i(int(region.x),int(region.y),int(region.z),int(region.w))))
@@ -348,17 +350,40 @@ func image(source: Dictionary, alpha_index := -1) -> Dictionary:
 		result = media.export_resource(source.provider,source.key,"image",definitions.content_ticket())
 	else:
 		if classic == null: return {"ok":false,"kind":"classic_unavailable"}
-		var decoded: Dictionary = classic.read_record("TEXTURE.%03d" % source.archive,{"record":int(source.record),"frame":int(source.frame)})
+		var decoded: Dictionary
+		if source.frame == 0 and source.archive <= 511 and source.record <= 127 and classic.has_method("location_texture"):
+			decoded = classic.location_texture(int(source.archive),int(source.record))
+		else:
+			decoded = classic.read_record("TEXTURE.%03d" % source.archive,{"record":int(source.record),"frame":int(source.frame)})
 		if not decoded.ok: return decoded
 		var palette: Dictionary = classic.read_record("PAL.PAL",{"record":0,"frame":0})
 		if not palette.ok: return palette
-		result = preload("res://scripts/av/classic_media_inspector.gd").new().image_resource(decoded.value,palette.value,alpha_index)
+		result = preload("res://scripts/av/classic_media_inspector.gd").new().image_pixels(decoded.value,palette.value,alpha_index)
 	if not result.ok: return result
 	var pixels: Image = result.get("image",result.get("resource",{}).get("image"))
 	if pixels == null or pixels.is_empty() or pixels.get_width() > 8192 or pixels.get_height() > 8192: return {"ok":false,"kind":"required_image_unavailable"}
-	_images[key] = {"ok":true,"image":pixels,"provenance":result.provenance.duplicate(true)}
+	_images[key] = {"ok":true,"image":pixels,"scale":result.get("scale",Vector2.ZERO),"provenance":result.provenance.duplicate(true)}
 	return _images[key].duplicate(true)
 static func valid_context(context: Dictionary) -> bool:
 	for key in context:
 		if key not in ["surface","climate","season","daylight","fog","space"] or not context[key] is String or context[key].is_empty() or context[key].length() > 128: return false
 	return true
+
+## Selected exact profiles outrank an author's original-family replacement.
+## Otherwise derive the classic static flat from the selected record itself.
+func nature_profile(archive: int, record: int, original: int) -> Dictionary:
+	var selection: Dictionary = definitions.point_query(Data.DOMAIN,{"op":"nature","archive":archive,"record":record,"original":original})
+	if not selection.ok: return selection
+	if selection.profile != "":
+		var read := definition(selection.profile,"billboard")
+		if not read.ok: return read
+		return {"ok":true,"id":selection.profile,"value":read.value}
+	var source := {"kind":"classic","archive":archive,"record":record,"frame":0}
+	var decoded := image(source,0)
+	if not decoded.ok: return decoded.merged({"optional":true})
+	var size: Vector2 = Vector2(decoded.image.get_size())*(Vector2.ONE+decoded.scale/256.0)*0.025
+	if not size.is_finite() or size.x <= 0 or size.y <= 0 or size.x > 64 or size.y > 64:
+		return {"ok":false,"reason":"Invalid classic nature size."}
+	return {"ok":true,"id":"nature-%d-%d"%[archive,record],"value":{"frames":[source],"durations":[0.2],
+		"static_frame":0,"phase":"independent","group":"","size":[size.x,size.y],"pivot":[0.5,1.0],
+		"alpha":"cutout","facing":"fixed-y","independent":false,"shadows":false}}

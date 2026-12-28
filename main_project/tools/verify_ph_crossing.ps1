@@ -37,6 +37,7 @@ param(
     [ValidateSet('clean','recovery','group')][string]$QuestDeaths='',
     [switch]$QuestKnowledge,
     [switch]$QuestRecovery,
+    [ValidateSet('summer','edge','desert','shift','snow','art','room','return','incompatible','repair','fault','mixed','invalid','boundary')][string]$Seasonal,
     [switch]$VerboseEngine
 )
 if($Commerce -eq 'guild'){
@@ -250,6 +251,7 @@ if($Commerce){
 if($Focus -like 'town-placed*'){$extra+=@('tests/fixtures/InnStaff/mod.json','tests/fixtures/InnStaff/staff.json','tests/fixtures/inn_staff_loose.json')}
 if($Focus -like 'town-*'){$extra+=@('tests/talk_mod_cases.gd','tests/talk_cases.gd','tests/placed_cases.gd','tests/civilian_cases.gd','tests/settlement_cases.gd','tests/map_name_cases.gd','tests/map_cases.gd','tests/fast_travel_cases.gd','tests/map_mod_cases.gd','tests/terrain_play_cases.gd','tests/exterior_area_cases.gd')}
 $extra+=@('tests/terrain_cases.gd','tests/geography_source_observation.json','tests/startup_media_fixture.gd','tests/climate_cases.gd')
+if($Seasonal -or $Focus -eq 'town-fast-route'){$extra+=@('tests/seasonal_cases.gd','tests/mod_cases.gd')}
 if($Focus -eq 'origin-ground' -or $Focus -like 'area-ground*'){$extra+='tests/terrain_play_cases.gd'}
 $extra+=@('content/text/hud.csv','content/text/portable_lights.csv','content/text/quick_use.csv','content/text/recovery.csv')
 if($Focus -like 'area-*' -or $Focus -like 'origin-areas*' -or $Focus -in @('outside','origin-changed','origin-view','origin-reload')){
@@ -270,6 +272,10 @@ foreach($entry in (@(Get-ChildItem "$project/scripts","$project/content" -File -
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $run $(if($Focus -in @('reader','outside','returned','remains-read')){''+$Focus+'-source-identity.json'}else{'source-identity.json'}))
+if($Seasonal){
+    if($Focus -notin 'town-fast-writer','town-fast-reader'){throw 'Use a Fast Travel writer or copied reader for seasonal play.'}
+    $Seasonal | Set-Content -LiteralPath (Join-Path $run 'seasonal')
+}
 $manifest=Get-Content -Raw -LiteralPath "$project/content/scenarios/ph_geometry_resources.json" | ConvertFrom-Json
 $guards=@()
 try {

@@ -572,7 +572,7 @@ func _meadow(h) -> void:
 	var amber: bool = h.stage == "area-recolor"
 	h.observations.rendered_meadow = {"position":_position(h),"terrain":terrain,"turn":uv,"tint":tint}
 	h.check("loose material at live contact",true,terrain.available and not terrain.authored and terrain.surface == "packs/stock#grass" and terrain.height_m == 318 and terrain.material == ("amber" if amber else "winter") and terrain.turns == 1 and hit.get("terrain",{}).get("surface") == terrain.surface and absf(hit.position.y-terrain.local_y) < 0.002)
-	h.check("ground mesh has the turn and tint",true,uv.is_equal_approx(Vector2.DOWN) and (tint.r > tint.b) == amber and b.visual.is_visible_in_tree() and b.mesh.surface_get_material(0) == w.residency._window.coverage.display.ground)
+	h.check("ground mesh has the turn and tint",true,uv.is_equal_approx(Vector2.DOWN) and (tint.r > tint.b) == amber and b.visual.is_visible_in_tree() and b.mesh.surface_get_material(0) == b.art.material)
 	if h.rendered and h.result().ok:
 		h.aim(w.spatial.translation+Vector3(116,0,-45))
 		await h.frames(3)

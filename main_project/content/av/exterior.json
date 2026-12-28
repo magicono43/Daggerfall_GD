@@ -1,0 +1,348 @@
+{
+  "domain": "av.world-presentation",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "exterior-ocean",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "exterior",
+        "category": "Ocean",
+        "ground": {
+          "all": 402,
+          "winter": 403
+        },
+        "nature": {
+          "all": 504,
+          "winter": 505
+        },
+        "base": {
+          "all": 400
+        },
+        "snow": {
+          "all": false,
+          "winter": true
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT MapsFile, TerrainMaterialProvider and ClimateSwaps"
+        }
+      }
+    },
+    {
+      "id": "exterior-desert",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "exterior",
+        "category": "Desert",
+        "ground": {
+          "all": 2,
+          "winter": 2
+        },
+        "nature": {
+          "all": 503,
+          "winter": 503
+        },
+        "base": {
+          "all": 0
+        },
+        "snow": {
+          "all": false,
+          "winter": false
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT MapsFile, TerrainMaterialProvider and ClimateSwaps"
+        }
+      }
+    },
+    {
+      "id": "exterior-desert2",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "exterior",
+        "category": "Desert2",
+        "ground": {
+          "all": 2,
+          "winter": 2
+        },
+        "nature": {
+          "all": 503,
+          "winter": 503
+        },
+        "base": {
+          "all": 0
+        },
+        "snow": {
+          "all": false,
+          "winter": false
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT MapsFile, TerrainMaterialProvider and ClimateSwaps"
+        }
+      }
+    },
+    {
+      "id": "exterior-mountain",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "exterior",
+        "category": "Mountain",
+        "ground": {
+          "all": 102,
+          "winter": 103
+        },
+        "nature": {
+          "all": 510,
+          "winter": 511
+        },
+        "base": {
+          "all": 100
+        },
+        "snow": {
+          "all": false,
+          "winter": true
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT MapsFile, TerrainMaterialProvider and ClimateSwaps"
+        }
+      }
+    },
+    {
+      "id": "exterior-rainforest",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "exterior",
+        "category": "Rainforest",
+        "ground": {
+          "all": 402,
+          "winter": 403
+        },
+        "nature": {
+          "all": 500,
+          "winter": 500
+        },
+        "base": {
+          "all": 400
+        },
+        "snow": {
+          "all": false,
+          "winter": true
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT MapsFile, TerrainMaterialProvider and ClimateSwaps"
+        }
+      }
+    },
+    {
+      "id": "exterior-swamp",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "exterior",
+        "category": "Swamp",
+        "ground": {
+          "all": 402,
+          "winter": 403
+        },
+        "nature": {
+          "all": 502,
+          "winter": 502
+        },
+        "base": {
+          "all": 400
+        },
+        "snow": {
+          "all": false,
+          "winter": true
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT MapsFile, TerrainMaterialProvider and ClimateSwaps"
+        }
+      }
+    },
+    {
+      "id": "exterior-subtropical",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "exterior",
+        "category": "Subtropical",
+        "ground": {
+          "all": 2,
+          "winter": 2
+        },
+        "nature": {
+          "all": 501,
+          "winter": 501
+        },
+        "base": {
+          "all": 0
+        },
+        "snow": {
+          "all": false,
+          "winter": false
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT MapsFile, TerrainMaterialProvider and ClimateSwaps"
+        }
+      }
+    },
+    {
+      "id": "exterior-mountainwoods",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "exterior",
+        "category": "MountainWoods",
+        "ground": {
+          "all": 102,
+          "winter": 103
+        },
+        "nature": {
+          "all": 506,
+          "winter": 507
+        },
+        "base": {
+          "all": 300
+        },
+        "snow": {
+          "all": false,
+          "winter": true
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT MapsFile, TerrainMaterialProvider and ClimateSwaps"
+        }
+      }
+    },
+    {
+      "id": "exterior-woodlands",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "exterior",
+        "category": "Woodlands",
+        "ground": {
+          "all": 302,
+          "winter": 303
+        },
+        "nature": {
+          "all": 504,
+          "winter": 505
+        },
+        "base": {
+          "all": 300
+        },
+        "snow": {
+          "all": false,
+          "winter": true
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT MapsFile, TerrainMaterialProvider and ClimateSwaps"
+        }
+      }
+    },
+    {
+      "id": "exterior-hauntedwoodlands",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "exterior",
+        "category": "HauntedWoodlands",
+        "ground": {
+          "all": 302,
+          "winter": 303
+        },
+        "nature": {
+          "all": 508,
+          "winter": 509
+        },
+        "base": {
+          "all": 300
+        },
+        "snow": {
+          "all": false,
+          "winter": true
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT MapsFile, TerrainMaterialProvider and ClimateSwaps"
+        }
+      }
+    },
+    {
+      "id": "exterior-models",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "exterior-models",
+        "families": [
+          2,
+          7,
+          9,
+          11,
+          12,
+          14,
+          16,
+          17,
+          19,
+          20,
+          22,
+          23,
+          24,
+          25,
+          26,
+          28,
+          29,
+          35,
+          37,
+          38,
+          40,
+          41,
+          42,
+          44,
+          45,
+          47,
+          48,
+          58,
+          60,
+          61,
+          63,
+          64,
+          66,
+          68,
+          69,
+          74,
+          79,
+          80,
+          82,
+          83
+        ],
+        "fixed": [
+          79,
+          80,
+          82,
+          83
+        ],
+        "dry": [
+          11,
+          16,
+          19,
+          20,
+          22,
+          23,
+          24,
+          25,
+          28,
+          37,
+          40,
+          41,
+          44,
+          45,
+          47,
+          48,
+          60,
+          63,
+          66,
+          68,
+          74
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 MIT ClimateSwaps.ApplyClimate and GetClimateTextureInfo"
+        }
+      }
+    }
+  ]
+}

@@ -14,6 +14,7 @@ static func cases() -> Dictionary:
 		"world.variants": _variant,
 		"world.arrivals": _remove_geography,
 		"world.terrain": _remove_geography,
+		"av.world-presentation": _exterior,
 		"rule.holidays": _holiday,
 		"npc.archetypes": _slot,
 		"session.scenarios": _scenario,
@@ -37,6 +38,12 @@ static func fault(resources: Dictionary, domain: String) -> Dictionary:
 
 static func _remove(changed: Dictionary, key: String) -> void:
 	changed.erase(key)
+
+static func _exterior(changed: Dictionary) -> void:
+	var row: Dictionary = _copy_records(changed,"av.world-presentation:catalog")["exterior-ocean"]
+	row.value.erase("category")
+	row.value.region = "packs/classic#missing"
+	row.fields.region = {"provider":"probe.art","file":"missing.json","token":"art-region"}
 
 static func _quest_reference(changed: Dictionary) -> void:
 	var record: Dictionary = _copy_records(changed,"faction-quest.inputs:packs/dfu")["quest-001"]

@@ -246,7 +246,7 @@ static func _bound_exterior(stage: Dictionary, extent: Dictionary) -> Dictionary
 	stage.body_nodes[body.get_instance_id()] = body
 	if whole_floor and stage.occurrences.size() == 1:
 		stage.map_runtime["perimeter"] = body
-		stage.map_runtime["terrain_art"] = {"ground_archive":stage.input.data.location_assembly.ground_archive,
+		stage.map_runtime["terrain_art"] = {"seasonal":stage.has("exterior_art"),"ground_archive":stage.input.data.location_assembly.ground_archive,
 			"nature_archive":stage.input.data.location_assembly.get("nature_archive",0),
 			"nature_border":stage.input.data.location_assembly.get("nature_border",[])}
 	stage.environment = preload("res://scripts/loc/dungeon_environment.gd").new()
@@ -271,6 +271,10 @@ static func nature(owner: Node, stage: Dictionary, ground: Dictionary, placed: N
 	for slot in bytes.size():
 		var record := (int(bytes[slot])>>2)-1
 		if bytes[slot] == 255 or record < 1: continue
+		if stage.has("exterior_art"):
+			placements.append({"id":"nature-"+Hash.digest([stage.input.identity,key,slot]),"original":archive,"record":record,
+				"anchor":Frame.point([256*(slot%16),2,256*(16-floori(slot/16.0))])})
+			continue
 		var selector: Dictionary = owner.registry.point_query("av.world-presentation",{"archive":archive,"record":record})
 		if selector.ok and selector.profile.is_empty() and stage.input.get("automatic",false):
 			var pixels: Dictionary = stage.materials.image(archive,record,0)
@@ -290,7 +294,7 @@ static func nature(owner: Node, stage: Dictionary, ground: Dictionary, placed: N
 		var centre := Frame.point([2048,2,2048])
 		for index in 96:
 			var record := int(border[index%border.size()])
-			if not profiles.has(record):
+			if not stage.has("exterior_art") and not profiles.has(record):
 				var read: Dictionary = owner.registry.point_query("av.world-presentation",{"archive":archive,"record":record})
 				if not read.ok or read.profile.is_empty(): return failure("Unresolved woodland border profile.")
 				profiles[record] = read.profile
@@ -298,7 +302,10 @@ static func nature(owner: Node, stage: Dictionary, ground: Dictionary, placed: N
 			var distance := 2048+48+(index*79)%185
 			var side := floori(index/24.0)
 			var delta := Frame.point([along*4096,0,distance]).rotated(Vector3.UP,side*PI*0.5)
-			placements.append({"id":"border-"+str(index),"profile":profiles[record],"anchor":centre+delta})
+			if stage.has("exterior_art"):
+				placements.append({"id":"border-"+str(index),"original":archive,"record":record,"anchor":centre+delta})
+			else: placements.append({"id":"border-"+str(index),"profile":profiles[record],"anchor":centre+delta})
+	if stage.has("exterior_art"): return stage.exterior_art.nature(placed,placements)
 	if placements.is_empty(): return {"ok":true}
 	var visuals := preload("res://scripts/av/world_billboards.gd").new()
 	visuals.resources = owner.presentation

@@ -98,9 +98,10 @@ control. M3 remains open.
 On December 28 the user [accepted IMP-033](evidence/IMP-033-DELIVERY-2026-12-28.md#user-acceptance)
 through `0ecff3dd` and [IMP-058](evidence/IMP-058-DELIVERY-2026-12-28.md#user-acceptance)
 through `c83a6181`. The user also [accepted IMP-034](evidence/IMP-034-WORK-2026-12-28.md#user-acceptance)
-through `d2ae6b80`. The last M3 implementation task is
-[environment and playback](tasks/IMP-035.md) ([consolidated assignment](handoffs/IMP-035-REMAINING-WORK-PROMPT.md)).
-The [joint milestone checks](MILESTONES.md#m3) remain open.
+through `d2ae6b80` and [accepted IMP-035](evidence/IMP-035-WORK-2026-12-28.md#user-acceptance)
+through `78e94440`. All 18 assignments are accepted for M3. See the
+[M3 readiness review](evidence/M3-READINESS-REVIEW-2026-12-28.md) for evidence and gaps against the
+[joint milestone checks](MILESTONES.md#m3). M3 remains open.
 [M4](MILESTONES.md#m4) retains the wider
 travel integrations. CORE-009 and DEV-007 retain their existing deferrals.
 Comprehensive checkpoints and Windows exports require explicit authorization.

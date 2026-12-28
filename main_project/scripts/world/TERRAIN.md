@@ -245,7 +245,10 @@ density trial, weighted choice in stable ID order and its variant.
 Plant IDs combine the originating reference and the integer lattice
 address. No session stream, quality setting, activation order or ticket
 enters these choices. Stock seasons preserve the placement set. A mounted
-window observes committed TIME to update foliage tints. A sampler alone
+window uses [seasonal art](../av/WORLD_PRESENTATION.md#seasonal-exterior-art)
+for each resolved climate and optional region. DAY changes use committed
+TIME and the settled endpoint of scheduled activity. The generated bed
+and the fallback street patches bind the same material. A sampler alone
 subscribes only for applicable rules. A day change queries the calendar,
 replacing the decorative set only for a changed season. There are no
 plant interaction, collision or reward

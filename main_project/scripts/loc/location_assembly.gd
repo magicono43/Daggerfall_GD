@@ -98,7 +98,18 @@ func _stage_block(block: Dictionary, p: Dictionary) -> Dictionary:
 		_stage.location_buildings = {}
 		_stage.location_markers = {}
 		_stage.palette = {"material_slots":{}}
-		var grid: Dictionary = _stage.input.data.location_assembly.get("streets",{})
+		var assembly: Dictionary = _stage.input.data.location_assembly
+		var grid: Dictionary = assembly.get("streets",{})
+		var shipped: bool = str(_stage.input.winner.provider).begins_with("@shipped/") and _stage.ticket.request.layout in ["packs/ph#exterior","packs/classic#place-04328"]
+		if area.kind == "exterior" and presentation != null and core != null and assembly.get("seasonal_art",shipped or _stage.input.get("derived_art",false)):
+			var date: Dictionary = core.calendar.query()
+			if not date.ok: return date
+			var art := preload("res://scripts/av/exterior_view.gd").new()
+			var selected := art.configure(presentation,core.gates,_stage.input.data.location,date.calendar.season)
+			if not selected.ok: return selected
+			_stage.root.set_meta("exterior_art",art)
+			_stage.exterior_art = art
+			_stage.materials.exterior = art
 		if not grid.is_empty():
 			var problem := Streets.check_grid(grid,_stage.input.data.placements)
 			if not problem.is_empty(): return _result("incompatible_binding",problem)
@@ -239,6 +250,7 @@ func _placed_flats(block: Dictionary, p: Dictionary, placed: Node3D, area: Dicti
 		var t: Dictionary = r.get("texture",{})
 		var actor: bool = r.type == "person"
 		if not actor and not t.is_empty():
+			if _stage.has("exterior_art") and t.archive >= 500 and t.archive <= 511: continue
 			if area.kind=="exterior" and t.archive==210 and core!=null:
 				var lamp := OmniLight3D.new()
 				lamp.position = _record_pose(r,block,p).origin+Vector3.UP*1.6
@@ -346,6 +358,9 @@ func _ground(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionary:
 		for record: int in keys:
 			var image: Dictionary = _stage.materials.image(archive,record)
 			if not image.ok: return image
+			if _stage.has("exterior_art"):
+				image = _stage.exterior_art.pixels(_stage.exterior_art.selection.ground,record)
+				if not image.ok: return image
 			textures.append(ImageTexture.create_from_image(image.image))
 			var arrays := []
 			arrays.resize(Mesh.ARRAY_MAX)
@@ -359,12 +374,13 @@ func _ground(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionary:
 		var shape := ConcavePolygonShape3D.new()
 		shape.backface_collision = true
 		shape.set_faces(points)
-		_stage.ground_cache[cache_key] = {"mesh":mesh,"shape":shape,"textures":textures,"probes":probes,"points":points}
+		_stage.ground_cache[cache_key] = {"mesh":mesh,"shape":shape,"textures":textures,"records":keys,"probes":probes,"points":points}
 	var cached: Dictionary = _stage.ground_cache[cache_key]
 	for point: Vector3 in cached.points:
 		if not Frame.bounded(placed.transform*point): return _result("unsupported_geometry","Required ground exceeds qualified local precision extent.")
 	var visual := MeshInstance3D.new()
 	visual.mesh = cached.mesh
+	if _stage.has("exterior_art"): _stage.exterior_art.floors.append({"node":visual,"records":cached.records})
 	for index in cached.textures.size():
 		var material := StandardMaterial3D.new()
 		material.albedo_texture = cached.textures[index]

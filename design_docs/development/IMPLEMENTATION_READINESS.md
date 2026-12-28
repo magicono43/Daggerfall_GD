@@ -897,7 +897,11 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 | [IMP-033](evidence/IMP-033-DELIVERY-2026-12-28.md#user-acceptance) | Accepted through `0ecff3dd` on December 28. Paid services and joint checks remain separate. |
 | [IMP-058 acceptance](evidence/IMP-058-DELIVERY-2026-12-28.md#user-acceptance) | User accepted integrated defense, lifetime, restoration and HUD through `c83a6181`. Both prerequisites for [IMP-034](handoffs/IMP-034-REMAINING-WORK-PROMPT.md) are satisfied. Joint family and enchantment checks remain open. |
 | [IMP-034 acceptance](evidence/IMP-034-WORK-2026-12-28.md#user-acceptance) | Accepted through `d2ae6b80`. Condition admission is controlled pending IMP-048. Other joint integrations retain their gates. |
-| [IMP-035 assignment](handoffs/IMP-035-REMAINING-WORK-PROMPT.md) | Listed prerequisites accepted. [Connected implementation and focused verification](evidence/IMP-035-WORK-2026-12-28.md) cover the created character's weather, travel, indoor wait, native return, dungeon presentation and playback. [Independent review](evidence/IMP-035-WORK-2026-12-28.md#independent-review-of-c8fd10e2) covers the first rain hitch and additional profile and SAVE checks. No migration. Pending user review. M3 stays open. |
+| [IMP-035 acceptance](evidence/IMP-035-WORK-2026-12-28.md#user-acceptance) | Accepted through `78e94440`. Weather, travel, indoor wait, native return, dungeon presentation and playback include the [independent review](evidence/IMP-035-WORK-2026-12-28.md#independent-review-of-c8fd10e2) of the first rain hitch, profiles and SAVE. No migration. |
+
+All 18 M3 assignments have user acceptance for their M3 scope.
+The [M3 readiness review](evidence/M3-READINESS-REVIEW-2026-12-28.md) identifies remaining joint evidence.
+M3 acceptance stays open.
 
 The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).
 Earlier dated readiness statements describe their original scopes.

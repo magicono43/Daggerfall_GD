@@ -66,7 +66,7 @@ static func clock_frame(clock: Dictionary, seconds: float) -> int:
 	for index in clock.ends.size():
 		if at < clock.ends[index]: return index
 	return 0
-func prepare(placements: Array, expected: Dictionary) -> Dictionary:
+func prepare(placements: Array, expected: Dictionary, nature := {}) -> Dictionary:
 	if expected != token() or scope.is_empty(): return {"ok":false,"kind":"stale_presentation"}
 	_generation += 1
 	_prepared.clear()
@@ -77,7 +77,7 @@ func prepare(placements: Array, expected: Dictionary) -> Dictionary:
 	for placement in placements:
 		if not Data.E.keys(placement,["id","profile","anchor"]) or not Data.E.IDs.valid_id(placement.id) or instances.has(placement.id) or not placement.anchor is Vector3 or not placement.anchor.is_finite(): return {"ok":false,"kind":"invalid_billboard_placement"}
 		if not profiles.has(placement.profile):
-			var profile: Dictionary = resources.definition(placement.profile,"billboard")
+			var profile: Dictionary = nature[placement.profile] if nature.has(placement.profile) else resources.definition(placement.profile,"billboard")
 			if not profile.ok: return profile
 			var images: Array = []
 			var receipts: Array = []

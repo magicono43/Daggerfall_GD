@@ -726,7 +726,12 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 	if h.stage=="town-fast-live": h.shell.windows.no_ui_pause = false
 	if retry: c.sensing._busy = true
 	if interrupt:
-		await h.frames(1)
+		# Input delivery may precede the first travel dispatch. Suspend an
+		# actual in-flight TIME operation in either display mode.
+		for step in 12:
+			await h.frames(1)
+			if c.calendar.pending() or t.phase()!="advance": break
+		h.observations.suspended_at = [t.projection(),c.calendar.pending()]
 		var hold: int = c.gates.acquire("test-independent",w._scope,["simulation"])
 		var suspended := [t.projection(),c.calendar.query().timestamp]
 		await h.frames(4)
@@ -770,6 +775,13 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 	var reveal := func():
 		if h.observations.has("reveal") or t.phase()!="fade" or h.shell._arrival_cover.color.a>=1.0: return
 		var frame: Image = h.host.get_viewport().get_texture().get_image()
+		if h.stage in ["town-fast-writer","town-fast-reader","town-fast-interrupt"]:
+			var coverage: RefCounted = w.residency._window.coverage
+			var pixel: Array = w.spatial.point().pixel
+			var surface: RefCounted = coverage.active[Vector2i(pixel[0],pixel[1])]
+			var bank: Dictionary = surface.art
+			h.observations.uncovered_art = [pixel,coverage.display._season,bank.selection,bank.context]
+			h.check("settled ground at first reveal",true,coverage.art_error.is_empty() and coverage.display._season==c.climate.view.season and bank.context.category==c.climate.view.category and bank.selection.ground==303 and surface.mesh.surface_get_material(0)==bank.material)
 		h.observations.reveal = {"people":c.civilians.actors.size(),"alpha":h.shell._arrival_cover.color.a,"clock":c.calendar.committed_ms(w._scope),
 			"playable":w.playable(w._scope),"controlled":c.gates.gameplay_input(),"sky":c.climate.view.duplicate(true),
 			"position":w.spatial.point(),"saved":not frame.is_empty() and frame.save_png(h.sandbox.path_join("reveal.png"))==OK}
@@ -849,6 +861,10 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 		if not h.result().ok: return
 	var endpoint: Dictionary = finished[0][4]
 	if interrupt:
+		var cover: RefCounted = w.residency._window.coverage
+		var stop: Dictionary = cover.active[Vector2i(110,159)].art
+		h.observations.interrupted_art = [stop.context,stop.selection,cover.display._season,c.climate.view]
+		h.check("art at actual interruption",true,cover.display._season==c.calendar.query().calendar.season and cover.art_error.is_empty() and stop.context.category==c.climate.view.category and stop.selection.ground==303)
 		h.check("same instant settled once and later omitted",[1,1,0],providers.map(func(p):return p.applied))
 		h.check("due work released",true,providers.all(func(p):return p.receipt.is_empty()))
 		h.check("stops at thirty minutes",now+1800000,finished[0][2])

@@ -3,6 +3,7 @@ extends RefCounted
 const Inspector = preload("res://scripts/av/classic_media_inspector.gd")
 var classic: RefCounted
 var automatic := false
+var exterior: RefCounted
 var media: RefCounted
 var ticket := -1
 var _palette: RefCounted
@@ -34,7 +35,7 @@ func image(archive: int, record: int, alpha_index := -1) -> Dictionary:
 		var colors: Dictionary = classic.read_record("PAL.PAL",{"record":0,"frame":0})
 		if not colors.ok: return colors
 		_palette = colors.value
-	var decoded: Dictionary = classic.location_texture(archive,record) if automatic else classic.read_record("TEXTURE.%03d" % archive,{"record":record,"frame":0})
+	var decoded: Dictionary = classic.location_texture(archive,record) if automatic or exterior != null else classic.read_record("TEXTURE.%03d" % archive,{"record":record,"frame":0})
 	if not decoded.ok: return decoded
 	var result := Inspector.new().image_pixels(decoded.value,_palette,alpha_index)
 	if not result.ok: return result
@@ -50,12 +51,17 @@ func image(archive: int, record: int, alpha_index := -1) -> Dictionary:
 func bindings(prototype: Dictionary, slots: Dictionary) -> Dictionary:
 	if prototype.kind != "classic": return {"ok":true,"textures":{}}
 	var textures := {}
+	var sizes := PackedVector2Array()
 	# Preparation already collected these in exact source-plane order.
 	for key: String in prototype.surface_keys:
 		var archive := key.get_slice("/",0).to_int()
 		var record := key.get_slice("/",1).to_int()
 		var original := image(archive,record)
 		if not original.ok: return original
+		if exterior != null:
+			sizes.append(Vector2(original.size))
+			textures[key] = original
+			continue
 		var slot: Variant = slots.get(str(archive),archive)
 		if archive%100 == 74 and record == 3 and not slot is Dictionary: slot = archive
 		var selected: Dictionary
@@ -65,6 +71,7 @@ func bindings(prototype: Dictionary, slots: Dictionary) -> Dictionary:
 			selected = image(int(slot.archive if slot is Dictionary else slot),record)
 		if not selected.ok: return selected
 		textures[key] = {"image":selected.image,"source_size":original.size,"alpha":selected.alpha,"source":original.provenance.duplicate(true),"effective":selected.provenance.duplicate(true)}
+	if exterior != null: return exterior.palette(prototype.surface_keys,sizes,exterior.selection,textures)
 	return preload("res://scripts/av/replacement_instances.gd").dungeon_palette(textures)
 
 func exported_image(asset: Dictionary) -> Dictionary:

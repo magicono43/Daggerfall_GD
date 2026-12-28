@@ -26,6 +26,8 @@ var _serial := 0
 var _request := 0
 var _season := ""
 var _day := -1
+var travel_covered: Callable
+var _deferred_day := false
 var _season_users := 0
 var metrics := {} # Empty unless a bounded DEV-014 observation is enabled.
 var coverage: RefCounted
@@ -38,6 +40,10 @@ var _admission := Callable() # DEV-014 may delay preparation, never grant it.
 func mount(root: Node3D, route: Dictionary, fit: Dictionary, av: RefCounted, options: Dictionary) -> bool:
 	if coverage != null or not _current() or not root.is_inside_tree(): return false
 	coverage = Coverage.new(self,root,route,fit,av,options)
+	if not coverage.art_error.is_empty(): return false
+	_season = coverage.display._season
+	_day = _clock.committed_ms(_owner.session)/Calendar.DAY
+	if _clock.has_signal("settled"): _clock.settled.connect(_calendar_committed)
 	if not _clock.committed.is_connected(_calendar_committed): _clock.committed.connect(_calendar_committed)
 	_select()
 	return true
@@ -66,6 +72,15 @@ func publish() -> void:
 		for b: RefCounted in coverage.active.values(): b.lease.erase("operation")
 
 func arrival(cells: Dictionary, operation: Dictionary) -> Dictionary:
+	# Travel can advance many separately settled legs behind one cover.
+	# Resolve only on actual arrival (including a living interruption).
+	if _deferred_day:
+		var now: Dictionary = _clock.query()
+		if not now.ok or now.session != _owner.session: return Cell.fail("Destination time unavailable.")
+		_day = now.timestamp/Calendar.DAY
+		refresh_season(now.calendar.season)
+		if coverage != null and not coverage.art_error.is_empty(): return Cell.fail(coverage.art_error)
+		_deferred_day = false
 	if operation.is_empty(): return claim("arrival",cells)
 	if _claims.get("arrival",{}) == cells: return {"ok":true}
 	var new_work := []
@@ -108,7 +123,10 @@ func retire() -> void:
 	if coverage != null: coverage.close()
 	coverage = null
 	_admission = Callable()
+	travel_covered = Callable()
+	_deferred_day = false
 	conflict = {}
+	if _clock != null and _clock.has_signal("settled") and _clock.settled.is_connected(_calendar_committed): _clock.settled.disconnect(_calendar_committed)
 	if _clock != null and _clock.committed.is_connected(_calendar_committed):
 		_clock.committed.disconnect(_calendar_committed)
 	_owner = {}
@@ -277,6 +295,7 @@ func pending() -> bool:
 	return not _queue.is_empty() or (coverage != null and not coverage._decorations.is_empty())
 
 func status(pixels: Dictionary) -> Dictionary:
+	if coverage != null and not coverage.art_error.is_empty(): return Cell.fail(coverage.art_error)
 	var waiting := false
 	for p: Vector2i in pixels:
 		if not _required.has(p): return Cell.fail("Required terrain claim lost.")
@@ -303,7 +322,7 @@ func _start(slot: Dictionary) -> void:
 	slot.cell = c
 	if c._source.seasonal:
 		_season_users += 1
-		if _season_users == 1:
+		if _season_users == 1 and coverage == null:
 			_day = now.timestamp/Calendar.DAY
 			_season = now.calendar.season
 			if not _clock.committed.is_connected(_calendar_committed): _clock.committed.connect(_calendar_committed)
@@ -339,7 +358,9 @@ func complete(lease: Dictionary, result: Dictionary) -> bool:
 func advance(immediate := false) -> void:
 	if not _current(): return
 	if coverage != null and not coverage._decorations.is_empty() and (_queue.is_empty() or not _required.has(_queue.front())):
-		if not coverage.display.ready(): return
+		if not coverage.display.ready():
+			if not coverage.display.failure.is_empty(): coverage.art_error = coverage.display.failure
+			return
 		coverage.decorate()
 		_count("decorated")
 		return
@@ -360,15 +381,23 @@ func advance(immediate := false) -> void:
 	if slot.phase == "completed": complete(slot.lease,{"ok":true})
 
 func _calendar_committed(change: Dictionary) -> void:
-	if change.session != _owner.get("session") or change.old/Calendar.DAY == change.new/Calendar.DAY or not _current(): return
+	if coverage != null and not change.get("settled",true) and _clock.has_signal("settled"): return
+	if change.old/Calendar.DAY == change.new/Calendar.DAY or change.session != _owner.get("session") or not _current(): return
+	if travel_covered.is_valid() and travel_covered.call():
+		_deferred_day = true
+		return
 	var now: Dictionary = _clock.query()
 	if not now.ok or now.session != _owner.session: return
 	_day = now.timestamp/Calendar.DAY
 	refresh_season(now.calendar.season)
 
 func refresh_season(season: String) -> void:
-	if coverage != null: coverage.display.season(season)
 	if season == _season: return
+	if coverage != null:
+		coverage.season(season)
+		if not coverage.art_error.is_empty():
+			required_status = Cell.fail(coverage.art_error)
+			return
 	_season = season
 	if not _batch.is_empty():
 		var retry := _batch.keys()
@@ -491,7 +520,16 @@ func _install(slot: Dictionary, immediate: bool) -> void:
 			coverage._decorations[p] = true
 			_count("season_changes")
 			return
-		slot.candidate = coverage.stage(slot,lease)
+		slot.candidate = coverage.stage(slot,lease,region.region)
+		if not slot.candidate.art_error.is_empty():
+			slot.reason = slot.candidate.art_error
+			slot.phase = "failed"
+			_unstage(slot)
+			_release_cell(slot)
+			_queue.erase(p)
+			if _batch.has(p): _abort(slot.reason)
+			elif _required.has(p): required_status = status(_required)
+			return
 		_count("staged")
 	var binding: RefCounted = slot.candidate
 	if not slot.get("built",false):

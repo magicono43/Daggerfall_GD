@@ -88,11 +88,15 @@ func configure(ticket: Dictionary, generation: int) -> Dictionary:
 		_anchor = anchors[0]
 		_home = Vector2i(_anchor.pixel[0],_anchor.pixel[1])
 		_window = TerrainWindow.new()
+		_window.travel_covered = _trip_advancing
 		var owner := {"session":_scope,"host":_host,"layout":ticket.serial,"operation":_operation,"content":_content}
 		var opened: Dictionary = _window.open(_loc().registry,_core().calendar,owner,_valid)
 		if not opened.ok: return opened
 		return _window.claim("host",{_home:true})
 	return {"ok":true}
+
+func _trip_advancing() -> bool:
+	return _live and _core().travel.phase()=="advance"
 
 ## Fit the original host even on a remote load. Use the marker for an
 ## ordinary arrival and the original doorway for an off-floor continuation.
@@ -660,6 +664,7 @@ func before_step(delta: float) -> bool:
 	if not waiting() and not c.gates.simulation(): return true
 	if not _valid() or not w.spatial.current(c.placement) or not _loc().registered(_ticket): return _recover("Lost exterior assignment.")
 	if _grid.is_empty() and _window == null: return true
+	if _window != null and _window.coverage != null and not _window.coverage.art_error.is_empty(): return _recover(_window.coverage.art_error)
 	if not w.piles.can_retire(true): return _recover("Lost outdoor custody before streaming.")
 	var origin: Vector3 = w.spatial.translation
 	var p: Vector3 = c.placement.frame_position()-origin

@@ -6,28 +6,52 @@ const E = preload("res://scripts/data/enemy_archetypes.gd")
 var _ticket := -1
 var _presets: Array = []
 var _scenery := {}
+const Art = preload("res://scripts/data/exterior_art.gd")
+var _art := Art.new()
+var _custom := {}
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
-	_ticket = ticket; _presets.clear(); _scenery.clear()
+	_ticket = ticket; _presets.clear(); _scenery.clear(); _custom.clear()
 func finish_candidate(resources: Dictionary, valid: bool) -> void:
 	_presets.clear()
 	if not valid: return
+	_art = Art.new()
+	_art.compile(resources[DOMAIN+":catalog"].records,resources)
 	for id in resources.get(DOMAIN+":catalog",{}).get("records",{}):
 		var record: Dictionary = resources[DOMAIN+":catalog"].records[id]
 		if record.value.kind == "preset": _presets.append({"id":id,"label":record.value.label})
-		if record.value.kind == "scenery": _scenery["%d/%d" % [record.value.archive,record.value.record]] = record.value.profile
+		if record.value.kind == "scenery":
+			var key := "%d/%d" % [record.value.archive,record.value.record]
+			_scenery[key] = record.value.profile
+			var profile: Dictionary = resources[DOMAIN+":catalog"].records[record.value.profile]
+			_custom[key] = not str(record.winner.provider).begins_with("@shipped/") or not str(profile.winner.provider).begins_with("@shipped/")
 	_presets.sort_custom(func(a: Dictionary,b: Dictionary): return a.id < b.id)
 func read_only_index(ticket: int) -> Dictionary:
 	return {"ok":true,"presets":_presets.duplicate(true)} if ticket == _ticket else {"ok":false,"kind":"stale_presentation"}
 func point_query(ticket: int, context: Dictionary) -> Dictionary:
 	if ticket != _ticket: return {"ok":false,"kind":"stale_presentation"}
+	if context.get("op") == "exterior": return _art.resolve(context)
+	if context.get("op") == "nature":
+		if not E.keys(context,["op","archive","record","original"]) or not E.N.integer(context.archive,0,999) or not E.N.integer(context.original,0,999) or not E.N.integer(context.record,0,4095):
+			return {"ok":false,"kind":"invalid_scenery_selector"}
+		var key := "%d/%d"%[context.archive,context.record]
+		var original := "%d/%d"%[context.original,context.record]
+		if not _scenery.has(key) and _custom.get(original,false): key = original
+		return {"ok":true,"profile":_scenery.get(key,"")}
 	if not E.keys(context,["archive","record"]) or not E.N.integer(context.archive,0,999) or not E.N.integer(context.record,0,4095): return {"ok":false,"kind":"invalid_scenery_selector"}
 	return {"ok":true,"profile":_scenery.get("%d/%d" % [context.archive,context.record],"")}
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"media.assets"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"media.assets",Art.Geo.DOMAIN],"reference_projection":{Art.Geo.DOMAIN:"selected_values"},"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+func reference_targets(_domain: String, resources: Dictionary) -> Array:
+	var targets := {}
+	for row: Dictionary in resources.get(DOMAIN+":catalog",{}).get("records",{}).values():
+		if row.value.kind != "exterior": continue
+		for field in Art.REFERENCES:
+			if row.value.has(field): targets[row.value[field]] = true
+	return targets.keys()
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "World presentation uses catalog."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["world.json","classic_scenery.json","ph_geometry_scenery.json","woodland_scenery.json","dropped_loot.json"]:
+	for file in ["world.json","classic_scenery.json","ph_geometry_scenery.json","woodland_scenery.json","dropped_loot.json","exterior.json"]:
 		result.append({"root":"res://content/av","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/av/"+file)})
 	return result
 static func sources() -> Array:
@@ -38,6 +62,7 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: retur
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Versioned presentation and provenance required."
 	match v.get("kind"):
+		"exterior","exterior-models": return Art.validate(_id,v)
 		"daylight":
 			if not E.keys(v,["schema","kind","sky","horizon","ground","ambient","ambient_energy","sun","sun_energy","sun_degrees","mist","provenance"]): return "Complete bounded daylight presentation required."
 			for field: String in ["sky","horizon","ground","ambient","sun"]:
@@ -84,7 +109,7 @@ func validate_references(resources: Dictionary) -> Array:
 	var records: Dictionary = resources.get(DOMAIN+":catalog",{}).get("records",{})
 	if records.get("exterior-daylight",{}).get("value",{}).get("kind") != "daylight": return [{"source":"exterior-daylight","reason":"Required daylight profile missing or wrong kind."}]
 	if records.get("dropped-loot",{}).get("value",{}).get("kind") != "dropped-loot": return [{"source":"dropped-loot","reason":"Required dropped-loot variants missing or wrong kind."}]
-	var issues: Array = []
+	var issues: Array = Art.new().compile(records,resources)
 	var groups := {}
 	var selectors := {}
 	if records.get("classic",{}).get("value",{}).get("kind") != "preset":
@@ -113,9 +138,14 @@ func validate_references(resources: Dictionary) -> Array:
 		for source in assets:
 			if source.get("kind") == "media" and resources.get("media.assets:exports/"+source.provider,{}).get("records",{}).get(source.key,{}).get("value",{}).get("type") != "image": issues.append({"source":id,"target":source.provider+"/"+source.key,"reason":"Required selected map/frame export absent or wrong type."})
 	for issue in issues:
-		if not records.has(issue.source): continue
+		if not records.has(issue.source) or issue.has("provider"): continue
+		var row: Dictionary = records[issue.source]
+		var field := "profile" if row.value.kind=="scenery" else ("frames" if row.value.kind=="billboard" else "variants")
+		if row.value.kind=="surface" and row.value.normal.get("kind")=="media" and issue.get("target")==row.value.normal.provider+"/"+row.value.normal.key: field="normal"
+		if row.value.kind=="exterior": field = issue.get("record","category")
+		var source: Dictionary = row.fields.get(field,row.winner)
 		issue.referring = records[issue.source].identity.duplicate(true)
-		issue.provider = records[issue.source].winner.duplicate(true)
-		issue.token = records[issue.source].winner.get("token","")
-		issue.omittable = not str(records[issue.source].winner.provider).begins_with("@shipped/")
+		issue.provider = source.duplicate(true)
+		issue.token = source.get("token","")
+		issue.omittable = not str(source.provider).begins_with("@shipped/")
 	return issues

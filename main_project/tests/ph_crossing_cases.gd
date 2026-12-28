@@ -18,6 +18,8 @@ var expected := {}
 var player := ""
 var start_time := 0
 var case_mode := ""
+var seasonal := ""
+var seasonal_before := {}
 var diagnostics := []
 var rendered := false
 var last_frame := 0
@@ -38,6 +40,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	core = shell.core
 	sandbox = fixture.sandbox
 	stage = fixture.stage
+	if FileAccess.file_exists(sandbox.path_join("seasonal")): seasonal = FileAccess.get_file_as_string(sandbox.path_join("seasonal")).strip_edges()
 	edge_delay_ms = int(fixture.get("edge_delay_ms",0))
 	rendered = DisplayServer.get_name() != "headless"
 	case_mode = stage
@@ -78,6 +81,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				check("quest setup",true,load("res://tests/quest_play_cases.gd").install(self))
 		elif stage in ["town-crowd-mod","town-crowd-mod-read","town-crowd-invalid"]:
 			check("street content setup",true,load("res://tests/civilian_mod_cases.gd").install(self))
+		elif seasonal!="":
+			check("seasonal content setup",true,load("res://tests/seasonal_cases.gd").install(self))
 		elif stage.begins_with("town-fast"):
 			check("travel content setup",true,load("res://tests/fast_travel_cases.gd").install(self))
 		else:
@@ -149,6 +154,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	if stage in ["origin-review","origin-areas-review","origin-areas-invalid"] and not origin_cases.recover(self): return result()
 	if stage == "terrain-review" and not terrain.recover(self): return result()
+	if seasonal=="invalid":
+		load("res://tests/seasonal_cases.gd").repair(self)
+		if not result().ok: return result()
 	if stage in ["town-invalid","town-auto-mod","town-map-invalid","town-fast-invalid","town-placed-invalid","town-crowd-invalid"] and not load("res://tests/settlement_cases.gd").recover(self): return result()
 	if stage == "expiry-review" and not disposition.recover(): return result()
 	if stage == "lights-review" and not disposition.mods.recover(self): return result()
@@ -170,6 +178,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		observations.town_validators = {}
 		for domain: String in ["world.arrivals","geography.inputs","layout.inputs"]:
 			observations.town_validators[domain] = definitions.timings.validators.get(domain,{}).duplicate(true)
+	if seasonal=="invalid":
+		var active: RefCounted = host.controller.providers.definitions
+		var prior: int = active.content_ticket()
+		var profile := {"op":"nature","archive":505,"original":504,"record":1}
+		check("repaired custom frame remains selected","classic-scenery-504-1",active.point_query("av.world-presentation",profile).get("profile",""))
+		check("rejected reload retains active ticket",true,prior>0 and not active.prepare(host.controller.mods,false).ok and active.content_ticket()==prior)
+		return result()
 	if stage=="town-map-invalid":
 		load("res://tests/map_mod_cases.gd").new().providers(self)
 		return result()
@@ -202,6 +217,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		load("res://tests/civilian_cases.gd").new().inputs(self)
 		return result()
 	if stage=="town-fast-route":
+		load("res://tests/seasonal_cases.gd").vectors(self)
 		load("res://tests/fast_travel_cases.gd").new().routes(self)
 		return result()
 	if stage == "town-map-inputs":
@@ -253,7 +269,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	else:
 		var lights := case_mode.begins_with("lights-") or case_mode.begins_with("expiry-")
 		var opened: bool
-		if FileAccess.file_exists(sandbox.path_join("commerce")) or stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer","applicant"]):
+		if seasonal=="room" or FileAccess.file_exists(sandbox.path_join("commerce")) or stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer","applicant"]):
 			var course = load("res://tests/created_entry_cases.gd").new()
 			course.host = host
 			course.core = core
@@ -262,7 +278,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			course.stage = stage
 			course.checks = checks
 			course.observations = observations
-			core.terminal.connect(func(_result): course.ready_at = Time.get_ticks_usec(),CONNECT_ONE_SHOT)
+			if seasonal=="room":
+				course.expected_opening = preload("res://scripts/time/calendar.gd").encode({"year":405,"month":2,"day":30,"hour":13,"minute":30,"second":0,"millisecond":0}).timestamp
+			core.terminal.connect(func(_result):
+				course.ready_at = Time.get_ticks_usec()
+				course.outcomes.append(_result.duplicate(true))
+				if core.snapshot().ready: course.observations.ready_clock = core.calendar.query()
+			,CONNECT_ONE_SHOT)
 			course.creator.sandbox = sandbox
 			host.controller.settings.effective["media/creation_videos"] = false
 			await course.settle()
@@ -581,6 +603,9 @@ func _cross(intent: String, success := true) -> bool:
 	return core.gates.simulation()
 
 func _play() -> void:
+	if seasonal=="shift":
+		# Register before mounting the exterior, to bracket only presentation.
+		core.calendar.settled.connect(load("res://tests/seasonal_cases.gd").before_display.bind(self))
 	if stage.begins_with("remains-"):
 		await disposition.play(self)
 		return
@@ -659,6 +684,9 @@ func _play() -> void:
 		await load("res://tests/classic_dungeon_cases.gd").new().outside(self)
 		return
 	if stage.begins_with("town-"):
+		if seasonal!="":
+			await load("res://tests/seasonal_cases.gd").new().outside(self,false)
+			return
 		if stage.begins_with("town-fast"):
 			await load("res://tests/fast_travel_cases.gd").new().outside(self,false)
 			return
@@ -986,6 +1014,7 @@ func _facts() -> Dictionary:
 		"population":[] if w.visit.unvisited(w._state) else w.population.state.sources.keys(),"loot":w.treasure.records.keys(),
 		"piles":w.piles.records.keys(),"current":actor.current.duplicate(true),"notes":map.get("notes",{}).size(),
 		"highlights":map.get("highlights",{}).size(),"equipment":core.interactions._context.inventory.duplicate(true)}
+	if seasonal!="": facts["time_saved"] = core.calendar.query().timestamp
 	if case_mode == "town-world":
 		facts["ground"] = w.piles.snapshot()
 		facts["deposits"] = core.items.outdoor.snapshot()
@@ -1061,17 +1090,24 @@ func _save(label: String) -> bool:
 		if stage.begins_with("town-"):
 			var town := "Crossroads" if case_mode in ["town-mod","town-loose"] else ("Burgley" if case_mode in ["town-auto","town-map-mod","town-fast-writer","town-fast-mod"] else "Gothway Garden")
 			if stage in ["town-world-read","town-world-many"] and label=="outside": town = "Privateer's Hold"
+			if seasonal!="": town = "Gothway Garden"
 			check("public save label "+label,town,captured.labels.known_location)
 			if case_mode.begins_with("town-map"): load("res://tests/map_cases.gd").preflight(self,captured.payload)
 			if case_mode.begins_with("town-fast"):
 				var broken: Dictionary = captured.payload.duplicate(true)
 				broken.weather.groups["Woodlands"] = "NotAClimate"
-				check("invalid weather row",false,core.world.save_validate(broken).ok)
+				if label == "occupied":
+					check("invalid retained outdoor weather row",false,core.climate.links(broken,core.calendar.query()))
+				else:
+					check("invalid weather row",false,core.world.save_validate(broken).ok)
 				broken.weather = {"schema":"local-static-weather-v1","id":"dry","revision":1,"provenance":{"source":"test"}}
 				check("static weather cannot replace a daily result",false,core.world.save_validate(broken).ok)
 				broken.weather = captured.payload.weather.duplicate(true)
 				broken.weather.id = "Sunny" if broken.weather.id!="Sunny" else "Rain"
-				check("wrong local sky",false,core.climate.links(broken,core.calendar.query()))
+				if label == "occupied":
+					check("indoor ID cannot be an outdoor sky",false,core.world.save_validate(broken).ok)
+				else:
+					check("wrong local sky",false,core.climate.links(broken,core.calendar.query()))
 				broken.weather = captured.payload.weather.duplicate(true)
 				broken.weather.day += 1
 				check("wrong date",false,core.climate.links(broken,core.calendar.query()))
@@ -1120,7 +1156,7 @@ func _reader() -> void:
 	if stage in ["rdb-actions","rdb-strike"] and expected.has("rdb-read"): expected[stage] = expected["rdb-read"]
 	if stage == "rdb-markers": expected[stage] = expected["rdb-read"]
 	if stage in ["rdb-markers-mod","rdb-markers-repair"]: expected[stage] = expected["rdb-markers-read"]
-	if stage.begins_with("town-"): expected[stage] = expected["occupied" if stage in ["town-placed-quest-read","town-world-read","town-world-grab","town-world-guard","town-world-many","town-notes-read","town-room","town-auto-read","town-map-read","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-inside"] else "outside"]
+	if stage.begins_with("town-"): expected[stage] = expected["occupied" if seasonal=="room" or stage in ["town-placed-quest-read","town-world-read","town-world-grab","town-world-guard","town-world-many","town-notes-read","town-room","town-auto-read","town-map-read","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-inside"] else "outside"]
 	elif stage == "area-map":
 		if case_mode == "discovery-stock" and expected.has("reader"): expected[stage] = expected.reader
 	elif stage.begins_with("area-") or stage in ["origin-view","origin-reload"]:
@@ -1138,6 +1174,7 @@ func _reader() -> void:
 	var restored := func(_previous: Dictionary, state: Dictionary, _reason: String):
 		if state.ready and state.phase == "ready" and observed.is_empty():
 			observed.append(_facts())
+			if seasonal!="" and core.world.outdoors(): load("res://tests/seasonal_cases.gd").inspect(self,"restore-ready")
 			if stage=="rdb-markers-repair":
 				var world: RefCounted = core.world
 				var facts: Dictionary = world._state.knowledge.discovery
@@ -1190,6 +1227,14 @@ func _reader() -> void:
 	observations.load_usec = Time.get_ticks_usec()-started
 	finish_sample.call()
 	core.state_changed.disconnect(restored)
+	if seasonal in ["incompatible","fault"]:
+		observations.refusal = core._receipts.get(core.last_intent.id,{}).get("result",{})
+		if seasonal=="incompatible":
+			check("exact calendar refusal","invalid_time_payload",observations.refusal.get("failure_kind"))
+		else:
+			check("required image failure",true,observations.refusal.get("reconstruction_failure",{}).get("reason","").contains("TEXTURE.499"))
+		check("incompatible season stopped before reveal",true,not observations.refusal.is_empty() and observed.is_empty() and not core.snapshot().ready and not core.gates.simulation() and outcomes.is_empty())
+		return
 	if stage=="town-placed-recovery":
 		observations.refusal = core._receipts.get(core.last_intent.id,{}).get("result",{})
 		check("incompatible drawer stopped before reveal",true,observations.refusal.get("failure_kind")=="invalid_fixture_custody" and observed.is_empty() and not core.snapshot().ready and not core.gates.simulation() and outcomes.is_empty())
@@ -1250,6 +1295,9 @@ func _reader() -> void:
 	if stage.begins_with("town-"):
 		if FileAccess.file_exists(sandbox.path_join("commerce")):
 			if result().ok: await load("res://tests/merchant_cases.gd").new().shop(self,true)
+			return
+		if seasonal!="":
+			if result().ok: await load("res://tests/seasonal_cases.gd").new().outside(self,true)
 			return
 		if stage.begins_with("town-fast"):
 			if result().ok: await load("res://tests/fast_travel_cases.gd").new().outside(self,true)

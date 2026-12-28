@@ -1,7 +1,8 @@
 extends RefCounted
 ## Validated replaceable assembly inputs; gameplay bindings remain later owners.
 static func reason(value: Variant) -> String:
-	if not value is Dictionary or value.size() != 4+int(value.has("streets"))+int(value.has("doorways"))+int(value.has("placement_policy"))+int(value.has("actor_environment"))+int(value.has("nature_archive"))+int(value.has("nature_border")) or value.get("schema") != "location-assembly-declarations-v1" or not preload("res://scripts/data/actor_input_formats.gd").integer(value.get("ground_archive"),0,511) or not value.get("required_bindings") is Array or not value.get("hit_rules") is Array: return "Complete location assembly declarations required."
+	if not value is Dictionary or value.size() != 4+int(value.has("seasonal_art"))+int(value.has("streets"))+int(value.has("doorways"))+int(value.has("placement_policy"))+int(value.has("actor_environment"))+int(value.has("nature_archive"))+int(value.has("nature_border")) or value.get("schema") != "location-assembly-declarations-v1" or not preload("res://scripts/data/actor_input_formats.gd").integer(value.get("ground_archive"),0,511) or not value.get("required_bindings") is Array or not value.get("hit_rules") is Array: return "Complete location assembly declarations required."
+	if value.has("seasonal_art") and (not value.seasonal_art is bool or (value.seasonal_art and not value.has("nature_archive"))): return "Seasonal exteriors require a nature source."
 	if value.has("nature_archive") and not preload("res://scripts/data/actor_input_formats.gd").integer(value.nature_archive,0,999): return "Invalid nature texture archive."
 	if value.has("nature_border"):
 		if not value.has("nature_archive") or not value.nature_border is Array or value.nature_border.is_empty(): return "An exterior border needs a nature archive and records."

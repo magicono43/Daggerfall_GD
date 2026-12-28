@@ -1,5 +1,10 @@
 # Weather, daylight and local presentation
 
+[Seasonal ground, scenery and models](../av/WORLD_PRESENTATION.md#seasonal-exterior-art)
+use the same resolved TIME calendar independently. For instance, a winter
+Desert row with only `"Snow":1` selects flakes while the stock Desert
+ground remains dry. A visual override never expires a retained outcome.
+
 Applies to [IMP-035](../../../design_docs/development/tasks/IMP-035.md).
 The [installed fixture](../../tests/climate_course.gd) demonstrates a folder,
 dependent ZIP and loose override. Use capability `data.dungeon-crossing-v1`

@@ -27,7 +27,8 @@ func image_pixels(value: RefCounted, palette: RefCounted, alpha_index: int) -> D
 	var result := Images.new().rgba(image,colors,alpha_index)
 	if not result.ok: return result
 	var pixels := Image.create_from_data(result.width,result.height,false,Image.FORMAT_RGBA8,result.rgba)
-	return {"ok":true,"image":pixels,"provenance":image.provenance.duplicate(true)}
+	return {"ok":true,"image":pixels,"provenance":image.provenance.duplicate(true),
+		"scale":Vector2(image.get("scale_x",0),image.get("scale_y",0))}
 
 func sound_resource(value: RefCounted) -> Dictionary:
 	var sound: Dictionary = value.projection()

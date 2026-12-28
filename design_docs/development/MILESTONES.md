@@ -659,8 +659,10 @@ through `0ecff3dd` and [IMP-058](evidence/IMP-058-DELIVERY-2026-12-28.md#user-ac
 through `c83a6181` on December 28. The Burgley checks cover targeted
 casting and equipped effects. The user [accepted IMP-034](evidence/IMP-034-WORK-2026-12-28.md#user-acceptance)
 through `d2ae6b80` on December 28. Its targeted routes add multi-power G use,
-a separate interruption and controlled rare items. [IMP-035](handoffs/IMP-035-REMAINING-WORK-PROMPT.md)
-and the combined scenarios below retain their own gates.
+a separate interruption and controlled rare items. The user [accepted IMP-035](evidence/IMP-035-WORK-2026-12-28.md#user-acceptance)
+through `78e94440` on December 28. All 18 assignments are accepted for
+their M3 scope. The [M3 readiness review](evidence/M3-READINESS-REVIEW-2026-12-28.md) compares existing
+evidence with the combined scenarios below. Milestone acceptance remains open.
 
 **Playable locations and maps.** Use a created character in ordinary play.
 Leave PH, walk to a real stock settlement, inspect a building, enter and

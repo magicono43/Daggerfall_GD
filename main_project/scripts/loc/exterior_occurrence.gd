@@ -134,6 +134,9 @@ func activate(parent: Node3D) -> bool:
 		_anchor.position = _base
 		parent.add_child(_anchor)
 		_anchor.add_child(root)
+	if root.has_meta("exterior_art") and parent.has_meta("terrain_owner"):
+		var coverage: RefCounted = parent.get_meta("terrain_owner").get_ref()
+		if coverage == null or not coverage.register_view(root): return false
 	if definition.kind == "settlement":
 		if not is_instance_valid(_patch) or _support.get_ref().street_floor(definition) != _patch: return false
 		_patch.visible = false

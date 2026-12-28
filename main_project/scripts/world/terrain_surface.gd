@@ -22,6 +22,8 @@ var scenery: Node3D
 var mesh: ArrayMesh
 var bed: ConcavePolygonShape3D
 var _display: RefCounted
+var art := {}
+var art_error := ""
 var _tiles: Vector2i
 var _base := Vector3.ZERO
 var _hole: Rect2
@@ -48,11 +50,16 @@ var _probe: Vector3
 var _expected_normal: Vector3
 var _proof := false
 
-func _init(data: RefCounted, request: Dictionary, anchor: Dictionary, fit: Dictionary, display: RefCounted) -> void:
+func _init(data: RefCounted, request: Dictionary, anchor: Dictionary, fit: Dictionary, display: RefCounted, region := "") -> void:
 	cell = data
 	pixel = data._pixel
 	lease = request
 	_display = display
+	var selected: Dictionary = display.acquire(data._climate,region)
+	if not selected.ok:
+		art_error = selected.get("reason","Exterior art unavailable.")
+		return
+	art = selected.bank
 	_datum = float(fit.floor_m)+Routes.Frame.CLASSIC_METRES
 	var distance := pixel-Vector2i(anchor.pixel[0],anchor.pixel[1])
 	_tiles = distance*128-Vector2i(anchor.tile_origin[0],128-anchor.tile_origin[1])
@@ -198,7 +205,7 @@ func build() -> bool:
 	var faces := PackedVector3Array()
 	if not _triangles.is_empty():
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-		mesh.surface_set_material(0,_display.ground)
+		mesh.surface_set_material(0,art.material)
 		faces = mesh.get_faces()
 		if faces.size() != _triangles.size(): return false
 	bed = ConcavePolygonShape3D.new()
@@ -228,7 +235,7 @@ func build() -> bool:
 			part[channel] = packed
 		part[Mesh.ARRAY_INDEX] = corners
 		tiles.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,part,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-		tiles.surface_set_material(0,_display.ground)
+		tiles.surface_set_material(0,art.material)
 		patch.mesh = tiles
 		patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		body.add_child(patch)
@@ -282,7 +289,7 @@ func _modified() -> void:
 	_pristine = false
 
 func decorate() -> void:
-	var replacement: Node3D = _display.decorate(cell,_position(0,0,0))
+	var replacement: Node3D = _display.decorate(cell,_position(0,0,0),art)
 	if is_instance_valid(scenery): scenery.free()
 	scenery = replacement
 	body.add_child(scenery)
@@ -292,6 +299,8 @@ func detach() -> void:
 	if is_instance_valid(body) and body.get_parent() != null: body.get_parent().remove_child(body)
 
 func close() -> void:
+	if _display != null: _display.release(art)
+	art = {}
 	if is_instance_valid(body): body.free()
 	# A cancelled partial build or an obsolete query handle must not pin art or physics.
 	_release_buffers()

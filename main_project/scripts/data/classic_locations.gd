@@ -195,14 +195,15 @@ func _read(owner: RefCounted, registry: RefCounted, site: String) -> Dictionary:
 	var derived := {"width":ext.width,"height":ext.height,"blocks":blocks,"models":[],"people":[],
 		"unlinked":"unavailable","climate":palette.slots,"provenance":{"source":VERSION}}
 	var assembly: Dictionary = layout.get("location_assembly",{}).duplicate(true)
+	var derived_art := assembly.is_empty()
 	if assembly.has("streets"):
 		var issue := Streets.check_grid(assembly.streets,ext.placements)
 		if not issue.is_empty(): return failure(issue,site)
 	else: assembly.streets = derived
-	assembly.merge({"schema":"location-assembly-declarations-v1","ground_archive":palette.base+2,"nature_archive":palette.nature,
+	assembly.merge({"schema":"location-assembly-declarations-v1","ground_archive":palette.ground,"nature_archive":palette.nature,
 		"required_bindings":[],"hit_rules":[],"actor_environment":{"schema":"authored-actor-environment-v1","water":"dry",
 		"bounds":{"minimum":[-128,-128,-128],"maximum":[128,128,128]},"provenance":{"source":VERSION}}})
-	var input := {"ok":true,"identity":read.record.identity,"winner":read.record.winner,"contributors":read.record.contributors,
+	var input := {"ok":true,"derived_art":derived_art,"identity":read.record.identity,"winner":read.record.winner,"contributors":read.record.contributors,
 		"content_context":{"ticket":owner._ticket,"profile":owner.PROFILE_HASH},
 		"data":{"location":site,"placements":ext.placements,"exterior":ext,"location_assembly":assembly}}
 	var header := {"ok":true,"site":site,"name":geo.name,"pixel":[int(geo.position[0]),int(geo.position[1])],
@@ -224,4 +225,4 @@ static func _palette(registry: RefCounted, climate: String) -> Dictionary:
 		for group in [2,7,8,9,11,12,14,16,17,19,20,22,23,24,25,26,28,29,35,37,38,40,41,42,44,45,47,48,58,60,61,63,64,66,68,69,74]:
 			if base == 400 and group == 41: continue
 			if prefix != base: slots[str(prefix+group)] = base+group
-	return {"ok":true,"base":base,"nature":sets[category][1],"slots":slots}
+	return {"ok":true,"base":base,"ground":102 if category=="MountainWoods" else base+2,"nature":sets[category][1],"slots":slots}

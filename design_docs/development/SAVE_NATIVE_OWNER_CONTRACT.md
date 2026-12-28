@@ -70,6 +70,10 @@ this field is eligible only inside the original extent. A new off-site
 pose needs the key. Refuse incompatible geometry before reveal, with
 no substitute bed, relocation or entry replay. Cosmetic materials,
 seasonal decoration and capacity alone do not enter the key.
+[Exterior art](../../main_project/scripts/av/WORLD_PRESENTATION.md#seasonal-exterior-art)
+is reconstructed under cover from the exact restored clock, place and
+current published content. Calendar boundary changes still fail TIME's
+compatibility check. Art supplies no saved cursor, placement list or replay.
 
 During covered geometry, fit the original entrances even when resuming
 in another pixel. Qualify the saved position, live flight envelopes

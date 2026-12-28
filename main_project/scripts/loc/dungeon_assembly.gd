@@ -505,6 +505,9 @@ func _records_step(p: Dictionary, block: Dictionary, progress: Dictionary) -> Di
 			var geometry := Geometry.model(source_model,_stage.geometry_cache[resource_key],_stage.material_bindings.get(resource_key,{}),presentation,_presentation_context())
 			if not geometry.ok: return _discard(geometry.kind,geometry.reason,binding.identity)
 			_stage.resource_versions[resource_key] = {"sha256":geometry.provenance.sha256,"converter":geometry.provenance.get("converter",""),"profile":geometry.provenance.get("profile","")}
+			if _stage.has("exterior_art"):
+				for child in geometry.node.get_children():
+					if child.has_meta("world_palette"): _stage.exterior_art.models.append(child)
 			binding.geometry_provenance = geometry.provenance.duplicate(true)
 			geometry.node.transform = _record_pose(record,block,p,source_model)
 			binding.transform = placed.transform * geometry.node.transform
@@ -639,9 +642,14 @@ func _prepare_scenery(block: Dictionary, p: Dictionary, placed: Node3D) -> Dicti
 	if presentation == null: return {"ok":true}
 	var placements: Array = []
 	var movable := {}
+	var nature := []
 	var records := _records(block,p)
 	for record: Dictionary in records:
 		if record.type != "flat" or not record.has("texture"): continue
+		if _stage.has("exterior_art") and record.texture.archive >= 500 and record.texture.archive <= 511:
+			nature.append({"id":"loc-"+Hash.digest([_stage.input.identity,p.id,record.id]),"original":record.texture.archive,
+				"record":record.texture.record,"anchor":_record_pose(record,block,p).origin})
+			continue
 		var selector: Dictionary = registry.point_query("av.world-presentation",{"archive":record.texture.archive,"record":record.texture.record})
 		if not selector.ok: return selector
 		# Undeclared source families retain their existing owner-pending status;
@@ -659,6 +667,9 @@ func _prepare_scenery(block: Dictionary, p: Dictionary, placed: Node3D) -> Dicti
 		placements.append({"id":id,"profile":selector.profile,"anchor":anchor})
 		if _stage.input.data.has("classic_dungeon") and record.get("action",{}).get("kind") in range(2,8):
 			movable[record_key(p.id,record.id)] = {"id":id,"anchor":anchor}
+	if not nature.is_empty():
+		var placed_nature: Dictionary = _stage.exterior_art.nature(placed,nature)
+		if not placed_nature.ok: return placed_nature
 	if placements.is_empty(): return {"ok":true}
 	var visuals := preload("res://scripts/av/world_billboards.gd").new()
 	visuals.resources = presentation
@@ -674,6 +685,7 @@ func _prepare_scenery(block: Dictionary, p: Dictionary, placed: Node3D) -> Dicti
 	return {"ok":true}
 
 func _presentation_context() -> Dictionary:
+	if _stage.has("exterior_art"): return _stage.exterior_art.context()
 	var context := {"space":_stage.ticket.request.get("area",{}).get("kind","dungeon")}
 	if _stage.palette.has("climate"): context.climate = _stage.palette.climate
 	return context

@@ -17,6 +17,28 @@ var links := {}
 var _window: WeakRef
 var _home: Vector2i
 var _decorations := {}
+var _views := {}
+var art_error := ""
+
+func register_view(view: Node3D) -> bool:
+	if not view.has_meta("exterior_art"): return true
+	var art: RefCounted = view.get_meta("exterior_art")
+	if not art.preview(display._season).ok: return false
+	art.publish()
+	_views[view.get_instance_id()] = weakref(art)
+	if view != root: view.tree_exiting.connect(_unregister.bind(view.get_instance_id()),CONNECT_ONE_SHOT)
+	return true
+
+func _unregister(id: int) -> void:
+	_views.erase(id)
+
+func season(value: String) -> void:
+	var views := []
+	for ref_: WeakRef in _views.values():
+		var view: RefCounted = ref_.get_ref()
+		if view != null: views.append(view)
+	var result := display.season(value,views)
+	art_error = "" if result.ok else result.get("reason","Required seasonal art unavailable.")
 var _dry: Rect2
 var _northwest: Vector2
 
@@ -34,6 +56,7 @@ func _init(window: RefCounted, host: Node3D, route: Dictionary, floor_fit: Dicti
 		_dry = Rect2(low.x,low.z,high.x-low.x,high.z-low.z)
 	display.configure(av,options,window._clock.query().calendar.season)
 	root.set_meta("terrain_owner",weakref(self))
+	if not register_view(root): art_error = "Required host art unavailable."
 
 func close() -> void:
 	for p: Vector2i in active.keys(): remove(p)
@@ -82,8 +105,8 @@ func decorate() -> void:
 	_decorations.erase(pixel)
 	if usable(pixel): active[pixel].decorate()
 
-func stage(slot: Dictionary, lease: Dictionary) -> RefCounted:
-	return Surface.new(slot.cell,lease,anchor,fit,display)
+func stage(slot: Dictionary, lease: Dictionary, region: String) -> RefCounted:
+	return Surface.new(slot.cell,lease,anchor,fit,display,region)
 
 ## Compare shared values exactly, including the four neighboring values
 ## that determine slopes, transition rules and displayed vertex normals.

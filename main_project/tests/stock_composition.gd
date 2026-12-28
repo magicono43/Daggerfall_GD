@@ -14,7 +14,7 @@ const EXPECTED := {
 	"av.local-audio":{"dungeon-ambience":15,"dungeon-scenery":8,"profiles":10},
 	"av.spells":{"profiles":6},
 	"av.view":{"catalog":12},
-	"av.world-presentation":{"catalog":136},
+	"av.world-presentation":{"catalog":147},
 	"char.biography":{"books":90,"policy":1,"texts":250},
 	"char.career":{"policy":1,"sources":1},
 	"char.creation":{"flows":1},

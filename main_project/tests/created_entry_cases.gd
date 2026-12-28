@@ -25,6 +25,7 @@ var lights := false
 var expected_weapon := ""
 var submitted_at := 0
 var ready_at := 0
+var expected_opening: int = preload("res://scripts/time/calendar.gd").from_classic(523530).timestamp
 var biography_case := ""
 const REGION := "packs/classic#region-17"
 const OTHER := "packs/classic#region-18"
@@ -504,7 +505,7 @@ func opening_dialogs() -> void:
 		observations.opening = seen
 		observations["text-"+msg.quest+"-"+msg.message] = ui._pages
 		check("suspended "+previous,true,core.busy() and not core.snapshot().ready and not core.gates.gameplay_input() and not core.gates.simulation() and not core.begin_save_capture(core.saves,core.gates.session).ok)
-		check("clock held "+previous,true,core.calendar.query().fraction==0 and core.calendar.query().timestamp==preload("res://scripts/time/calendar.gd").from_classic(523530).timestamp)
+		check("clock held "+previous,true,core.calendar.query().fraction==0 and core.calendar.query().timestamp==expected_opening)
 		if seen.size()==1:
 			held = core.gates.acquire("separate-modal",core.gates.session,["simulation"])
 			var driver: RefCounted = core.quests.opening
@@ -664,7 +665,7 @@ func submit_game(retry := false) -> bool:
 		await creator.image(host,stage+"-mission.png")
 		await tap(KEY_ESCAPE)
 	if stage=="created-smoke": inspect_opening()
-	var instant: int = preload("res://scripts/time/calendar.gd").from_classic(523530).timestamp
+	var instant := expected_opening
 	var now: Dictionary = core.calendar.query()
 	check("exact opening instant",true,observations.ready_clock.timestamp==instant and observations.ready_clock.fraction==0 and core.calendar._fresh_origin==instant)
 	check("no first-frame catch-up",true,now.timestamp>=instant and now.timestamp-instant<60000)
