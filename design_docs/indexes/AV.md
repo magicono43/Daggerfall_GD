@@ -5,7 +5,7 @@
 Open the feature ID for its full record. Check the [decision log](../design/GAMEPLAY_DECISIONS.md)
 for amendments and cross-references. The IMP identifies the backlog owner.
 
-[M3 follow-up · Seasonal exterior presentation assignment](../development/handoffs/M3-SEASONAL-EXTERIOR-PRESENTATION-PROMPT.md) · [Implementation and focused evidence](../development/evidence/M3-SEASONAL-EXTERIOR-2026-12-28.md)
+[M3 follow-up · Seasonal exterior presentation assignment](../development/handoffs/M3-SEASONAL-EXTERIOR-PRESENTATION-PROMPT.md) · [User acceptance and focused evidence](../development/evidence/M3-SEASONAL-EXTERIOR-2026-12-28.md#user-acceptance)
 
 [IMP-035 · User acceptance and focused evidence](../development/evidence/IMP-035-WORK-2026-12-28.md#user-acceptance)
 

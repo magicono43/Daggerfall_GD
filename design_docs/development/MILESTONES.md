@@ -599,6 +599,14 @@ authorization**.
 
 ## M3
 
+**2026-12-28 · M3 remains open for human playtesting and fixes.**
+The user [accepted seasonal exterior presentation](evidence/M3-SEASONAL-EXTERIOR-2026-12-28.md#user-acceptance)
+through `c6947f8d`. All 18 M3 assignments and this follow-up are accepted
+for their respective scopes. The user will playtest the milestone and
+address issues as they arise. Keep M3 open and M4 on hold until the user
+confirms they are satisfied and directs progression. The joint checks
+below retain their existing status.
+
 **World Map and Fast Travel moved into M3 by user direction on 2026-12-22.**
 The [delivery plan](M3_WORLD_LOCATIONS_AND_TRAVEL.md) orders discovery,
 playable locations, maps, Fast Travel, population and world persistence.

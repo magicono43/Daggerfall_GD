@@ -901,7 +901,9 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 
 All 18 M3 assignments have user acceptance for their M3 scope.
 The [M3 readiness review](evidence/M3-READINESS-REVIEW-2026-12-28.md) identifies remaining joint evidence.
-M3 acceptance stays open.
+The [seasonal exterior follow-up](evidence/M3-SEASONAL-EXTERIOR-2026-12-28.md#user-acceptance) is also accepted.
+[M3 remains open for human playtesting and fixes](MILESTONES.md#m3).
+M4 is on hold pending user direction.
 
 The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).
 Earlier dated readiness statements describe their original scopes.

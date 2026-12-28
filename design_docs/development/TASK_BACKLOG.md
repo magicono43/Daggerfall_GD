@@ -34,7 +34,8 @@ through `0ecff3dd` and [IMP-058](evidence/IMP-058-DELIVERY-2026-12-28.md#user-ac
 through `c83a6181` on December 28. The user also [accepted IMP-034](evidence/IMP-034-WORK-2026-12-28.md#user-acceptance)
 through `d2ae6b80` and [accepted IMP-035](evidence/IMP-035-WORK-2026-12-28.md#user-acceptance)
 through `78e94440`. The [M3 readiness review](evidence/M3-READINESS-REVIEW-2026-12-28.md) records the
-remaining joint checks. M3 acceptance remains open.
+remaining joint checks. The user also [accepted seasonal exterior presentation](evidence/M3-SEASONAL-EXTERIOR-2026-12-28.md#user-acceptance).
+[M3 remains open for playtesting and fixes](MILESTONES.md#m3). M4 is on hold.
 Paid spell settlement stays with IMP-046.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance) through `a3c543cf`.**

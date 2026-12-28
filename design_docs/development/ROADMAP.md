@@ -1,3 +1,8 @@
+**2026-12-28 · [M3 playtesting and fixes](MILESTONES.md#m3).**
+The user [accepted the seasonal exterior follow-up](evidence/M3-SEASONAL-EXTERIOR-2026-12-28.md#user-acceptance).
+Hold M3 sign-off and the start of M4 until the user confirms satisfaction
+with M3 and directs progression.
+
 **2026-12-22 · M3 order approved.** The user moved the World Map and
 playable Fast Travel into M3. Follow the [five-step sequence](#m3-world-and-travel)
 before continuing the wider quest and opening work.

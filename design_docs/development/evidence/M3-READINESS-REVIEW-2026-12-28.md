@@ -6,6 +6,10 @@ their M3 scope. This review compares existing evidence and source with the
 [M3 milestone](../MILESTONES.md#m3). No new play runs, milestone sign-off,
 scope changes or M4 start.
 
+**User direction, December 28.** [M3](../MILESTONES.md#m3) remains open
+for human playtesting and fixes. Hold M4 until the user confirms they
+are satisfied with M3 and directs progression.
+
 ## Remaining joint evidence
 
 The main open question is whether the same populated place keeps its
@@ -34,9 +38,9 @@ including full progression, transport, banking, threats and related services.
 
 ## Seasonal exterior art
 
-The observations below describe the review baseline. See the subsequent
-[implementation and focused evidence](M3-SEASONAL-EXTERIOR-2026-12-28.md)
-for the connected follow-up. The review and acceptance scope is unchanged.
+The user [accepted the follow-up](M3-SEASONAL-EXTERIOR-2026-12-28.md#user-acceptance)
+through `c6947f8d`. The observations below describe the earlier
+`78e94440` baseline.
 
 [Snowfall](../../../main_project/scripts/av/precipitation.gd) and
 [seasonal skies](../../../main_project/scripts/av/classic_sky.gd) work
@@ -60,8 +64,5 @@ This is seasonal art selection, independent of falling snow or accumulation.
 [WORLD-010](../../design/systems/WORLD/WORLD-010.md) and
 [WORLD-011](../../design/systems/WORLD/WORLD-011.md) belong to IMP-057.
 [AV-001](../../design/systems/AV/AV-001.md) covers material variants in
-IMP-024. No dedicated later assignment was found. A focused follow-up
-before M3 sign-off is recommended, outside the current milestone checklist.
-Cover wilderness, PH and towns across season changes, travel and reload.
-Keep placements, collision and mod overrides intact. Compare a winter
-woodland on a clear day with its summer appearance and a desert control.
+IMP-024. The completed follow-up addressed the recommendation separately
+from the joint milestone checklist.

@@ -1,5 +1,12 @@
 # Seasonal exterior presentation · December 28
 
+## User acceptance
+
+On December 28, 2026 the user confirmed the seasonal exterior presentation
+follow-up complete through `c6947f8d`. This records acceptance on the
+existing evidence. No new runs. [M3](../MILESTONES.md#m3) remains open
+for the user's playtesting and fixes.
+
 ## Before implementation
 
 Working tree on 78e94440 plus the IMP-035 acceptance and M3 review.
