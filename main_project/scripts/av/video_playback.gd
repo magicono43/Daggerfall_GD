@@ -70,12 +70,17 @@ func _ready() -> void:
 
 func request(target: String, scope: Dictionary, current: Callable, skip := "any", flow := "cinematic", ambience_gain := 0.0) -> Dictionary:
 	if flow not in ["cinematic","startup","death"] or not is_finite(ambience_gain) or ambience_gain<0 or ambience_gain>1: return Native.failure("invalid_request","Unsupported owner flow or ambience policy.")
-	if flow in ["startup","death"]: skip = "any"
-	elif preferences != null and preferences.settings != null:
-		var preferred := str(preferences.settings.effective.get(preferences.SKIP_SETTING,"authored"))
-		if preferred!="authored": skip = preferred
 	var resolved: Dictionary = media.resolve(target,"video")
 	if not resolved.ok: return resolved
+	if flow in ["startup","death"]:
+		skip = "any"
+	else:
+		var authored: Dictionary = resolved.get("target_record",{}).get("value",{})
+		ambience_gain = float(authored.get("ambience_gain",ambience_gain))
+		skip = authored.get("skip",skip)
+		if preferences != null and preferences.settings != null:
+			var preferred := str(preferences.settings.effective.get(preferences.SKIP_SETTING,"authored"))
+			if preferred!="authored": skip = preferred
 	if resolved.resource.has("classic_source"): return _classic_source(resolved.resource.classic_source,scope,current,float(resolved.resource.aspect),skip,ambience_gain)
 	return admit(resolved.resource,scope,current,skip,resolved.provenance,ambience_gain)
 
@@ -435,19 +440,37 @@ func _finish(kind: String, reason := "") -> void:
 
 func _release_context() -> void:
 	if _ending.is_empty(): return
-	if _ending.playback != null and _ending.playback.get_ref()!=null: return
-	var attempt: Dictionary = _ending.attempt
-	var removed: Dictionary = windows.retire_layer(attempt.window,attempt.scope.session)
-	if removed.kind == "busy": return
-	core.gates.release(attempt.hud,attempt.window)
-	if ambience != null: ambience.release(attempt.ambience,attempt.window)
+	if not _release_owned(_ending,windows,core,ambience): return
 	var result: Dictionary = _ending.result
 	_ending.clear()
 	measurements.terminals += 1
 	terminal.emit(result)
 
+static func _release_owned(ending: Dictionary, stack: RefCounted, lifecycle: RefCounted, requests: RefCounted) -> bool:
+	if ending.playback != null and ending.playback.get_ref()!=null: return false
+	var attempt: Dictionary = ending.attempt
+	if stack.retire_layer(attempt.window,attempt.scope.session).kind=="busy": return false
+	lifecycle.gates.release(attempt.hud,attempt.window)
+	if requests != null: requests.release(attempt.ambience,attempt.window)
+	return true
+
 func _exit_tree() -> void:
-	_finish("Cancelled","Application shutdown.")
+	_finish("Cancelled","Playback view removed.")
+	if not _ending.is_empty():
+		_drain_removed(get_tree(),weakref(self),_ending,windows,core,ambience)
+
+## A detached view has no further _process calls. Keep only the original
+## cleanup ticket until the mixer relinquishes it, even if the view is freed.
+static func _drain_removed(tree: SceneTree, view: WeakRef, ending: Dictionary, stack: RefCounted, lifecycle: RefCounted, requests: RefCounted) -> void:
+	while not ending.is_empty():
+		await tree.process_frame
+		if ending.is_empty(): return
+		var owner: Control = view.get_ref()
+		if owner!=null:
+			if owner.is_inside_tree(): return
+			owner._release_context()
+		elif _release_owned(ending,stack,lifecycle,requests):
+			ending.clear()
 
 func shutdown() -> Dictionary:
 	_finish("Cancelled","Application shutdown.")

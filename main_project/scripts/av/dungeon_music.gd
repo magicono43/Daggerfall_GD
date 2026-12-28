@@ -120,16 +120,25 @@ func _refresh() -> void:
 	_needs_track = false
 	_select()
 
+static func _outdoor(context: Dictionary) -> String:
+	if context.get("kind")!="exterior" or context.get("court",false) or context.get("castle",false): return ""
+	return Policy.outdoor_setting(context.type)
+
 func _bind_context(session: String, site: String, context := {"kind":"dungeon"}) -> void:
 	if _session != session: retire(_session)
 	var incoming: Dictionary = _registry.point_query(Policy.DOMAIN,{"site":site,"setting":Policy.setting(context)})
 	var same: bool = incoming.ok and incoming.playlist==_policy.get("playlist")
 	var at_boundary := _needs_track and _waiting_track.is_empty() and _pending.is_empty()
-	var outdoor: bool = _context.get("kind")=="exterior" and context.kind=="exterior" and Policy.outdoor_setting(_context.type)==Policy.outdoor_setting(context.type)
+	# Only defer within the audible outdoor setting. A second front during
+	# preparation must not strand a tavern or court track on the street.
+	var destination := _outdoor(context)
+	var outdoor: bool = destination!="" and _live.get(_active,{}).get("outdoor")==destination
 	_context = context
 	if not same: _cancel_preparation()
 	var audible_playlist: String = _live.get(_active,{}).get("playlist","")
-	var prompt: bool = incoming.get("profile",{}).get("switch_at","prompt") == "prompt" and not outdoor
+	var profile: Dictionary = incoming.get("profile",{})
+	var prompt: bool = (profile.get("weather_switch","boundary") if outdoor else profile.get("switch_at","prompt"))=="prompt"
+	if not _active.is_empty() and audible_playlist==incoming.get("playlist"): _live[_active].outdoor = destination
 	_session = session
 	_site = site
 	_policy = incoming
@@ -192,7 +201,9 @@ func _play(track: String) -> Dictionary:
 	for id: String in _live:
 		if _live[id].track == track and _playback.is_active(id):
 			if id != _active: _handoff(id)
-			else: _live[id].playlist = _policy.playlist
+			else:
+				_live[id].playlist = _policy.playlist
+				_live[id].outdoor = _outdoor(_context)
 			return {"ok":true}
 	# Reusing an audible voice costs no slot. Only new admissions wait for
 	# a retirement or preparation_changed to wake this request.
@@ -233,6 +244,7 @@ func _cancel_preparation() -> void:
 func _handoff(id: String) -> void:
 	_active = id
 	_live[id].playlist = _policy.playlist
+	_live[id].outdoor = _outdoor(_context)
 	_playback.handoff(id,float(_policy.profile.blend_seconds))
 
 func _recover(failure: Dictionary, track: String) -> void:

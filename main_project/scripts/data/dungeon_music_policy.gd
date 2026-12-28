@@ -1,5 +1,5 @@
 extends RefCounted
-## Candidate-validated dungeon profiles and a narrow index by committed site.
+## Candidate-validated profiles indexed by committed site and setting.
 const DOMAIN := "av.dungeon-music"
 const VERSION := "dungeon-music-v1"
 const DEFAULT := "dungeon"
@@ -47,10 +47,18 @@ func validate_record(_id: String, value: Dictionary) -> String:
 	if value.get("schema") != VERSION or not value.get("provenance") is Dictionary or value.provenance.is_empty():
 		return "Versioned dungeon music record and provenance required."
 	if value.get("kind") == "site":
-		if not E.keys(value,["schema","kind","location","playlist","seed","provenance"]) or not Geo.valid_ref(value.location) or not E.IDs.valid_id(value.playlist):
+		var fields := ["schema","kind","location","playlist","seed","provenance"]
+		if value.has("setting"):
+			if value.setting not in SETTINGS+[DEFAULT] or value.setting=="court": return "Unknown or reserved site setting."
+			fields.append("setting")
+		if not E.keys(value,fields) or not Geo.valid_ref(value.location) or not E.IDs.valid_id(value.playlist):
 			return "Site requires a location reference and playlist ID."
 		return "" if value.seed == null or E.N.integer(value.seed,0,65535) else "Site seed must be null or an unsigned 16-bit compatible seed."
-	if not E.keys(value,["schema","kind","tracks","selection","switch_at","blend_seconds","fallback","provenance"]) or value.kind != "playlist":
+	var keys := ["schema","kind","tracks","selection","switch_at","blend_seconds","fallback","provenance"]
+	if value.has("weather_switch"):
+		if value.weather_switch not in ["prompt","boundary"]: return "Invalid outdoor music switch."
+		keys.append("weather_switch")
+	if not E.keys(value,keys) or value.kind != "playlist":
 		return "Complete dungeon playlist required."
 	if not E.ids(value.tracks) or value.tracks.is_empty() or value.selection not in ["classic-dungeon","fixed","shuffle","daily","rotation","random"]:
 		return "Playlist requires 1–64 distinct logical tracks and a supported selection policy."
@@ -80,6 +88,8 @@ func validate_references(resources: Dictionary) -> Array:
 	var playlists := _records(resources,PLAYLISTS).duplicate()
 	var settings := _records(resources,ENVIRONMENTS)
 	for id: String in settings:
+		if id in SETTINGS and settings[id].value.selection=="classic-dungeon":
+			issues.append(_issue(settings[id],"selection","A stock non-dungeon setting has no dungeon seed."))
 		if playlists.has(id):
 			# Point at the conflicting declaration, even if another package
 			# later changed its tracks. A shipped ID owns its original path.
@@ -112,9 +122,12 @@ func validate_references(resources: Dictionary) -> Array:
 		var location: Dictionary = resources.get(Geo.DOMAIN+":"+path,{}).get("records",{}).get(id,{})
 		if location.get("value",{}).get("kind") != "location":
 			issues.append(_issue(record,"location","Dungeon music site must refer to a published location."))
-		if seen.has(site.location): issues.append(_issue(record,"location","Ambiguous dungeon music site mapping."))
-		seen[site.location] = true
+		var match_key := [site.location,site.get("setting",DEFAULT)]
+		if seen.has(match_key): issues.append(_issue(record,"location","Ambiguous dungeon music site mapping."))
+		seen[match_key] = true
 		if not playlists.has(site.playlist): issues.append(_issue(record,"playlist","Dungeon music site requires a declared playlist."))
+		elif site.get("setting",DEFAULT)!=DEFAULT and playlists[site.playlist].value.selection=="classic-dungeon" and site.seed==null:
+			issues.append(_issue(record,"seed","Non-dungeon settings require an explicit dungeon seed."))
 	return issues
 
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
@@ -129,11 +142,12 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 		var record: Dictionary = playlists[id]
 		_playlists[id] = {"profile":record.value,"winner":record.winner,"fields":record.fields}
 	for record: Dictionary in _records(resources,SITES).values():
-		_sites[record.value.location] = {"playlist":record.value.playlist,"seed":record.value.seed,"winner":record.winner}
+		var key := [record.value.location,record.value.get("setting",DEFAULT)]
+		_sites[key] = {"playlist":record.value.playlist,"seed":record.value.seed,"winner":record.winner}
 
 func point_query(ticket: int, context: Dictionary) -> Dictionary:
 	if ticket != _ticket or _playlists.is_empty(): return {"ok":false,"reason":"Committed dungeon music definitions required."}
-	var site: Dictionary = _sites.get(context.get("site"),{}) if context.get("setting",DEFAULT)==DEFAULT else {}
+	var site: Dictionary = _sites.get([context.get("site"),context.get("setting",DEFAULT)],{})
 	var id: String = site.get("playlist",context.get("setting",DEFAULT))
 	if context.get("setting")=="court": id = "court"
 	if not _playlists.has(id): return {"ok":false,"reason":"Missing music setting."}

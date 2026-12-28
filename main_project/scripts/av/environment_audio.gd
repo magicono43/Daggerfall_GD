@@ -129,14 +129,21 @@ func _wait(layer: Dictionary) -> void:
 func _cancel_spots() -> void:
 	if is_instance_valid(flash): flash.free()
 	for layer: Dictionary in live.values():
+		if layer.loop: continue
+		# A submitted one-shot may still be paused in the mixer. Retire it
+		# with the occurrence so it cannot resume after a silent cinematic.
+		if audio.voices.has(layer.source): audio.stop_source(layer.source)
 		if not layer.pending.is_empty():
 			layer.pending.clear()
 			_wait(layer)
 
 func _process(delta: float) -> void:
 	var c: RefCounted = audio.core
-	if mix<=0 or not c.gates.simulation() or c.busy() or c.gates.intended_rate<=0 or c.travel.active() or c.world.crossing.busy():
+	if mix<=0 or c.busy() or c.gates.intended_rate<=0 or c.travel.active() or c.world.crossing.busy():
 		_cancel_spots()
+		return
+	if not c.gates.simulation():
+		if not c.calendar.weather_split(scope,"simulation"): _cancel_spots()
 		return
 	if is_instance_valid(flash):
 		var mode: String = audio.providers.combat_preferences.value("combat/flashing")

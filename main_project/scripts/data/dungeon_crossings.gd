@@ -192,6 +192,8 @@ func reference_targets(domain: String, resources: Dictionary) -> Array:
 			for key: String in Travel.references(v.get("travel",{})): targets[key] = true
 			for group in ["palaces","rulers","cultures"]:
 				for key: String in recipes.get(group,{}): targets[key] = true
+		if domain==LAYOUT:
+			for key: String in Travel.layout_references(v.get("travel",{})).values(): targets[key] = true
 		if domain in Dungeons.CATALOGS:
 			if v.has("dungeon_rules"):
 				targets.merge(Dungeons.targets(v.dungeon_rules,domain))
@@ -391,6 +393,10 @@ func validate_references(resources: Dictionary) -> Array:
 				issues.append(_issue(row,"placed","Conflicting room policies.",v.exterior))
 			indoor_defaults[v.exterior] = v.placed
 		var images := Travel.images(v.get("travel",{}))
+		var layouts := Travel.layout_references(v.get("travel",{}))
+		for path: String in layouts:
+			if _value(resources,LAYOUT,layouts[path]).get("kind")!="layout":
+				issues.append(_issue(row,path if row.fields.has(path) else "travel","Missing local environment layout "+layouts[path],layouts[path]))
 		for path: String in images:
 			var art: Dictionary = images[path]
 			var resource: Dictionary = resources.get("media.assets:exports/"+art.provider,{}).get("records",{}).get(art.key,{})

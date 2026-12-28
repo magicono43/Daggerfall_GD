@@ -40,6 +40,15 @@ func install_timed() -> void:
 		"layers":{"distant":{"area":"dungeon","condition":"storm","sounds":[350],"gain":0.15}},
 		"water":{"blend":0,"fog":0.21,"attenuation":0.46}}
 	for season in ["spring","summer","fall","winter"]: policy.weather.Woodlands[season] = {"Thunder":1}
+	if stage=="basic":
+		policy.zones = {"packs/ph#privateers-hold":[{"min":[10,2.2,-44],"max":[15,4.2,-39],"exposed":true,"precipitation":true}]}
+	if stage in ["phase-native","phase-reader"]:
+		# Offscreen schedule still splits the clock. The local cue alone
+		# requires a daily draw, including before the first outdoor visit.
+		policy.weather.Away = policy.weather.Woodlands.duplicate(true)
+		policy.intervals = {"Away":policy.intervals.Woodlands}
+		policy.profiles = {"Squall":"Thunder"}
+		for season in policy.weather.Woodlands: policy.weather.Woodlands[season] = {"Squall":1}
 	var patch := {"domain":"world.arrivals","path":"packs/ph","operation":"patch","entries":[{"id":"entrance","value":{"travel":policy}}]}
 	write(host.controller.mods.root.path_join("Overrides/water-weather.json"),JSON.stringify(patch))
 	if stage in ["lethal","invalid-breath"]:
@@ -56,6 +65,11 @@ func movement_checks() -> void:
 	observations.initial_water = water
 	var view: Node = core.provider._lighting.get_node("Immersion")
 	check("covered entry established immersed eye",true,view.immersed and view._camera.environment==view._overlay and view._overlay.fog_enabled)
+	if stage=="basic" and DisplayServer.get_name()!="headless":
+		var opening: Node = core.provider._lighting.get_node("Openings").get_child(0)
+		var rain: CPUParticles3D = opening._precipitation
+		check("one fixed local rain column",true,rain.local_coords and not opening.is_processing() and rain.amount==75 and rain.spread==0 and rain.gravity==Vector3.ZERO)
+		check("drops end above the pool",true,rain.position.y<4.2 and rain.position.y-rain.lifetime*rain.initial_velocity_max>2.2)
 	check("indoor storm and water override",true,core.climate.view.profile=="Thunder" and is_equal_approx(view._overlay.fog_density,0.21) and shell.environment_audio.live.has("distant") and not shell.environment_audio.live.has("rain"))
 	var initial_end: int = core.climate.deadline
 	var samples: int = view.samples
@@ -211,6 +225,7 @@ func water_reader() -> void:
 	check("cold cover includes immersion",true,view.immersed and view._camera.environment==view._overlay and view._overlay.fog_enabled)
 	check("cold exact breath and phase",true,expected.reserve==record.breath.reserve and expected.phase==record.activity.breath.decrement_usec)
 	check("cold exact clock and weather",true,core.calendar.query().timestamp==expected.timestamp and core.climate.deadline==expected.end)
+	check("daily alias and offscreen interval retained",true,core.world._state.weather.get("daily_profiles")=={"Woodlands":"Thunder"} and core.climate.view.weather=="Squall" and core.world._state.weather.intervals.has("Away") and shell.environment_audio.live.has("distant"))
 	check("cold continued swim",true,step_motion(70).ok)
 	check("one decrement after cold swim",int(expected.reserve)-1,core.actors._actors[core.player_actor].record.breath.reserve)
 

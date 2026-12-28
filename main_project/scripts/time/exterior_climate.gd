@@ -38,10 +38,17 @@ static func initial(now: int) -> Dictionary:
 	return {"schema":"daily-weather-v1","id":"m2-interior","revision":1,"day":now/Calendar.DAY,"groups":{},"intervals":{}}
 
 static func valid(saved: Dictionary, kind: String) -> bool:
-	if saved.size()!=6 or not N.integer(saved.get("day"),0,Calendar.MAX/Calendar.DAY) or not N.integer(saved.get("revision"),1,9007199254740991): return false
+	if saved.get("schema")!="daily-weather-v1" or not saved.has("id") or saved.size()!=6+int(saved.has("daily_profiles")): return false
+	if not N.integer(saved.get("day"),0,Calendar.MAX/Calendar.DAY) or not N.integer(saved.get("revision"),1,9007199254740991): return false
 	if not saved.get("groups") is Dictionary or not saved.get("intervals") is Dictionary: return false
 	for group: String in saved.groups:
 		if not Policy.identifier(group) or not saved.groups[group] is String or not Policy.identifier(saved.groups[group]): return false
+	if saved.has("daily_profiles"):
+		if not saved.daily_profiles is Dictionary or saved.daily_profiles.is_empty(): return false
+		for group: String in saved.daily_profiles:
+			if not saved.groups.has(group) or saved.intervals.has(group): return false
+			var profile: Variant = saved.daily_profiles[group]
+			if profile not in Policy.SKIES or profile==saved.groups[group]: return false
 	for group: String in saved.intervals:
 		var span: Variant = saved.intervals[group]
 		if not saved.groups.has(group) or not span is Array or span.size()!=3 or span[2] not in Policy.SKIES: return false
@@ -52,6 +59,9 @@ static func compatible(saved: Dictionary, settings: Dictionary, now: int) -> boo
 	if now/Calendar.DAY!=saved.day or saved.intervals.size()!=settings.intervals.size(): return false
 	for group: String in saved.groups:
 		if not settings.weather.has(group) or not settings.profiles.has(saved.groups[group]): return false
+		if not saved.intervals.has(group):
+			var id: String = saved.groups[group]
+			if settings.profiles[id]!=saved.get("daily_profiles",{}).get(group,id): return false
 	for group: String in settings.intervals:
 		var span: Array = saved.intervals.get(group,[])
 		if span.size()!=3 or now<span[0] or now>=span[1] or settings.profiles.get(saved.groups.get(group))!=span[2]: return false
@@ -99,7 +109,7 @@ func links(world: Dictionary, clock: Dictionary) -> bool:
 	var tile: Dictionary = registry.point_query("geography.inputs",{"op":"travel","pixel":[int(anchor.pixel[0]),int(anchor.pixel[1])]})
 	if not tile.ok or not settings.policy.groups.has(tile.category): return false
 	var group: String = settings.policy.groups[tile.category]
-	if world.area.kind=="dungeon": return true
+	if world.area.kind=="dungeon": return saved.groups.has(group) or not Policy.needs_weather(settings.policy,world.layout)
 	return saved.groups.has(group) and (world.area.kind=="building" or saved.groups[group]==saved.id)
 
 func _index(saved: Dictionary) -> void:
@@ -126,15 +136,26 @@ static func renew(saved: Dictionary, settings: Dictionary, group: String, now: i
 		var draw: Dictionary = source.bounded(width+1)
 		if not draw.ok: return false
 		duration += int(draw.value)
-	if duration<=0 or duration>Calendar.MAX-now: return false
+	# WORLD writes numerical endpoints through bounded native JSON.
+	if duration<=0 or duration>9007199254740991-now: return false
 	saved.intervals[group] = [now,now+duration,settings.profiles[id]]
 	saved.groups[group] = id
 	saved.revision += 1
 	return true
 
+## Stock IDs name their own profile. Only a different binding needs an
+## additional fact, with the same lifetime as the retained daily draw.
+static func retain_daily(saved: Dictionary, group: String, id: String, profile: String) -> void:
+	saved.groups[group] = id
+	if id!=profile:
+		if not saved.has("daily_profiles"): saved["daily_profiles"] = {}
+		saved.daily_profiles[group] = profile
+	saved.revision += 1
+
 func _advance(event: Dictionary, saved: Dictionary) -> bool:
 	if event.new/Calendar.DAY!=saved.day:
 		saved.day = event.new/Calendar.DAY
+		saved.erase("daily_profiles")
 		for group: String in saved.groups.keys():
 			if not saved.intervals.has(group): saved.groups.erase(group)
 		saved.revision += 1
@@ -191,7 +212,11 @@ func _present(c: RefCounted) -> void:
 	var lighting: Node = c.provider._lighting
 	if not is_instance_valid(lighting): return
 	if c.world.outdoors() and lighting.has_method("apply"): lighting.apply(view,false)
-	elif lighting.has_node("ExteriorWindow"): lighting.get_node("ExteriorWindow").apply(view,false)
+	else:
+		if lighting.has_node("ExteriorWindow"): lighting.get_node("ExteriorWindow").apply(view,false)
+		if lighting.has_node("Openings"):
+			for column: Node in lighting.get_node("Openings").get_children():
+				column._weather(view.profile,view.atmosphere.get("blend",0.5))
 
 func _crossed(_before: Array, _after: Array) -> void:
 	var c: RefCounted = _core.get_ref()
@@ -243,8 +268,14 @@ func current_outside(scope: String) -> bool:
 func initial_row(ticket: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var w: RefCounted = c.world
-	if w._scope!=ticket.scope or not view.is_empty() or _host!=w._state.layout or _ticket!=c.actors.definitions.content_ticket(): return {}
-	if not _sample.get("ok",false) or _pixel!=w.spatial.point().pixel or not policy.groups.has(_sample.category): return {}
+	if w._scope!=ticket.scope or not view.is_empty() or _ticket!=c.actors.definitions.content_ticket(): return {}
+	if not _sample.get("ok",false) or not policy.groups.has(_sample.category): return {}
+	if w.outdoors():
+		if _host!=w._state.layout or _pixel!=w.spatial.point().pixel: return {}
+	else:
+		var anchor := _anchor(w._state)
+		if anchor.is_empty() or _host!=anchor.host or _pixel!=[int(anchor.pixel[0]),int(anchor.pixel[1])]: return {}
+		if not Policy.needs_weather(policy,w._state.layout): return {}
 	return policy.weather[policy.groups[_sample.category]][c.calendar.query().calendar.season]
 
 func establish(scope: String, changed := true, fresh_ticket := {}) -> bool:
@@ -283,7 +314,7 @@ func establish(scope: String, changed := true, fresh_ticket := {}) -> bool:
 	var season: String = clock.calendar.season
 	if not fresh_ticket.is_empty() and not policy.intervals.is_empty():
 		if not c.randomness.initial_intervals(self,fresh_ticket): return false
-	if not saved.groups.has(group) and state.area.kind!="dungeon":
+	if not saved.groups.has(group) and (state.area.kind!="dungeon" or Policy.needs_weather(policy,state.layout)):
 		if policy.intervals.has(group): return false
 		var sky := ""
 		if not fresh_ticket.is_empty():
@@ -293,8 +324,7 @@ func establish(scope: String, changed := true, fresh_ticket := {}) -> bool:
 			if not rng.ok: return false
 			sky = select(policy.weather[group][season],rng.source)
 		if sky.is_empty(): return false
-		saved.groups[group] = sky
-		saved.revision += 1
+		retain_daily(saved,group,sky,policy.profiles[sky])
 	var selected: String = saved.groups.get(group,"")
 	if w.outdoors() and saved.id!=selected:
 		saved.id = selected

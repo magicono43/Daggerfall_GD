@@ -319,6 +319,22 @@ func _mod(opening: Dictionary) -> void:
 	if not loop_events.is_empty():
 		_music._boundary(loop_events.back())
 		check("duplicate loop boundary cannot schedule another draw",false,_music._needs_track)
+	# Controlled site metadata, actual selected recordings and MIDI boundary.
+	var street := {"kind":"exterior","type":1,"daylight":true,"weather":"Sunny"}
+	_music._bind_context(sid,OtherSite,street)
+	_music._bind_context(sid,OtherSite,street.merged({"weather":"Snow"},true))
+	check("a pending outdoor change cannot keep indoor music",true,_music._needs_track)
+	_music._bind_context(sid,OtherSite,street.merged({"weather":"Thunder"},true))
+	_music._refresh()
+	check("site rain mapping reuses audible MIDI",true,_music.projection().playlist=="site-theme" and _music.projection().id==transition.id)
+	for weather in ["Snow","Cloudy"]:
+		_music._bind_context(sid,OtherSite,street.merged({"weather":weather},true))
+		_music._refresh()
+		check("defer outdoor "+weather,true,_music.projection().id==transition.id and not _playback.preparing_music())
+	await _wait_for_track(transition.id)
+	check("latest outdoor choice at loop",true,_music.projection().playlist=="cloudy" and _music.projection().track==Wav and _music.projection().id!=transition.id)
+	_music._bind_context(sid,OtherSite,street.merged({"court":true},true))
+	check("court overrides outdoor deferral",true,_music._needs_track and _music._policy.playlist=="court")
 
 func _switch(index: int) -> void:
 	_music._bind_context(core.snapshot().session,Fixtures.SITES[index])
@@ -428,10 +444,14 @@ func _install_mod() -> void:
 		{"id":"site-theme","value":{"schema":Policy.VERSION,"kind":"playlist","tracks":[Midi],"selection":"fixed","switch_at":"prompt","blend_seconds":0.32,"fallback":null,"provenance":{"source":"fixture"}}},
 		{"id":"deferred-theme","value":{"schema":Policy.VERSION,"kind":"playlist","tracks":[Midi],"selection":"fixed","switch_at":"boundary","blend_seconds":0.12,"fallback":null,"provenance":{"source":"fixture"}}}]}))
 	write(root.path_join("sites.json"),JSON.stringify({"domain":Policy.DOMAIN,"path":Policy.SITES,"operation":"add","entries":[
+		{"id":"rain-site","value":{"schema":Policy.VERSION,"kind":"site","location":OtherSite,"setting":"rain","playlist":"site-theme","seed":null,"provenance":{"source":"fixture"}}},
 		{"id":"theme-site","value":{"schema":Policy.VERSION,"kind":"site","location":OtherSite,"playlist":"site-theme","seed":null,"provenance":{"source":"fixture"}}},
 		{"id":"deferred-site","value":{"schema":Policy.VERSION,"kind":"site","location":DeferredSite,"playlist":"deferred-theme","seed":null,"provenance":{"source":"fixture"}}}]}))
 	var patch := {"tracks":[Midi] if stage == "fallback" else [Wav,Ogg],"selection":"fixed" if stage == "fallback" else "shuffle",
 		"blend_seconds":0.12,"fallback":Wav if stage == "fallback" else null}
+	if stage=="mod":
+		write(host.controller.mods.root.path_join("Overrides/cloudy.json"),JSON.stringify(
+			{"domain":Policy.DOMAIN,"path":Policy.ENVIRONMENTS,"operation":"patch","entries":[{"id":"cloudy","value":{"tracks":[Wav],"selection":"fixed"}}]}))
 	write(host.controller.mods.root.path_join("Overrides/music.json"),JSON.stringify(
 		{"domain":Policy.DOMAIN,"path":Policy.PLAYLISTS,"operation":"patch","entries":[{"id":"dungeon","value":patch}]}))
 	host.controller.mods.rescan()

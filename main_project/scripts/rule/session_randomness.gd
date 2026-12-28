@@ -51,7 +51,9 @@ func initial_weather(owner: RefCounted, ticket: Dictionary) -> String:
 	var c: RefCounted = _core.get_ref()
 	if c == null or owner != c.climate or _candidate.get("mode") != "new": return ""
 	if not c.fresh_entry_current(c.provider,ticket) or not c.layout_operation_owns(_candidate.ticket): return ""
-	if not c.world.visit.unvisited(c.world._state) or not c.world.outdoors() or not c.world.playable(ticket.scope): return ""
+	if c.world.outdoors():
+		if not c.world.visit.unvisited(c.world._state) or not c.world.playable(ticket.scope): return ""
+	elif c.world._state.get("area",{}).get("kind")!="dungeon": return ""
 	if c.world._state.weather.groups.size()!=c.world._state.weather.intervals.size() or _candidate.has("weather_drawn"): return ""
 	# One synchronous weighted choice. No RNG handle escapes into play.
 	var row: Dictionary = owner.initial_row(ticket)

@@ -3,6 +3,9 @@ extends RefCounted
 ## separate identities. A timing change cannot change the weather group.
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Geo = preload("res://scripts/data/geography_inputs.gd")
+const Presentation = preload("res://scripts/data/world_presentation.gd")
+const ATMOSPHERE := ["curve","blend","archive","clear_night","stars","image","night_image","frames",
+	"fog","fog_range","fog_color","sun_scale","ambient_scale"]
 const COST := {"Desert":240,"Desert2":240,"Mountain":220,"Rainforest":200,"Swamp":200,
 	"Subtropical":230,"MountainWoods":250,"Woodlands":250,"HauntedWoodlands":250}
 const GROUPS := {"Ocean":"Desert","Desert":"Desert","Desert2":"Desert","Mountain":"Mountains",
@@ -90,20 +93,28 @@ static func validate(delta: Variant) -> String:
 	if not reason.is_empty(): return reason
 	var water: Variant = policy.water
 	if not water is Dictionary or not water.keys().all(func(key): return key in ["blend","color","attenuation","fog"]): return "Invalid water presentation."
-	if not preload("res://scripts/data/world_presentation.gd").color(water.get("color",[0,0,0])): return "Invalid water tint."
+	if not Presentation.color(water.get("color",[0,0,0])): return "Invalid water tint."
 	for field in ["blend","attenuation","fog"]:
 		var number: Variant = water.get(field,0)
 		if not (number is float or number is int) or not is_finite(number) or number<0 or number>(60 if field=="blend" else 1): return "Invalid water "+field
 	for layout: String in policy.zones:
 		if not Geo.valid_ref(layout) or not policy.zones[layout] is Array: return "Expected layout exposure zones."
+		var openings := 0
 		for zone in policy.zones[layout]:
-			if not zone is Dictionary or zone.size()!=3 or not zone.get("exposed") is bool: return "Explicit exposure required."
+			if not zone is Dictionary or zone.size()!=3+int(zone.has("precipitation")) or not zone.get("exposed") is bool: return "Explicit exposure required."
+			if not zone.get("precipitation",false) is bool: return "Expected precipitation switch."
 			for end in ["min","max"]:
 				if not zone.get(end) is Array or zone[end].size()!=3: return "Expected three zone coordinates."
 				for n in zone[end]:
-					if not (n is float or n is int) or not is_finite(n): return "Invalid zone coordinate."
+					if not (n is float or n is int) or not is_finite(n) or absf(n)>16777216: return "Invalid zone coordinate."
 			for axis in 3:
 				if zone.min[axis]>=zone.max[axis]: return "Empty exposure zone."
+			if zone.get("precipitation",false):
+				openings += 1
+				if openings>8 or not zone.exposed: return "Use at most eight exposed precipitation zones per layout."
+				for axis in 3:
+					var extent := float(zone.max[axis])-float(zone.min[axis])
+					if extent<0.5 or extent>(10 if axis==1 else 18): return "Invalid local precipitation extent."
 	for id: String in policy.windows:
 		var pane: Variant = policy.windows[id]
 		if id.is_empty() or not pane is Dictionary or not pane.keys().all(func(k): return k in ["offset","size","optional_image","framed"]): return "Invalid window "+id
@@ -114,16 +125,24 @@ static func validate(delta: Variant) -> String:
 		if pane.size.min()<=0 or (pane.has("optional_image") and not image_ref(pane.optional_image)): return "Invalid window input."
 	for id: String in policy.atmosphere:
 		var profile: Variant = policy.atmosphere[id]
-		if not policy.profiles.has(id) or not profile is Dictionary or not profile.keys().all(func(key): return key in ["curve","blend","fog","archive","clear_night","stars","image","night_image"]): return "Invalid atmosphere "+id
+		if not policy.profiles.has(id) or not profile is Dictionary or not profile.keys().all(func(key): return key in ATMOSPHERE): return "Invalid atmosphere "+id
+		if profile.has("frames"):
+			var frames: Variant = profile.frames
+			if not frames is Array or frames.size()!=64 or not frames.all(func(n): return N.integer(n,0,63)): return "Invalid sky frame mapping "+id
+		if profile.has("fog_color") and not Presentation.color(profile.fog_color): return "Invalid fog color "+id
+		if profile.has("fog_range"):
+			var distances: Variant = profile.fog_range
+			if not Presentation.pair(distances,0,100000) or distances[0]>=distances[1]: return "Invalid fog range "+id
 		for key in ["image","night_image"]:
 			if profile.has(key) and not image_ref(profile[key]): return "Invalid sky image reference "+id
 		if not N.integer(profile.get("archive",0),0,31): return "Invalid sky archive "+id
 		for option in ["stars","clear_night"]:
 			if not profile.get(option,true) is bool: return "Invalid sky switch "+id
-		for option in ["blend","curve","fog"]:
+		for option in ["blend","curve","fog","ambient_scale","sun_scale"]:
 			if not profile.has(option): continue
 			var value: Variant = profile[option]
-			if not (value is int or value is float) or not is_finite(value) or value<0 or value>60 or (option=="curve" and value==0): return "Invalid atmosphere "+option
+			var limit := 60 if option in ["blend","curve"] else (1 if option=="fog" else 16)
+			if not (value is int or value is float) or not is_finite(value) or value<0 or value>limit or (option=="curve" and value==0): return "Invalid atmosphere "+option
 	for group: String in policy.intervals:
 		var durations: Variant = policy.intervals[group]
 		if not policy.weather.has(group) or not durations is Dictionary or durations.is_empty(): return "Unknown or empty weather schedule "+group
@@ -153,6 +172,17 @@ static func validate(delta: Variant) -> String:
 		if not hours is Array or hours.size()!=4 or not hours.all(func(v): return N.integer(v,0,23)) or hours[0]>=hours[1] or hours[2]==hours[3]: return "Invalid dawn, dusk or city lights "+key
 	return ""
 
+## The stock dungeon needs no daily draw. A weather-sensitive local cue
+## must have a committed selection even on a new indoor start.
+static func needs_weather(settings: Dictionary, layout: String) -> bool:
+	for zone: Dictionary in settings.zones.get(layout,[]):
+		if zone.get("precipitation",false): return true
+	for layer: Dictionary in settings.layers.values():
+		if not layer.get("enabled",true) or layer.get("area","exterior") not in ["any","dungeon"]: continue
+		if layer.get("layout",layout)!=layout or layer.has("building"): continue
+		if layer.has("weather") or layer.get("condition") in ["rain","storm","day","night"]: return true
+	return false
+
 static func image_ref(ref: Variant) -> bool:
 	const IDs = preload("res://scripts/mod/package_library.gd")
 	return ref is Dictionary and ref.size()==2 and IDs.valid_id(ref.get("provider")) and IDs.valid_id(ref.get("key"))
@@ -181,6 +211,14 @@ static func references(delta: Dictionary) -> Dictionary:
 		var region := key.get_slice("@",0)
 		if region!="default": result[region] = "region"
 	return result
+
+static func layout_references(delta: Dictionary) -> Dictionary:
+	var paths := {}
+	for layout: String in delta.get("zones",{}): paths["travel.zones."+layout] = layout
+	for id: String in delta.get("layers",{}):
+		var layer: Dictionary = delta.layers[id]
+		if layer.has("layout"): paths["travel.layers."+id] = layer.layout
+	return paths
 
 static func hours(policy: Dictionary, region: String, season: String) -> Array:
 	for key in [region+"@"+season,region,"default@"+season,"default"]:

@@ -697,6 +697,9 @@ func translate_presentation(delta: Vector3, offset: Vector3) -> void:
 	if is_instance_valid(light) and light.has_method("update_anchor"):
 		light.position = offset
 		light.reset_physics_interpolation()
+	elif is_instance_valid(light) and light.has_node("Openings"):
+		light.get_node("Openings").global_position = offset
+		light.get_node("Openings").reset_physics_interpolation()
 	view.committed_eye += delta
 	view_camera.global_position += delta
 	view_camera.reset_physics_interpolation()

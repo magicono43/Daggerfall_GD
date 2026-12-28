@@ -485,6 +485,22 @@ func _water_view(scope: String, environment: Environment) -> bool:
 	var c: RefCounted = lifecycle()
 	var shell: RefCounted = _shell.get_ref()
 	var area: Dictionary = c.world._state.area
+	if area.kind!="exterior":
+		for zone: Dictionary in c.climate.policy.get("zones",{}).get(c.world._state.layout,[]):
+			if not zone.get("precipitation",false): continue
+			var openings := _lighting.get_node_or_null("Openings")
+			if openings==null:
+				openings = Node3D.new()
+				openings.name = "Openings"
+				_lighting.add_child(openings)
+				openings.global_position = c.world.spatial.translation
+			var low := Vector3(zone.min[0],zone.min[1],zone.min[2])
+			var high := Vector3(zone.max[0],zone.max[1],zone.max[2])
+			var column := preload("res://scripts/av/precipitation.gd").new()
+			column.camera = shell.view_camera
+			openings.add_child(column)
+			column.prepare_precipitation(AABB(low,high-low))
+			column._weather(c.climate.view.profile,0)
 	if area.kind=="building" and c.climate.policy.windows.has(area.entrance):
 		var window := preload("res://scripts/av/exterior_window.gd").new()
 		window.name = "ExteriorWindow"

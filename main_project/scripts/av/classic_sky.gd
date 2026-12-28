@@ -112,14 +112,15 @@ static func target(state: Dictionary, profile: Dictionary) -> Dictionary:
 	var signed_time := progress*2.0-1.0
 	var curved := 0.5+0.5*signf(signed_time)*pow(absf(signed_time),float(profile.get("curve",2.0)))
 	var frame := clampi(int(curved*64.0),0,63) if state.daylight else 0
+	if state.daylight and profile.has("frames"): frame = int(profile.frames[frame])
 	var offset: int = SEASON[state.season]
 	var rain: bool = state.profile in ["Rain","Thunder"]
 	var snow: bool = state.profile=="Snow"
 	if rain or snow: offset = (4 if rain else 6)+posmod(int(state.day),2)
 	var archive := int(profile.get("archive",int(BASE.get(state.category,24))+offset))
 	var clear: bool = not state.daylight and profile.get("clear_night",not rain and not snow)
-	var image: Dictionary = profile.get("night_image" if clear else "image",{})
-	if not image.is_empty(): return {"image":image,"night":clear,"archive":archive}
+	if not state.daylight and profile.has("night_image"): return {"image":profile.night_image}
+	if not clear and profile.has("image"): return {"image":profile.image}
 	return {"archive":archive,"frame":63-frame if frame>=32 else frame,"night":clear,
 		"flip":frame<32,"stars":clear and profile.get("stars",true)}
 
@@ -142,8 +143,11 @@ func _bind(frame: Dictionary, old: bool) -> void:
 
 func update(owner: Node, state: Dictionary, profile: Dictionary, seconds: float) -> bool:
 	var key := target(state,profile)
+	# Each family of eight SKY archives shares one clear night file.
+	if key.get("night",false): key.archive = int(key.archive)/8*8
 	if current.get("key")==key:
-		if seconds==0: _finish()
+		if seconds==0 and blend!=null: _finish()
+		failure = {}
 		return true
 	var previous := current
 	if key.has("image"):

@@ -23,7 +23,10 @@ static func install(a,c) -> bool:
 	zip.content = ["roof.json","music.json"]
 	zip.capabilities = ["data.dungeon-crossing-v1","data."+Music.VERSION]
 	zip.dependencies = [{"id":"coast"}]
-	var style := {"atmosphere":{SKY:{"archive":20,"fog":0.014,"blend":0,"stars":false}},
+	var frames := range(64)
+	frames.fill(21)
+	var style := {"atmosphere":{SKY:{"archive":20,"fog":0.014,"blend":0,"stars":false,
+		"frames":frames,"ambient_scale":0.9,"sun_scale":0.75,"fog_color":[0.22,0.26,0.32]}},
 		"windows":{MARKET:{"offset":[0,0.66,0.035],"size":[0.5,0.28],"framed":true}},
 		"layers":{"roof":{"weather":SKY,"area":"building","loop":true,"sounds":[389],"gain":0.18},
 			"far":{"area":"building","condition":"storm","sounds":[350],"flash":true,"delay":0.2}}}
@@ -61,6 +64,14 @@ static func inspect_view(a, indoor: bool, label: String) -> void:
 		c.provider._lighting.apply(state,false)
 		a.check(label+" current view reused",true,count>0 and sky.uploads==count and sky.current.key.archive==20)
 		a.check(label+" custom fog",true,is_equal_approx(c.provider._lighting._environment.fog_density,0.014))
+		var lighting: Node = c.provider._lighting
+		var hour := float(state.minute)/60.0
+		var day := sin(PI*clampf((hour-state.hours[0])/(state.hours[1]-state.hours[0]),0,1))
+		a.check(label+" custom daylight frame and color",true,sky.current.key.frame==21 and lighting._environment.fog_light_color.is_equal_approx(Color(0.22,0.26,0.32)))
+		a.check(label+" weather light scales",true,is_equal_approx(lighting._sun.light_energy,lighting._profile.sun_energy*day*0.39*0.75) and is_equal_approx(lighting._environment.ambient_light_energy,lighting._profile.ambient_energy*(0.17+0.83*sqrt(day))*0.39*0.9))
+		if DisplayServer.get_name()!="headless":
+			var drops: CPUParticles3D = lighting._precipitation
+			a.check(label+" covered rain initialized",true,drops.local_coords and drops.amount==1152 and drops.preprocess==drops.lifetime and drops.mesh.material.albedo_color.a>0.3)
 		a.check(label+" rain selection","rain",s.dungeon_music._policy.get("playlist"))
 		a.check(label+" authored music",["song.raining"],s.dungeon_music._policy.get("profile",{}).get("tracks"))
 	else:
@@ -94,6 +105,15 @@ static func wait_inside(a) -> bool:
 	var audio: Node = a.shell.local_audio
 	var id := "environment:roof"
 	var serial: int = audio.voices.get(id,{}).get("serial",-1)
+	var cue: Dictionary = mixer.live.far
+	cue.remaining = 0
+	mixer._spot("far",cue,0)
+	mixer._spot("far",cue,0.25)
+	a.check("thunder admitted",true,audio.voices.has("environment:far"))
+	var silence: int = mixer.requests.acquire("storm-video",mixer.scope,0)
+	a.check("suppression retires thunder only",true,not audio.voices.has("environment:far") and not is_instance_valid(mixer.flash) and audio.voices[id].serial==serial)
+	mixer.requests.release(silence,"storm-video")
+	a.check("no stale thunder on release",true,not audio.voices.has("environment:far") and cue.pending.is_empty() and cue.remaining>0)
 	var end: int = c.climate.deadline
 	var view: Control = a.shell.rest_view
 	if not view.open().ok: return false

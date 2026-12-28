@@ -94,9 +94,16 @@ func resource_path(path: String, source: Dictionary) -> String:
 func record_id(id: String, _value: Dictionary, path: String) -> String:
 	return str(_aliases.get(id,id)) if path == "targets" else id
 
-func validate_record(_id: String, value: Dictionary) -> String:
+func validate_record(id: String, value: Dictionary) -> String:
 	if value.get("schema") != VERSION or value.get("type") not in ["image","model","audio","midi","bank","video"]: return "Expected versioned media schema and supported type."
 	var keys: Array = ["schema","kind","type","file","profile"] if value.get("kind") == "export" else ["schema","kind","type","asset"]
+	if value.get("kind")=="target" and value.type=="video":
+		keys.append_array(["skip","ambience_gain"])
+		var skip: Variant = value.get("skip","any")
+		if skip not in ["any","skip","back","none"] or (id.begins_with("creation.intro.") and skip=="none"):
+			return "Invalid cinematic skip policy for "+id
+		var gain: Variant = value.get("ambience_gain",0)
+		if not (gain is int or gain is float) or not is_finite(gain) or gain<0 or gain>1: return "Invalid cinematic ambience gain."
 	for key in value:
 		if key not in keys: return "Unsupported media field: " + key
 	if value.get("kind") == "export":

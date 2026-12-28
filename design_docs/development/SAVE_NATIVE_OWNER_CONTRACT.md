@@ -532,6 +532,16 @@ odds and duration ranges. A changed weather patch and its provenance do
 not change the durable placed-door identity. Keep the complete contributor
 and winner metadata in DATA. No history, elapsed replay or migration.
 
+For a daily result the profile normally equals the ID. TIME records only
+exceptions in the optional `daily_profiles` dictionary keyed by group.
+Midnight drops these bindings with the daily results. Empty, orphaned,
+redundant or variable-group entries are invalid. Check every retained
+binding against the resolved profile before replacing the session.
+A custom daily alias saved without its required profile cannot be
+reconstructed. Stock daily records retain their existing representation.
+A dungeon with an authored weather-dependent cue or precipitation column
+also requires the corresponding outdoor group at preflight.
+
 The settled capture joins the existing TIME timestamp and fraction,
 random states, CHAR pools and progression, MAGIC effects, ITEM custody,
 MOVE pose, WORLD frame, visits, location knowledge and LOC labels.

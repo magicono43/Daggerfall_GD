@@ -61,6 +61,9 @@ dungeon interiors. A playlist has the following fields in addition to
 - `switch_at` is `prompt` (stock) or `boundary` for a distinct playlist. A
   deferred selection uses the latest context when the current score reaches
   its next usable boundary.
+- Optional `weather_switch` is `boundary` (stock) or `prompt` within
+  the same outdoor setting. Check the audible setting when retargeting.
+  A pending admission has no authority to keep indoor music playing outdoors.
 - `blend_seconds` is a finite value from 0 to 5. The default linear blend is
   0.6 seconds. An authored value of zero switches immediately.
 - `fallback` is null or one distinct compatible logical track. The stock
@@ -69,8 +72,11 @@ dungeon interiors. A playlist has the following fields in addition to
 Optional records under `sites` use `kind: "site"`, a published geography
 `location` reference such as `packs/classic#place-04310`, a `playlist` ID, and
 `seed` (null for the classic site input, or a compatible unsigned 16-bit seed).
-Only one winning site mapping can refer to a given location. Every record
-requires provenance. A site mapping takes priority over the default playlist.
+Each mapping can specify a stock `setting`, defaulting to `dungeon`.
+Allow one winning mapping per location and setting. A site mapping takes
+priority over that setting's default playlist. Court is reserved. An explicit
+seed is required to use classic dungeon selection at a non-dungeon binding.
+Every record requires provenance.
 
 The separate [settings](../../content/av/setting_music.json) resource
 holds the additional named pools. Replacing `playlists` leaves these

@@ -137,6 +137,15 @@ and the application preference apply to ordinary cinematics. Startup and death
 always accept any fresh press. Callers supply a current-attempt predicate; stale
 session/operation/window ownership cancels safely.
 
+A video target in `media.assets` can include `skip` and `ambience_gain`.
+Use `any`, `skip` or `back` for the three skippable creation intros.
+An explicit application preference overrides this field. Other configurable
+targets can also request `none`. Use gain 0 for suppression, 1 to keep
+ambience or a fraction for ducking. Omitted values inherit the requester's
+defaults. These fields belong to the target so two flows can share the
+same validated export. They do not grant a replacement or skip override
+for the owner's mandatory startup or death path.
+
 An admitted attempt emits exactly one Finished/Skipped/Cancelled/Failed terminal
 after worker join, queue/texture disposal, mixer retirement and scoped cleanup.
 Native failures are attributed to the original attempt. Preparation failure never
