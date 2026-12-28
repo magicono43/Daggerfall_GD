@@ -156,6 +156,81 @@ func _publish(actor: String) -> void:
 	if _states.get(actor,{}).is_empty(): _states.erase(actor)
 	_reindex(actor)
 	_revision += 1; changed.emit(actor)
+## Deliberate exposure has no spell interception or creature frequency
+## roll. The consumed stack may disappear while its condition is active.
+const DoseMath = preload("res://scripts/rule/effect_health_math.gd")
+
+static func dose_signature(policy: Dictionary, model_value: Dictionary) -> String:
+	return Hash.digest([policy.effect,policy.elemental,policy.save,model_value])
+
+func prepare_dose(target: Dictionary, record: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not capture_ready() or not ready() or target.session != _scope or target.actor != c.player_actor:
+		return fail("Current settled exposure required.")
+	var read: Dictionary = c.items.definition(record.profile)
+	if not read.ok or read.record.value.type != "drug": return fail("Required dose definition is missing.")
+	var policy: Dictionary = read.record.value.special
+	if policy.require_identification and not record.state.knowledge.identity: return fail("Identify this dose before use.")
+	var profile_read := model(policy.effect)
+	if not profile_read.ok: return profile_read
+	var p: Dictionary = profile_read.value
+	var eligible_actor := eligible({"session":_scope},{"effect":policy.effect},target.actor)
+	if not eligible_actor.ok or not eligible_actor.eligible: return fail("This actor cannot use the dose.")
+	var checked := validate_component({"effect":policy.effect},1)
+	if not checked.ok: return checked
+	var id: String = p.candidates[0].profile
+	var repeated := not _matching(target.actor,"poison",[id]).is_empty()
+	if _serial >= 9007199254740990 or (_states.get(target.actor,{}).size() >= 128 and (not repeated or p.profiles[id].reexposure=="independent")):
+		return fail("Condition capacity unavailable.")
+	var loaded: Dictionary = c.health_effects._load()
+	if not loaded.ok: return loaded
+	var defender: Dictionary = c.actors.magic_defender(_scope,target.actor,c.health_effects._policy)
+	if not defender.ok: return defender
+	var save_policy: Dictionary = c.health_effects._policy.save
+	var score := DoseMath.save_score(defender,4,save_policy,int(p.save_modifier))
+	var blocked: bool = DoseMath.hard_immune(defender,"poison") or (policy.save and score.early)
+	var source := {"kind":"drug","caster":target.actor,"item":record.id.number,"revision":record.revision,"profile":record.profile,"effect":policy.effect,"signature":dose_signature(policy,p)}
+	var operation := "dose-"+Hash.digest_plain([record.id,record.revision])
+	return {"ok":true,"dose":{"session":_scope,"operation":operation,"source":source,"model":p,"phase":"blocked" if blocked else "elemental",
+		"ward":c.timed_effects.elemental_chance(target.actor,"poison") if policy.elemental else 0,
+		"save":policy.save,"score":score.score,"margin":save_policy.margin}}
+
+func apply_dose(owner: Object, w: Dictionary) -> Dictionary:
+	if _busy or not ready() or _scope != w.session or owner != _core.get_ref().health_effects.potions or not owner.dose_current(w):
+		return fail("Exact outstanding dose required.")
+	_busy = true
+	var result := _settle_dose(w)
+	_busy = false
+	if result.ok and w.phase == "maintenance":
+		var settled := maintenance()
+		if not settled.ok: return settled
+	return result
+
+func _settle_dose(w: Dictionary) -> Dictionary:
+	if w.phase == "blocked": return {"ok":true,"kind":"resisted"}
+	if w.phase == "elemental":
+		if w.ward > 0:
+			var ward := _roll([1,100])
+			if not ward.ok: return ward
+			if ward.value <= w.ward: return {"ok":true,"kind":"resisted"}
+		w.phase = "save"
+	if w.phase == "save":
+		if w.save:
+			var rolled := _roll([1,100])
+			if not rolled.ok: return rolled
+			if DoseMath.retained(w.score,rolled.value,w.margin) == 0: return {"ok":true,"kind":"resisted"}
+		w.phase = "apply"
+	if w.phase == "apply":
+		if _application.is_empty():
+			_application = {"operation":w.operation,"actor":w.source.caster,"model":w.model,"source":w.source,"phase":"select"}
+		elif _application.operation != w.operation: return fail("Another exposure is pending.")
+		var result := _apply()
+		if not result.ok: return result
+		w.outcome = result.kind
+		_application.clear()
+		w.phase = "maintenance"
+	return {"ok":true,"kind":w.outcome}
+
 func apply(payload: Dictionary, entry: Dictionary, target: String, operation: String) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if _busy or not ready() or not c.health_effects.utility_operation_current(operation,target): return fail("Exact accepted condition application required.")
@@ -181,6 +256,28 @@ func _result(kind: String, actual := 0) -> Dictionary:
 		hostile = int(p.tick_roll[1]) > 0 and p.payloads.any(func(q: Dictionary): return q.action in ["damage","penalty"] and int(q.roll[1]) > 0)
 	_application["result"] = {"ok":true,"kind":kind,"actual":actual,"accepted":actual > 0,"hostile":hostile,"interrupted":_application.get("interrupted",false),"terminal":_core.get_ref().snapshot().status == "dead"}; _application.phase = "done"
 	return _application.result.duplicate(true)
+## A fresh accepted dose can restore a minimum course or add one. The
+## original source owns the phase, attribution and already applied changes.
+## Finished residue stays repairable without restarting exposure.
+func _extend_course(actor: String, id: String) -> Dictionary:
+	var current: Dictionary = _states[actor][id]
+	var p: Dictionary = current.model
+	if current.state=="residual": return _result("redundant")
+	var count: int = current.remaining
+	var next := count+int(p.ticks[0]) if p.reexposure=="accumulate" else maxi(count,int(p.ticks[0]))
+	if count==next: return _result("redundant")
+	# Keep sequence and time inside the same finite-course bounds as initial
+	# admission, including a potential final fractional millisecond.
+	if next>1000000-int(current.sequence): return _result("condition-capacity")
+	var step := _span(int(p.cadence),p)
+	if not step.ok: return step
+	var ms := int(step.whole)+int(int(step.fraction)>0)
+	if ms>0 and next-1>(Calendar.MAX-_due_at(current)-1)/ms: return _result("condition-capacity")
+	current.remaining = next
+	var result := _result("refreshed" if p.reexposure=="refresh" else "accumulated",next-count)
+	_publish(actor)
+	return result
+
 func _apply() -> Dictionary:
 	var w: Dictionary = _application; var p: Dictionary = w.model; var actor: String = w.actor
 	if w.phase == "done": return w.result.duplicate(true)
@@ -209,6 +306,8 @@ func _apply() -> Dictionary:
 	if w.phase == "matching":
 		var matches := _matching(actor,w.profile_model.family,[w.profile])
 		if not matches.is_empty() and w.profile_model.reexposure == "redundant": return _result("redundant")
+		if not matches.is_empty() and w.profile_model.reexposure in ["refresh","accumulate"]:
+			return _extend_course(actor,matches.front())
 		if w.profile_model.reexposure == "replace":
 			for id: String in matches:
 				var removed := _remove(actor,id,w.operation+"-replace-"+id,false)

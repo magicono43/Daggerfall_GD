@@ -1,0 +1,181 @@
+{
+  "domain": "magic.definitions",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "morph-self",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Morph Self",
+        "provider": "magic.morph-self",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "morph-self.default"
+        ],
+        "classic": [
+          {
+            "type": 29,
+            "subtype": -1,
+            "variant": "morph-self.default"
+          }
+        ],
+        "services": {
+          "spellmaking": false,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "CHAR-019, MAGIC-028/029, DFU PlayerEntity and RacialOverrideEffect",
+          "license": "Project-authored, DFU MIT behavior, external classic art",
+          "difference": "No clan assignment or acquisition. Same player capsule."
+        }
+      }
+    },
+    {
+      "id": "vampire",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "transformation",
+        "family": "vampire",
+        "label": "Vampire",
+        "appearance": {
+          "background": "SCBG08I0.IMG",
+          "head": "VAMP00I0.CIF"
+        },
+        "compatible": [],
+        "priority": 10,
+        "attributes": {
+          "strength": 20,
+          "willpower": 20,
+          "agility": 20,
+          "endurance": 20,
+          "personality": 20,
+          "speed": 20,
+          "luck": 20
+        },
+        "skills": {
+          "jumping": 30,
+          "running": 30,
+          "stealth": 30,
+          "critical-strike": 30,
+          "climbing": 30,
+          "hand-to-hand": 30
+        },
+        "abilities": [
+          "classic-spell-003",
+          "classic-spell-082",
+          "classic-spell-083"
+        ],
+        "form_abilities": [],
+        "immunity": 65,
+        "hazards": [
+          "sun",
+          "holy"
+        ],
+        "minimum_rank": 2,
+        "suppress": [],
+        "provenance": {
+          "source": "CHAR-019, MAGIC-028/029, DFU PlayerEntity and RacialOverrideEffect",
+          "license": "Project-authored, DFU MIT behavior, external classic art",
+          "difference": "No clan assignment or acquisition. Same player capsule."
+        }
+      }
+    },
+    {
+      "id": "werewolf",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "transformation",
+        "family": "lycanthrope",
+        "label": "Werewolf",
+        "appearance": {
+          "background": "WOLF00I0.IMG",
+          "head": "WERE01I0.IMG"
+        },
+        "compatible": [],
+        "priority": 20,
+        "attributes": {
+          "strength": 40,
+          "agility": 40,
+          "endurance": 40,
+          "speed": 40
+        },
+        "skills": {
+          "jumping": 30,
+          "running": 30,
+          "stealth": 30,
+          "critical-strike": 30,
+          "climbing": 30,
+          "hand-to-hand": 30,
+          "swimming": 30
+        },
+        "abilities": [
+          "classic-spell-084"
+        ],
+        "form_abilities": [],
+        "immunity": 64,
+        "hazards": [],
+        "minimum_rank": 2,
+        "suppress": [],
+        "provenance": {
+          "source": "CHAR-019, MAGIC-028/029, DFU PlayerEntity and RacialOverrideEffect",
+          "license": "Project-authored, DFU MIT behavior, external classic art",
+          "difference": "No clan assignment or acquisition. Same player capsule."
+        }
+      }
+    },
+    {
+      "id": "wereboar",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "transformation",
+        "family": "lycanthrope",
+        "label": "Wereboar",
+        "appearance": {
+          "background": "BOAR00I0.IMG",
+          "head": "WERE00I0.IMG"
+        },
+        "compatible": [],
+        "priority": 30,
+        "attributes": {
+          "strength": 40,
+          "agility": 40,
+          "endurance": 40,
+          "speed": 40
+        },
+        "skills": {
+          "jumping": 30,
+          "running": 30,
+          "stealth": 30,
+          "critical-strike": 30,
+          "climbing": 30,
+          "hand-to-hand": 30,
+          "swimming": 30
+        },
+        "abilities": [
+          "classic-spell-084"
+        ],
+        "form_abilities": [],
+        "immunity": 64,
+        "hazards": [],
+        "minimum_rank": 2,
+        "suppress": [],
+        "provenance": {
+          "source": "CHAR-019, MAGIC-028/029, DFU PlayerEntity and RacialOverrideEffect",
+          "license": "Project-authored, DFU MIT behavior, external classic art",
+          "difference": "No clan assignment or acquisition. Same player capsule."
+        }
+      }
+    }
+  ]
+}

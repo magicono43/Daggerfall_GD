@@ -123,6 +123,19 @@ deleted. Unfinished expiry blocks capture and retains only required handoffs.
 Each TIME dispatch handles at most one soul recipient and one expired possession;
 revisioned deadline indexes and later dispatches preserve remaining same-instant
 work rather than dropping it or processing an unbounded list in one callback.
+IMP-034 makes the deadline exclusive. Query and commitment reject at
+equality, including while retirement owes a consumer. The creation choice
+defaults to no voluntary transfer. Explicit `allow_drop` permits the player
+inventory and actual WORLD pile pair. Protection, sale and service custody
+remain closed. Known remaining time follows the individual record.
+Only completed carried retirement emits the transient player notice.
+An optional regular `enchantment` on an individual created weapon
+requires both the original creation choice and the current power binding.
+Do not renew a held effect at or past the weapon deadline. Retire ready
+use and exact continuous contributions with the equipped source. Retain
+the pending projection only through CHAR acknowledgement. Neither
+Unequipped nor Breaks fires on expiry. Independent boons, released
+spells and launched ammunition retain their own clocks.
 Unavailable commerce/unloaded external custody adapters are not certified here.
 
 ## Soul claims and death ordering
@@ -155,9 +168,14 @@ capacity, priority, knowledge keys and label. Stored souls are current ITEM fact
 not an award history. The currently qualified representation is individual:
 generic soul-container stacking overrides reject until an actual soul-aware
 allocation provider exists. Stock inventory/Info/Identify use knowledge-safe
-identity and soul disclosure. Artifact/automatic equipped Star admission belongs to the
-later actual artifact/equipment-source adapter; no second independent capture
-callback is introduced here.
+identity and soul disclosure. IMP-034 adds empty carried Stars ahead of
+ordinary containers for a mark's own caster. For an eligible death attributed
+to the player, an empty equipped Star can make a final automatic claim
+after the marks. This uses the same lethal cursor, requires that exact
+Star and cannot capture a second soul. Summoned allies are ineligible.
+Using a filled Star clears that one current ITEM fact. Ordinary generated
+traps use the existing contained-soul identity and point catalog. They
+cannot simultaneously retain a second live capture.
 
 ## Banishment
 

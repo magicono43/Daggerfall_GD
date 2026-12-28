@@ -8,7 +8,7 @@ const Hash = preload("res://scripts/data/variant_resolution.gd")
 const CareerTraits = preload("res://scripts/char/career_traits.gd")
 const Passives = preload("res://scripts/magic/career_passives.gd")
 const BASE := ["schema","actor","session","content","career","identity","choices","attributes","skills","base_health","current","breath","progression","obligations","required_sources","revision"]
-const OPTIONAL := ["vitals","lethal","activity","combat","stealth_practice_cursor","magic_modifiers"]
+const OPTIONAL := ["vitals","lethal","activity","combat","stealth_practice_cursor","magic_modifiers","transformation"]
 var _owner: WeakRef
 var _validating := false
 var _validation := {}
@@ -179,14 +179,14 @@ func _record(record: Dictionary, kind: String) -> Dictionary:
 		var bindings := _sources(record)
 		if not bindings.ok: return bindings
 		sources = bindings.bindings
+	if not a.forms.valid(record): return fail("Required transformation definitions or artwork unavailable.")
 	var resolved: Dictionary = a._resolve(sources,{})
 	if not resolved.ok: return resolved
 	resolved.sources = preload("res://scripts/char/magic_modifiers.gd").include(record,resolved.sources)
 	if (not enemy or not record.required_sources.is_empty()) and a._source_receipts(resolved.sources) != record.required_sources: return fail("Actual required CHAR sources differ from the saved receipts.","missing_character_sources")
 	var derived: Dictionary = a._derive(record,resolved.sources,career,false)
 	if not derived.ok: return derived
-	if enemy: derived.limits.magicka = npc.magicka
-	else:
+	if not enemy:
 		var initial: Dictionary = a._formula("char.initial-health",career.hp)
 		if not initial.ok: return initial
 		var rules: Dictionary = a._policy.value.progression
@@ -237,6 +237,13 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var payload: Dictionary = payloads.get("base/character",{})
 	if payload.is_empty(): return {"ok":true}
 	var record: Dictionary = payload.records[payload.player].record
+	var books := {}
+	for claim: Dictionary in record.progression.pending:
+		if claim.kind=="oghma": books[claim.item.number] = true
+	if not books.is_empty():
+		if not payloads.has("base/item"): return fail("Missing consumed book inventory.")
+		for item: Dictionary in payloads["base/item"].possessions:
+			if item.id.category=="item" and books.has(item.id.number): return fail("Pending reward still owns its book.")
 	var a: RefCounted = _owner.get_ref()
 	var custom: Dictionary = record.choices.custom_career
 	var flags := {}

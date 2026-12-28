@@ -416,6 +416,26 @@ func remove(scope: String, actor: String) -> void:
 	_pose_versions.erase(actor)
 	if is_instance_valid(body): body.free()
 
+## Same encounter, feet and facing. Check the complete replacement capsule
+## against live occupants and collision before publishing any change.
+func change_form(owner: RefCounted, actor: String, body: Dictionary, surface: Dictionary) -> Dictionary:
+	if owner!=_core.get_ref().enemies or not owner._busy or not _bodies.has(actor): return failure("stale")
+	var state: Dictionary = _bodies[actor]
+	if not state.last.is_empty(): return failure("pending_motion")
+	var r: Dictionary = state.request.duplicate(true)
+	r.surface = surface
+	var sole: Vector3 = state.node.global_position-Vector3.UP*(float(state.motor._shape.shape.height)*0.5+0.01)
+	var checked := validate(r,body,sole,[state.node.get_rid()])
+	if not checked.ok: return checked
+	state.body = body.duplicate(true)
+	state.motor._shape.shape = _shape(body)
+	state.node.global_position = checked.position
+	state.position = checked.position
+	state.node.velocity = Vector3.ZERO
+	_index_body(actor)
+	_invalidate_pose(actor)
+	return {"ok":true}
+
 func recheck(r: Dictionary) -> Dictionary:
 	var key: String = str(r.get("session",""))+":"+str(r.get("operation",""))
 	if not _receipts.has(key) or not _bodies.has(r.get("actor")): return failure("stale")

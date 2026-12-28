@@ -1,0 +1,11 @@
+{
+  "domain": "item.loot",
+  "path": "catalog",
+  "operation": "patch",
+  "entries": [
+    {"id":"regular-014","value":{"use_schedule":"shared-release","powers":[
+      {"trigger":"used","spell":"classic-spell-004","cost":10,"charges":{"maximum":3,"debit":1,"minutes":60}},
+      {"trigger":"used","spell":"classic-spell-009","added":true,"cost":4}
+    ]}}
+  ]
+}

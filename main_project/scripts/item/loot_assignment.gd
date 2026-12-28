@@ -91,7 +91,11 @@ func required_templates(profile_id: String, scope := "") -> Dictionary:
 				var selected := _player_form(value,appearance)
 				if selected.is_empty(): return failure("invalid_loot_appearance",id)
 				leaves[selected.pool] = true
-		elif value.provider == "item.generated-v1":
+		elif value.provider==Data.FILLED:
+			var stock: Dictionary = authority.stock.policy()
+			if stock.is_empty(): return failure("missing_soul_catalog")
+			result[stock.trap] = true
+		elif value.provider in ["item.generated-v1",Data.ALCHEMY]:
 			for candidate in value.candidates: result[candidate] = true
 	for id in leaves:
 		var leaf := definition(id,"pool")
@@ -212,6 +216,24 @@ func _pick(s: Dictionary, key: String, pool_id: String, source: RefCounted) -> D
 	var mapping: Dictionary = pool.record.value
 	if mapping.provider == "item.magic-v1":
 		return _authority.get_ref().enchantments.pick(s,key,pool,source)
+	if mapping.provider in [Data.ALCHEMY,Data.FILLED]:
+		var total := 0
+		for weight in mapping.weights: total += int(weight)
+		var roll := _draw(s,"pool-"+key,1 if mapping.candidates.size()==1 else total,source)
+		if not roll.ok: return roll
+		var index := 0
+		var cursor: int = roll.value
+		while cursor>=int(mapping.weights[index]):
+			cursor -= int(mapping.weights[index])
+			index += 1
+		var id: String = mapping.candidates[index]
+		var choice := {"pool":pool_id,"pool_identity":pool.record.identity.duplicate(true),"provider":"item.generated-v1","profile":id,"quantity":int(mapping.quantity)}
+		if mapping.provider==Data.FILLED:
+			var stock: Dictionary = _authority.get_ref().stock.policy()
+			if not stock.get("souls",{}).has(id): return failure("missing_soul_definition")
+			choice.profile = stock.trap
+			choice["soul"] = id
+		return {"ok":true,"value":choice}
 	if mapping.provider in Data.PLAYER_POOL_TYPES:
 		# Pin the player's form before the first template draw. Repeats and
 		# retries share it until publication. Diagnostics supply a detached pair.
@@ -226,6 +248,9 @@ func _pick(s: Dictionary, key: String, pool_id: String, source: RefCounted) -> D
 	var draw := _draw(s,"pool-"+key,p.candidates.size(),source)
 	if not draw.ok: return draw
 	var pick := {"provider":p.provider,"profile":p.candidates[int(draw.value)],"pool":pool_id,"pool_identity":pool.record.identity.duplicate(true)}
+	if p.has("fixed_power"):
+		pick["enchantment"] = p.fixed_power
+		pick["fixed"] = true
 	if mapping.provider == Data.PLAYER_WEAPON:
 		# Resolve the drawn template's type, including modded ammunition.
 		var template: Dictionary = _authority.get_ref().definition(pick.profile)
@@ -255,7 +280,24 @@ func _advance(owner: Object, request: Dictionary, auth: Dictionary, s: Dictionar
 				if selected.profile not in auth.pool: return failure("unauthorized_loot_pool")
 				var subset := auth.duplicate()
 				subset.pool = [selected.profile]
-				prepared = a.prepare_generated({"session":request.session,"context":request.context,"request":request.request,"level":request.level,"body":selected.get("body",request.body)},subset,item)
+				if selected.has("soul"):
+					var stock: Dictionary = a.stock.policy()
+					if not stock.get("souls",{}).has(selected.soul) or stock.trap!=selected.profile: return failure("incompatible_trap")
+					prepared = a._fresh_spellbook(stock.trap,{"custody":auth.custody,"id":request.context})
+					if prepared.ok:
+						prepared.record.value = int(stock.trap_value)+int(stock.souls[selected.soul])
+						prepared.record.state.provenance["contained-soul"] = selected.soul
+				elif selected.get("fixed",false):
+					var power: Dictionary = a.enchantments.profile(selected.enchantment)
+					if not power.ok: return power
+					var base := {"profile":selected.profile,"body":selected.get("body",request.body),"quantity":1,"category":"neutral"}
+					if not power.artifact.material.is_empty():
+						base.category = "weapon"
+						base["material"] = power.artifact.material
+					prepared = a._calculate(base,subset)
+				else:
+					if selected.has("quantity"): item.decisions.quantity = selected.quantity
+					prepared = a.prepare_generated({"session":request.session,"context":request.context,"request":request.request,"level":request.level,"body":selected.get("body",request.body)},subset,item)
 			elif selected.provider == "item.coin-v1":
 				prepared = a.money.prepare_loot_coin(owner,{"session":request.session,"context":request.context,"request":request.request,"profile":selected.profile,"quantity":selected.quantity},auth)
 			else: return failure("required_loot_provider",selected.provider+"; resolved selection retained, including authored additions.")

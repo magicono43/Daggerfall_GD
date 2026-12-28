@@ -78,14 +78,23 @@ func _setup() -> bool:
 	selected_pile = piles[0]
 	ids.doses = []
 	ids.spares = []
+	ids.drugs = []
 	for r: Dictionary in c.items.collections._records(selected_pile.container):
 		if r.state.enchanted:
 			if r.state.provenance.enchantment == "regular-014" and ids.has("regular-014"): ids.spares.append(r.id)
 			else: ids[r.state.provenance.enchantment] = r.id
+		elif r.kind == "drug": ids.drugs.append(r.id)
 		elif r.profile == BASES.dose: ids.doses.append(r.id)
 		elif r.profile == "potion-221117": ids.ward = r.id
 		elif r.profile in [BASES.candle,BASES.recipe,BASES.book,BASES.map,BASES.plant]: ids[r.kind] = r.id
 	h.observations.quick_ids = ids
+	if h.stage=="quick-loose":
+		var pile: Array = c.items.collections._records(selected_pile.container)
+		var traps := pile.filter(func(r): return r.state.provenance.has("contained-soul"))
+		h.check("weighted and explicit trap generation",true,traps.size()==2 and traps.any(func(r): return r.value==55000 and r.state.provenance["contained-soul"]=="25") and traps.any(func(r): return r.state.provenance["contained-soul"] in ["1","10"]))
+		h.check("no capture or disclosure on generation",true,c.items.utility._stored.is_empty() and traps.all(func(r): return not r.state.knowledge.soul))
+		h.check("retained quantity and payload",true,pile.any(func(r): return r.profile in ["potion-239524","potion-4975678"] and r.quantity==3 and r.state.contents.has("payload")) and pile.any(func(r): return r.profile=="dfu-item-009" and r.quantity==5))
+		ids.generated = traps.map(func(r): return r.id)
 	h.check("exact rare powers, plain fixtures and ward",true,ids.has_all(forced.keys()+["ward","religious","recipe","book","map","ingredient"]))
 	h.check("seven distinct stamina doses",7,ids.doses.size())
 	h.check("distinct extra wands for growth",6,ids.spares.size())
@@ -248,9 +257,15 @@ func _strict() -> bool:
 	var owner: Object = binding.requester.get_ref()
 	var wand: Dictionary = ids["regular-014"]
 	if not await _open(): return false
-	h.check("installed policy keeps both potions and hides unknown powers",true,q._model.rows.size() == 2 and _index(ids.ward) >= 0 and _index(ids.doses[0]) >= 0)
+	h.check("installed policy hides unknown ward and powers",true,q._model.rows.size() == 1 and _index(ids.ward) < 0 and _index(ids.doses[0]) >= 0)
 	_tap(KEY_ESCAPE)
 	await h.frames(2)
+	var ward := _record(ids.ward)
+	var refusal := await _inventory(ids.ward)
+	h.check("unknown dose remains intact",true,refusal.get("kind")=="unidentified" and _record(ids.ward)==ward)
+	h.shell.inventory_view.dismiss_feedback()
+	h.shell.inventory_view.close()
+	await h.frames(3)
 	for key: String in mods.IDS:
 		var before := _record(ids[key])
 		var target := {"session":scope,"actor":actor,"context":actor,"inventory":inventory,"id":before.id,"item_revision":before.revision}
@@ -273,7 +288,7 @@ func _strict() -> bool:
 	await h.frames(3)
 	if not await _candle(true) or not await _identify(): return false
 	if not await _open() or not _highlight(wand): return false
-	h.check("only identified unit becomes eligible",true,q._model.rows.size() == 3 and _index(ids.spares[0]) == -1 and q._detail().contains("Light"))
+	h.check("only identified unit becomes eligible",true,q._model.rows.size() == 2 and _index(ids.spares[0]) == -1 and q._detail().contains("Light"))
 	_tap(KEY_ENTER)
 	await _settle()
 	h.check("identified power succeeds under stricter rule",true,_record(wand).condition == old.condition-10 and c.timed_effects._states[actor].values().any(func(r): return r.effect == "light"))
@@ -350,7 +365,404 @@ func _overrides() -> bool:
 	if not used.ok: return false
 	await _settle()
 	h.check("loose edit permits same Inventory power",before.condition-20,_record(id).condition)
+	if not _ok(): return false
+	var last: Dictionary = c.casting._last.duplicate(true)
+	var mana: int = c.actors.vital_projection(scope,actor).current.magicka
+	for quick in [true,false]:
+		if not await _bolt(quick): return false
+	var bolt: Dictionary = ids["regular-013"]
+	var worn: Dictionary = c.items._possessions[c.items._id_key(bolt)]
+	h.check("two charges used and one retained",1,worn.state.resources.get("charges-0"))
+	worn.condition = 7 # Controlled last payment on the first group member.
+	var luck: int = c.actors.attribute_projection(scope,actor,"luck").raw
+	if not await _open() or not _highlight(bolt): return false
+	_tap(KEY_ENTER)
+	await h.frames(3)
+	var cursor: int = c.casting._serial
+	var centre: Vector2 = h.host.get_viewport_rect().get_center()
+	_mouse(centre,true)
+	_mouse(centre,false)
+	await _settle()
+	h.check("broken source stops group before aimed members",true,_record(bolt).is_empty() and c.casting._serial==cursor+1 and c.casting._flights.is_empty())
+	var live: Array = c.timed_effects._states[actor].values()
+	h.check("last Light survives one break",true,live.any(func(r): return r.effect=="light") and live.filter(func(r): return r.origin.kind=="item-event").size()==1)
+	h.check("one break boon",luck+9,c.actors.attribute_projection(scope,actor,"luck").raw)
+	var persist: RefCounted = c.timed_effects.persistence
+	h.check("released event survives loss of its unit",true,persist.save_validate(persist.capture_state()).ok)
+	h.check("two explicitly mapped physical drug units",2,ids.drugs.size())
+	if not _ok(): return false
+	var first := {}
+	for unit: Dictionary in ids.drugs:
+		if not await _take_id(unit): return false
+		var applied := await _inventory(unit)
+		h.check("dose consumed through Inventory",true,applied.ok and _record(unit).is_empty())
+		if not _ok(): return false
+		var records: Array = c.conditions._states.get(actor,{}).values().filter(func(r): return r.profile == "poison-indulcet")
+		h.check("one matching poison instance",1,records.size())
+		if not _ok(): return false
+		if first.is_empty():
+			first = records.front().duplicate(true)
+			h.check("source survives dose retirement",true,first.source.kind == "drug" and first.source.item == unit.number and first.state == "waiting")
+		else:
+			h.check("redundancy leaves original onset and count",first,records.front())
+		h.check("no outstanding dose or application",true,c.health_effects.potions.capture_ready() and c.conditions.capture_ready())
+		h.shell.inventory_view.close()
+		await h.frames(2)
+	var snapshot: Dictionary = c.conditions.persistence.capture_state()
+	h.check("consumed source validates without possession",true,c.conditions.persistence.save_validate(snapshot).ok)
+	snapshot.states[actor][first.id].source.effect = "inflict-poison-sursum"
+	h.check("incompatible dose rejected",false,c.conditions.persistence.save_validate(snapshot).ok)
+	h.check("mixed releases preserve recast and mana",true,c.casting._last == last and mana == c.actors.vital_projection(scope,actor).current.magicka)
+	return _ok() and await _read_recipe() and await _identities() and await _relics()
+
+func _read_recipe() -> bool:
+	if not await _take_id(ids.recipe): return false
+	var inv: RefCounted = h.shell.inventory_view
+	var book: Dictionary = c.magic._actors[actor].entries.duplicate(true)
+	var paper := _record(ids.recipe).duplicate(true)
+	var alchemy := preload("res://scripts/data/alchemy.gd")
+	var instructions: String = alchemy.recipe_text(paper.state.contents,c.items.definitions)
+	for i in 2:
+		var opened := await _inventory(ids.recipe)
+		h.check("possessed recipe through WORLD reader",true,opened.get("kind")=="read-recipe" and not instructions.is_empty() and inv.feedback.contains(instructions))
+		if not _ok(): return false
+		inv.dismiss_feedback()
+		await h.frames(2)
+		h.check("reading leaves possession and learned entries intact",true,paper==_record(ids.recipe) and c.magic._actors[actor].entries==book)
+	inv.close()
+	await h.frames(2)
 	return _ok()
+
+func _transition(action: String, id: String) -> Dictionary:
+	var boundary: Dictionary = c.provider.magic_actor_boundary({"session":scope,"actor":actor})
+	if not boundary.ok: return boundary
+	return c.actors.forms.change(c.conditions,{"session":scope,"actor":actor,"revision":c.actors._actors[actor].record.revision,"id":id,"action":action})
+
+func _morph() -> bool:
+	var spell: Array = c.magic._actors[actor].entries.values().filter(func(e): return e.spell=="classic-spell-084")
+	if spell.is_empty(): return false
+	var before: Dictionary = c.actors.forms.current()
+	_tap(KEY_F)
+	await h.frames(3)
+	var view: Control = h.shell.spellbook_view
+	if not view.active(): return false
+	view.highlight(spell[0].id)
+	_tap(KEY_ENTER)
+	await h.frames(4)
+	if c.casting.readied(actor):
+		var point: Vector2 = h.host.get_viewport_rect().get_center()
+		_mouse(point,true)
+		_mouse(point,false)
+	await _settle()
+	h.observations.morph = [view.active(),c.casting._work.get("phase",""),h.shell.player_magic_input.last_result]
+	return c.actors.forms.current().beast!=before.beast
+
+func _identities() -> bool:
+	var ordinary: Dictionary = c.factions.membership.context()
+	var settled: Dictionary = c.provider.magic_actor_boundary({"session":scope,"actor":actor})
+	h.check("settled performed motion",true,settled.ok)
+	if not settled.ok: return false
+	var identity: Dictionary = c.actors._actors[actor].record.identity.duplicate(true)
+	var learned: Dictionary = c.magic.learn(c.provider,scope,{"source":"char-live-form","spell":"classic-spell-003","protected":false})
+	h.check("independent learned copy before condition",true,learned.ok)
+	var book: Dictionary = c.magic._actors[actor].entries.duplicate(true)
+	var strength: int = c.actors.attribute_projection(scope,actor,"strength").raw
+	# Simulate unavailable required art at its normal provider boundary.
+	var art: RefCounted = h.shell.host.controller.providers.inventory_art
+	var key := "were01i0.img.0"
+	var previous: Dictionary = art._doll_sources.get(key,{})
+	art._doll_sources[key] = {"ok":false}
+	var denied := _transition("establish","werewolf")
+	if previous.is_empty(): art._doll_sources.erase(key)
+	else: art._doll_sources[key] = previous
+	h.check("missing dormant appearance blocks establishment",true,not denied.ok and c.actors.forms.current().is_empty() and c.magic._actors[actor].entries==book)
+	if not _ok(): return false
+	h.observations.transformations = []
+	for id in ["vampire","werewolf","wereboar"]:
+		var v: Dictionary = c.actors.vital_projection(scope,actor)
+		var acquired := _transition("establish",id)
+		h.observations.transformations.append([id,acquired])
+		h.check("Controlled establishment "+id,true,acquired.ok)
+		if not _ok(): return false
+		h.check("one set of grants",false,_transition("establish",id).get("changed"))
+		h.check("same birth",identity,c.actors._actors[actor].record.identity)
+		h.check("acquisition does not refill",v.current,c.actors.vital_projection(scope,actor).current)
+		var form: Dictionary = c.actors.forms.current()
+		h.check("honor membership set","vampire" if id=="vampire" else "ordinary",c.factions.membership.context().get("set"))
+		h.check("live strength",strength+(20 if id=="vampire" else 40),c.actors.attribute_projection(scope,actor,"strength").raw)
+		h.check("other condition rejected",false,_transition("establish","werewolf" if id!="werewolf" else "vampire").ok)
+		h.check("existing form intact",form,c.actors.forms.current())
+		h.check("linked abilities",true,c.actors.forms.valid(c.actors._actors[actor].record) and c.magic._actors[actor].entries.size()==book.size()+form.abilities.size())
+		if id!="vampire":
+			h.check("humanoid start","",form.active)
+			var enter := {"ok":await _morph()} if id=="werewolf" else _transition("enter",id)
+			h.observations.transformations.append(enter)
+			h.check("beast entry",true,enter.ok)
+		if not _ok(): return false
+		var view := preload("res://scripts/ui/character_sheet_model.gd").read(h.shell)
+		h.check("effective identity",id.capitalize(),view.get("values",{}).get("race"))
+		h.check("native appearance",true,view.get("pose",{}).get("ok",false))
+		if h.rendered:
+			if not h.shell.open_character().ok: return false
+			await h.frames(4)
+			await h.capture(h.host,"sheet-"+id)
+			h.shell.character_view.close()
+			await h.frames(2)
+		if not _ok(): return false
+		if id!="vampire":
+			h.check("human reversion",true,await _morph() if id=="werewolf" else _transition("revert",id).ok)
+			h.check("entry cooldown",false,_transition("enter",id).ok)
+			h.check("condition grant survives",form.abilities,c.actors.forms.current().abilities)
+		h.check("cure",true,_transition("cure",id).ok)
+		h.check("release only these abilities",book,c.magic._actors[actor].entries)
+		h.check("birth appearance restored",true,not c.actors.appearance_projection(scope,actor).has("form"))
+		h.check("membership returns","ordinary",c.factions.membership.context().get("set"))
+		if id=="vampire": h.check("old ordinary context is stale",true,c.factions.membership.context().revision>ordinary.revision)
+		h.check("strength restored",strength,c.actors.attribute_projection(scope,actor,"strength").raw)
+		if not _ok(): return false
+	h.check("compatible ZIP conditions",true,_transition("establish","vampire").ok and _transition("establish","wereboar").ok and _transition("enter","wereboar").ok)
+	var joint: Dictionary = c.actors.forms.current()
+	h.check("one winning appearance", "wereboar",joint.get("active"))
+	h.check("one ability two sources",["vampire","wereboar"],joint.get("abilities",{}).get("classic-spell-003"))
+	h.check("one entitlement per spell",book.size()+4,c.magic._actors[actor].entries.size())
+	if not _ok(): return false
+	h.check("cure preserves form access",true,_transition("cure","vampire").ok and c.actors.forms.current().abilities.get("classic-spell-003")==["wereboar"] and c.magic._actors[actor].entries.size()==book.size()+2)
+	h.check("revert releases form access",true,_transition("revert","wereboar").ok and c.magic._actors[actor].entries.size()==book.size()+1)
+	h.check("last cure returns original book",true,_transition("cure","wereboar").ok and c.magic._actors[actor].entries==book)
+	return _ok()
+
+func _relics() -> bool:
+	var inv: RefCounted = h.shell.inventory_view
+	for name in ["artifact-masque","artifact-star","artifact-oghma","artifact-rose","artifact-skull","regular-027"]:
+		h.check("explicit individual "+name,true,ids.has(name))
+		if not _ok() or not await _take_id(ids[name]): return false
+	var speaker := {"ok":true,"id":"","kind":"unaffiliated","social":2}
+	var before: Dictionary = c.factions.reaction(scope,speaker)
+	if not h.shell.open_inventory().ok: return false
+	await h.frames(3)
+	inv.set_mode("equip")
+	await h.frames(2)
+	for slot in ["","ring-first"]:
+		var ring := _record(ids["artifact-masque"])
+		var result: Dictionary = inv.activate(inv._capture(ring,inv.context,slot))
+		h.check("equip Masque through Inventory",true,result.ok)
+		await h.frames(3)
+		var current: Dictionary = c.factions.reaction(scope,speaker)
+		h.check("ZIP divisor, live group only",int(c.actors.talk_inputs(scope,"").personality)/4 if slot=="" else 0,current.get("live"))
+		h.check("no permanent standing",before.get("standing"),current.get("standing"))
+		if not _ok(): return false
+	inv.close()
+	await h.frames(2)
+	for name in ["star","oghma"]:
+		var id: Dictionary = ids["artifact-"+name]
+		var old := _record(id)
+		var used := await _inventory(id)
+		h.check("explicit "+name+" result","star-empty" if name=="star" else "oghma",used.get("kind"))
+		if name=="star": h.check("empty star remains",old,_record(id))
+		else:
+			h.check("one retired book",{},_record(id))
+			var p: Dictionary = c.actors._actors[actor].record.progression
+			h.check("book entitlement",true,p.pending.size()==1 and p.pending[0].points==30 and c.actors.rewards.valid_queue(p))
+			h.check("no early roll",{},p.draft)
+			var duplicate := p.duplicate(true)
+			duplicate.pending.append(p.pending[0])
+			h.check("same book cannot back two rewards",false,c.actors.rewards.valid_queue(duplicate))
+		inv.dismiss_feedback()
+		inv.close()
+		await h.frames(2)
+	return _ok() and await _allocation() and await _summons()
+
+func _allocation() -> bool:
+	var stats: Dictionary = c.actors._actors[actor].record
+	var level: int = stats.progression.actual_level
+	var health: int = stats.base_health
+	var old: int = stats.attributes.personality
+	if not h.shell.open_character().ok: return false
+	await h.frames(4)
+	var sheet: Control = h.shell.character_view
+	var flow: RefCounted = sheet.progression
+	if flow.controls.has("claim"): _click(flow.controls.claim)
+	await h.frames(2)
+	h.observations.claim = [sheet._popup_kind,flow.controls.keys(),flow.allocation.get("remaining"),c.actors.rewards.safety(scope,sheet.layer)]
+	h.check("book opens 30-point allocation",30,flow.allocation.get("remaining"))
+	if not _ok(): return false
+	if flow.inline_active(): flow.select_attribute("personality")
+	await h.frames(2)
+	if h.rendered: await h.capture(h.host,"book-allocation")
+	var ticket: Dictionary = flow.allocation.ticket
+	for i in 30:
+		if not flow.controls.has("spend/personality"): return false
+		_click(flow.controls["spend/personality"])
+		await h.frames(1)
+		if flow.allocation.get("remaining")!=29-i:
+			h.check("point applied",29-i,flow.allocation.get("remaining"))
+			return false
+	if flow.inline_active(): _click(sheet.buttons.exit)
+	else: _click(flow.controls.confirm)
+	await h.frames(3)
+	var current: Dictionary = c.actors._actors[actor].record
+	h.check("thirty permanent points",old+30,current.attributes.personality)
+	h.check("no level or ordinary HP",true,current.progression.actual_level==level and current.base_health==health and current.progression.pending.is_empty())
+	h.check("stale edit refused",false,c.actors.rewards.request(ticket,"confirm").ok)
+	if sheet.active(): sheet.close()
+	await h.frames(2)
+	return _ok()
+
+func _measure_summons(allies: RefCounted) -> void:
+	var roster: Array = c.enemies.sensory_roster(scope)
+	var seed: Dictionary = c.randomness.snapshot()
+	var expected: Dictionary = allies.nearest()
+	var samples := []
+	for i in 32:
+		var start := Time.get_ticks_usec()
+		var read: Dictionary = allies.nearest()
+		samples.append(Time.get_ticks_usec()-start)
+		if read!=expected: h.check("stable nearest",expected,read)
+	samples.sort()
+	h.observations.summon_queries.append({"residents":roster.size(),"allies":allies.living.size(),"median_usec":samples[16],"peak_usec":samples.back()})
+	h.check("no assignment or draw on repeated read",true,c.randomness.snapshot()==seed and allies._work.is_empty())
+
+func _summons() -> bool:
+	var allies: RefCounted = c.enemies.ambient.summons
+	var move: Node = h.shell.placement
+	var lane: Vector3 = move._actor.position-Vector3.UP*(move._shape.shape.height*0.5+0.01)
+	var foe := ""
+	for candidate: String in c.enemies.sensory_roster(scope):
+		if c.enemies._residents[c.enemies._actors[candidate]].request.archetype=="dungeon-imp":
+			foe = candidate
+			break
+	if foe=="": return false
+	var inv: RefCounted = h.shell.inventory_view
+	if not h.shell.open_inventory().ok: return false
+	await h.frames(2)
+	preload("res://tests/ph_stronghold_cases.gd").place(h,foe,lane,2.1)
+	h.observations.summons = []
+	h.observations.summon_queries = []
+	for name in ["rose","skull"]:
+		# Set up an underfunded unit, then use the real carried selection.
+		var id: Dictionary = ids["artifact-"+name]
+		var source: Dictionary = c.items._possessions[c.items._id_key(id)]
+		var condition: int = source.condition
+		source.condition = 99
+		source.revision += 1
+		var seed: Dictionary = c.randomness.snapshot()
+		var refused := await _inventory(id)
+		h.check(name+" refuses partial payment","insufficient_condition",refused.get("kind"))
+		h.check(name+" preserves worn unit and spawn stream",true,source.condition==99 and allies.living.is_empty() and allies._work.is_empty() and c.randomness.snapshot()==seed)
+		if not inv.feedback.is_empty(): inv.dismiss_feedback()
+		source.condition = condition
+		source.revision += 1
+		if not _ok(): return false
+	for name in ["rose","skull","rose"]:
+		if allies.living.size()<2: _measure_summons(allies)
+		var chosen: Dictionary = allies.nearest()
+		h.check("actual eligible enemy",true,not chosen.is_empty())
+		if not _ok(): return false
+		var id: Dictionary = ids["artifact-"+name]
+		var before: int = _record(id).condition
+		var used := await _inventory(id)
+		h.observations.summons.append([chosen,used])
+		h.check("one paid "+name+" ally","summoned",used.get("kind"))
+		if not _ok(): return false
+		var ally: String = used.actor
+		var state: Dictionary = c.enemies._residents[c.enemies._actors[ally]]
+		h.check("fresh type","dungeon-daedroth" if name=="rose" else chosen.type,state.request.archetype)
+		h.check("full charge",before-100,_record(id).condition)
+		h.check("no spawn loot or soul",true,not state.has("loot_result") and not c.object_spells.souls.eligible(ally,c.object_spells.model("soul-trap").value).eligible)
+		h.check("live ally can target foe",true,c.sensing._eligible(ally,foe) and not c.sensing._eligible(ally,actor))
+		h.check("real placed actor",true,c.enemies.placement.projection(scope,ally).ok)
+		if not inv.feedback.is_empty(): inv.dismiss_feedback()
+	h.check("repeat summons",3,allies.living.size())
+	_measure_summons(allies)
+	inv.close()
+	var snapshot := _allies()
+	var contents: Array = ids.generated.map(func(id): return _record(id).state.duplicate(true))
+	var tick := Time.get_ticks_usec()
+	var slot: Dictionary = await h.save_named("Paid summons")
+	h.observations.ally_save_usec = Time.get_ticks_usec()-tick
+	h.check("same-location save",true,not slot.is_empty())
+	if slot.is_empty(): return false
+	tick = Time.get_ticks_usec()
+	await h.load_slot(slot)
+	h.observations.ally_load_usec = Time.get_ticks_usec()-tick
+	h.check("new playable session after summon save",true,c.snapshot().ready and c.gates.session!=scope)
+	if not _ok():
+		h.observations.ally_error = [c.last_intent,h.shell.message]
+		return false
+	scope = c.gates.session
+	h.check("restored allies retain identity and assigned stats",snapshot,_allies())
+	h.check("same filled traps, no capture replay",contents,ids.generated.map(func(id):return _record(id).state))
+	h.check("restored Rose charges",1300,_record(ids["artifact-rose"]).condition)
+	h.check("restored Skull charges",1400,_record(ids["artifact-skull"]).condition)
+	if not _ok(): return false
+	var events := []
+	var observed := func(event: Dictionary):
+		if snapshot.has(event.actor) or snapshot.has(event.target):
+			events.append([event.actor,event.target,event.component.kind,event.component.actual_loss])
+	c.physical.component_settled.connect(observed)
+	var resolved := func(event: Dictionary):
+		if snapshot.has(event.caster) and event.target==foe:
+			events.append([event.caster,event.target,event.effect,event.kind])
+	c.health_effects.resolved.connect(resolved)
+	var samples_usec := []
+	for frame in 720:
+		var start := Time.get_ticks_usec()
+		await h.frames(1)
+		samples_usec.append(Time.get_ticks_usec()-start)
+		if events.any(func(e): return snapshot.has(e[0]) and not snapshot.has(e[1]) and e[1]!=actor): break
+		if not c.gates.simulation(): break
+	c.physical.component_settled.disconnect(observed)
+	c.health_effects.resolved.disconnect(resolved)
+	samples_usec.sort()
+	h.observations.ally_contacts = events
+	h.observations.ally_frames = [samples_usec.size(),samples_usec[samples_usec.size()/2],samples_usec.back()]
+	h.check("autonomous combat against foe",true,events.any(func(e): return snapshot.has(e[0]) and not snapshot.has(e[1]) and e[1]!=actor))
+	if not _ok(): h.observations.ally_error = [c.snapshot(),h.diagnostics,c.sensing._targets,c.gates._holds,c.enemies._defeated.keys(),c.sensing._tracks.get(snapshot.keys()[0],{})]
+	if not _ok(): return false
+	return await _depart_with_allies(snapshot)
+
+func _depart_with_allies(snapshot: Dictionary) -> bool:
+	# Isolate the lethal boundary after autonomous combat. This is an
+	# injected D0 against the actual summoned Imp, not a hit-roll test.
+	var target: String = snapshot.keys().filter(func(id): return snapshot[id][0]=="dungeon-imp").front()
+	var inv: RefCounted = h.shell.inventory_view
+	if not h.shell.open_inventory().ok: return false
+	await h.frames(2)
+	inv.set_mode("equip")
+	await h.frames(2)
+	var equipped: Dictionary = inv.activate(inv._capture(_record(ids["regular-027"]),inv.context,"right-hand"))
+	h.check("ordinary strike source for death cleanup",true,equipped.ok)
+	inv.close()
+	if not _ok(): return false
+	var contact := PowerCases.new()
+	contact.c = c
+	contact.scope = scope
+	contact.actor = actor
+	var hp: int = c.actors.vital_projection(scope,target).current.health
+	var result := contact._contact(h,target,61,hp)
+	if not result.ok: h.observations.summon_cleanup = result
+	h.check("lethal allied hit",true,result.ok and c.enemies._defeated.has(target))
+	if not _ok(): return false
+	for i in 120:
+		if c.corpses._deaths.get(target,{}).get("ready",false): break
+		await h.frames(1)
+	var corpse: Dictionary = c.corpses._deaths.get(target,{})
+	h.check("summon leaves no loot",true,corpse.get("ready",false) and corpse.get("empty",false))
+	h.check("only two survivors",2,c.enemies.ambient.summons.living.size())
+	if not _ok(): return false
+	h.check("controlled exit approach",true,await h._approach())
+	if not _ok() or not await h._cross("exit"): return false
+	h.check("no following summons",true,c.enemies.ambient.summons.living.is_empty() and c.enemies.ambient.summons._work.is_empty())
+	for id: String in snapshot:
+		h.check("actor and body retired "+id,true,not c.enemies._actors.has(id) and not c.actors._actors.has(id) and not c.corpses._deaths.has(id) and not c.enemies.placement._bodies.has(id))
+	return _ok()
+
+func _allies() -> Dictionary:
+	var result := {}
+	for id: String in c.enemies.ambient.summons.living:
+		var resident: Dictionary = c.enemies._residents[c.enemies._actors[id]]
+		result[id] = [resident.request.archetype,resident.assignment.duplicate(true)]
+	return result
 
 func _joy(code: JoyButton, pressed: bool) -> void:
 	var event := InputEventJoypadButton.new()
@@ -557,8 +969,8 @@ func _inventory(id: Dictionary, secondary := false) -> Dictionary:
 	if not inv.buttons.has(key): return {"ok":false}
 	var row := _record(id)
 	var button: Button = inv.buttons[key]
-	if not row.state.knowledge.identity:
-		h.check("Inventory withholds disclosed power and price",true,inv._name(row) == c.items.enchantments.disclosure(row).name and not preload("res://scripts/ui/inventory_info.gd").describe(inv,row,true).contains(str(row.value)+" gold"))
+	if row.state.knowledge.get("identity",true)==false:
+		h.check("Inventory withholds disclosed power and price",true,inv._name(row) == c.items.utility.disclosure(row).name and not preload("res://scripts/ui/inventory_info.gd").describe(inv,row,true).contains(str(row.value)+" gold"))
 	if secondary:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_RIGHT
@@ -725,6 +1137,15 @@ func _bolt(quick: bool, attempt := 1) -> bool:
 	view.place_origin(eye)
 	view.place_facing(scope,facing)
 	h.observations[("bolt_quick_" if quick else "bolt_inventory_")+str(attempt)] = {"shots":shots.size(),"target":target,"impacts":impacts,"activation":h.shell.player_magic_input.last_result,"resolved":resolved,"origin":str(origin),"flight":shots[0].values()[0].flight if shots.size() == 1 and shots[0].size() == 1 else {}}
+	if h.stage == "quick-loose":
+		h.check("mixed release commits three payments in order",[0,1,2],shots.map(func(f): return f.size()))
+		if not _ok(): return false
+		var a: Dictionary = shots.back().values()[0]
+		var b: Dictionary = shots.back().values()[1]
+		h.check("independent bolts share one release ray",true,a.flight.position == b.flight.position and a.flight.direction == b.flight.direction and a.payload.cast != b.payload.cast and a.payload.selection.source.index == 1 and b.payload.selection.source.index == 2)
+		h.check("one original unit paid all three costs",true,a.payload.selection.source.id == id and b.payload.selection.source.id == id and _record(id).condition == prior-20)
+		h.check("no outstanding group",true,c.casting._work.is_empty() and c.casting._flights.is_empty() and not c.casting.retry_release().ok)
+		return _ok()
 	h.check("fresh gameplay click releases one exact charged bolt",true,shots.size() == 1 and shots[0].size() == 1 and shots[0].values()[0].payload.selection.source.id == id and _record(id).condition == prior-10)
 	# Respect a real successful saving throw. Each additional shot needs a
 	# fresh player choice and another full payment, never an automatic retry.

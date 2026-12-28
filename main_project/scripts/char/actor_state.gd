@@ -8,6 +8,7 @@ const MAXIMUM := 1000000000
 var definitions: RefCounted
 var advancement := preload("res://scripts/char/skill_advancement.gd").new(self)
 var rewards := preload("res://scripts/char/level_rewards.gd").new(self)
+var forms := preload("res://scripts/char/live_form.gd").new(self)
 const Progress = preload("res://scripts/rule/progression.gd")
 var rest: RefCounted
 var resource_consequences: RefCounted
@@ -125,7 +126,9 @@ func career_passives(scope: String, actor: String) -> Dictionary:
 	if record.get("session") != scope or record.has("enemy"): return fail("Current player career required.")
 	var career := _career(record.career,record.choices)
 	if not career.ok: return career
-	return {"ok":true,"value":CareerTraits.passives(record.choices.custom_career,career.record.value.data.flags)}
+	var facts := CareerTraits.passives(record.choices.custom_career,career.record.value.data.flags)
+	for hazard: String in record.get("transformation",{}).get("hazards",[]): facts[hazard] = true
+	return {"ok":true,"value":facts}
 
 ## Environment is a current input, never a saved modifier or a pool award.
 ## Called only on session composition, accepted crossing and day/night changes.
@@ -174,7 +177,7 @@ func physical_projection(scope: String, actor: String) -> Dictionary:
 		if not career.ok: return career
 		flags = career.record.value.data.flags
 	var combat := CareerTraits.combat(record.choices.custom_career,flags)
-	return {"ok":true,"session":scope,"actor":actor,"content":vital.content,"revision":vital.revision,"current":vital.current,"maximum":vital.maximum,"attributes":attributes,"skills":skills,"strength_damage":entry.derived.formulas.damage.value,"expertise":combat.expertise,"avoid_hit":record.choices.get("origin",{}).get("modifiers",{}).get("avoid_hit_modifier",0),"group_modifiers":combat.group_modifiers,"adrenaline":combat.adrenaline,"race":record.identity.race,"level":record.progression.actual_level}
+	return {"ok":true,"session":scope,"actor":actor,"content":vital.content,"revision":vital.revision,"current":vital.current,"maximum":vital.maximum,"attributes":attributes,"skills":skills,"strength_damage":entry.derived.formulas.damage.value,"expertise":combat.expertise,"avoid_hit":record.choices.get("origin",{}).get("modifiers",{}).get("avoid_hit_modifier",0),"group_modifiers":combat.group_modifiers,"adrenaline":combat.adrenaline,"race":"" if "weapon" in record.get("transformation",{}).get("suppress",[]) else record.identity.race,"level":record.progression.actual_level}
 
 func combat_continuation_hold(owner: Object, scope: String, actor: String, attack: String, request: Dictionary) -> int:
 	if owner != _core.get_ref().physical or not _vital_holds.has(actor): return 0
@@ -405,6 +408,16 @@ func prepare_enemy(owner: RefCounted, scope: String, operation: String, actor: S
 	var input := {"operation":operation,"archetype":archetype,"assignment":assignment.duplicate(true),"content":_content}
 	if _enemy_candidates.has(actor): return _end({"ok":true,"actor":actor,"prepared":true}) if _enemy_candidates[actor].input == input else _end(fail("Changed enemy construction identity.","identity_conflict"))
 	if _actors.has(actor): return _end(fail("Actor identity already allocated.","identity_conflict"))
+	var record := _enemy_base(scope,operation,actor,archetype,assignment,v)
+	var derived := _derive(record,{}, {"record":read.record,"hp":int(v.health.get("hp_per_level",0)),"multiplier":{"numerator":0,"denominator":1}})
+	if not derived.ok: return _end(derived)
+	for pool in ["health","fatigue","magicka"]: record.current[pool] = derived.limits[pool]
+	if not _fresh() or not core.enemy_operation_current(scope,operation,actor): return _end(fail("Retired enemy preparation.","stale"))
+	_enemy_candidates[actor] = {"input":input,"entry":{"record":record,"derived":derived,"definition":read.record.identity.duplicate(true)},"committed":false}
+	return _end({"ok":true,"actor":actor,"prepared":true})
+
+func _enemy_base(scope: String, operation: String, actor: String, archetype: String, assignment: Dictionary, v: Dictionary) -> Dictionary:
+	var health: Dictionary = assignment.health
 	var skills := {}
 	var attributes := {}
 	for id in Policy.ATTRIBUTES: attributes[id] = int(v.attributes[id])
@@ -412,15 +425,44 @@ func prepare_enemy(owner: RefCounted, scope: String, operation: String, actor: S
 	for id in Policy.SKILLS: skills[id] = mini(int(v.setup.skill_cap),int(v.setup.skill_per_level)*int(assignment.level)+int(v.setup.skill_offset))
 	if not spells.is_empty():
 		for id in ["destruction","restoration","illusion","alteration","thaumaturgy","mysticism"]: skills[id] = int(v.setup.casting_skill)
-	var record := {"schema":"enemy-actor-state-v1","actor":actor,"session":scope,"content":_content,"career":archetype,"identity":{"name":archetype,"race":"enemy","gender":"none","portrait":"neutral-capsule"},"choices":{"custom_career":{"traits":[]}},"attributes":attributes,"skills":skills,"base_health":int(health.total),"base_armor":int(v.base_armor),"current":{},"breath":{"reserve":null,"policy":"unavailable"},"progression":{"actual_level":int(assignment.level),"pending":[]},"obligations":[],"required_sources":[],"revision":1,"enemy":{"operation":operation,"assignment":assignment.duplicate(true),"spells":v.spells.duplicate(),"casting_ready":false,"body":v.body}}
-	var derived := _derive(record,{}, {"record":read.record,"hp":int(v.health.get("hp_per_level",0)),"multiplier":{"numerator":0,"denominator":1}})
+	var record := {"schema":"enemy-actor-state-v1","actor":actor,"session":scope,"content":_content,"career":archetype,"identity":{"name":archetype,"race":"enemy","gender":"none","portrait":"neutral-capsule"},"choices":{"custom_career":{"traits":[]}},"attributes":attributes,"skills":skills,"base_health":int(health.total),"base_armor":int(v.base_armor),"current":{},"breath":{"reserve":null,"policy":"unavailable"},"progression":{"actual_level":int(assignment.level),"pending":[]},"obligations":[],"required_sources":[],"revision":1,"enemy":{"operation":operation,"assignment":assignment.duplicate(true),"spells":spells,"casting_ready":false,"body":v.body}}
+	return record
+
+## Replace innate facts only. Keep outstanding owner links and timed sources,
+## including the victim's vital and lethal sequence cursors.
+func prepare_form(owner: Object, scope: String, actor: String, id: String, assignment: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if owner!=c.enemies or not owner._busy or not banish_ready(scope,actor): return fail("Enemy unavailable for transformation.")
+	var old: Dictionary = _actors[actor]
+	var begun := _begin(scope,{},actor)
+	if not begun.ok: return begun
+	var read: Dictionary = definitions.query("npc.archetypes","catalog",id)
+	if not read.ok: return _end(read)
+	var v: Dictionary = read.record.value
+	if v.policy!="monster" or not preload("res://scripts/rule/enemy_health.gd").valid_assignment(assignment.health,assignment.level,v.health): return _end(fail("Invalid transformed assignment."))
+	var record: Dictionary = old.record.duplicate(true)
+	var innate := _enemy_base(scope,record.enemy.operation,actor,id,assignment,v)
+	for field in ["career","identity","attributes","skills","base_health","base_armor","progression","enemy"]:
+		record[field] = innate[field]
+	var sources: Dictionary = old.derived.sources.duplicate(true)
+	sources.erase("magic-timed")
+	var derived := _derive(record,sources,{"record":read.record,"hp":int(v.health.get("hp_per_level",0)),"multiplier":{"numerator":0,"denominator":1}})
 	if not derived.ok: return _end(derived)
-	record.enemy.spells = spells
-	derived.limits.magicka = 0 if spells.is_empty() else int(v.setup.magicka_per_level)*int(assignment.level)+int(v.setup.magicka_offset)
-	for pool in ["health","fatigue","magicka"]: record.current[pool] = derived.limits[pool]
-	if not _fresh() or not core.enemy_operation_current(scope,operation,actor): return _end(fail("Retired enemy preparation.","stale"))
-	_enemy_candidates[actor] = {"input":input,"entry":{"record":record,"derived":derived,"definition":read.record.identity.duplicate(true)},"committed":false}
-	return _end({"ok":true,"actor":actor,"prepared":true})
+	if derived.limits.fatigue==0 or not _fresh() or not is_same(old,_actors.get(actor)): return _end(fail("Unsupported transformed capacity or stale actor."))
+	var deficit: int = old.derived.limits.health-record.current.health
+	var remaining: int = derived.limits.health-deficit
+	# Route the final point through normal lethal prevention and death.
+	record.current.health = maxi(1,remaining)
+	record.current.fatigue = mini(record.current.fatigue,derived.limits.fatigue)
+	record.current.magicka = derived.limits.magicka
+	record.revision += 1
+	return _end({"ok":true,"entry":{"record":record,"derived":derived,"definition":read.record.identity.duplicate(true)},"deficit":deficit,"lethal":remaining<=0})
+
+func publish_form(owner: Object, actor: String, entry: Dictionary) -> void:
+	assert(owner==_core.get_ref().enemies and owner._busy and _enemy_candidates.has(actor))
+	_forget_runtime_actor(actor)
+	_actors[actor] = entry
+	_enemy_candidates[actor].entry = entry
 
 func commit_enemy(owner: RefCounted, scope: String, operation: String, actor: String) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
@@ -680,9 +722,7 @@ func _progression(p: Variant, skills: Dictionary, career: Dictionary) -> bool:
 		if p.training.size() != 2 or not _clock(p.training.get("at")): return false
 	else: return false
 	if not Progress.valid_mode(p.get("policy")) or p.get("progression_skills") != career.progression_skills: return false
-	if not p.get("pending") is Array or p.pending.size() != p.earned_target-p.actual_level: return false
-	for i in p.pending.size():
-		if p.pending[i] != {"kind":"level","level":p.actual_level+i+1}: return false
+	if not rewards.valid_queue(p): return false
 	return rewards.valid_saved(p,career.hp,_policy.value)
 
 func _resolve(bindings: Array, previous: Dictionary) -> Dictionary:
@@ -750,6 +790,9 @@ func _derive(record: Dictionary, sources: Dictionary, career: Dictionary, live :
 		attributes[id] = {"permanent":record.attributes[id],"raw":record.attributes[id],"base_cap":int(_policy.value.attributes[id].cap),"cap":int(_policy.value.attributes[id].cap),"live":0}
 	for id in record.skills:
 		skills[id] = {"permanent":record.skills[id],"raw":record.skills[id],"live":record.skills[id]}
+	if record.has("transformation"):
+		for key in record.transformation.attributes: attributes[key].raw += record.transformation.attributes[key]
+		for key in record.transformation.skills: skills[key].raw += record.transformation.skills[key]
 	var health: int = record.base_health
 	var magicka := 0
 	# Sorted iteration makes aggregate rejection/order independent of callback order.
@@ -789,6 +832,10 @@ func _derive(record: Dictionary, sources: Dictionary, career: Dictionary, live :
 		derived[key] = result
 	if derived.capacity.value < 0 or derived.magicka.value < 0: return fail("Negative capacity/base magicka is incompatible.")
 	var limits := {"health":health,"fatigue":(int(attributes.strength.live)+int(attributes.endurance.live))*64,"magicka":maxi(0,int(derived.magicka.value)+magicka),"breath":Formula.floor_ratio(attributes.endurance.live,2)}
+	if record.has("enemy"):
+		var setup: Dictionary = career.record.value.setup
+		var base: int = 0 if record.enemy.spells.is_empty() else int(setup.magicka_per_level)*int(record.enemy.assignment.level)+int(setup.magicka_offset)
+		limits.magicka = maxi(0,base+magicka)
 	for maximum in limits.values():
 		if not _number(maximum): return fail("Derived vital maximum exceeds supported domain.")
 	# Validate the unrestricted bound first. Native staging can rebind onto a
@@ -973,7 +1020,7 @@ func _prepare_movement_traits(record: Dictionary) -> Dictionary:
 		var career := _career(record.career,record.choices)
 		if not career.ok: return career
 		athletic = (int(career.record.value.data.flags.ability_spell_points)&2) != 0
-	return {"ok":true,"athleticism":athletic,"argonian":record.identity.race == "argonian"}
+	return {"ok":true,"athleticism":athletic,"argonian":record.identity.race == "argonian" and "swimming" not in record.get("transformation",{}).get("suppress",[])}
 
 func native_ground_traits(scope: String, actor: String) -> Dictionary:
 	var read := runtime_read(scope,actor)
@@ -1036,7 +1083,7 @@ func climbing_capabilities(scope: String, actor: String) -> Dictionary:
 func native_climbing_traits(scope: String, actor: String) -> Dictionary:
 	var facts := native_ground_traits(scope,actor)
 	if not facts.ok: return facts
-	return {"ok":true,"revision":facts.revision,"khajiit":_actors[actor].record.identity.race == "khajiit","enhanced":_core.get_ref().timed_effects.traversal_for(actor).climbing,"water_exit":false,"provenance":"Live CHAR race and MAGIC climbing capability"}
+	return {"ok":true,"revision":facts.revision,"khajiit":_actors[actor].record.identity.race == "khajiit" and "climbing" not in _actors[actor].record.get("transformation",{}).get("suppress",[]),"enhanced":_core.get_ref().timed_effects.traversal_for(actor).climbing,"water_exit":false,"provenance":"Live CHAR race and MAGIC climbing capability"}
 
 func _current_actor(scope: String, actor: String) -> bool:
 	var core: SessionLifecycle = _core.get_ref()
@@ -1096,6 +1143,9 @@ func magic_defender(scope: String, actor: String, policy: Dictionary) -> Diction
 			if value&~(7 if key == "spell_absorption" else 127): return fail("Unknown required career defense flags.")
 			career[key] = value
 		racial = policy.races[record.identity.race].duplicate(true)
+		if record.has("transformation"):
+			if "defense" in record.transformation.suppress: racial = empty.duplicate()
+			career.immunity = int(career.immunity) | int(record.transformation.immunity)
 	return {"ok":true,"revision":record.revision,"willpower":entry.derived.attributes.willpower.live,"level":record.progression.actual_level,"racial":racial,"career":career,"biography":0,"biography_modifiers":record.choices.get("origin",{}).get("modifiers",{}).duplicate(),"provenance":"Current CHAR race, career, biography and Willpower"}
 
 ## MAGIC owns the release or deferred use. CHAR publishes validated practice once.
@@ -1124,7 +1174,10 @@ func appearance_projection(scope: String, actor: String) -> Dictionary:
 	var view := vital_projection(scope,actor)
 	if not view.ok: return view
 	var identity: Dictionary = _actors[actor].record.identity
-	return {"ok":true,"session":scope,"actor":actor,"content":view.content,"race":identity.race,"gender":identity.gender,"portrait":identity.portrait}
+	var result := {"ok":true,"session":scope,"actor":actor,"content":view.content,"race":identity.race,"gender":identity.gender,"portrait":identity.portrait}
+	var form: Dictionary = _actors[actor].record.get("transformation",{})
+	if not form.get("active","").is_empty(): result["form"] = form.art.duplicate(true)
+	return result
 ## Banishment retires a living actor without a lethal event. Performed work must
 ## already have reached its real settlement/release boundary.
 func banish_ready(scope: String, actor: String) -> bool:

@@ -15,6 +15,8 @@ static func read(shell: RefCounted) -> Dictionary:
 	var details: Dictionary = c.actors.definitions.query("ui.character","profiles","details")
 	if not profile.ok or not career.ok or not details.ok: return {"ok":false,"kind":"missing_profile"}
 	var race: String = career.record.value.races.get(actor.identity.race,{}).get("label",actor.identity.race)
+	var form: Dictionary = c.actors.forms.current()
+	if not form.get("active","").is_empty(): race = form.label
 	var values := {"name":actor.identity.name,"race":race,"career":actor.career_name,"level":str(actor.level),"health":"%d/%d" % [actor.current.health,actor.maximum.health],"fatigue":"%d/%d" % [actor.current.fatigue/actor.fatigue_scale,actor.maximum.fatigue/actor.fatigue_scale],"gold":"?","encumbrance":"?"}
 	var equipment := {}; var pose := {}; var money := {}; var carried := {}
 	var binding: Dictionary = c.interactions.player_inventory_context(scope,c.player_actor)

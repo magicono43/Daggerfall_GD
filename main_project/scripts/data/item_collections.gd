@@ -5,7 +5,7 @@ const VERSION := "item-collections-v1"
 const OUTDOOR := "outdoor-drop"
 const Paths = preload("res://scripts/mod/package_library.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
-const TYPES := ["ingredient","potion","book","gold","arrow","oil","light","weapon","armor","clothing","spellbook","soul-container","recipe","map","religious","accessory","goods"]
+const TYPES := ["drug","ingredient","potion","book","gold","arrow","oil","light","weapon","armor","clothing","spellbook","soul-container","recipe","map","religious","accessory","goods"]
 const RESTRICTIONS := ["equipped","quest","enchanted","summoned"]
 var _sealed := false
 var _providers := {"builtin.ordinary-v1":["exact-per-unit-v1"]}
@@ -48,6 +48,7 @@ func validate_record(id: String, v: Dictionary) -> String:
 		return ""
 	if v.get("kind") == "type":
 		if v.size() != 10 or typeof(v.get("eligible")) != TYPE_BOOL or not N.integer(v.get("cap"),0,2147483647) or v.get("representation") != "homogeneous-per-unit-v1" or not fields_valid(v.get("contents")) or not v.get("restrictions") is Array or not v.get("provider") is String: return "Complete supported type contract required."
+		if id == "drug" and (v.contents != {"effect":"key","policy":"text"} or v.provider != "builtin.ordinary-v1" or v.get("state_rule") != "exact-per-unit-v1"): return "Drug doses require identical contents and exposure policy."
 		if id in ["light","oil"]:
 			var contents := {"substance":"key","volume":"integer"} if id == "oil" else {}
 			if v.contents != contents or v.provider != "builtin.ordinary-v1" or v.get("state_rule") != "exact-per-unit-v1":

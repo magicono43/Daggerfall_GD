@@ -132,7 +132,7 @@ func claim(level: int) -> void:
 	if not _start_inline(v): draw()
 	# One presentation-clock voice for a newly prepared reward. Rebuilding,
 	# editing or resuming the same draft cannot retrigger the gong.
-	if result.newly_prepared and v.model.profile.get("level_up_sound",true) and is_instance_valid(v.shell.local_audio):
+	if result.newly_prepared and result.claim.kind=="level" and v.model.profile.get("level_up_sound",true) and is_instance_valid(v.shell.local_audio):
 		var source := "character-level-"+str(result.ticket.serial)
 		v.shell.local_audio.play(v.scope,source,{"target":"character.level-up"},"interface",Vector3.ZERO,Callable(),false,1.0,true)
 
@@ -173,7 +173,7 @@ func _refresh_inline(v: Control) -> void:
 		label.add_theme_color_override("font_color",Color.GREEN if d.working[id] != d.start[id] else Color("f3ef2c"))
 		label.add_theme_color_override("font_shadow_color",Color("303036"))
 	_points.text = str(d.remaining)
-	v._values.level.text = str(d.claim.level)
+	v._values.level.text = str(d.claim.get("level",v.model.facts.level))
 	var projected: Dictionary = v.shell.core.actors.rewards.preview(d.ticket)
 	var model: Dictionary = v.model
 	for id in ["health","fatigue","encumbrance"]: v._values[id].text = model.values[id]
@@ -243,7 +243,7 @@ func _cell(row: Control, value: String, width: int, highlight := false) -> Label
 func draw(focus := "") -> void:
 	var v: Control = _sheet.get_ref()
 	var d := allocation
-	var title := "Level %d reward     +%d maximum health" % [d.claim.level,d.gain]
+	var title: String = v.phrase("reward.artifact","Attribute reward") if d.claim.kind=="oghma" else "Level %d reward     +%d maximum health" % [d.claim.level,d.gain]
 	var detail := "%d of %d points left" % [d.remaining,d.pool]
 	if d.capped and d.remaining > 0: detail = "All attributes capped. %d points unusable." % d.remaining
 	if d.conflict: detail = "Attributes changed. Restart edits with the same rolls."
@@ -306,4 +306,4 @@ func change(action: String, attribute := "") -> void:
 		v._focus = "level"
 		v.rebuild()
 	if result.get("confirmed",false):
-		progress("Level %d earned. Maximum health increased by %d." % [result.level,result.gain])
+		progress(v.phrase("reward.allocated","Attribute points allocated.") if result.reward=="oghma" else "Level %d earned. Maximum health increased by %d." % [result.level,result.gain])

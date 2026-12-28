@@ -14,6 +14,8 @@ text-catalog-v1,text-token-v1,quick-use,en,restricted,add,en,false,false,,false,
 text-catalog-v1,text-token-v1,quick-use,en,insufficient_condition,add,en,false,false,,false,The item is too worn to use.
 text-catalog-v1,text-token-v1,quick-use,en,required_followup_pending,add,en,false,false,,false,Finish identifying this item first.
 text-catalog-v1,text-token-v1,quick-use,en,drink_pending,add,en,false,false,,false,Use the same potion to finish drinking.
+text-catalog-v1,text-token-v1,quick-use,en,dose_pending,add,en,false,false,,false,Use the same dose in your inventory to finish.
+text-catalog-v1,text-token-v1,quick-use,en,unidentified,add,en,false,false,,false,Identify this item before using it.
 text-catalog-v1,text-token-v1,quick-use,en,recover,add,en,false,false,,false,The selected view is unavailable.
 text-catalog-v1,text-token-v1,quick-use,en,builtin,add,en,false,false,,false,Use built-in view
 text-catalog-v1,text-token-v1,quick-use,en,condition,add,en,false,false,current:string:plain|maximum:string:plain,false,Condition {current:string:plain} / {maximum:string:plain}

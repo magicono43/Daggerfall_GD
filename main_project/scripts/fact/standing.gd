@@ -353,7 +353,10 @@ func native_quest_work() -> Dictionary:
 		"active":recruitment.active.duplicate(),"queued":recruitment.queued.duplicate()}
 
 func _unsafe_capture() -> bool:
-	return _busy or not politics.market.pending.is_empty() or _magic!=null or membership.busy or membership.orders.unsettled() or membership.recruitment._dispatching
+	# The stock MAGIC reaction is derived solely from saved ITEM and CHAR
+	# facts. A different provider still needs its own native contract.
+	var external: bool = _magic!=null and _magic.get_ref()!=_core.get_ref().timed_effects
+	return _busy or not politics.market.pending.is_empty() or external or membership.busy or membership.orders.unsettled() or membership.recruitment._dispatching
 
 # Settled pending claims have a required QUEST join in format 2.
 func native_busy() -> bool:

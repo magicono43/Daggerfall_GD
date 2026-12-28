@@ -37,12 +37,13 @@ func save_validate(p: Dictionary) -> Dictionary:
 			var number: String = id.trim_prefix("learned-")
 			if not id.begins_with("learned-") or not IDs.valid(number) or number.length() > p.serial.length() or (number.length() == p.serial.length() and number > p.serial) or claimed.has(id): return fail("Duplicate/out-of-range learned entry identity.")
 			claimed[id] = true
-			if not Data.keys(e,["id","spell","variant","settings","fingerprint","source","revision"]+(["icon"] if e is Dictionary and e.has("icon") else [])) or e.id != id or not Data.IDs.valid_id(e.spell) or not Data.N.integer(e.revision,1,9007199254740991) or (known.has(e.spell) and not a.copy_policy_enabled()): return fail("Invalid/duplicate learned spell entry.")
+			if not Data.keys(e,["id","spell","variant","settings","fingerprint","source","revision"]+(["icon"] if e is Dictionary and e.has("icon") else [])) or e.id != id or not Data.IDs.valid_id(e.spell) or not Data.N.integer(e.revision,1,9007199254740991) or (known.has(e.spell) and not a.copy_policy_enabled() and (not e.source is Dictionary or e.source.get("kind")!="condition")): return fail("Invalid/duplicate learned spell entry.")
 			# Optional cosmetics may outlive an uninstalled pack. Keep their stable
 			# identity and show unavailable art; never substitute another icon.
 			if e.has("icon") and not preload("res://scripts/data/spell_icons.gd").choice(e.icon): return fail("Invalid learned spell appearance.")
-			known[e.spell] = true
-			if not Data.keys(e.source,["kind","grant","protected"]) or e.source.kind != "learned" or not Data.IDs.valid_id(e.source.grant) or not e.source.protected is bool: return fail("Required learned source/protection missing.")
+			if not Data.keys(e.source,["kind","grant","protected"]) or e.source.kind not in ["learned","condition"] or not Data.IDs.valid_id(e.source.grant) or not e.source.protected is bool: return fail("Required learned source/protection missing.")
+			if e.source.kind=="learned": known[e.spell] = true
+			elif e.source.grant!=a.FORM_GRANT or not e.source.protected: return fail("Invalid condition grant.")
 			var read: Dictionary = a.definition(e.spell)
 			if not read.ok: return read
 			if read.fingerprint != e.fingerprint or read.spell != e.settings or read.spell.variant != e.variant: return fail("Required spell/settings/provider compatibility changed; no implicit migration.")
@@ -75,6 +76,12 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		if not chars.has(actor): return fail("Learned state references a missing CHAR actor.")
 		# Preflight runs before a live player is bound. Only the saved player
 		# may have copies, even when the locked policy enables them.
+		var needed: Array = chars[actor].record.get("transformation",{}).get("abilities",{}).keys()
+		for entry: Dictionary in p.actors[actor].entries.values():
+			if entry.source.kind!="condition": continue
+			if not entry.source.protected or entry.spell not in needed: return fail("Unknown or duplicate transformation ability.")
+			needed.erase(entry.spell)
+		if not needed.is_empty(): return fail("Missing transformation abilities.")
 		if actor==payloads["base/character"].player: continue
 		var known := {}
 		for entry: Dictionary in p.actors[actor].entries.values():

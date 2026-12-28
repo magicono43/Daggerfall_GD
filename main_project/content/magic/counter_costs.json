@@ -83,6 +83,19 @@
       }
     },
     {
+      "id": "morph-self",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {"school": "alteration", "components": {}, "fixed": 5},
+        "provenance": {
+          "source": "DFU PlayerEntity.AssignPlayerLycanthropySpell",
+          "license": "Project-authored, DFU MIT reference",
+          "difference": "Normal casting gate and animation with the baseline minimum cost"
+        }
+      }
+    },
+    {
       "id": "cure-paralysis",
       "value": {
         "schema": "magic-casting-v1",

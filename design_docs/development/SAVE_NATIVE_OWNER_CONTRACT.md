@@ -1,3 +1,25 @@
+**December 28, 2026 · [IMP-034](evidence/IMP-034-WORK-2026-12-28.md).**
+CHAR preserves birth identity, current condition identities, form, cooldown
+and unresolved allocation claims. Recompute the effective grants, check
+required AV sources and bind each distinct protected condition spell to
+MAGIC. Learned entries remain independently owned even when the issuing
+names coincide. FACT derives the membership set from the restored actor.
+Keep optional learned icons distinct from required form resources.
+
+ITEM checks unit knowledge, retained payload, charge count and deadline,
+temporary provenance, actual slot, soul storage and enchantment signature.
+MAGIC reconciles current equipment, released event lifetimes, temporary
+overflow, links, defense and scheduled phase against CHAR and TIME. A
+released event need not retain an ITEM instance. Advance no clock while
+loading. Reject incomplete item, consumption, contact or calendar work.
+
+NPC records bind the original encounter and loadout to the current
+Wabbajack form. Recover summoned residents only in the corresponding
+dungeon visit. Rebuild the live ally set from actor, slot and defeat
+facts. No activation, reroll, equipment wear, death work, reward,
+recovery payment or completed notice replay. No migration of historical
+processing state. The existing native clock convention still applies.
+
 **2026-12-23 · [Dungeon follow-up](evidence/M3-DUNGEON-FOLLOWUP-2026-12-23.md).**
 NPC motion states for a transforming actor carry only the matching
 movement profile ID and capped elapsed nanoseconds. Check the clock

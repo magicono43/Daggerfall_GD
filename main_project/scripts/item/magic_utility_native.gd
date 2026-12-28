@@ -36,7 +36,9 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 			if not valid.ok: return valid
 	for key: String in p.souls:
 		var r: Dictionary = records.get(key,{})
+		if not r.is_empty() and r.condition>0 and not a.authority().enchantments.artifact(r,"star").is_empty(): continue
 		if r.is_empty() or r.quantity != 1 or r.kind != "soul-container": return fail("Stored soul lacks its individual ITEM container.")
+		if r.state.provenance.get("contained-soul",r.state.provenance.get("stock-soul",""))!="": return fail("A filled trap cannot also hold a live capture.")
 		var profile: Dictionary = a.authority()._profile(r.profile)
 		if not profile.ok or profile.profile.kind != "utility-supply" or int(p.souls[key].value.strength) > int(profile.profile.supply.capacity): return fail("Stored soul exceeds its actual container policy.")
 	return {"ok":true}

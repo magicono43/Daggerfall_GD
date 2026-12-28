@@ -189,7 +189,9 @@ func _advance(s: Dictionary) -> Dictionary:
 		s.placement = placed.duplicate(true)
 		bind_support(s)
 	s.state = "prepared"
-	for obligation: String in ([] if s.has("quest") else s.policy.work):
+	var resident: Dictionary = core.enemies._residents.get(core.enemies._actors.get(s.actor,""),{})
+	var summoned: bool = not resident.is_empty() and resident.request.context==core.enemies.Ambient.CONTEXT and resident.request.slot in core.enemies.ambient.summons.SLOTS
+	for obligation: String in ([] if s.has("quest") or summoned else s.policy.work):
 		if s.work.has(obligation): continue
 		if _work_provider == null or _work_scope != s.session or _work_provider.get_ref() == null: return _pending(s,"required-death-work-provider")
 		var packet := {"session":s.session,"actor":s.actor,"corpse":s.corpse,"event":s.event.duplicate(true),"phase":obligation}
@@ -235,6 +237,7 @@ func _advance(s: Dictionary) -> Dictionary:
 				s.cleanup[stage] = removed.duplicate(true)
 				arrangement = core.items.equipment.projection(core.enemies,context)
 				if faults.get("after_cleanup",false): return _pending(s,"controlled-after-cleanup")
+		if summoned and not core.items.utility.retire_summon_gear(self,s): return _pending(s,"summon-equipment")
 		var inventory: Dictionary = core.items.collections.projection(core.enemies,{"session":s.session,"context":s.actor},s.source.inventory)
 		if not inventory.ok: return _pending(s,inventory.kind)
 		for item: Dictionary in inventory.entries:

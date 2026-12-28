@@ -19,6 +19,7 @@ func retire() -> void: _marks.clear(); _lethal.clear(); _serial = 0; _revision =
 func capture_ready() -> bool: return _lethal.is_empty()
 func eligible(target: String, profile: Dictionary) -> Dictionary:
 	var c := core()
+	if c.enemies.ambient.summons.living.has(target): return {"ok":true,"eligible":false}
 	var npc: Dictionary = c.enemies.utility_actor(c.snapshot().session,target)
 	if not npc.ok: return {"ok":true,"eligible":false}
 	return {"ok":true,"eligible":npc.policy == "monster" and npc.categories.any(func(g): return g in profile.options.groups) and profile.options.souls.has(npc.body),"body":npc.body}
@@ -113,13 +114,34 @@ func lethal_current(request: Dictionary) -> bool:
 func _skip_claim(work: Dictionary) -> void:
 	work.decisions.erase(work.claims[work.cursor].id)
 	work.claims[work.cursor] = {}; work.cursor += 1; work.capture = {}
+## Marks resolve in application order. Only a kill attributed to the
+## equipped owner can then offer an automatic claim on that exact Star.
+func _automatic(request: Dictionary) -> Dictionary:
+	var c := core()
+	var actor: String = request.attribution.source
+	if actor!=c.player_actor or actor==request.actor: return {"ok":true}
+	for source: Dictionary in c.items.enchantments.equipped_artifacts(actor,"star"):
+		if c.items.utility._stored.has(c.items._id_key(source.id)): continue
+		var read: Dictionary = _owner.get_ref().model("soul-trap")
+		if not read.ok: return read
+		var allowed := eligible(request.actor,read.value)
+		if not allowed.eligible: return {"ok":true}
+		var id: String = read.value.options.souls[allowed.body]
+		var soul: Dictionary = c.magic.definitions.query("magic.objects","profiles",id)
+		if not soul.ok or soul.record.value.kind!="soul": return fail("Required automatic soul definition unavailable.")
+		return {"ok":true,"claim":{"id":"star-"+source.id.number,"star":source.id,"caster":actor,"effect":"soul-trap","signature":Hash.digest(read.value),"soul":id,"soul_signature":Hash.digest(soul.record.value)}}
+	return {"ok":true}
+
 func resolve_lethal(request: Dictionary) -> Dictionary:
 	if not lethal_current(request): return fail("Exact retained CHAR lethal attempt required.")
-	if _marks.get(request.actor,{}).is_empty() and not _lethal.has(Hash.digest(request)): return {"ok":true,"prevented":false,"captured":false,"reason":"ordinary-death"}
 	var key: String = Hash.digest(request)
 	if not _lethal.has(key):
 		var records: Array = _marks.get(request.actor,{}).values().duplicate(true)
 		records.sort_custom(func(x,y): return int(x.order) < int(y.order))
+		var automatic := _automatic(request)
+		if not automatic.ok: return automatic
+		if automatic.has("claim"): records.append(automatic.claim)
+		if records.is_empty(): return {"ok":true,"prevented":false,"captured":false,"reason":"ordinary-death"}
 		_lethal[key] = {"request":request.duplicate(true),"claims":records,"cursor":0,"decisions":{},"capture":{},"result":{}}
 	var w: Dictionary = _lethal[key]
 	if not w.result.is_empty(): return w.result.duplicate(true)
@@ -127,7 +149,7 @@ func resolve_lethal(request: Dictionary) -> Dictionary:
 	while int(w.cursor) < w.claims.size():
 		var r: Dictionary = w.claims[w.cursor]
 		var caster: Dictionary = c.actors.vital_projection(request.session,r.caster)
-		if not caster.ok or caster.zero_health or int(r.expiry) <= int(c.calendar.query().timestamp): _skip_claim(w); continue
+		if not caster.ok or caster.zero_health or (not r.has("star") and int(r.expiry) <= int(c.calendar.query().timestamp)): _skip_claim(w); continue
 		var read: Dictionary = a.model(r.effect)
 		if not read.ok or Hash.digest(read.value) != r.signature: return fail("The retained soul claim requires its original compatible policy.")
 		var soul: Dictionary = c.magic.definitions.query("magic.objects","profiles",r.soul)
@@ -136,7 +158,7 @@ func resolve_lethal(request: Dictionary) -> Dictionary:
 			var access: Dictionary = c.items.utility.soul_access(a,request,r.caster)
 			if not access.ok: return access
 			if not access.available: _skip_claim(w); continue
-			var rolled: Dictionary = a.roll(int(r.chance))
+			var rolled: Dictionary = {"ok":true,"success":true} if r.has("star") else a.roll(int(r.chance))
 			if not rolled.ok: return rolled
 			w.decisions[r.id] = rolled.success
 		if not w.decisions[r.id]:

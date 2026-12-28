@@ -655,9 +655,12 @@ through `2335bf4c` that day. Both fresh starts now run the
 control. M3 remains open.
 The accepted opening uses the delivered spell, effect and weather
 services. The user [accepted IMP-033](evidence/IMP-033-DELIVERY-2026-12-28.md#user-acceptance)
-through `0ecff3dd` on December 28. The Burgley checks cover targeted
-spell delivery. The [IMP-058 integration](evidence/IMP-058-DELIVERY-2026-12-28.md),
-[IMP-034](tasks/IMP-034.md), [IMP-035](tasks/IMP-035.md) and the combined
+through `0ecff3dd` and [IMP-058](evidence/IMP-058-DELIVERY-2026-12-28.md#user-acceptance)
+through `c83a6181` on December 28. The Burgley checks cover targeted
+casting and equipped effects. The [IMP-034 targeted routes](evidence/IMP-034-WORK-2026-12-28.md)
+add multi-power G use, a separate interruption and controlled rare items.
+[IMP-034](handoffs/IMP-034-REMAINING-WORK-PROMPT.md),
+[IMP-035](tasks/IMP-035.md) and the combined
 scenarios below retain their own gates.
 
 **Playable locations and maps.** Use a created character in ordinary play.

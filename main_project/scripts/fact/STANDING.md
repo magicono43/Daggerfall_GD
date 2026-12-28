@@ -39,6 +39,12 @@ AF stay inert. Preview and load never invoke these writes.
   `set` (ordinary or vampire) and a nonnegative integer revision. No
   service means ordinary. A lost or invalid bound service fails closed.
   Signal `membership_context_changed` to wake deferred delivery.
+  The bound MAGIC service reads CHAR's active vampirism even when a
+  compatible beast form supplies the visible appearance. The revision
+  advances on switching sets, including a return to ordinary. A worn
+  Masque contributes live Personality divided by its validated divisor
+  (stock five, truncated) to the addressed social group. This can change
+  Talk without writing a single permanent standing or membership fact.
 * Results distinguish unavailable, no provider, nonmember and member.
   `earned` is current rank, `qualified` the highest passing permanent row
   and −1 means none. `admission` and `reason` are separate. Group queries

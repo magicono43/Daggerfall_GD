@@ -28,7 +28,7 @@ static func earned(previous: int, total: int, baseline: int, rules: Dictionary) 
 static func progress(p: Dictionary, rules: Dictionary) -> Dictionary:
 	var step := int(rules.step)
 	var target: int = p.s0+step*(p.earned_target+1)-int(rules.offset)
-	return {"actual":p.actual_level,"earned":p.earned_target,"pending":p.earned_target-p.actual_level,
+	return {"actual":p.actual_level,"earned":p.earned_target,"pending":p.pending.size() if p.has("pending") else p.earned_target-p.actual_level,
 		"next_level":p.earned_target+1,"target":target,"remaining":target-p.current_sum,
 		"progress":clampi(p.current_sum-target+step,0,step),"step":step,"offset":int(rules.offset),
 		"sum":p.current_sum,"baseline":p.s0,"mode":p.policy.mode}

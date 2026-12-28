@@ -70,6 +70,15 @@ func plan(owner: RefCounted, departed: Dictionary, keep_drop: bool) -> Dictionar
 		var special: bool = a.special_record(r)
 		var ordinary: bool = special or a.ordinary_encounter_record(r)
 		var qualified: bool = not ordinary and a.utility.qualified_record(r)
+		# A generated trap in visit loot owns only its item value. Dropped
+		# units, live captures and temporary items retain their existing owner
+		# even when the underlying enchantment is otherwise ordinary.
+		if qualified and targets[id]!="drop" and r.state.provenance.has("contained-soul") and a.utility.valid_trap_value(r):
+			ordinary = true
+			qualified = false
+		if r.state.summoned or a.utility._stored.has(key):
+			qualified = ordinary or qualified
+			ordinary = false
 		var decision := disposition(r,keep_drop,targets[id] == "drop",qualified,not ordinary and not qualified,special)
 		match decision:
 			"requires-owner": return a.fail("Protected custody requires its original owner before dungeon reset.")

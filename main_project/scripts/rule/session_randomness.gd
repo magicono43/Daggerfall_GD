@@ -149,14 +149,18 @@ func _political_authorized(owner: Object, scope: String, dispatch: Dictionary) -
 	if owner!=c.factions or not owner._busy or not owner.current(scope): return false
 	if dispatch.is_empty():
 		return _suspended and _active.mode=="new" and _active.ticket==c._operation.get("random_ticket") and owner.revision==0
-	return _check(scope,owner,"fact-politics",_epoch).ok and c.timed_effects._due_authorized(dispatch,false) and owner.matches(dispatch)
+	if not c.timed_effects._due_authorized(dispatch,false) or not owner.matches(dispatch): return false
+	# TIME-004 keeps world updates at the committed instant eligible after
+	# a lethal tick. This exception never issues a general draw handle.
+	var terminal: bool = dispatch.get("interrupted")==true and c.snapshot().status=="dead" and dispatch.timestamp==c.calendar.query().timestamp
+	return _check(scope,owner,"fact-politics",_epoch,terminal).ok and (not dispatch.occurrence.begins_with("fact-market-") or _check(scope,owner,"economy",_epoch,terminal).ok)
 
 # Only the bound ECON participant, under covered fresh entry or this exact
 # TIME head, may use the independent market stream. No ordinary source lease.
 func market_source(provider: RefCounted, scope: String, dispatch: Dictionary) -> RefCounted:
 	var f: RefCounted = _core.get_ref().factions
 	if provider!=f.politics.market.provider or not _political_authorized(f,scope,dispatch): return null
-	if not dispatch.is_empty() and (not dispatch.occurrence.begins_with("fact-market-") or not _check(scope,f,"economy",_epoch).ok): return null
+	if not dispatch.is_empty() and not dispatch.occurrence.begins_with("fact-market-"): return null
 	return _active.sources.economy
 
 func political_branch(owner: Object, scope: String, dispatch: Dictionary) -> RefCounted:
@@ -175,14 +179,14 @@ func source(scope: String, consumer: Object, purpose: String) -> Dictionary:
 		return checked
 	return {"ok": true, "source": Handle.new(self, scope, consumer, purpose, _epoch)}
 
-func _check(scope: String, consumer: Object, purpose: String, epoch: int) -> Dictionary:
+func _check(scope: String, consumer: Object, purpose: String, epoch: int, terminal_world_update := false) -> Dictionary:
 	if _disposed or _active.is_empty() or epoch != _epoch or scope != _active.scope or scope != _gates.session:
 		return {"ok": false, "error": "stale_random_source"}
 	var opening := false
 	if not _gates.ready and purpose=="quest" and _core!=null:
 		var c: RefCounted = _core.get_ref()
 		opening = c!=null and c.quests==consumer and c.quests._busy and c.quests.opening.producing and c.quests.opening.current()
-	if _suspended or (not _gates.ready and not opening) or not _gates.safe:
+	if _suspended or (not _gates.ready and not opening and not terminal_world_update) or not _gates.safe:
 		return {"ok": false, "error": "random_session_not_ready"}
 	if not is_instance_valid(consumer) or not _consumers.has(consumer.get_instance_id()):
 		return {"ok": false, "error": "random_consumer_not_bound"}

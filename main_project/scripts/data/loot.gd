@@ -10,6 +10,42 @@ const Magic = preload("res://scripts/data/magic_loot.gd")
 const ORDER := ["WP","AM","C1","C2","C3","P1","P2","M1","M2","MI","CL","BK","RL"]
 const MAX_ITEMS := 1024
 const MAX_CHANCE := 1000000
+const ALCHEMY := "item.alchemy-v1"
+const FILLED := "item.filled-trap-v1"
+
+## Candidate IDs are construction profiles for alchemy and stable mobile
+## keys from stock-sources.souls for generated traps. One entry is explicit.
+static func special_reason(v: Dictionary) -> String:
+	if not fields(v,["schema","kind","provider","candidates","weights","quantity","provenance"]) or not ids(v.candidates) or not v.weights is Array or v.weights.size()!=v.candidates.size(): return "Each special candidate needs a positive weight."
+	for weight in v.weights:
+		if not N.integer(weight,1,MAX_CHANCE): return "Invalid special selection weight."
+	if not N.integer(v.quantity,1,2147483647) or (v.provider==FILLED and v.quantity!=1): return "A soul requires one individual trap. Alchemy needs a supported quantity."
+	return ""
+
+static func special_issues(row: Dictionary, root: Dictionary, construction: Dictionary, policy: Dictionary) -> Array:
+	var v: Dictionary = row.value
+	var problems := []
+	for id: String in v.candidates:
+		if v.provider==FILLED:
+			var mapping: Dictionary = root.get("value",{})
+			var points: int = mapping.get("souls",{}).get(id,-1)
+			var trap: Dictionary = construction.get(mapping.get("trap",""),{})
+			if points<0 or points>int(trap.get("value",{}).get("supply",{}).get("capacity",-1)):
+				var bad := issue(row,"candidates",id,"Missing or incompatible generated soul.")
+				if not bad.omittable: bad = issue(root,"souls",id,bad.reason)
+				if not bad.omittable: bad = issue(trap,"supply",id,bad.reason)
+				problems.append(bad)
+			continue
+		var template: Dictionary = construction.get(id,{})
+		var kind: String = template.get("value",{}).get("type","")
+		if kind not in ["potion","ingredient","recipe","drug"]:
+			problems.append(issue(row,"candidates",id,"A supported alchemy profile is required."))
+		elif kind in ["recipe","drug"] and v.quantity!=1:
+			problems.append(issue(row,"quantity",id,"Use separate stage entries for individual papers or doses."))
+		elif policy.get("value",{}).get("kind")=="policy":
+			var problem := generation_issue(template,policy)
+			if not problem.is_empty(): problems.append(problem)
+	return problems
 static func fields(v: Dictionary, names: Array) -> bool:
 	return v.size() == names.size() and names.all(func(key: String): return v.has(key))
 static func ids(v: Variant, empty := false) -> bool:
@@ -20,11 +56,11 @@ static func ids(v: Variant, empty := false) -> bool:
 		seen[id] = true
 	return true
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item.construction","item.capacity-tender","item-spell.inputs","item.equipment"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item.construction","item.capacity-tender","item-spell.inputs","item.equipment","npc.archetypes"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Loot uses catalog."
 func bundled_contributions() -> Array:
 	var contributions := []
-	for file in ["loot.json","alchemy_loot.json","readable_loot.json","magic_loot.json","merchants.json"]:
+	for file in ["loot.json","alchemy_loot.json","readable_loot.json","magic_loot.json","artifacts.json","merchants.json"]:
 		contributions.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
 	return contributions
 func patch_record(previous: Dictionary, patch: Dictionary) -> Dictionary:
@@ -45,6 +81,7 @@ func validate_record(_id: String, v: Dictionary) -> String:
 			for stage in v.stages:
 				if not stage is Dictionary or not fields(stage,["id","chance","provider"]) or not Paths.valid_id(stage.id) or not Paths.valid_id(stage.provider) or not N.integer(stage.chance,0,100): return "Typed supplemental baseline required."
 		"pool":
+			if v.get("provider") in [ALCHEMY,FILLED]: return special_reason(v)
 			if v.get("provider") in PLAYER_POOL_TYPES:
 				var pool_fields := ["schema","kind","provider","forms","provenance"]
 				if v.provider == PLAYER_WEAPON:
@@ -59,6 +96,9 @@ func validate_record(_id: String, v: Dictionary) -> String:
 					for form in pair.values():
 						if not form is Dictionary or not fields(form,["body","pool"]) or not Paths.valid_id(form.body) or not Paths.valid_id(form.pool):
 							return "Player equipment requires a construction body and a finite pool."
+				return ""
+			if v.has("fixed_power"):
+				if not fields(v,["schema","kind","provider","candidates","provenance","fixed_power"]) or v.provider != "item.generated-v1" or not ids(v.candidates) or v.candidates.size() != 1 or not Paths.valid_id(v.fixed_power): return "Fixed power requires exactly one explicit template."
 				return ""
 			if not fields(v,["schema","kind","provider","candidates","provenance"]) or v.provider not in ["item.generated-v1","pending.magic","pending.map","pending.potion","pending.recipe","pending.ingredients","pending.book","pending.religious"] or not ids(v.candidates): return "Explicit finite supported/pending provider pool required."
 		"profile":
@@ -235,6 +275,8 @@ func validate_references(resources: Dictionary) -> Array:
 		if v.kind == "pool" and v.provider in PLAYER_POOL_TYPES:
 			var problem := player_pool_issue(records[id],records,construction)
 			if not problem.is_empty(): issues.append(problem)
+		if v.kind=="pool" and v.provider in [ALCHEMY,FILLED]:
+			issues.append_array(special_issues(records[id],records.get("stock-sources",{}),construction,policy))
 		if v.kind == "pool" and v.provider == "item.generated-v1":
 			for candidate in v.candidates:
 				var template: Dictionary = construction.get(candidate,{})

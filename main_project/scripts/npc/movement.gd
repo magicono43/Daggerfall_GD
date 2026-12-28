@@ -1155,6 +1155,18 @@ func retire_scope(scope: String) -> void:
 	_impulses.clear(); _impulse_receipts.clear()
 	falls.clear()
 
+## A form change keeps the body and therefore its delivered MOVE sequence.
+## Discard the former maneuver without retiring this actor's cursor.
+func form_changed(owner: Object, scope: String, actor: String) -> void:
+	if owner!=_core.get_ref().enemies or scope!=_scope: return
+	var prior: Dictionary = _states.get(actor,{})
+	_retire_actor_state(actor)
+	if prior.is_empty(): return
+	_states[actor] = {"target":"","ticket":prior.ticket,"mode":"","enhanced":prior.enhanced,
+		"choice":{},"draws":{},"until":0,"retry":0,"sequence":prior.sequence,
+		"interval":-1,"done":0,"forward":prior.forward,"doors":{},"pending_media":{},
+		"pending":{},"route":Vector3.ZERO,"has_route":false,"complete":true,"result":{"ok":true}}
+
 func actor_unavailable(owner: Object, scope: String, actor: String) -> void:
 	if owner != _core.get_ref().enemies or scope != _scope: return
 	_retire_actor_state(actor)

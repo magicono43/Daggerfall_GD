@@ -70,10 +70,18 @@ func _enter() -> Dictionary:
 	if changed.ok: schedule_after(now)
 	return changed
 
+func identity_changed(record: Dictionary) -> void:
+	var c: RefCounted = _owner.get_ref()._core.get_ref()
+	if scope!=record.session or not is_same(c.actors._actors[c.player_actor].record,record): return
+	_traits = c.actors.career_passives(scope,c.player_actor).value
+	_holy_interiors.clear()
+	if _traits.holy:
+		for location in _policy.holy_interiors: _holy_interiors[location] = true
+	_enter()
+
 func travel_risks() -> Dictionary:
-	# A career weakness gives sunlight damage. It cannot confer vampire
-	# identity. M3 has no provider of completed MAGIC-028 transformations.
-	return {"sun":_traits.get("sun",false),"vampire":false}
+	var c: RefCounted = _owner.get_ref()._core.get_ref()
+	return {"sun":_traits.get("sun",false),"vampire":c.actors.forms.current().get("vampire",false)}
 
 func refresh_environment() -> Dictionary:
 	return _enter() if not scope.is_empty() else {"ok":true}

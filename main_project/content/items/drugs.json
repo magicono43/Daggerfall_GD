@@ -1,0 +1,255 @@
+{
+  "domain": "item.construction",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "dfu-item-078",
+      "value": {
+        "type": "drug",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-078",
+        "identity": "stack",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 47,
+          "archives": {
+            "male-human": 254,
+            "male-elf": 254,
+            "male-argonian": 254,
+            "male-khajiit": 254,
+            "female-human": 254,
+            "female-elf": 254,
+            "female-argonian": 254,
+            "female-khajiit": 254
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "materials": [],
+        "default_dye": "unchanged",
+        "special": {
+          "effect": "inflict-poison-indulcet",
+          "identified": true,
+          "require_identification": false,
+          "label": {
+            "en": "Indulcet"
+          },
+          "unknown": {
+            "en": "Unidentified drug"
+          },
+          "elemental": true,
+          "save": true
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemTemplates and ItemEnums.Drugs, mapped by matching Poisons name under ITEM-017. No inventory index arithmetic.",
+          "license": "MIT, see DFU_LICENSE.txt"
+        }
+      }
+    },
+    {
+      "id": "dfu-item-079",
+      "value": {
+        "type": "drug",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-079",
+        "identity": "stack",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 47,
+          "archives": {
+            "male-human": 254,
+            "male-elf": 254,
+            "male-argonian": 254,
+            "male-khajiit": 254,
+            "female-human": 254,
+            "female-elf": 254,
+            "female-argonian": 254,
+            "female-khajiit": 254
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "materials": [],
+        "default_dye": "unchanged",
+        "special": {
+          "effect": "inflict-poison-sursum",
+          "identified": true,
+          "require_identification": false,
+          "label": {
+            "en": "Sursum"
+          },
+          "unknown": {
+            "en": "Unidentified drug"
+          },
+          "elemental": true,
+          "save": true
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemTemplates and ItemEnums.Drugs, mapped by matching Poisons name under ITEM-017. No inventory index arithmetic.",
+          "license": "MIT, see DFU_LICENSE.txt"
+        }
+      }
+    },
+    {
+      "id": "dfu-item-080",
+      "value": {
+        "type": "drug",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-080",
+        "identity": "stack",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 40,
+          "archives": {
+            "male-human": 254,
+            "male-elf": 254,
+            "male-argonian": 254,
+            "male-khajiit": 254,
+            "female-human": 254,
+            "female-elf": 254,
+            "female-argonian": 254,
+            "female-khajiit": 254
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "materials": [],
+        "default_dye": "unchanged",
+        "special": {
+          "effect": "inflict-poison-quaesto-vil",
+          "identified": true,
+          "require_identification": false,
+          "label": {
+            "en": "Quaesto Vil"
+          },
+          "unknown": {
+            "en": "Unidentified drug"
+          },
+          "elemental": true,
+          "save": true
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemTemplates and ItemEnums.Drugs, mapped by matching Poisons name under ITEM-017. No inventory index arithmetic.",
+          "license": "MIT, see DFU_LICENSE.txt"
+        }
+      }
+    },
+    {
+      "id": "dfu-item-081",
+      "value": {
+        "type": "drug",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-081",
+        "identity": "stack",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 47,
+          "archives": {
+            "male-human": 254,
+            "male-elf": 254,
+            "male-argonian": 254,
+            "male-khajiit": 254,
+            "female-human": 254,
+            "female-elf": 254,
+            "female-argonian": 254,
+            "female-khajiit": 254
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "materials": [],
+        "default_dye": "unchanged",
+        "special": {
+          "effect": "inflict-poison-aegrotat",
+          "identified": true,
+          "require_identification": false,
+          "label": {
+            "en": "Aegrotat"
+          },
+          "unknown": {
+            "en": "Unidentified drug"
+          },
+          "elemental": true,
+          "save": true
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemTemplates and ItemEnums.Drugs, mapped by matching Poisons name under ITEM-017. No inventory index arithmetic.",
+          "license": "MIT, see DFU_LICENSE.txt"
+        }
+      }
+    }
+  ]
+}

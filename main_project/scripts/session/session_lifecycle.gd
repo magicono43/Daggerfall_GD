@@ -1158,7 +1158,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 				return true
 			_prevention_binding = {"id":service.death_prevention,"owner":weakref(service.provider)}
 	if not player_actor.is_empty() and calendar.definitions != null and magic.definitions != null:
-		var standing: Dictionary = factions.bind(_state.session,_operation.has("native_original"),result.services)
+		var standing: Dictionary = factions.bind(_state.session,_operation.has("native_original"),bound_services)
 		if not standing.ok:
 			_commit({"ready":false,"phase":"replacement"},standing.reason)
 			_cleanup_scope(_state.session,"failure")

@@ -1,5 +1,125 @@
 # Modding the delivered spell systems
 
+## IMP-034 · Item sources and live forms
+
+Use ordinary content envelopes with `data.loot-v1`, `data.item-construction-v1`,
+`data.magic-definitions-v1` or `data.magic-objects-v1` as appropriate. Install
+the package before selecting data. A later patch replaces a supplied array
+as a whole. Keep IDs stable across translation and art replacements. Treat a
+power list, cost, clock or contents change as a gameplay change. Use a new
+ID when the old definition is still needed by an existing save.
+
+### One gesture and multiple Used powers
+
+This patch in `item.loot:catalog` makes Light immediate at release and
+fires two missiles using the same captured aim. G or Inventory selects the
+actual carried unit. Cancel before release to spend nothing. A failed later
+payment leaves earlier deliveries in play. A committed miss still costs
+condition. Activation does not buy spell knowledge, recast or practice.
+
+```json
+{
+  "domain": "item.loot", "path": "catalog", "operation": "patch",
+  "entries": [{
+    "id": "regular-013",
+    "value": {
+      "use_schedule": "shared-release",
+      "events": {"breaks":{"attribute":"luck","amount":9,"minutes":6}},
+      "powers": [
+        {"trigger":"used","added":true,"spell":"classic-spell-004","cost":7,
+         "charges":{"maximum":3,"debit":1,"minutes":0}},
+        {"trigger":"used","spell":"classic-spell-034","cost":10},
+        {"trigger":"used","added":true,"spell":"classic-spell-034","cost":3}
+      ]
+    }
+  }]
+}
+```
+
+Retain the required classic slots in order. Insert additional Used entries
+with `added: true` up to ten total powers. Declare the schedule only for
+multiple Used entries. Interactive pickers, Recall and door preparation
+are outside this group contract. Require identification per profile with
+`require_identification: true`. Omission permits deliberate unknown use.
+The separate optional `charges` object on a Used or Strikes member gives
+finite uses (maximum 1–1,000,000, debit 1–maximum) and cooldown in
+0–10,080 game minutes. Neither replenishes on equip or load.
+
+An optional `events` map accepts `equipped`, `unequipped` and `breaks`.
+Each gives a self-only released Agility, Luck or Personality boon using
+a lowercase attribute ID, 1–100 points and 1–1440 game minutes. Repeating
+the same event from that unit refreshes it. Slot moves do not retrigger
+it. Breaking uses the break event. Expiration retires without breaking.
+These hooks cannot call item actions recursively.
+
+### Specific loot and consumables
+
+Use explicit stages in an authorized loot profile. One candidate picks an
+exact kind without a random draw. Multiple candidates use the parallel
+positive integer weights (each at most 1,000,000). For example these pool
+records fit an `item.loot:catalog` add envelope.
+
+```json
+[
+  {"id":"trial-bottles","value":{"schema":"loot-v1","kind":"pool",
+   "provider":"item.alchemy-v1","candidates":["potion-239524","potion-4975678"],
+   "weights":[3,1],"quantity":3,"provenance":{"source":"Trial"}}},
+  {"id":"trial-trap","value":{"schema":"loot-v1","kind":"pool",
+   "provider":"item.filled-trap-v1","candidates":["25"],
+   "weights":[1],"quantity":1,"provenance":{"source":"Trial"}}}
+]
+```
+
+Potions and ingredients use a compatible stack quantity. Request individual
+recipes and drugs with quantity one and use the stage count for more copies.
+Traps select one stable mobile key from `stock-sources.souls`. The built-in
+catalog omits 34 and 39. An empty trap is distinct from a filled trap worth
+zero extra points. Generating a trap never executes a death or a live claim.
+
+The four dose mappings are in [drugs.json](../items/drugs.json). In
+`item.construction:profiles`, keep the explicit poison ID and independent
+elemental and save decisions. Inventory consumes one valid dose even on
+immunity or redundancy. Keep potion potency and payload with the bottle.
+For stricter identification supply the full potion `special` object including
+`require_identification: true`. G and Inventory both check it. Recipe text
+uses the actual paper's ingredient IDs. Reading never grants the ingredients.
+
+In `magic.objects:profiles`, set `allow_drop: true` inside a creation
+choice's value to allow a player to put the result in a ground pile and
+recover it before its original absolute deadline. The default denies
+voluntary transfer. Shop, service and protected custody need their own
+compatible owners.
+
+An individual created weapon can also specify `"enchantment":"regular-035"`
+on its choice. Keep the compatible base and material. At expiry, occupied
+slots and held grants leave together. A released spell keeps its own clock.
+The quick-use strings `dose_pending` and `unidentified` cover outstanding
+dose settlement and the stricter knowledge rule.
+
+### Artifacts and condition grants
+
+[artifacts.json](../items/artifacts.json) pairs a dedicated power and
+a fixed item pool for each of the nine implemented artifacts. To place
+one, use its `fixed-*` pool in a declared stage. Keep the correct classic
+source, base, material and trigger together. Never add one to an ordinary
+regular-magic draw. Variants can select a different validated Masque
+divisor, Oghma point count, Mace duration, Rose or Skull condition cost,
+or Wabbajack monster pool. Keep the full single-element powers array.
+New execution semantics require an owner adapter. Content alone cannot
+register arbitrary callbacks.
+
+[transformations.json](transformations.json) supplies the three stock
+conditions. Patch `compatible` on **both** profiles and use distinct
+priorities. The highest active priority supplies appearance and form-only
+grants. A source in `abilities` lasts through reversion. A source in
+`form_abilities` lasts only during that form. Shared condition spells
+use one protected entitlement and preserve learned copies. Lycanthropes
+require Morph Self. Keep the supplied head/background pair together.
+Only `sun` and `holy` are supported hazard keys. `suppress` can explicitly
+override birth swimming, climbing, weapon or defense traits. This interface
+provides no infection or clan acquisition route. See the installed package
+and dependent ZIP in [quick_use_mods.gd](../../tests/quick_use_mods.gd).
+
 ## Spell delivery, purchase offers and book views (IMP-033)
 
 Use `data.magic-definitions-v1` for the spell and its offer. Resolve all
@@ -639,10 +759,12 @@ spells. The corresponding NPC versions remain opt-in grants.
 A periodic model adds `pulse: {"interval_units":1,"magnitude":"per-tick",
 "defense":"retained"}`. Interval and duration independently use the selected
 timing profile's units. `magnitude` also accepts `fixed`, retaining the initial
-raw magnitude. Defense is admission-time retained percentage only in this slice;
-recurring saves reject explicitly. The December 10 resource increment adds
-explicit selected-pool/unit profiles below; the initial health-only delivery is
-historical. Supported stacking policies
+raw magnitude. Initial intake uses the admission percentage. For later pulses
+`retained` reuses it and `full-after-admission` applies full magnitude.
+`save-each-pulse` requires `living-others` and checks the original source's
+save permission before a current defender save. The assigned percentage
+survives intake retry. Further pulses do not rerun chance or interception.
+Supported stacking policies
 and clock alternatives use the existing timed interface, including independent
 stacks, replacement, refresh, strongest suppression and explicit simulated freeze.
 Add aliases by supplying matching effect definition, model and casting cost school;
@@ -692,6 +814,11 @@ See the [resource contract](../../../design_docs/development/MAGIC_RESOURCE_EFFE
 for phase/retry, native safe-boundary and real exhaustion handoff details.
 
 ## Ordinary poison and disease
+
+For fixed finite courses, `reexposure` also accepts `refresh` (restore at
+least the declared tick count) and `accumulate` (add that many ticks).
+These preserve the scheduled phase. The defaults keep their original
+same-type behavior. Variable or indefinite courses reject these two options.
 
 `condition_profiles.json`, `condition_models.json` and `condition_contacts.json`
 publish the `magic.conditions` domain (`magic-conditions-v1`). A lifecycle has
@@ -791,8 +918,21 @@ existing state intact; at most 128 contributions per actor are supported.
 Repair/removal frees source space. Current timed and signed attribute rows are
 published coherently through CHAR, including derived capacity clamps without
 refill. Native v5 requires current matching models and source provenance, with
-no implicit migration or replay. Optional linked fortification, timed-drain
-profiles and NPC permanent-assignment changes are unsupported. See the
+no implicit migration or replay. One mod-only `transfer-attribute` variant
+supports temporary Agility from an enemy to the player. Use `living-others`,
+`healable: false` and `dispellable: false`. For example supply this field
+on the attribute model, with 1–1440 minutes and 1–100 metres.
+
+```json
+{"link":{"clock":"calendar","endpoints":"player-from-enemy","range":"admission",
+ "end":"deadline-or-endpoint","budget":"equal","source":"released",
+ "power":"after-defense","pause":"freeze","transition":"while-resident",
+ "minutes":1,"metres":12}}
+```
+
+Both endpoints must support the same amount after defense. Neither receives
+permanent attribute changes. See the installed example in
+[magic_resource_cases.gd](../../tests/magic_resource_cases.gd) and the
 [attribute contract](../../../design_docs/development/MAGIC_ATTRIBUTE_DAMAGE_CONTRACT.md).
 
 NPC usefulness ignores zero-maximum attribute damage, transfer and repair entries.

@@ -7,25 +7,30 @@ const SLOT := "rest-encounter"
 var _core: WeakRef
 var _pending := {}
 var _dispatching := false
+var summons := preload("res://scripts/npc/summoned_allies.gd").new(self)
 
 func _init(core: RefCounted) -> void: _core = weakref(core)
 
 func service_binding() -> Dictionary:
-	return {"role":"dungeon-rest-encounters","owner":"NPC","provider":self,"lifetime":"session","required":true,"ready":true,"enemy_contexts":{CONTEXT:[SLOT]},"random_purposes":["npc-population"]}
+	return {"role":"dungeon-rest-encounters","owner":"NPC","provider":self,"lifetime":"session","required":true,"ready":true,"enemy_contexts":{CONTEXT:[SLOT]+summons.SLOTS},"random_purposes":["npc-population"]}
 
 func retire() -> void:
+	summons.retire()
 	_pending.clear()
 	_dispatching = false
 
 static func source(actor: String, request: Dictionary, layout: String) -> Dictionary:
-	if request.context != CONTEXT or request.slot != SLOT or request.operation != "rest-"+actor: return {"ok":false}
+	if request.context != CONTEXT: return {"ok":false}
+	if request.slot in preload("res://scripts/npc/summoned_allies.gd").SLOTS:
+		if request.operation!=request.slot.trim_prefix("summon-")+"-"+actor or (request.slot=="summon-rose" and request.archetype!="dungeon-daedroth"): return {"ok":false}
+	elif request.slot != SLOT or request.operation != "rest-"+actor: return {"ok":false}
 	return {"ok":true,"record":{"value":{"layout":layout,"required":false,"archetypes":[request.archetype]}}}
 
 func living(ticket: Dictionary) -> int:
 	var enemies: RefCounted = _core.get_ref().enemies
 	var count := 0
 	for state: Dictionary in enemies._residents.values():
-		if state.request.context == CONTEXT and state.request.layout_ticket == ticket and not enemies._defeated.has(state.actor):
+		if state.request.context == CONTEXT and state.request.slot==SLOT and state.request.layout_ticket == ticket and not enemies._defeated.has(state.actor):
 			count += 1
 	return count
 
@@ -36,6 +41,7 @@ func _has_capacity(ticket: Dictionary, policy: Dictionary) -> bool:
 	return limit == 0 or living(ticket) < limit
 
 func permitted(owner: Object, request: Dictionary) -> bool:
+	if request.slot in summons.SLOTS: return owner==self and summons.permitted(request)
 	if owner != self or not _dispatching or _pending.is_empty() or request != _pending.request: return false
 	var c: RefCounted = _core.get_ref()
 	if not c.rest.encounter_current(self,_pending.batch) or c.world._ticket != request.layout_ticket: return false
@@ -58,7 +64,7 @@ func candidate(request: Dictionary, physical: Dictionary, body: Dictionary) -> D
 	var c: RefCounted = _core.get_ref()
 	var lease: Dictionary = c.randomness.source(request.session,self,"npc-population")
 	if not lease.ok: return lease
-	return c.enemies.placement.rest_candidate(physical,body,c.rest.policy.encounters,lease.source)
+	return c.enemies.placement.rest_candidate(physical,body,summons.PLACEMENT if request.slot in summons.SLOTS else c.rest.policy.encounters,lease.source)
 
 func _dispatch() -> Dictionary:
 	var c: RefCounted = _core.get_ref()

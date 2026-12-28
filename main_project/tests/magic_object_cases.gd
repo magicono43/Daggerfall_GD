@@ -31,6 +31,13 @@ func install_objects() -> void:
 		write(host.controller.mods.root.path_join("Overrides/prepared.csv"),csv([row("door.lock.locked","en","WARD secured.","replace","en","",false,false,false,"spellbook")]))
 	if stage in ["mod-review","invalid","authoring"]: install_mod_objects(root,package)
 	if stage in ["touch","direct","billing","conflict","contacts","authoring"]: followup_content(root,package,patches)
+	if stage in ["native","native-reader"]:
+		var strong: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/timed.json")).entries.filter(func(row): return row.id=="fortify-strength")[0].value.value
+		strong.stacking = "strongest"
+		package.content.append("strongest.json")
+		package.capabilities.append("data.magic-timed-v1")
+		write(root.path_join("strongest.json"),JSON.stringify({"domain":"magic.timed","path":"profiles","operation":"patch","entries":[{"id":"fortify-strength","value":{"value":strong}}]}))
+		patches.append({"id":"starter-fortify-strength","value":{"effects":[timed_component("fortify-strength",35,2)]}})
 	write(root.path_join("spells.json"),JSON.stringify({"domain":Magic.DOMAIN,"path":"catalog","operation":"patch","entries":patches}))
 	write(root.path_join("mod.json"),JSON.stringify(package))
 	host.controller.mods.rescan()
@@ -92,7 +99,19 @@ func install_object_encounter(root: String, package: Dictionary) -> void:
 	write(root.path_join("scenario.json"),JSON.stringify({"domain":"session.scenarios","path":"catalog","operation":"patch","entries":[{"id":"privateers-hold-geometry","value":scenario}]}))
 	var soul: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/object_models.json")).entries.filter(func(r): return r.id == "soul-trap")[0].value.value
 	soul.save_modifier = -10000
-	write(root.path_join("object-models.json"),JSON.stringify({"domain":"magic.objects","path":"profiles","operation":"patch","entries":[{"id":"soul-trap","value":{"value":soul}}]}))
+	var overrides := [{"id":"soul-trap","value":{"value":soul}}]
+	if stage == "items":
+		var arrows: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/object_models.json")).entries.filter(func(r): return r.id == "create-arrows")[0].value.value
+		arrows.allow_drop = true
+		overrides.append({"id":"create-arrows","value":{"value":arrows}})
+		var blade: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/object_models.json")).entries.filter(func(r): return r.id == "create-steel-dagger")[0].value.value
+		blade.enchantment = "regular-035"
+		overrides.append({"id":"create-steel-dagger","value":{"value":blade}})
+		package.content.append("blade-power.json")
+		package.capabilities.append("data.loot-v1")
+		var events := {"equipped":{"attribute":"luck","amount":7,"minutes":1440},"breaks":{"attribute":"personality","amount":5,"minutes":10}}
+		write(root.path_join("blade-power.json"),JSON.stringify({"domain":"item.loot","path":"catalog","operation":"patch","entries":[{"id":"regular-035","value":{"events":events}}]}))
+	write(root.path_join("object-models.json"),JSON.stringify({"domain":"magic.objects","path":"profiles","operation":"patch","entries":overrides}))
 	var interaction: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/move/interactions.json")).entries[0].value
 	if stage != "direct":
 		interaction.reach.door = 32; interaction.info_reach.door = 32
@@ -384,6 +403,10 @@ func door_objects() -> void:
 	check("one operation leaves the other preparation",true,core.object_spells._prepared.has("open") and not core.object_spells._prepared.has("lock"))
 	check("stale door choice cannot repeat",false,shell.respond_object_choice(top,["lock"]).ok)
 func item_objects() -> void:
+	var notices := []
+	var listener := func(session: String, key: String):
+		if session == core.snapshot().session: notices.append(key)
+	core.items.utility.possession_expired.connect(listener)
 	await cast_checked("starter-create-item"); shell.sync_magic_choices()
 	var made: Dictionary = shell.respond_object_choice(shell.windows.top(),["create-steel-dagger"])
 	check("temporary weapon inserts through the stock picker",true,made.ok)
@@ -393,6 +416,23 @@ func item_objects() -> void:
 	var item: Dictionary = core.items.inspect(core.snapshot().session,made.item).record
 	check("stock inventory opens for the created weapon",true,shell.inventory_view.open().ok)
 	var inventory: RefCounted = shell.inventory_view
+	var info := preload("res://scripts/ui/inventory_info.gd")
+	var hidden: Dictionary = item.duplicate(true)
+	hidden.state.knowledge.lifetime = false
+	check("summoned Info respects knowledge",true,info.describe(inventory,item).contains("Vanishes in") and not info.describe(inventory,hidden).contains("Vanishes in"))
+	if DisplayServer.get_name()!="headless":
+		inventory.set_mode("info")
+		await frames(2)
+		check("summoned Info opens",true,inventory.activate(inventory._capture(item,inventory.context)).ok)
+		await frames(3)
+		check("lifetime visible without revealing power",true,inventory.feedback.contains("Vanishes in") and not inventory.feedback.contains("Strength"))
+		await shot("summoned-info")
+		inventory.dismiss_feedback()
+		await frames(2)
+	inventory.set_mode("remove"); await frames(2)
+	inventory.select(inventory._capture(item,inventory.context))
+	check("default refuses ground transfer","summoned_restricted",inventory._transfer(inventory.selection,1,false).get("kind"))
+	check("no stock drop mutation",true,core.world.piles.records.is_empty() and core.items.inspect(core.snapshot().session,item.id).record == item)
 	inventory.set_mode("equip"); await frames(2)
 	inventory.select(inventory._capture(item,inventory.context))
 	var equipped: Dictionary = inventory.equip_to_slot("")
@@ -402,6 +442,14 @@ func item_objects() -> void:
 	var key: String = core.items.collections._key(made.item)
 	check("created source is in actual equipped arrangement",true,core.items.equipment._actors[core.player_actor].items.has(key))
 	check("created weapon becomes the actual hand source",made.item,core.player_combat.source().source.id)
+	var live: Array = core.timed_effects._states.get(core.player_actor,{}).values()
+	var released := live.filter(func(r): return r.origin.kind=="item-event" and r.origin.number==made.item.number)
+	check("temporary held power",1,live.filter(func(r): return r.origin.kind=="equipment" and r.origin.item==key).size())
+	check("released equip effect",[7],released.map(func(r): return r.power))
+	check("both provenances qualify for capture",true,core.items.special_record(core.items._possessions[key]))
+	var altered: Dictionary = core.items._possessions[key].duplicate(true)
+	altered.state.provenance["created-choice-model"] = "invalid"
+	check("temporary magic rejects changed choice",false,core.items.special_record(altered))
 	check("ordinary COMBAT ready draws the temporary weapon",true,core.player_combat.request_ready().ok)
 	for i in 240:
 		if not core.items._possessions.has(key): break
@@ -413,14 +461,35 @@ func item_objects() -> void:
 	var attack: Dictionary = core.player_combat.admit()
 	check("real COMBAT admits an unreleased attack just before source expiry",true,attack.ok)
 	if not attack.ok: observations.expiry_attack_failure = attack
-	check("TIME crosses expiry before that attack's contact marker",true,tick(100).ok)
+	# Controlled unresolved custody at the actual deadline. Release only
+	# the barrier, leaving the original TIME assignment for CORE to resume.
+	core.items.outdoor._holds[key] = {"fixture":true}
+	var blocked := tick(100)
+	check("protected expiry retains the assigned cleanup",true,not blocked.ok and core.calendar.pending() and not core.items.utility.capture_ready())
+	check("pending cleanup retains the exact unit without a notice",true,core.items._possessions.has(key) and notices.is_empty())
+	check("pending cleanup cannot extend eligibility","expired",core.items.condition.usable(core.snapshot().session,made.item).get("kind"))
+	core.items.outdoor._holds.erase(key)
+	core.gates.release(hold,"casting-test")
+	var resumed: Dictionary = shell.retry_calendar_settlement()
+	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
+	check("TIME resumes expiry before that attack's contact marker",true,resumed.ok)
+	if not resumed.ok: observations.expiry_retry = resumed
 	check("actual TIME expires the created possession",false,core.items._possessions.has(key))
 	check("expiry removes the real equipment reference",false,core.items.equipment._actors[core.player_actor].items.has(key))
 	check("expiry releases its processing record",{},core.items.utility._expiry)
+	check("one equipped removal notice",[key],notices)
+	check("expired unit no longer promises future lifetime",false,shell.gameplay_hud.notices.announcement.get("context","")=="created-"+key)
+	live = core.timed_effects._states.get(core.player_actor,{}).values()
+	check("held power gone",[],live.filter(func(r): return r.origin.kind=="equipment" and r.origin.item==key))
+	check("released equip effect survived with original deadline and no Breaks",released,live.filter(func(r): return r.origin.kind=="item-event" and r.origin.number==made.item.number))
 	check("expiry completes its TIME handoff",false,core.calendar.pending())
 	check("expiry restores a usable equipment source",true,core.items.equipment.player_hand_source(core.snapshot().session,core.player_actor,"right").ok)
 	check("expired weapon cannot remain the drawn attack source",true,core.player_combat.source().source.get("id",{}) != made.item)
 	check("expiry cancels unreleased COMBAT intent",false,core.player_combat._unfinished())
+	if DisplayServer.get_name()!="headless":
+		shell.schedule_render()
+		await frames(3)
+		await shot("summoned-expiry")
 	await cast_checked("starter-create-item"); shell.sync_magic_choices()
 	var arrows: Dictionary = shell.respond_object_choice(shell.windows.top(),["create-arrows"])
 	check("temporary arrows create through the actual picker",true,arrows.ok)
@@ -444,6 +513,8 @@ func item_objects() -> void:
 	check("TIME expires all transferred summoned arrow units",false,core.items._possessions.values().any(func(r): return r.state.summoned))
 	core.world.piles.collect_empty()
 	check("WORLD releases the emptied ground pile",{},core.world.piles.records)
+	check("carried split only, no remote notice",2,notices.size())
+	core.items.utility.possession_expired.disconnect(listener)
 func object_target() -> String:
 	var roster: Array = core.enemies.sensory_roster(core.snapshot().session)
 	check("qualified real object recipient exists",1,roster.size())
@@ -651,6 +722,73 @@ func banish_objects() -> void:
 	check("finished magical target work is released",{},core.object_spells._banishing)
 	var repeated: Dictionary = core.enemies.request(core.provider,source)
 	check("same layout source cannot respawn its banished actor","banished-source",repeated.kind)
+func prepare_source_snapshot() -> bool:
+	const Gear = preload("res://tests/effect_gear.gd")
+	var ring := await Gear.equip(self)
+	if ring.is_empty(): return false
+	var book := await Gear.grant(self,"relic-oghma","artifact-oghma",false)
+	if book.is_empty(): return false
+	var inv: RefCounted = shell.inventory_view
+	if not shell.open_inventory().ok: return false
+	await frames(3)
+	inv.set_mode("use")
+	await frames(2)
+	var result: Dictionary = inv.activate(inv._capture(core.items._possessions[book],inv.context))
+	check("native queue consumes an actual book",true,result.ok and not core.items._possessions.has(book))
+	inv.dismiss_feedback()
+	inv.close()
+	await frames(2)
+	if not result.ok or not await cast_checked("starter-fortify-strength"): return false
+	var facts := snapshot_sources()
+	check("strong spell overlaps held contribution",true,facts.active.size()==2 and facts.winners.size()==1 and facts.claims.size()==1)
+	return facts.active.size()==2
+
+func snapshot_sources() -> Dictionary:
+	var actor: String = core.player_actor
+	var active: Array = effect_rows("fortify-strength")
+	var powers := {}
+	for r: Dictionary in active:
+		if r.origin.kind=="equipment":
+			var item: Dictionary = core.items._possessions.get(r.origin.item,{})
+			powers[r.origin.item] = [item.get("condition"),item.get("revision"),item.get("state",{}).get("resources")]
+	var winners: Array = core.timed_effects.effective_ids(core.timed_effects._states.get(actor,{}))
+	active.sort_custom(func(a,b): return a.id<b.id)
+	return {"active":active,"winners":active.filter(func(r): return r.id in winners).map(func(r): return r.origin.kind),"equipment":powers,"claims":core.actors._actors[actor].record.progression.pending}
+
+func after_spell() -> Dictionary:
+	var until := 0
+	for r: Dictionary in effect_rows("fortify-strength"):
+		if r.origin.kind=="spell": until = int(r.expires_ms)
+	for i in 240:
+		var clock: Dictionary = core.calendar.query()
+		if int(clock.timestamp)>=until: break
+		if not tick(clampi(ceili(float(until-int(clock.timestamp))*1000000.0/float(clock.rate_units)),1,1000)).ok:
+			check("advance to the spell deadline",true,false)
+			break
+	var facts := snapshot_sources()
+	check("held grant exposed after spell deadline",true,until>0 and facts.active.size()==1 and facts.winners==["equipment"] and facts.claims.size()==1)
+	var made: Array = core.items._possessions.values().filter(func(r): return r.state.summoned)
+	check("one imminent temporary deadline",1,made.size())
+	if made.size()!=1: return facts
+	var item: Dictionary = made.front()
+	var key: String = core.items.collections._key(item.id)
+	var notices := []
+	var expired := func(_session: String, retired: String): notices.append(retired)
+	core.items.utility.possession_expired.connect(expired)
+	for i in 240:
+		var clock: Dictionary = core.calendar.query()
+		var delta: int = int(item.state.expiry)-int(clock.timestamp)
+		if delta<=0: break
+		if not tick(clampi(ceili(delta*1000000.0/float(clock.rate_units)),1,1000)).ok:
+			check("advance to item deadline",true,false)
+			break
+	core.items.utility.possession_expired.disconnect(expired)
+	check("exact unit retired once after capture",[key],notices)
+	check("deadline leaves no item or outstanding cleanup",true,not core.items._possessions.has(key) and core.items.utility.capture_ready())
+	facts["after_item"] = snapshot_sources()
+	facts["expired"] = notices
+	return facts.duplicate(true)
+
 func current_object_facts() -> Dictionary:
 	var items := []; var absent := {}
 	for key: String in core.items._possessions:
@@ -661,7 +799,7 @@ func current_object_facts() -> Dictionary:
 	for actor: String in core.enemies._banished:
 		var r: Dictionary = core.enemies._banished[actor]
 		absent[actor] = {"slot":r.request.slot,"layout":r.request.layout_ticket.request.layout,"definition":r.definition}
-	return preload("res://scripts/save/bounded_json.gd").normalize({"prepared":core.object_spells.prepared_projection(),"marks":core.object_spells.souls._marks,"souls":core.items.utility._stored,"items":items,"banished":absent,"pools":core.actors.vital_projection(core.snapshot().session,core.player_actor).current,"practice":core.actors.activity_projection(core.snapshot().session,core.player_actor).practice}.duplicate(true))
+	return preload("res://scripts/save/bounded_json.gd").normalize({"prepared":core.object_spells.prepared_projection(),"marks":core.object_spells.souls._marks,"souls":core.items.utility._stored,"items":items,"banished":absent,"source_state":snapshot_sources(),"transformation":core.actors.forms.current(),"abilities":core.magic._actors[core.player_actor].order,"pools":core.actors.vital_projection(core.snapshot().session,core.player_actor).current,"practice":core.actors.activity_projection(core.snapshot().session,core.player_actor).practice}.duplicate(true))
 func object_native_checks() -> void:
 	if not core.automap.ensure().ok: check("current map ready",true,false); return
 	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
@@ -669,6 +807,7 @@ func object_native_checks() -> void:
 	await cast_checked("starter-create-item"); shell.sync_magic_choices()
 	check("native fixture creates through stock picker",true,shell.respond_object_choice(shell.windows.top(),["create-steel-dagger"]).ok)
 	check("native creation recovery settles",true,tick(100).ok)
+	if not await prepare_source_snapshot(): return
 	var target := object_target()
 	if target.is_empty(): return
 	check("native fixture has an actual current soul claim",true,await projectile_object("starter-soul-trap",target))
@@ -698,6 +837,18 @@ func object_native_checks() -> void:
 			if choice.get("data",{}).get("kind") != "identify": check("native Identify stock picker exists",true,false); return
 			check("native fixture identifies actual stored contents",true,shell.respond_object_choice(choice,[choice.data.choices[0].id]).ok)
 			shell.sync_magic_choices(); shell.respond_object_choice(shell.windows.top(),[],true); tick(100)
+			var scope: String = core.snapshot().session
+			var actor: String = core.player_actor
+			var boundary: Dictionary = core.provider.magic_actor_boundary({"session":scope,"actor":actor})
+			check("settled before transformation",true,boundary.ok)
+			var admitted: Dictionary = core.actors.forms.change(core.conditions,{"session":scope,"actor":actor,"revision":core.actors._actors[actor].record.revision,"action":"establish","id":"vampire"})
+			check("controlled admission on restored actor",true,admitted.ok)
+			if not admitted.ok:
+				observations.transformation_failure = admitted
+				return
+			var invalid_form: Dictionary = core.actors._actors[actor].record.duplicate(true)
+			invalid_form.transformation.abilities.clear()
+			check("malformed grant links rejected",false,core.actors.forms.valid(invalid_form))
 		var before := current_object_facts()
 		var p := {"schema":"magic-objects-native-v2","serial":core.object_spells._serial,"prepared":core.object_spells._prepared.duplicate(true),"soul_serial":core.object_spells.souls._serial,"marks":core.object_spells.souls._marks.duplicate(true)}
 		check("current object state validates before capture",true,core.object_spells.persistence.save_validate(p).ok)
@@ -714,6 +865,9 @@ func object_native_checks() -> void:
 		records.append({"identity":slot,"facts":facts})
 		if shell.save_picker.active(): shell.save_picker.back()
 		if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
+		if phase=="captured":
+			await frames(3)
+			records.back()["next"] = after_spell()
 		_native_origin = core.snapshot().session; _pause_native = true
 		var count: int = outcomes.size()
 		await load_slot(slot)
@@ -738,10 +892,13 @@ func object_cold_reader() -> void:
 		check("separate process preserves exact captured object state",record.facts,current_object_facts())
 		check("separate process has no replayed application",[],outcomes)
 		check("separate process reconstruction draws no RNG",true,core.randomness.snapshot().sources.values().all(func(r): return int(r.logical_count) == 0))
+	check("cold reconstruction preserves transformation membership","vampire",core.factions.membership.context().get("set"))
 	check("cold reconstruction preserves exactly one captured soul",1,core.items.utility._stored.size())
 	var gem: Dictionary = core.items._possessions.values().filter(func(r): return r.kind == "soul-container")[0]
 	check("cold reconstruction preserves durable soul knowledge",true,gem.state.knowledge.identity and gem.state.knowledge.soul)
 	check("stock inventory Info discloses the known captured soul",true,core.items.utility.disclosure(gem).info.contains("Contains:"))
+	await frames(3)
+	check("same next expiration in fresh process",decoded.value.back().next,after_spell())
 func mod_object_checks() -> void:
 	refill(); core.health_effects.faults.after_utility_intake = true
 	check("ordinary object cast begins before controlled lost acknowledgement",true,begin_spell("objects-open").ok)

@@ -150,6 +150,13 @@ static func describe(view: RefCounted, record: Dictionary, compact := false) -> 
 			var quantity := preload("res://scripts/data/text_catalog.gd").lookup(view.shell.core.items.definitions,"quick-use","quantity",locale)
 			if quantity.ok: lines.append(preload("res://scripts/save/presentation.gd").literal(quantity.tokens,{"count":str(record.quantity)}))
 		lines.append(value)
+	if record.state.summoned:
+		var remaining: int = view.shell.core.items.utility.remaining(record)
+		if remaining > 0:
+			if lines.is_empty(): lines.append(names.name)
+			var duration: String = view.shell.summoned_duration(remaining)
+			var locale: String = view.shell.host.controller.providers.presentation.locale
+			lines.append(preload("res://scripts/ui/spellbook_text.gd").text(definitions,locale,"create.remaining","Summoned. Vanishes in {time:string:plain}.",{"time":duration}))
 	return "\n".join(lines) if not lines.is_empty() else view._name(record)
 
 static func coin_weight(nanokg: int, quantity: int) -> String:

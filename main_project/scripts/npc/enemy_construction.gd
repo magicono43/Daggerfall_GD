@@ -40,6 +40,7 @@ func confirm_defeat(authority: Object, scope: String, actor: String, event: Dict
 	if _defeated.has(actor): return _defeated[actor].event == event and _defeated[actor].session == scope
 	var fact := {"session":scope,"actor":actor,"event":event.duplicate(true)}
 	_defeated[actor] = fact
+	ambient.summons.living.erase(actor)
 	_forget_runtime_actor(actor)
 	_visual_revision += 1
 	var state: Dictionary = _residents[_actors[actor]]
@@ -326,14 +327,9 @@ func _coat(s: Dictionary, source: RefCounted) -> Dictionary:
 		if faults.erase("coating_ack"): return failure("coating_ack_lost")
 	return {"ok":true}
 
-func _advance(s: Dictionary) -> Dictionary:
-	if s.registered: return _publish(s)
-	var core: RefCounted = _core.get_ref()
-	var r: Dictionary = s.request
-	if not operation_current(r.session,r.operation,s.actor): return failure("stale")
+func _assign_stats(s: Dictionary, lease: Dictionary) -> Dictionary:
 	var v: Dictionary = s.archetype
-	var lease: Dictionary = core.enemy_random_source(self,r.session)
-	if not lease.ok: return failure("generation_source_unavailable")
+	var r: Dictionary = s.request
 	if not s.assignment.has("level"):
 		var level: int = s.player_level if v.level.mode == "player" else int(v.level.minimum)
 		var width: int = int(v.setup.watch_bonus_max)-int(v.setup.watch_bonus_min)+1 if v.policy == "watch" else int(v.level.maximum)-int(v.level.minimum)+1
@@ -353,6 +349,18 @@ func _advance(s: Dictionary) -> Dictionary:
 		s.health = step.state # Retain before any later work/callback.
 		if not operation_current(r.session,r.operation,s.actor): return failure("stale")
 	s.assignment.health = {"schema":"enemy-health-assigned-v1","total":s.health.total}
+	return {"ok":true}
+
+func _advance(s: Dictionary) -> Dictionary:
+	if s.registered: return _publish(s)
+	var core: RefCounted = _core.get_ref()
+	var r: Dictionary = s.request
+	if not operation_current(r.session,r.operation,s.actor): return failure("stale")
+	var v: Dictionary = s.archetype
+	var lease: Dictionary = core.enemy_random_source(self,r.session)
+	if not lease.ok: return failure("generation_source_unavailable")
+	var stats := _assign_stats(s,lease)
+	if not stats.ok: return stats
 	var prepared: Dictionary = core.actors.prepare_enemy(self,r.session,r.operation,s.actor,r.archetype,s.assignment)
 	if _terminal(s): return s.result.duplicate(true)
 	if not prepared.ok: return prepared
@@ -362,6 +370,8 @@ func _advance(s: Dictionary) -> Dictionary:
 	# never allocates gear/loot custody for an actor that cannot exist.
 	var physical_request := {"session":r.session,"operation":r.operation,"actor":s.actor,"content":s.content,"layout_ticket":r.layout_ticket.duplicate(true)}
 	var dynamic: bool = r.context == Ambient.CONTEXT
+	var summoned: bool = dynamic and r.slot in ambient.summons.SLOTS
+	if summoned: s.loadout.erase("loot")
 	if r.context=="quest-member" and quest.constructing.report.has("source"): physical_request.replacing = true
 	if dynamic or s.slot.has("support"):
 		var movement: Dictionary = core.actors.definitions.query("npc.movement","profiles",s.archetype.get("movement","stock"))
@@ -371,6 +381,7 @@ func _advance(s: Dictionary) -> Dictionary:
 			physical_request.source_marker = Vector3(s.slot.poses[0].sole[0],s.slot.poses[0].sole[1],s.slot.poses[0].sole[2])
 	if not s.physical:
 		var limit: int = int(core.rest.policy.encounters.attempts) if dynamic else s.slot.poses.size()
+		if summoned: limit = ambient.summons.PLACEMENT.attempts
 		while s.candidate < limit:
 			var sole: Vector3
 			var forward: Vector3
@@ -481,6 +492,12 @@ func _advance(s: Dictionary) -> Dictionary:
 	if dynamic and not ambient.permitted(s.owner.get_ref(),r): return _close(s,"cancelled","stale_ambient")
 	var coated := _coat(s,lease.source)
 	if not coated.ok: return coated
+	if summoned:
+		var checked: Dictionary = placement.recheck(physical_request)
+		if not checked.ok: return _close(s,"exhausted","summon_placement_changed")
+		s.phase = "prepared-summon"
+		s.physical_request = physical_request
+		return {"ok":true,"actor":s.actor,"prepared_summon":true}
 	if r.context == "dungeon-population" and not core._crossing.is_empty():
 		if not core.visit_entry_current(core.provider,core._crossing) or not core.world.population.construction_permitted(s.owner.get_ref(),r): return failure("stale")
 		# Finish ITEM deliveries now. The actor remains a private CHAR candidate
@@ -546,6 +563,7 @@ func _publish(s: Dictionary) -> Dictionary:
 	var fact := _availability(s,"ambient-rest" if r.context == Ambient.CONTEXT else "authored-placement")
 	s.result = {"ok":true,"kind":"committed","actor":s.actor,"available":true,"activated":true,"fact":fact.duplicate(true)}
 	_actors[s.actor] = r.operation
+	if r.context==Ambient.CONTEXT and r.slot in ambient.summons.SLOTS: ambient.summons.living[s.actor] = true
 	_ordered_actors.clear()
 	_visual_revision += 1
 	_settle_resident(s)
@@ -588,6 +606,7 @@ func _close(s: Dictionary, phase: String, reason: String) -> Dictionary:
 	_forget_runtime_actor(s.actor)
 	if _actors.has(s.actor): _visual_revision += 1
 	_actors.erase(s.actor)
+	ambient.summons.living.erase(s.actor)
 	_ordered_actors.clear()
 	_read_ticket = {}; _ticket_source = {}
 	if is_instance_valid(placement): placement.remove(s.request.session,s.actor)
@@ -996,7 +1015,9 @@ func banish(owner: Object, scope: String, actor: String, operation: String) -> D
 		if not c.items.utility.banish_ready(actor) or not c.actors.banish_ready(scope,actor): return failure("banishment_recovery","Finish performed actor/item work before banishment.")
 		var resident: Dictionary = _residents[_actors[actor]]
 		_banishment = {"actor":actor,"operation":operation,"resident":resident,"phase":"retire"}
-		_banished[actor] = {"actor":actor,"request":resident.request.duplicate(true),"definition":resident.definition.duplicate(true)}
+		var original := _definition(resident.request.archetype,"archetype")
+		if not original.ok: return original
+		_banished[actor] = {"actor":actor,"request":resident.request.duplicate(true),"definition":original.record.identity.duplicate(true)}
 		_visual_revision += 1 # Ineligible even if a later retirement phase stalls.
 		_banished_slots[resident.request.layout_ticket.request.layout+":"+claim_id(resident.request)] = actor
 	elif _banishment.actor != actor or _banishment.operation != operation: return failure("banishment_recovery","Finish the accepted banishment first.")
@@ -1022,6 +1043,7 @@ func banish(owner: Object, scope: String, actor: String, operation: String) -> D
 		if is_instance_valid(placement): placement.remove(scope,actor); placement.release_construction(resident.request)
 		_forget_runtime_actor(actor)
 		_actors.erase(actor); _instances.erase(actor); _residents.erase(resident.request.operation); _slots.erase(scope+":"+claim_id(resident.request))
+		ambient.summons.living.erase(actor)
 		if resident.request.context=="quest-member": c.quest_enemy_slot(self,resident.request.slot,false)
 		_ordered_actors.clear()
 		_read_ticket = {}; _ticket_source = {}; _visual_revision += 1
@@ -1033,14 +1055,14 @@ func scheduling_actor(scope: String, actor: String) -> Dictionary:
 	var current := sensory_actor(scope,actor)
 	if not current.ok: return current
 	var s: Dictionary = _residents[_actors[actor]]
-	return current.merged({"archetype":s.request.archetype,"context":s.request.context,"slot":s.request.slot,"attack":s.archetype.get("attack","stock")},true)
+	return current.merged({"archetype":s.get("form",{}).get("id",s.request.archetype),"context":s.request.context,"slot":s.request.slot,"attack":s.archetype.get("attack","stock")},true)
 
 ## Assigned spells/tactics only. No duplicate CHAR maxima or learned-book owner.
 func spell_assignment(scope: String, actor: String) -> Dictionary:
 	var current := sensory_actor(scope,actor,true)
 	if not current.ok: return current
 	var s: Dictionary = _residents[_actors[actor]]
-	return {"ok":true,"archetype":s.request.archetype,"policy":s.archetype.get("spellcasting","none"),"archery":s.archetype.get("archery","none"),"spells":Data.spells_at(s.archetype,int(s.assignment.level)),"layout_ticket":current.layout_ticket}
+	return {"ok":true,"archetype":s.get("form",{}).get("id",s.request.archetype),"policy":s.archetype.get("spellcasting","none"),"archery":s.archetype.get("archery","none"),"spells":Data.spells_at(s.archetype,int(s.assignment.level)),"layout_ticket":current.layout_ticket}
 
 func movement_actor(scope: String, actor: String, dimensions_only := false) -> Dictionary:
 	var current := sensory_actor(scope,actor,dimensions_only)

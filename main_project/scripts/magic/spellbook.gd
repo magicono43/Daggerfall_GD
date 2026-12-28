@@ -168,6 +168,37 @@ func copy_policy_enabled() -> bool:
 
 ## Prepare a whole batch without allocating live IDs or mutating knowledge.
 ## Bad authored batches fail together, even when copies are enabled.
+## A protected grant is independent of even an identical learned spell.
+## Multiple conditions sharing the grant use one entry until the last leaves.
+const FORM_GRANT := "char-live-form"
+func prepare_entitlements(owner: Object, actor: String, abilities: Dictionary) -> Dictionary:
+	if owner!=_core.get_ref().actors.forms or not _handoff.is_empty(): return fail("busy","Finish spell selection first.")
+	var book: Dictionary = _actors[actor]
+	var remove := []
+	var missing: Array = abilities.keys()
+	missing.sort()
+	for id: String in book.order:
+		var e: Dictionary = book.entries[id]
+		if e.source.kind!="condition": continue
+		if e.spell in missing: missing.erase(e.spell)
+		else: remove.append(_intent(_scope,actor,id,e,true))
+	var grants := []
+	for spell: String in missing: grants.append({"spell":spell,"source":FORM_GRANT,"protected":true})
+	var plan := _plan(actor,grants,true)
+	# A package can legitimately use the same grant name. Ownership is
+	# distinguished by the issuing authority, never by that label alone.
+	if plan.ok:
+		for entry: Dictionary in plan.entries.values(): entry.source.kind = "condition"
+	return plan.merged({"remove":remove,"revision":book.revision})
+
+func publish_entitlements(owner: Object, actor: String, plan: Dictionary) -> void:
+	assert(owner==_core.get_ref().actors.forms and plan.revision==book_revision(actor))
+	if plan.entries.is_empty() and plan.remove.is_empty(): return
+	for intent: Dictionary in plan.remove:
+		_actors[actor].entries.erase(intent.entry)
+		_actors[actor].order.erase(intent.entry)
+	_publish(_scope,plan)
+
 func _plan(actor: String, grants: Array, initial: bool) -> Dictionary:
 	if not _learning.is_empty(): return fail("busy","A payment decision is pending.")
 	var entries := {}
@@ -178,7 +209,9 @@ func _plan(actor: String, grants: Array, initial: bool) -> Dictionary:
 		if known.has(grant.spell): return fail("already_known","Duplicate stable spell grant.")
 		var read := definition(grant.spell)
 		if not read.ok: return read
-		if not initial and _book_index(actor).entries.has(grant.spell) and not copies_allowed(actor): return fail("already_known","Spell already known.")
+		if not initial and _book_index(actor).entries.has(grant.spell) and not copies_allowed(actor):
+			for entry: Dictionary in _actors[actor].entries.values():
+				if entry.spell==grant.spell and entry.source.kind!="condition": return fail("already_known","Spell already known.")
 		if not read.get("controlled",false):
 			var support: Dictionary = _core.get_ref().health_effects.compatibility(read.spell)
 			if not support.ok: return support

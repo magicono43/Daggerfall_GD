@@ -5,6 +5,7 @@ const D = preload("res://scripts/magic/definitions.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const State = preload("res://scripts/data/item_collections.gd")
 const Calendar = preload("res://scripts/time/calendar.gd")
+signal possession_expired(session: String, key: String)
 var _owner: WeakRef
 var _stored := {} # Current soul contents, keyed by individual container identity.
 var _expiry := {} # Only an assigned TIME expiry awaiting its required consumers.
@@ -127,8 +128,13 @@ func create(owner: Object, token: Dictionary, selected: Dictionary, duration_ms:
 	var record: Dictionary = calculated.record
 	var now: int = int(c.calendar.query().timestamp)
 	if duration_ms > Calendar.MAX-now: return a._end(fail("Created item expiry exceeds the supported calendar domain."))
+	if selected.has("enchantment"):
+		var powered: Dictionary = a.enchantments.apply(record,selected.enchantment)
+		if not powered.ok: return a._end(powered)
+		record = powered.record
 	record.state.summoned = true; record.state.expiry = now+duration_ms
-	record.state.provenance = {"created-effect":owner._choice.effect,"created-model":Hash.digest(owner._choice.model),"created-choice":work.selection,"created-choice-model":Hash.digest(selected)}
+	record.state.knowledge["lifetime"] = token.actor == c.player_actor
+	record.state.provenance.merge({"created-effect":owner._choice.effect,"created-model":Hash.digest(owner._choice.model),"created-choice":work.selection,"created-choice-model":Hash.digest(selected)})
 	record.revision = 1; record.custody = {"owner":access.custody,"context":access.context,"container":access.inventory.duplicate(true)}
 	record.id = {"category":record.identity_category,"number":"pending-0"}
 	var plan := {"creation-preview":record}
@@ -166,7 +172,10 @@ func soul_candidates(caster: String, soul_id: String) -> Dictionary:
 	var a := authority(); var candidates := []
 	for key: String in a.collections._members.get(a.collections._key(access.inventory),{}):
 		var record: Dictionary = a._possessions[key]
-		if record.kind != "soul-container": continue
+		if record.kind != "soul-container":
+			if record.condition>0 and not _stored.has(key) and not a.enchantments.artifact(record,"star").is_empty():
+				candidates.append({"key":key,"priority":-1000001,"id":record.id.duplicate(true)})
+			continue
 		var profile: Dictionary = a._profile(record.profile)
 		if not profile.ok: return profile
 		if profile.profile.kind != "utility-supply" or profile.profile.supply.type != "soul-container" or _stored.has(key) or record.state.provenance.get("contained-soul",record.state.provenance.get("stock-soul",""))!="": continue
@@ -181,6 +190,9 @@ func capture_soul(owner: Object, request: Dictionary, claim: Dictionary, work: D
 	if not offered.ok: return offered
 	if not offered.available: return {"ok":true,"unavailable":true,"captured":false}
 	var candidates: Array = offered.candidates; var a := authority()
+	if claim.has("star"):
+		candidates = candidates.filter(func(candidate): return candidate.id==claim.star and a._possessions[candidate.key].state.equipped)
+		if candidates.is_empty(): return {"ok":true,"unavailable":true,"captured":false}
 	if candidates.is_empty(): work.result = {"ok":true,"captured":false}; return work.result
 	var chosen: Dictionary = candidates[0]
 	_stored[chosen.key] = {"item":chosen.id,"soul":claim.soul,"definition":Hash.digest(offered.soul),"value":offered.soul.value.duplicate(true)}
@@ -197,6 +209,41 @@ func next_due() -> int:
 	_expiry_cache = {"serial":a._serial,"timestamp":due}
 	return due
 func capture_ready() -> bool: return _expiry.is_empty()
+
+func expired(record: Dictionary) -> bool:
+	return record.state.summoned and int(record.state.expiry) <= int(core().calendar.query().timestamp)
+
+func remaining(record: Dictionary) -> int:
+	if not record.state.summoned or not record.state.knowledge.get("lifetime",false): return -1
+	return maxi(0,int(record.state.expiry)-int(core().calendar.query().timestamp))
+
+func allows_drop(record: Dictionary) -> bool:
+	return not expired(record) and temporary_valid(record).get("allow_drop",false)
+
+## A permission to drop and recover one's summoned item never grants a
+## service, merchant, other character or arbitrary container access.
+func allows_move(record: Dictionary, destination: Dictionary) -> bool:
+	if not allows_drop(record): return false
+	var c := core()
+	var inventory: Dictionary = authority().equipment._actors.get(c.player_actor,{}).get("inventory",{})
+	var piles: RefCounted = c.world.piles
+	if record.custody.get("container") == inventory:
+		return piles.owns_container(destination.owner,destination.id)
+	return destination.id == inventory and piles.owns_container(record.custody.owner,record.custody.get("container",{}))
+
+## Generated trap value is carried with the ordinary unit. A soul claimed
+## on death instead has a separate live association in _stored.
+func valid_trap_value(record: Dictionary) -> bool:
+	var a := authority()
+	var provenance: Dictionary = record.state.provenance
+	var soul: Variant = provenance.get("contained-soul")
+	var source: Dictionary = a.stock.policy()
+	if not soul is String or source.is_empty() or record.kind!="soul-container" or record.profile!=source.trap or record.quantity!=1 or provenance.has("stock-soul"): return false
+	if soul!="" and not source.souls.has(soul): return false
+	var points := int(source.souls.get(soul,0))
+	var supply: Dictionary = a._profile(record.profile)
+	return supply.ok and points<=int(supply.profile.get("supply",{}).get("capacity",-1)) and record.value==int(source.trap_value)+points
+
 func qualified_record(record: Dictionary) -> bool:
 	if authority().special_record(record): return true
 	var state: Dictionary = record.state
@@ -213,15 +260,16 @@ func temporary_valid(record: Dictionary) -> Dictionary:
 	var choice: Dictionary = core().magic.definitions.query("magic.objects","profiles",p["created-choice"])
 	if not model.ok or model.value.action != "create-item" or Hash.digest(model.value) != p["created-model"] or p["created-choice"] not in model.value.options.choices or not choice.ok or choice.record.value.kind != "creation-choice" or Hash.digest(choice.record.value.value) != p["created-choice-model"]: return fail("Required temporary-item definition or lifetime policy changed.")
 	var selected: Dictionary = choice.record.value.value
+	if record.state.enchanted != selected.has("enchantment") or p.get("enchantment","") != selected.get("enchantment",""): return fail("Temporary weapon power changed.")
 	if selected.profiles.get(record.get("body")) != record.profile or record.category != selected.category or record.material != selected.material or record.style != selected.style or (record.kind != "ammo" and record.quantity != 1): return fail("Temporary possession no longer matches its actual creation choice/body/material.")
-	return {"ok":true}
+	return {"ok":true,"allow_drop":selected.get("allow_drop",false)}
 func retire_identity(key: String) -> void: _stored.erase(key)
 func disclosure(record: Dictionary, locale := "en") -> Dictionary:
 	if record.kind=="book" and record.state.quest:
 		var letter: Dictionary = authority().quest.letter(record,locale)
 		if not letter.is_empty(): return {"ok":true,"applicable":true,"name":letter.title,"info":letter.title}
 	if record.state.enchanted and authority().enchantments.validate(record): return authority().enchantments.disclosure(record)
-	if record.get("category") != "semantic" and record.kind in ["book","map","recipe","potion"]:
+	if record.get("category") != "semantic" and record.kind in ["book","map","recipe","potion","drug"]:
 		var read: Dictionary = authority().definition(record.profile)
 		if not read.ok: return read
 		if record.kind in ["book","map"]: return preload("res://scripts/data/readables.gd").disclosure(record,read.record.value,authority().definitions,locale)
@@ -252,9 +300,48 @@ func disclosure(record: Dictionary, locale := "en") -> Dictionary:
 func banish_ready(actor: String) -> bool:
 	var a := authority()
 	return a._operation.is_empty() and not a.equipment._pending.has(actor) and not a.condition._pending.has(actor) and _expiry.is_empty()
+
+## Fresh combat gear belongs only to the summon. Retire after normal
+## unequip, leaving the actual empty containers for corpse and visit joins.
+func retire_summon_gear(owner: Object, state: Dictionary) -> bool:
+	var c := core()
+	var a := authority()
+	if owner!=c.corpses or not owner._busy or not is_same(owner._deaths.get(state.actor),state) or not owner.current(state.session,state.actor) or not banish_ready(state.actor): return false
+	var s: Dictionary = c.enemies._residents.get(c.enemies._actors.get(state.actor,""),{})
+	if s.is_empty() or s.request.slot not in c.enemies.ambient.summons.SLOTS or s.request.context!=c.enemies.Ambient.CONTEXT or s.get("inventory")!=state.source.inventory: return false
+	var container: String = a._id_key(s.inventory)
+	var keys: Array = a.collections._members.get(container,{}).keys()
+	for key: String in keys:
+		var r: Dictionary = a._possessions[key]
+		if r.custody.owner!=state.actor or r.state.equipped or r.state.quest or not r.state.bindings.is_empty(): return false
+	for key: String in keys:
+		a.collections._members[container].erase(key)
+		a.collections._ordered[container].erase(key)
+		a._possessions.erase(key)
+		retire_identity(key)
+		a.condition._profiles.erase(key)
+		a.condition._episodes.erase(key)
+	if not keys.is_empty():
+		a.collections._containers[container].revision += 1
+		a.collections._serial += 1
+		a._serial += 1
+		a._ordinary_proof.clear()
+	return true
 func banish_inventory(owner: Object, scope: String, actor: String) -> Dictionary:
 	var a := authority(); var c := core()
 	if owner != c.enemies or not owner._banished.has(actor) or owner._banished[actor].request.session != scope or not banish_ready(actor): return fail("Exact settled NPC banishment custody required.")
+	return _discard_inventory(owner,actor)
+
+func discard_candidate(owner: Object, state: Dictionary) -> Dictionary:
+	var c := core()
+	if owner!=c.enemies or state.request.session!=c.gates.session or not is_same(owner._operations.get(state.request.operation),state) or not owner._terminal(state) or state.request.slot not in owner.ambient.summons.SLOTS or state.registered or not banish_ready(state.actor):
+		return fail("Private retired summon required.")
+	var settled: Dictionary = c.items.settle_enemy_construction(owner,state.request.session,state.actor)
+	if not settled.ok or not state.has("inventory"): return settled
+	return _discard_inventory(owner,state.actor)
+
+func _discard_inventory(owner: Object, actor: String) -> Dictionary:
+	var a := authority()
 	# Retire only possessions still carried by the disappearing actor. Previously
 	# transferred/dropped property has another custodian and remains untouched.
 	for key: String in a._possessions.keys():
@@ -293,6 +380,8 @@ func expire(packet: Dictionary) -> Dictionary:
 		if _expiry.current.is_empty():
 			var record: Dictionary = a._possessions.get(key,{})
 			if record.is_empty(): _expiry.cursor += 1; continue
+			if record.state.quest or not record.state.bindings.is_empty() or a.outdoor.held(key):
+				return fail("Protected temporary custody needs its disposition before removal.")
 			var checked := temporary_valid(record)
 			if not checked.ok: return checked
 			var equipment_actor := ""
@@ -309,9 +398,14 @@ func expire(packet: Dictionary) -> Dictionary:
 				var departed: Dictionary = record.duplicate(true); departed.state.equipped = false
 				var protection: Dictionary = a.equipment._protection_plan(request,before,{key:departed},{})
 				if not protection.ok: return protection
-				if a.equipment._has_powers(request,before): return fail("Temporary source expiry requires its actual equipped-power adapter.")
+				# Surviving slots keep their existing grants. Only the departing
+				# mapping could require a separate removal participant.
+				var mapping: Dictionary = a.equipment._mapping(request,record)
+				if not mapping.ok or not mapping.value.get("powers",[]).is_empty(): return fail("Temporary source requires a removal participant.")
 				transition = {"contract":a.equipment.TRANSITION,"session":packet.session,"operation":"expiry-"+key,"actor":actor,"inventory":before.inventory.duplicate(true),"layout":before.layout,"action":"expiry","before":before.items.duplicate(true),"after":after.items.duplicate(true),"outgoing":[before.items[key].duplicate(true)],"incoming":{},"protection":protection,"powers":{},"removal":[],"phase":"complete"}
-			_expiry.current = {"key":key,"record":record.duplicate(true),"transition":transition,"after":after,"phase":"publish"}
+			var carried: Dictionary = a.equipment._actors.get(c.player_actor,{}).get("inventory",{})
+			var notify: bool = equipment_actor == c.player_actor or (not carried.is_empty() and record.custody.get("container") == carried)
+			_expiry.current = {"key":key,"record":record.duplicate(true),"transition":transition,"after":after,"phase":"publish","notify":notify}
 		var w: Dictionary = _expiry.current
 		if w.phase == "publish":
 			# Callback-free ITEM publication removes the complete unit count and its
@@ -325,10 +419,16 @@ func expire(packet: Dictionary) -> Dictionary:
 				a.collections._members[ck].erase(key); a.collections._containers[ck].revision += 1; _reorder(container)
 			a._possessions.erase(key); retire_identity(key)
 			a.condition._profiles.erase(key); a.condition._episodes.erase(key)
-			a._serial += 1; a._ordinary_proof.clear(); w.erase("record"); w.phase = "protection"
-			if record.custody.has("container") and a.outdoor.has_clock(record.custody.owner):
+			a._serial += 1; a._ordinary_proof.clear(); w.erase("record"); w.phase = "powers"
+			if record.state.enchanted: c.casting.item_expired(self,record.id)
+			if record.custody.has("container") and c.world.piles.owns_container(record.custody.owner,record.custody.container):
 				c.interactions.invalidate_pile(record.custody.owner)
 				c.world.piles.collect_one(record.custody.owner)
+		if w.phase == "powers":
+			if not w.transition.is_empty():
+				var released: Dictionary = a.enchantments.held.expire(self,packet,w)
+				if not released.ok: return released
+			w.phase = "protection"
 		if w.phase == "protection":
 			if not w.transition.is_empty():
 				var t: Dictionary = w.transition
@@ -344,6 +444,9 @@ func expire(packet: Dictionary) -> Dictionary:
 				c.player_combat.release_equipment_transition(a.equipment,w.transition.operation)
 			w.phase = "done"
 		_expiry.cursor += 1; _expiry.current = {}
+		if w.notify:
+			possession_expired.emit(packet.session,key)
+			if _expiry.get("packet") != packet: return fail("Expiry session retired during notification.")
 	return {"ok":true}
 func release_expiry(packet: Dictionary) -> Dictionary:
 	if not core().timed_effects.calendar_facade.object_current(packet,true): return fail("Exact fulfilled TIME expiry consumer required.")

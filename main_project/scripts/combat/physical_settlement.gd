@@ -633,7 +633,7 @@ func _numeric_context(s: Dictionary, slot: Dictionary) -> Dictionary:
 		reflex = gate.chance
 	var attacker := _numeric_actor(a,s.attacker.value,s.request.actor == core.player_actor)
 	var defender := _numeric_actor(d,s.defender.value,s.request.target == core.player_actor)
-	var input := {"route":route,"range":damage_range,"rank":rank,"required_rank":s.defender.value.minimum_rank,"unarmed_bypass":_policy.unarmed_bypass,"part_policy":_policy.part_policy,"parts":_policy.parts,"shared_part":s.shared_part if _policy.part_policy == "shared" else "","gate":reflex,"attacker":attacker,"defender":defender,"armor":defense.values,"route_modifier":int(a.skills[skill])+hit_bonus+material_accuracy+backstab,"supplied_damage":damage_bonus,"strength":a.strength_damage if route == "weapon" or (route == "humanoid" and s.request.origin == "player") else 0,"material_damage":material_damage,"enemy_damage":enemy_damage,"factors":factors,"backstab":backstab,"elapsed_ms":s.request.elapsed_ms,"policy":_policy.numeric}
+	var input := {"route":route,"range":damage_range,"rank":rank,"required_rank":maxi(int(s.defender.value.minimum_rank),int(_core.get_ref().actors._actors[s.request.target].record.get("transformation",{}).get("minimum_rank",0))),"unarmed_bypass":_policy.unarmed_bypass,"part_policy":_policy.part_policy,"parts":_policy.parts,"shared_part":s.shared_part if _policy.part_policy == "shared" else "","gate":reflex,"attacker":attacker,"defender":defender,"armor":defense.values,"route_modifier":int(a.skills[skill])+hit_bonus+material_accuracy+backstab,"supplied_damage":damage_bonus,"strength":a.strength_damage if route == "weapon" or (route == "humanoid" and s.request.origin == "player") else 0,"material_damage":material_damage,"enemy_damage":enemy_damage,"factors":factors,"backstab":backstab,"elapsed_ms":s.request.elapsed_ms,"policy":_policy.numeric}
 	return {"ok":true,"value":input}
 func _numeric_actor(v: Dictionary, m: Dictionary, player: bool) -> Dictionary:
 	return {"luck":v.attributes.luck,"agility":v.attributes.agility,"dodging":v.skills.dodging,"critical":v.skills["critical-strike"],"accuracy":m.modifiers.accuracy,"biography":int(m.modifiers.biography)+int(v.get("avoid_hit",0)),"health":v.current.health,"maximum":v.maximum.health,"adrenaline":v.adrenaline,"improved":m.modifiers.improved_adrenaline,"class":"player" if player else m.model}
@@ -681,6 +681,7 @@ func _component(s: Dictionary, c: Dictionary) -> Dictionary:
 			c.outcomes[phase] = {"ok":true,"kind":"not-hit"}
 		else:
 			var issued: bool = c.requests.has(phase) or (phase == "physical" and c.has("health_request")) or (phase == "wear" and c.has("wear_targets")) or (phase == "strike" and c.has("enchantment"))
+			if phase=="reaction" and c.has("retaliation"): issued = true
 			var skip_check := adjacent_valid
 			adjacent_valid = false
 			if not issued and not skip_check:
@@ -854,6 +855,13 @@ func _effect(s: Dictionary, c: Dictionary, phase: String) -> Dictionary:
 		if not result.ok or c.source_broken or s.attacker.value.strike == "none": return result
 	var model_value: Dictionary = s.defender.value if phase == "reaction" else s.attacker.value
 	var id: String = model_value[phase]
+	if phase=="reaction":
+		var ring: Dictionary = preload("res://scripts/magic/artifact_combat.gd").reaction(_core.get_ref().items.enchantments,s,c)
+		if not ring.ok or id=="none": return ring
+		if ring.kind=="namira":
+			var attacker := _living(s.request.actor)
+			if not attacker.ok: return attacker
+			if not attacker.eligible: return ring
 	if id == "none": return {"ok":true,"kind":"explicit-none"}
 	var policy := definition(id,"phase")
 	if not policy.ok: return policy

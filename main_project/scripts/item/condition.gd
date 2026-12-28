@@ -95,8 +95,8 @@ func binding_valid(owner: Object, providers: Variant) -> bool:
 func profile(r: Dictionary, record: Dictionary) -> Dictionary:
 	var a: RefCounted = _authority.get_ref()
 	var mapping: Dictionary = a.equipment._mapping(r,record)
-	if not mapping.ok and record.state.enchanted and not record.state.equipped and record.kind in ["accessory","religious"] and a.enchantments.validate(record):
-		# A wand or religious object may release a paid spell without an equip slot.
+	if not mapping.ok and record.state.enchanted and not record.state.equipped and record.kind in ["accessory","religious","goods"] and a.enchantments.validate(record):
+		# Carried powers, including the Rose, can pay without an equip slot.
 		mapping = {"ok":true,"value":{"durability":"durable","hand_role":"none","condition":"enchanted-condition"}}
 	if not mapping.ok: return mapping
 	# This explicit ITEM-owned provenance selection travels with existing exact
@@ -116,6 +116,7 @@ func usable(scope: String, id: Dictionary) -> Dictionary:
 		if a.collections._key(_receipts[operation].input.id) == key: return failure("recovery_required")
 	var read: Dictionary = a.inspect(scope,id)
 	if not read.ok: return read
+	if a.utility.expired(read.record): return failure("expired")
 	for binding: Dictionary in a._contexts.values():
 		for context: Dictionary in binding.contexts.values():
 			if context.custody != read.record.custody.owner or context.id != read.record.custody.context or not context.has("equipment"): continue
@@ -145,12 +146,11 @@ func execute(owner: Object, r: Dictionary) -> Dictionary:
 	var result := _execute(owner,r,auth.value,key)
 	a.equipment._permit.clear()
 	_permit.clear()
-	# A successful nonbreaking physical wear edits only condition and
-	# revisions. No equipment, ownership, resource or power transition.
-	var ordinary_wear: bool = (result.ok and _combat_active == r.request and
-		r.provider == "combat.physical-v1" and not result.new_break and
-		a.ordinary_encounter_record(a._possessions.get(a._id_key(r.id),{})))
-	return a._end(result,ordinary_wear)
+	var qualified := false
+	if result.ok and _combat_active == r.request and r.action == "wear" and not result.new_break:
+		var live: Dictionary = a._possessions.get(a._id_key(r.id),{})
+		qualified = not live.is_empty() and (a.ordinary_encounter_record(live) or a.utility.qualified_record(live))
+	return a._end(result,qualified)
 
 func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Dictionary:
 	var a: RefCounted = _authority.get_ref()
@@ -177,6 +177,14 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 		"wear":
 			if p.value.durability == "non-durable": return failure("non_durable")
 			next.condition = old.condition-mini(old.condition,r.amount)
+			if r.provider=="magic.item-power-v1" and combat_request_current(owner,r):
+				var intent: Dictionary = _combat_requests[_combat_active].intent
+				if intent.has("member"):
+					var model: Dictionary = a.enchantments.profile(old.state.provenance.enchantment)
+					if not model.ok or model.signature!=intent.power or intent.member<0 or intent.member>=model.powers.size(): return failure("stale_item")
+					var power: Dictionary = model.powers[int(intent.member)]
+					if power.cost!=r.amount or not preload("res://scripts/item/power_resources.gd").debit(next,power,int(intent.member),a._core.get_ref().calendar.query().timestamp):
+						return failure("insufficient_resource")
 		"repair":
 			if not p.value.repairable or p.value.durability != "durable": return failure("not_repairable")
 			next.condition = old.condition+mini(old.maximum_condition-old.condition,r.amount)
@@ -238,7 +246,7 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 		after.items.erase(item_key)
 		after.revision += 1
 		var plan := {item_key:departed}
-		if old.state.enchanted and old.state.equipped:
+		if old.state.enchanted:
 			held = a.enchantments.held.prepare(r.actor,{},plan)
 			if not held.ok: return held
 		var protection: Dictionary = e._protection_plan(r,before,plan,{})
@@ -259,6 +267,8 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 		if owner.collection_revision() != revision or e._traits(r) != traits or e._actors.get(r.actor,{"revision":0,"items":{}}).get("revision") != before.revision: return failure("stale_admission")
 		return {"ok":true}
 	e._permit = {"session":r.session,"request":r.request,"context":r.context,"items":[item_key]}
+	if not lifecycle and r.action == "wear" and combat_request_current(owner,r):
+		a.prepare_encounter_wear(next)
 	var committed: Dictionary = c._commit(owner,r.merged({"action":"condition"},true),{item_key:next},[],"condition",Callable(),guard) if changed or lifecycle else {"ok":true,"committed":true,"changes":[]}
 	e._permit.clear()
 	if not committed.ok: return committed
@@ -286,7 +296,9 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 		# finish against retained source bindings before actual cleanup publication.
 		var cleanup_key: String = transition.operation
 		e._receipts[cleanup_key] = {"input":r.duplicate(true),"outcome":{"ok":true,"committed":true,"equipment_revision":after.revision},"transition":transition,"delivered":false,"powers_delivered":transition.powers.is_empty() and not e._has_powers(r,before),"protection_delivered":false,"gate_owner":gate_owner+"-cleanup","gate":0}
-		if held.has("state"): e._receipts[cleanup_key]["held"] = held.state
+		if held.has("state"):
+			held.state.break_key = item_key
+			e._receipts[cleanup_key]["held"] = held.state
 		e._pending[r.actor] = cleanup_key
 		var cleanup_gate: int = a._core.get_ref().gates.acquire(gate_owner+"-cleanup",r.session,["simulation","input"])
 		if not a.context(owner,r).ok: return failure("stale_session")

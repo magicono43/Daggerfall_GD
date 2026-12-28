@@ -25,6 +25,11 @@ var _work := {}
 func _init(world: RefCounted) -> void: _world = weakref(world)
 func core() -> RefCounted: return _world.get_ref()._core.get_ref()
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"ground_drop_rejected","reason":reason}
+func owns_container(id: String, container: Dictionary) -> bool:
+	if container.is_empty(): return false
+	if _work.get("id") == id: return _work.get("container") == container
+	return records.get(id,{}).get("container") == container
+
 func context(id: String) -> Dictionary:
 	return _world.get_ref().custody_context(id)
 func contexts() -> Array:
@@ -59,6 +64,8 @@ func drop(owner: Object, request: Dictionary, revision: int) -> Dictionary:
 	var inventory: Dictionary = c.interactions._context.get("inventory",{})
 	if not read.ok or read.record.revision != revision or read.record.custody.get("container") != inventory or (not request.has("selection") and request.quantity > read.record.quantity): return fail("The selected carried item changed.")
 	if not c.items.ordinary_encounter_record(read.record) and not c.items.utility.qualified_record(read.record) and not c.items.quest.movable(read.record,false): return fail("This item requires its gameplay drop provider.")
+	if read.record.state.summoned and not c.items.utility.allows_drop(read.record):
+		return {"ok":false,"kind":"summoned_restricted"}
 	var placement: Dictionary = c.placement.prepare_ground_pile(_world.get_ref(),scope)
 	if not placement.ok: return placement
 	var address := {}

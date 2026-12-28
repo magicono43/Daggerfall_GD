@@ -1,6 +1,9 @@
 extends RefCounted
 ## Disposable grant only. Normal Inventory, MAGIC and TIME own every transition.
 static func equip(h: RefCounted, profile := "dfu-item-135", enchantment := "regular-035") -> String:
+	return await grant(h,profile,enchantment,true)
+
+static func grant(h: RefCounted, profile: String, enchantment: String, wear: bool) -> String:
 	var c: RefCounted = h.core
 	var inv: RefCounted = h.shell.inventory_view
 	var opened: Dictionary = h.shell.open_inventory()
@@ -35,6 +38,10 @@ static func equip(h: RefCounted, profile := "dfu-item-135", enchantment := "regu
 	result.record.state.knowledge.identity = true
 	result.record.revision += 1
 	c.items._possessions[key] = result.record
+	if not wear:
+		inv.close()
+		await h.frames(2)
+		return key
 	inv.set_mode("equip")
 	await h.frames(2)
 	var change: Dictionary = inv.activate(inv._capture(result.record,inv.context))

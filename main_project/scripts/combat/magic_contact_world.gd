@@ -105,6 +105,17 @@ func _direct_npc(caster: String) -> bool:
 	return (casting != null and casting.get_script() == preload("res://scripts/magic/casting.gd")
 		and casting.world == self and casting.direct_npc_queries(caster))
 
+func capture_group_aim(actor: String) -> Dictionary:
+	var shell: RefCounted = _shell.get_ref()
+	if actor != shell.core.player_actor: return fail("Player release required.")
+	var ray: Dictionary = shell.view.ray_context(shell.core.snapshot().session)
+	if not ray.ok: return ray
+	return {"ok":true,"origin":ray.origin,"direction":ray.direction}
+
+func prepare_group(actor: String, spell: Dictionary, captured: Dictionary, policy: Dictionary) -> Dictionary:
+	if actor != _shell.get_ref().core.player_actor or not captured.get("ok",false): return fail("Group release aim unavailable.")
+	return _prepare(context(),actor,spell,{},policy,captured)
+
 func prepare(actor: String, spell: Dictionary, npc_aim: Dictionary, policy: Dictionary) -> Dictionary:
 	# A point sweep bounds a caster-centred sphere. Keep every body RID
 	# excluded from world rays, including bodies outside the volume.
@@ -147,9 +158,10 @@ func potential(ctx: Dictionary, caster: String, actor: String, spell: Dictionary
 	if not spell.has("effects") or _shell.get_ref().core.casting._controlled: return {"ok":true,"eligible":true}
 	return _shell.get_ref().core.health_effects.potentially_addresses(ctx.scope,caster,actor,spell,policy)
 
-func _prepare(ctx: Dictionary, actor: String, spell: Dictionary, npc_aim: Dictionary, policy: Dictionary) -> Dictionary:
+func _prepare(ctx: Dictionary, actor: String, spell: Dictionary, npc_aim: Dictionary, policy: Dictionary, captured := {}) -> Dictionary:
 	if not ctx.ok: return ctx
-	var aim := resolved_aim(ctx,actor,npc_aim)
+	if not ctx.poses.has(actor): return fail("Current caster pose unavailable.")
+	var aim := resolved_aim(ctx,actor,npc_aim) if captured.is_empty() else captured
 	if not aim.ok: return aim
 	var pose: Dictionary = ctx.poses[actor]
 	var mode: String = spell.target

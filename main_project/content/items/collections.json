@@ -18,6 +18,21 @@
       }
     },
     {
+      "id": "drug",
+      "value": {
+        "schema": "item-collections-v1",
+        "kind": "type",
+        "eligible": true,
+        "cap": 0,
+        "representation": "homogeneous-per-unit-v1",
+        "contents": {"effect": "key", "policy": "text"},
+        "restrictions": [],
+        "provider": "builtin.ordinary-v1",
+        "state_rule": "exact-per-unit-v1",
+        "provenance": {"source": "ITEM-017, MAGIC-020", "license": "project-authored"}
+      }
+    },
+    {
       "id": "ingredient",
       "value": {
         "schema": "item-collections-v1",

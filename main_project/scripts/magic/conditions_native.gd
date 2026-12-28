@@ -28,9 +28,12 @@ func save_validate(p: Dictionary) -> Dictionary:
 		for id: Variant in p.states[actor]:
 			var r: Variant = p.states[actor][id]
 			if not D.keys(r,["id","order","profile","model","signature","source","state","next_ms","next_fraction","remaining","sequence","knowledge"]) or id != r.id or seen.has(id) or not D.N.integer(r.order,1,p.serial) or id != "condition-"+str(int(r.order)) or not D.IDs.valid_id(r.profile) or not r.signature is String or r.signature.length() != 64 or r.state not in ["waiting","active","residual"] or not TimedNative.timestamp(r.next_ms) or not D.N.integer(r.next_fraction,0,999999999999) or not D.N.integer(r.remaining,-1,1000000) or not D.N.integer(r.sequence,0,9007199254740990) or r.knowledge not in ["hidden","symptomatic","identified"]: return fail("Invalid current illness identity, phase or knowledge.")
-			if not r.source is Dictionary or r.source.get("kind") not in ["spell","physical","weapon"] or not D.IDs.valid_id(r.source.get("caster")) or not D.IDs.valid_id(r.source.get("effect")): return fail("Stable original exposure attribution required.")
+			if not r.source is Dictionary or r.source.get("kind") not in ["spell","physical","weapon","drug"] or not D.IDs.valid_id(r.source.get("caster")) or not D.IDs.valid_id(r.source.get("effect")): return fail("Stable original exposure attribution required.")
 			if r.source.kind == "spell":
 				if not D.keys(r.source,["kind","caster","spell","cast","effect"]) or not D.IDs.valid_id(r.source.spell) or not D.IDs.valid_id(r.source.cast): return fail("Stable original spell exposure required.")
+			elif r.source.kind == "drug":
+				if not D.keys(r.source,["kind","caster","item","revision","profile","effect","signature"]) or actor != r.source.caster or not D.IDs.valid_id(r.source.profile) or not D.N.integer(r.source.revision,1,9007199254740991) or not preload("res://scripts/item/identity_allocator.gd").valid(r.source.item):
+					return fail("Stable original dose attribution required.")
 			elif r.source.kind == "weapon":
 				if not D.keys(r.source,["kind","caster","attack","component","effect","item","signature"]) or not D.IDs.valid_id(r.source.attack) or r.source.component != "weapon" or not preload("res://scripts/item/identity_allocator.gd").valid(r.source.item): return fail("Stable original weapon exposure required.")
 			else:
@@ -41,10 +44,23 @@ func save_validate(p: Dictionary) -> Dictionary:
 			if not profile.ok or profile.value != r.model or profile.signature != r.signature: return fail("Required current condition profile is absent or changed.")
 			var model: Dictionary = a.model(r.source.effect)
 			if not model.ok or not model.value.profiles.has(r.profile): return fail("Required original exposure provider no longer supports this condition.")
+			if r.source.kind == "drug":
+				var dose: Dictionary = a._core.get_ref().items.definition(r.source.profile)
+				if not dose.ok or dose.record.value.get("type") != "drug" or dose.record.value.special.effect != r.source.effect or r.source.signature != a.dose_signature(dose.record.value.special,model.value):
+					return fail("Original dose exposure changed.")
 			if r.source.kind == "weapon":
 				if not preload("res://scripts/data/condition_contact_capabilities.gd").weapon_model(model.value) or r.source.signature != a.contacts.weapon_signature(r.source,model.value): return fail("Original weapon exposure is incompatible.")
 			if bool(r.model.until_cured) != (int(r.remaining) == -1) or (r.state == "waiting" and int(r.sequence) != 0) or (r.state != "waiting" and int(r.sequence) == 0) or (r.state == "residual" and (r.model.completion != "residual" or int(r.remaining) != 0 or int(r.next_ms) != Calendar.MAX or int(r.next_fraction) != 0)) or (r.state != "residual" and int(r.remaining) == 0): return fail("Condition lifetime and phase disagree.")
-			if not r.model.until_cured and (int(r.sequence)+int(r.remaining) < int(r.model.ticks[0]) or int(r.sequence)+int(r.remaining) > int(r.model.ticks[1])): return fail("Current finite progression disagrees with its retained lifetime.")
+			if not r.model.until_cured:
+				var count := int(r.sequence)+int(r.remaining)
+				if count<int(r.model.ticks[0]) or count>1000000: return fail("Current finite progression disagrees with its retained lifetime.")
+				match r.model.reexposure:
+					"refresh":
+						if r.remaining>r.model.ticks[1]: return fail("Refreshed illness exceeds one remaining course.")
+					"accumulate":
+						if count%int(r.model.ticks[0])!=0: return fail("Incomplete additional dose.")
+					_:
+						if count>int(r.model.ticks[1]): return fail("Progression exceeds its retained lifetime.")
 			if r.model.clock == "gameplay":
 				var rate: Dictionary = a._core.get_ref().calendar.definitions.query("time.calendar","policy","world")
 				if not rate.ok or int(round(float(rate.record.value.rate)*1000000)) != int(p.rate_units): return fail("Gameplay illness timers require their original normal calendar rate.")

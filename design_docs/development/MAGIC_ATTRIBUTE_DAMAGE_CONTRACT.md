@@ -179,7 +179,17 @@ value and healability. The conditions owner controls whether an infection/poison
 is known; hidden condition penalties do not leak a separate unconditional HUD
 entry. Labels are presentation bounded without restricting valid DATA names.
 
-Optional linked-fortification/range profiles remain unsupported and are rejected
-as unknown schema fields. No baseline linked spell, new script privilege,
+IMP-034 adds an optional player-from-enemy Agility transfer. Declare an
+external, nonrepairable, nondispellable transfer with the complete link in
+[the mod guide](../../main_project/content/magic/README.md). Measure range
+once at admission. Bound the post-defense amount by both the victim floor
+and the receiver's free capacity. This conserving variant has no separate
+permanent injury. It publishes equal signed rows under one identity and
+one calendar deadline. A missing recipient rejects before loss. Between
+loss and credit MAGIC retains the prepared rows and blocks capture. Death
+or departure retracts the counterpart. Native validation requires both
+endpoints, the same spell, component, power, phase and supported model.
+Ordinary unlinked drains retain their own actual-loss and overflow rules.
+No baseline linked spell, new script privilege,
 resurrection or unrelated permanent-stat mechanic was added. Broad checkpoints,
 exports and parent/milestone acceptance remain separately deferred.

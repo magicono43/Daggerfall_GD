@@ -380,7 +380,7 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 			return result
 	if action != "info" or not result.ok:
 		notice = result.get("message","") if action == "use" and result.ok else (("Committed: "+str(result.kind)) if result.ok else str(result.get("reason","")))
-		if action == "use" and result.get("kind") in ["insufficient_condition","drink_pending"]:
+		if action == "use" and result.get("kind") in ["insufficient_condition","drink_pending","dose_pending","unidentified"]:
 			var locale: String = shell.host.controller.providers.presentation.locale
 			var text := preload("res://scripts/data/text_catalog.gd").lookup(shell.core.items.definitions,"quick-use",result.kind,locale)
 			if text.ok: notice = preload("res://scripts/save/presentation.gd").literal(text.tokens,{})
@@ -392,7 +392,7 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 		if context.has("world_access") and action in ["remove","transfer"]: notice = _world_notice(result,target)
 		if context.has("world_access") and action == "equip" and target.remote and result.kind in ["admission_rejected","stale_world_access","stale_session","unauthorized","stale_item","required_followup_pending"]:
 			notice = shell.core.interactions.transfer_feedback(owner,context.world_access,result,target.quantity,true)
-	if result.get("kind")=="quest_restricted":
+	if result.get("kind") in ["quest_restricted","summoned_restricted"]:
 		notice = preload("res://scripts/save/presentation.gd").text(shell.core.items.definitions,shell.host.controller.providers.presentation.locale,"cannotRemoveItem","You cannot remove this item.",{},"inventory")
 	if (_classic or action == "use") and not result.ok and result.get("kind") != "required_followup_pending":
 		feedback_message(notice,"",action == "use" and (target.has("portable") or result.get("kind") in ["map_exhausted","map_target_unavailable"]))

@@ -30,7 +30,19 @@ func install(mods: RefCounted, mode: String) -> bool:
 	for name: String in BASES:
 		pools.append(_pool("sample-"+name,BASES[name]))
 		if name != "dose": stages.append(_stage("sample-"+name,3 if name == "candle" else 1))
-	if mode == "special-powers": forced.merge({"regular-022":133,"regular-029":136,"regular-013":140,"regular-030":269})
+	if mode == "quick-loose":
+		for spec in [["filled",["1","10"],[1,2],1],["explicit",["25"],[1],1],["bottles",["potion-239524","potion-4975678"],[3,1],3],["batch",["dfu-item-009"],[1],5]]:
+			var pool := "sample-"+str(spec[0])
+			pools.append({"id":pool,"value":{"kind":"pool","schema":"loot-v1","provider":"item.filled-trap-v1" if spec[3]==1 else "item.alchemy-v1","candidates":spec[1],"weights":spec[2],"quantity":spec[3],"provenance":PROVENANCE}})
+			stages.append(_stage(pool))
+		pools.append(_pool("sample-drug","dfu-item-078"))
+		stages.append(_stage("sample-drug",2))
+		for name in ["oghma","masque","star","rose","skull"]: stages.append(_stage("fixed-"+name))
+	if mode == "special-powers":
+		var events := {"equipped":{"attribute":"agility","amount":1,"minutes":30},"unequipped":{"attribute":"agility","amount":2,"minutes":30}}
+		if not Mods._put(mods.root.path_join("Overrides/events.json"),Mods.envelope("item.loot","catalog","patch",[{"id":"regular-035","value":{"events":events}}])): return false
+		forced.merge({"regular-022":133,"regular-029":136,"regular-013":140,"regular-030":269})
+		for name in ["namira","razor","star","molag","wabbajack"]: stages.append(_stage("fixed-"+name))
 	if mode.begins_with("quick-"):
 		forced.merge({"regular-013":140,"regular-030":269})
 		if mode == "quick-play": forced["regular-015"] = 135
@@ -295,6 +307,9 @@ func setup(h) -> bool:
 	if h.stage == "special-powers":
 		for power: String in forced:
 			if not await _take(h,pile.id,selected[power]): return false
+		for item: Dictionary in rows:
+			if item.state.provenance.get("enchantment","").begins_with("artifact-"):
+				if not await _take(h,pile.id,item): return false
 		return await load("res://tests/enchanted_inventory_cases.gd").new().run(h)
 	if not await _reading.remote(h,pile.id,selected.book): return false
 	for r: Dictionary in selected.values()+candles.slice(0,3):

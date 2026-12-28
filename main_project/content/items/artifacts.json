@@ -1,0 +1,391 @@
+{
+  "domain": "item.loot",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "artifact-masque",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #0, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "magic-power",
+        "source": "classic-magic-000",
+        "price": 50000,
+        "artifact": {
+          "base": "dfu-item-135",
+          "material": ""
+        },
+        "powers": [
+          {
+            "trigger": "masque",
+            "divisor": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "fixed-masque",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #0, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-135"
+        ],
+        "fixed_power": "artifact-masque"
+      }
+    },
+    {
+      "id": "artifact-razor",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #1, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "magic-power",
+        "source": "classic-magic-001",
+        "price": 50000,
+        "artifact": {
+          "base": "dfu-item-113",
+          "material": "orcish"
+        },
+        "powers": [
+          {
+            "trigger": "razor"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fixed-razor",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #1, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-113"
+        ],
+        "fixed_power": "artifact-razor"
+      }
+    },
+    {
+      "id": "artifact-molag",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #2, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "magic-power",
+        "source": "classic-magic-002",
+        "price": 50000,
+        "artifact": {
+          "base": "dfu-item-124",
+          "material": "daedric"
+        },
+        "powers": [
+          {
+            "trigger": "molag",
+            "minutes": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "fixed-molag",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #2, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-124"
+        ],
+        "fixed_power": "artifact-molag"
+      }
+    },
+    {
+      "id": "artifact-rose",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #4, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "magic-power",
+        "source": "classic-magic-004",
+        "price": 50000,
+        "artifact": {
+          "base": "relic-rose",
+          "material": ""
+        },
+        "powers": [
+          {
+            "trigger": "rose",
+            "cost": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "fixed-rose",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #4, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "relic-rose"
+        ],
+        "fixed_power": "artifact-rose"
+      }
+    },
+    {
+      "id": "artifact-oghma",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #5, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "magic-power",
+        "source": "classic-magic-005",
+        "price": 50000,
+        "artifact": {
+          "base": "relic-oghma",
+          "material": ""
+        },
+        "powers": [
+          {
+            "trigger": "oghma",
+            "points": 30
+          }
+        ]
+      }
+    },
+    {
+      "id": "fixed-oghma",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #5, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "relic-oghma"
+        ],
+        "fixed_power": "artifact-oghma"
+      }
+    },
+    {
+      "id": "artifact-wabbajack",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #6, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "magic-power",
+        "source": "classic-magic-006",
+        "price": 50000,
+        "artifact": {
+          "base": "dfu-item-115",
+          "material": "daedric"
+        },
+        "powers": [
+          {
+            "trigger": "wabbajack",
+            "forms": [
+              "dungeon-rat",
+              "dungeon-imp",
+              "dungeon-spriggan",
+              "dungeon-bat",
+              "dungeon-grizzly-bear",
+              "dungeon-spider",
+              "dungeon-nymph",
+              "dungeon-harpy",
+              "dungeon-skeleton",
+              "dungeon-giant",
+              "dungeon-zombie",
+              "dungeon-giant-scorpion",
+              "dungeon-iron-atronach",
+              "dungeon-flesh-atronach",
+              "dungeon-ice-atronach",
+              "dungeon-fire-atronach",
+              "dungeon-lich"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "fixed-wabbajack",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #6, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-115"
+        ],
+        "fixed_power": "artifact-wabbajack"
+      }
+    },
+    {
+      "id": "artifact-namira",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #7, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "magic-power",
+        "source": "classic-magic-007",
+        "price": 50000,
+        "artifact": {
+          "base": "dfu-item-135",
+          "material": ""
+        },
+        "powers": [
+          {
+            "trigger": "namira"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fixed-namira",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #7, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-135"
+        ],
+        "fixed_power": "artifact-namira"
+      }
+    },
+    {
+      "id": "artifact-skull",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #8, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "magic-power",
+        "source": "classic-magic-008",
+        "price": 50000,
+        "artifact": {
+          "base": "dfu-item-133",
+          "material": ""
+        },
+        "powers": [
+          {
+            "trigger": "skull",
+            "cost": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "fixed-skull",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #8, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-133"
+        ],
+        "fixed_power": "artifact-skull"
+      }
+    },
+    {
+      "id": "artifact-star",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #9, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "magic-power",
+        "source": "classic-magic-009",
+        "price": 50000,
+        "artifact": {
+          "base": "dfu-item-133",
+          "material": ""
+        },
+        "powers": [
+          {
+            "trigger": "star"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fixed-star",
+      "value": {
+        "schema": "loot-v1",
+        "provenance": {
+          "source": "MAGIC.DEF #9, DFU 1.1.1 ItemEnums",
+          "authority": "MAGIC-030 / ITEM-004",
+          "license": "DFU_LICENSE.txt, original data external"
+        },
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-133"
+        ],
+        "fixed_power": "artifact-star"
+      }
+    }
+  ]
+}

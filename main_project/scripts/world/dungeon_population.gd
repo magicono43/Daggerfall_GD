@@ -299,6 +299,10 @@ func validate_links(world: Dictionary, npc: Dictionary, foes := []) -> Dictionar
 	for record: Dictionary in npc.get("records",{}).values()+npc.get("banished",{}).values():
 		var request: Dictionary = record.get("request",{})
 		if request.get("context") != "dungeon-rest": continue
+		if request.slot in core().enemies.ambient.summons.SLOTS:
+			if request.layout_ticket!={"layout":world.layout} or linked.has(record.actor): return fail("Invalid summoned ally visit.")
+			if npc.actors.has(record.actor): linked[record.actor] = true
+			continue
 		if policy.is_empty():
 			var read: Dictionary = core().actors.definitions.query("time.rest","policies","dungeon")
 			if not read.ok: return fail("Missing rest policy for encounter.")

@@ -137,6 +137,39 @@ func _click(h, code: Key) -> Dictionary:
 	await use._press(h,code)
 	return await use._click_entrance(h)
 
+func _market_mask(h, row: Dictionary) -> bool:
+	var c: RefCounted = h.core
+	var scope: String = c.gates.session
+	var before: Dictionary = c.factions.reaction(scope,row.affiliation)
+	if not before.ok: return false
+	var key := await preload("res://tests/effect_gear.gd").equip(h,"dfu-item-135","artifact-masque")
+	if key.is_empty(): return false
+	var talk := preload("res://tests/talk_cases.gd").new()
+	if not await talk._merchant(h,self,row): return false
+	var actual: Dictionary = c.conversation.speaker.get("reaction",{})
+	var bonus: int = int(c.actors.talk_inputs(scope,"").personality)/5
+	h.observations.mask = [before,actual,bonus]
+	h.check("Masque reaches actual merchant greeting",true,before.group>=0 and bonus>0 and actual.get("live")==bonus and actual.value==before.value+bonus and actual.standing==before.standing)
+	if not h.result().ok: return false
+	for i in 3:
+		if not c.conversation.busy(): break
+		await use._press(h,KEY_ESCAPE)
+	await h.frames(3)
+	var inv: RefCounted = h.shell.inventory_view
+	if not h.shell.open_inventory().ok: return false
+	await h.frames(2)
+	inv.set_mode("equip")
+	await h.frames(2)
+	var slot: String = c.items.equipment._actors[c.player_actor].items[key].slot
+	var removed: Dictionary = inv.activate(inv._capture(c.items._possessions[key],inv.context,slot))
+	if not removed.ok: return false
+	inv.close()
+	await h.frames(3)
+	var after: Dictionary = c.factions.reaction(scope,row.affiliation)
+	h.check("no lasting merchant modifier",true,after.ok and after.value==before.value and after.standing==before.standing)
+	await use._press(h,KEY_2)
+	return h.result().ok
+
 func visit(h, key := CLERK, label := "stock", modified := false) -> bool:
 	var c: RefCounted = h.core
 	var npc: RefCounted = c.placed_people
@@ -200,6 +233,7 @@ func visit(h, key := CLERK, label := "stock", modified := false) -> bool:
 		await h.frames(3)
 		h.check("original resumes",true,npc.current(target))
 	if label=="market" and h.result().ok:
+		if h.stage=="created-travel" and not await _market_mask(h,row): return false
 		var sources := {}
 		if not await _leg(h,"market shelf aisle",Vector2(-0.4,-2.30),false): return false
 		h.observations.market_shelves = sources

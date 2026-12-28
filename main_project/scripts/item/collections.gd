@@ -98,6 +98,7 @@ func access(owner: Object, request: Dictionary, record: Dictionary) -> Dictionar
 	var a: Dictionary = _authority.get_ref().context(owner,request)
 	if not a.ok: return a
 	if record.custody.owner != a.value.custody or record.custody.context != request.context: return failure("unauthorized")
+	if record.state.summoned and _authority.get_ref().utility.expired(record): return failure("expired")
 	if record.custody.has("container"):
 		var c := _container(owner,request,record.custody.container)
 		if not c.ok: return c
@@ -185,9 +186,9 @@ func _state_check(owner: Object, request: Dictionary, record: Dictionary, action
 		if not record.state.bindings.is_empty(): return failure("required_provider")
 		if (record.state.enchanted or record.kind in a.Data.SPECIAL_TYPES) and not a.special_record(record): return failure("required_provider")
 		if record.has("id") and a.utility.identification_pending(record.id): return failure("required_followup_pending")
-		if record.kind in ["potion","map"]:
+		if record.kind in ["drug","potion","map"]:
 			if not a._using.is_empty() or action == "consume": return failure("required_item_action")
-			if record.kind == "potion" and not a._core.get_ref().health_effects.potions.capture_ready(): return failure("required_followup_pending")
+			if record.kind in ["potion","drug"] and not a._core.get_ref().health_effects.potions.capture_ready(): return failure("required_followup_pending")
 	if p.contract.provider != "builtin.ordinary-v1":
 		var auth: Dictionary = _authority.get_ref().context(owner,request)
 		if not auth.ok: return auth
@@ -195,7 +196,7 @@ func _state_check(owner: Object, request: Dictionary, record: Dictionary, action
 		var result := _provider_result(owner.collection_state({"session":request.session,"operation":request.request,"action":action,"type":record.stack_type,"contract":p.contract.duplicate(true),"record":record.duplicate(true)}))
 		if not result.ok: return result.duplicate(true)
 	return p
-func _records(container: Dictionary, plan: Dictionary = {}) -> Array:
+func _records(container: Dictionary, plan: Dictionary = {}, accessible_only := false) -> Array:
 	var owner: RefCounted = _authority.get_ref()
 	var result: Array = []
 	# Membership is already indexed in stable ID order. Replacement and
@@ -204,6 +205,7 @@ func _records(container: Dictionary, plan: Dictionary = {}) -> Array:
 	var members: Dictionary = _members.get(id,{})
 	for key: String in _ordered.get(id,[]):
 		var r: Dictionary = plan[key] if plan.has(key) else owner._possessions.get(key,{})
+		if accessible_only and not r.is_empty() and r.state.summoned and owner.utility.expired(r): continue
 		if not r.is_empty() and r.custody.get("container") == container: result.append(r.duplicate(true))
 	var retained := result.size()
 	for key in plan:
@@ -236,7 +238,7 @@ func projection(owner: Object, request: Dictionary, container: Dictionary) -> Di
 	if not auth.ok: return auth
 	var c := _container(owner,request,container)
 	if not c.ok: return c
-	return {"ok":true,"collection":c.record,"entries":_records(container)}
+	return {"ok":true,"collection":c.record,"entries":_records(container,{},true)}
 func query(owner: Object, request: Dictionary, container: Dictionary, filters: Dictionary) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
 	var auth: Dictionary = authority.context(owner,request)
@@ -518,6 +520,8 @@ func _intake(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionary
 	return {"ok":true,"committed":true,"kind":"intake","record":record.duplicate(true)}
 
 func _move_plan(owner: Object, request: Dictionary, record: Dictionary, destination: Dictionary, plan: Dictionary, categories: Array, selected_quantity := -1) -> Dictionary:
+	if record.state.summoned and not _authority.get_ref().utility.allows_move(record,destination):
+		return failure("summoned_restricted")
 	var p := _policy(record)
 	if not p.ok: return p
 	var mode: Variant = request.get("mode")

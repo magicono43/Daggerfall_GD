@@ -310,11 +310,8 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 			if m.size() != 8 or r.id.category != "item" or r.quantity != 1 or not A.integer(m.get("remaining"),1) or m.get("issuer") != policy.value.issuer or m.get("provider") != policy.value.provider or m.get("version") != preload("res://scripts/data/item_capacity_tender.gd").VERSION: return failure("invalid_money","Invalid letter identity/issuer/face/provider version.")
 	else:
 		if not r.state.get("provenance") is Dictionary: return failure("invalid_state","Missing provenance.")
-		if r.state.provenance.has("contained-soul"):
-			var soul: Variant = r.state.provenance["contained-soul"]
-			var source: Dictionary = authority.stock.policy()
-			if not soul is String or source.is_empty() or r.kind!="soul-container" or r.profile!=source.trap or r.quantity!=1 or r.state.provenance.has("stock-soul") or (soul!="" and not source.souls.has(soul)) or r.value!=int(source.trap_value)+int(source.souls.get(soul,0)):
-				return failure("invalid_state","Invalid purchased soul or value.")
+		if r.state.provenance.has("contained-soul") and not authority.utility.valid_trap_value(r):
+			return failure("invalid_state","Invalid generated soul, capacity or value.")
 		var profile: Dictionary = authority._profile(r.profile)
 		if not profile.ok or r.get("definition") != profile.key: return failure("missing_definition","Required original definition identity is unavailable: "+r.profile)
 		if r.category == "semantic":

@@ -35,8 +35,11 @@ static func origin(payload: Dictionary) -> String:
 	return "item" if payload.selection.get("source",{}).get("kind") == "item" else "spell"
 
 static func permits(policy_value: Dictionary, payload: Dictionary, effect: String, gate: String) -> bool:
+	return permits_origin(policy_value,origin(payload),effect,gate)
+
+static func permits_origin(policy_value: Dictionary, source: String, effect: String, gate: String) -> bool:
 	if not policy_value.get("permissions",{}).get(effect,{}).get(gate,true): return false
-	return not policy_value.has("sources") or policy_value.sources.get(origin(payload),{}).get(gate,true)
+	return not policy_value.has("sources") or policy_value.sources.get(source,{}).get(gate,true)
 
 static func live_level(p: Dictionary) -> bool:
 	return p.counter.get("scaling","defender" if p.action == "spell-absorption" else "captured") == "defender"

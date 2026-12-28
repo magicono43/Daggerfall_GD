@@ -5,7 +5,7 @@ const VERSION := "item-construction-v1"
 const ALCHEMY = preload("res://scripts/data/alchemy.gd")
 const READABLES = preload("res://scripts/data/readables.gd")
 const LIGHT = preload("res://scripts/item/portable_light.gd")
-const SPECIAL_TYPES := ["ingredient","potion","recipe","book","map","religious","accessory","light","oil","goods"]
+const SPECIAL_TYPES := ["drug","ingredient","potion","recipe","book","map","religious","accessory","light","oil","goods"]
 const OPEN_SPELLBOOK := "open-spellbook"
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Paths = preload("res://scripts/mod/package_library.gd")
@@ -19,17 +19,17 @@ static func sources() -> Array:
 		result.append({"file":"TEXTURE.%03d" % archive,"format":"classic-texture-v1"})
 	return result
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item-spell.inputs","magic.definitions","magic.health","magic.timed"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"classic_sources":sources()}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item-spell.inputs","magic.definitions","magic.health","magic.timed","magic.conditions"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"classic_sources":sources()}
 func validate_resource_path(path: String) -> String:
 	return "" if path == "profiles" else "Construction uses profiles."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["construction.json","object_supplies.json","religious.json","portable_lights.json","accessories.json","alchemy.json","readables.json","goods.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
+	for file in ["construction.json","object_supplies.json","religious.json","portable_lights.json","accessories.json","alchemy.json","drugs.json","readables.json","goods.json","relic_bases.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	var value := previous.merged(fields,true).duplicate(true)
 	# Permit single-property edits without erasing independent profile choices.
-	if previous.get("type") in ["light","oil","religious"] and previous.get("special") is Dictionary and fields.get("special") is Dictionary:
+	if previous.get("type") in ["light","oil","religious","drug"] and previous.get("special") is Dictionary and fields.get("special") is Dictionary:
 		value.special = previous.special.merged(fields.special,true).duplicate(true)
 		var paths := fields.keys()
 		paths.erase("special")
@@ -110,9 +110,9 @@ func validate_record(_id: String, v: Dictionary) -> String:
 	if v.type in SPECIAL_TYPES:
 		if not v.materials.is_empty() or v.styles.keys() != ["neutral"]: return "Special possessions require neutral construction."
 		if v.type == "light": return LIGHT.reason(v)
-		if v.identity != ("stack" if v.type in ["ingredient","potion","book","oil"] else "item"): return "Unsupported special possession identity."
+		if v.identity != ("stack" if v.type in ["drug","ingredient","potion","book","oil"] else "item"): return "Unsupported special possession identity."
 		match v.type:
-			"ingredient","potion","recipe": return ALCHEMY.reason(v)
+			"drug","ingredient","potion","recipe": return ALCHEMY.reason(v)
 			"book","map": return READABLES.reason(v)
 			"religious","oil": return LIGHT.reason(v)
 	elif v.type != "ammo" and v.identity != "item": return "Equipment has individual identity."

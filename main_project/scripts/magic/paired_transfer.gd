@@ -28,6 +28,30 @@ func _request(c: RefCounted, actor: String, action: String, amount: int, suffix:
 	return {"ok":true,"request":{"schema":"vital-intake-v1","session":_current.session,"actor":actor,"caller":"magic-health","operation":_current.operation+suffix,"content":vital.content,"revision":vital.revision,"action":action,"pool":_current.profile.pool,"unit":preload("res://scripts/magic/resource_effects.gd").unit(_current.profile),"amount":amount,"attribution":{"source":_current.caster,"cause":"spell-"+_current.element,"component":_current.entry.effect}}}
 func _run(payload: Dictionary) -> Dictionary:
 	var h: RefCounted = _health.get_ref(); var c: RefCounted = h._core.get_ref(); var p: Dictionary = _current
+	if p.profile.has("link"):
+		if p.phase=="done": return p.result.duplicate(true)
+		if p.phase=="preflight":
+			for endpoint: String in [p.caster,p.target]:
+				var live := _living(c,endpoint)
+				if not live.ok: return live
+				if not live.living: return _done("endpoint-unavailable","unavailable")
+				var boundary := _boundary(c,endpoint)
+				if not boundary.ok: return boundary
+			var plan := preload("res://scripts/magic/linked_attributes.gd").prepare(c,payload,p)
+			if not plan.ok: return _done("ineligible-link","no-link")
+			p.plan = plan
+			p.phase = "link-target"
+		if p.phase=="link-target":
+			var applied: Dictionary = c.timed_effects._publish(p.target,p.plan.rows[p.target],p.operation+"-target")
+			if not applied.ok: return applied
+			p.loss = p.plan.amount
+			p.phase = "link-receiver"
+			if _fault("after_target"): return fail("Link receiver outstanding.")
+		var gained: Dictionary = c.timed_effects._publish(p.caster,p.plan.rows[p.caster],p.operation+"-gain")
+		if not gained.ok: return gained
+		p.gain = p.loss
+		p.erase("plan")
+		return _done("applied","linked")
 	var attribute: bool = p.profile.get("family") == "attribute"
 	if p.phase == "preflight":
 		p["element"] = payload.selection.settings.element

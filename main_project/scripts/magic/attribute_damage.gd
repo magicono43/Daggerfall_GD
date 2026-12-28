@@ -158,8 +158,8 @@ func permanent_change(owner: Object, request: Dictionary) -> Dictionary:
 	_work = {"owner":weakref(owner),"request":request.duplicate(true),"kind":"permanent","records":records,"permanent":request.duplicate(true),"result":{"ok":true,"kind":"permanent-reconciled","actual":reconciled},"published":false}
 	return _continue()
 static func valid_source(s: Variant) -> bool:
-	if not D.keys(s,["kind","id","profile","signature","caster","label","bundle","level"]) or s.kind not in ["spell","condition"] or not D.IDs.valid_id(s.id) or not D.IDs.valid_id(s.profile) or not s.signature is String or s.signature.length() != 64 or not s.label is String or s.label.length() > 256: return false
-	return (D.IDs.valid_id(s.caster) and D.IDs.valid_id(s.bundle) and D.N.integer(s.level,1,1000000)) if s.kind == "spell" else (s.caster == "" and s.bundle == "" and s.level == 0)
+	if not D.keys(s,["kind","id","profile","signature","caster","label","bundle","level"]) or s.kind not in ["spell","condition","artifact"] or not D.IDs.valid_id(s.id) or not D.IDs.valid_id(s.profile) or not s.signature is String or s.signature.length() != 64 or not s.label is String or s.label.length() > 256: return false
+	return (D.IDs.valid_id(s.caster) and D.IDs.valid_id(s.bundle) and D.N.integer(s.level,1,1000000)) if s.kind != "condition" else (s.caster == "" and s.bundle == "" and s.level == 0)
 func validate_native(states: Variant, serial: Variant) -> Dictionary:
 	if not states is Dictionary or states.size() > 4096 or not D.N.integer(serial,0,9007199254740990): return fail("Bounded current attribute state and identity cursor required.")
 	var ids := {}
@@ -170,6 +170,9 @@ func validate_native(states: Variant, serial: Variant) -> Dictionary:
 			if not D.keys(r,["id","order","attribute","kind","remaining","healable","ordinary","dispellable","source"]) or r.id != id or ids.has(id) or not D.N.integer(r.order,1,serial) or id != "attribute-"+str(int(r.order)) or r.attribute not in preload("res://scripts/data/timed_effect_rules.gd").ATTRIBUTES or r.kind not in ["damage","bonus"] or not D.N.integer(r.remaining,1,1000000000) or not r.healable is bool or not r.ordinary is bool or not r.dispellable is bool or not valid_source(r.source): return fail("Invalid nonzero source-owned attribute contribution.")
 			if r.kind == "bonus" and (r.healable or r.ordinary): return fail("Temporary bonuses are not healable ordinary drain.")
 			if r.source.kind == "condition" and (r.ordinary or r.dispellable): return fail("Condition penalties require their own removal owner.")
+			if r.source.kind=="artifact":
+				var profile: Dictionary = core().items.enchantments.profile(r.source.profile)
+				if not profile.ok or profile.signature!=r.source.signature or profile.powers[0].trigger!="molag" or r.kind!="damage" or not r.ordinary or not r.healable or r.attribute!="strength" or r.dispellable or r.source.id!=r.source.bundle: return fail("Invalid artifact drain.")
 			if r.source.kind == "spell":
 				var read: Dictionary = core().health_effects.model(r.source.profile)
 				if r.kind != "damage" or not read.ok or read.value.get("family") != "attribute" or read.value.action not in ["drain-attribute","transfer-attribute"] or Hash.digest(read.value) != r.source.signature or read.value.attribute != r.attribute or read.value.healable != r.healable or read.value.ordinary_limit != r.ordinary or read.value.dispellable != r.dispellable: return fail("Required attribute source definition changed.")

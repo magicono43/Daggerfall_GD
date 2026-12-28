@@ -15,6 +15,7 @@ var _scope := ""
 var _serial := 0
 var _fresh_inventory := {}
 var _ordinary_proof := {}
+var encounter_scans := 0
 var quest := preload("res://scripts/item/quest_custody.gd").new(self)
 
 ## QUEST-006 only reads carried units. Use current membership once, without
@@ -76,6 +77,7 @@ func quick_choices(scope: String, actor: String, locale: String) -> Dictionary:
 	for r: Dictionary in read.entries:
 		if not r.state.enchanted and r.kind != "potion": continue
 		if not special_record(r) or not collections.access(owner,context_,r).ok: continue
+		if r.kind=="potion" and not dose_allowed(r): continue
 		var facts: Dictionary = enchantments.used_disclosure(r) if r.state.enchanted else utility.disclosure(r,locale)
 		if not facts.ok or not facts.get("applicable",false): continue
 		var target := {"session":scope,"actor":actor,"binding":generation,"inventory":context_.inventory.duplicate(true),
@@ -94,6 +96,11 @@ func quick_choices(scope: String, actor: String, locale: String) -> Dictionary:
 
 ## Conservative invalidation for visible inventory rows, including condition
 ## and light progress. This never authorizes an action on a captured item.
+func dose_allowed(record: Dictionary) -> bool:
+	if record.state.knowledge.get("identity",false): return true
+	var read := definition(record.profile)
+	return read.ok and not read.record.value.special.get("require_identification",false)
+
 func inventory_revision() -> int:
 	return _serial
 
@@ -112,7 +119,7 @@ func use_item(owner: Object, target: Dictionary, action := "", shell: RefCounted
 	if not is_instance_valid(owner): return fail("A current inventory is required.","stale_session")
 	var core: RefCounted = _core.get_ref()
 	if not core.health_effects.potions.capture_ready() and not core.health_effects.potions.retry_current(target):
-		return fail("Finish drinking the selected potion first.","drink_pending")
+		return core.health_effects.potions.pending_notice()
 	if not _using.is_empty() or not _operation.is_empty(): return fail("Finish the current item action.","opening")
 	_using = {"owner":weakref(owner),"target":target.duplicate(true),"spent":false}
 	var resolved := resolve_use(owner,target,action)
@@ -128,7 +135,7 @@ func use_item(owner: Object, target: Dictionary, action := "", shell: RefCounted
 			"reader","recipe","map":
 				resolved = c.world.readables.use(shell,owner,target,resolved) if shell != null and c._calendar_owner != null and c._calendar_owner.get_ref() == shell else fail("Reading is unavailable.")
 				if r.state.quest and resolved.ok: quest.report(r,"@quest:used")
-			"potion":
+			"drug","potion":
 				resolved = preload("res://scripts/magic/potion_use.gd").drink(c,owner,target,r)
 			"light","refuel":
 				resolved = light.use(owner,target,r,shell)
@@ -148,7 +155,7 @@ func consume_use(owner: Object, target: Dictionary) -> Dictionary:
 		return fail("No matching item action.","stale_item")
 	var key := _id_key(target.id)
 	var r: Dictionary = _possessions.get(key,{})
-	if r.is_empty() or r.kind not in ["potion","map"] or r.revision != target.item_revision or r.custody.context != target.context or r.custody.get("container") != target.inventory:
+	if r.is_empty() or r.kind not in ["drug","potion","map"] or r.revision != target.item_revision or r.custody.context != target.context or r.custody.get("container") != target.inventory:
 		return fail("The selected unit is no longer available.","stale_item")
 	_using.spent = true
 	retire_used_unit(key)
@@ -214,7 +221,8 @@ func resolve_use(owner: Object, target: Dictionary, action := "") -> Dictionary:
 		if not carried:
 			if item.kind not in ["book","recipe"]: return fail("Take this item before using it.","retrieve_before_use")
 			if not core.interactions.read_lease_current(owner,target): return fail("This item is no longer accessible.","stale_world_access")
-		var window: String = {"book":"reader","recipe":"recipe","map":"map","potion":"potion"}.get(item.kind,"")
+		if item.kind in ["drug","potion"] and not dose_allowed(item): return fail("Identify this item before using it.","unidentified")
+		var window: String = {"book":"reader","recipe":"recipe","map":"map","potion":"potion","drug":"drug"}.get(item.kind,"")
 		if item.kind == "oil": window = "refuel"
 		if item.state.resources.has("fuel"): window = "light"
 		if item.state.enchanted and (window.is_empty() or action == "enchantment") and enchantments.can_use(item): window = "enchantment"
@@ -236,7 +244,7 @@ func resolve_use(owner: Object, target: Dictionary, action := "") -> Dictionary:
 
 static func initialize_contents(record: Dictionary, v: Dictionary) -> void:
 	match record.kind:
-		"ingredient","potion","recipe": Data.ALCHEMY.apply(record,v)
+		"drug","ingredient","potion","recipe": Data.ALCHEMY.apply(record,v)
 		"book","map": Data.READABLES.apply(record,v)
 		"oil": record.state.contents = {"substance":v.special.substance,"volume":int(v.special.volume)}
 		"light","religious":
@@ -246,7 +254,8 @@ static func initialize_contents(record: Dictionary, v: Dictionary) -> void:
 ## same predicate guards movement, reset, encounter readiness and restore.
 func special_record(r: Dictionary) -> bool:
 	var s: Dictionary = r.state
-	if s.quest or s.summoned or s.expiry != 0 or not s.bindings.is_empty() or r.category == "semantic": return false
+	if s.quest or not s.bindings.is_empty() or r.category == "semantic": return false
+	if (s.summoned or s.expiry != 0) and not s.enchanted: return false
 	if not s.enchanted and r.kind not in Data.SPECIAL_TYPES: return false
 	var read := _profile(r.profile)
 	if not read.ok or read.profile.get("type") != r.kind or read.key != r.definition: return false
@@ -268,7 +277,7 @@ func special_record(r: Dictionary) -> bool:
 	expected.state.provenance = origin
 	initialize_contents(expected,read.profile)
 	if r.kind == "oil": expected.state.contents.volume = s.contents.volume
-	if r.kind == "potion" and s.knowledge.get("identity") == true: expected.state.knowledge.identity = true
+	if r.kind in ["drug","potion"] and s.knowledge.get("identity") == true: expected.state.knowledge.identity = true
 	if expected.state.resources.has("fuel"):
 		for field in expected.state.resources: expected.state.resources[field] = s.resources[field]
 	return expected.state == s and expected.value == r.value
@@ -278,6 +287,7 @@ func special_record(r: Dictionary) -> bool:
 func ordinary_encounter_state(scope: String) -> Dictionary:
 	if scope != _scope or scope.is_empty(): return {"ok":false}
 	if _ordinary_proof.get("revision") == _serial: return _ordinary_proof.duplicate()
+	encounter_scans += 1
 	for key in _possessions:
 		var record: Dictionary = _possessions[key]
 		if record.state.quest and quest.current(record): continue
@@ -696,12 +706,15 @@ func _begin(request: Dictionary) -> bool:
 	_operation = {"session":_scope,"serial":_serial,"request":request.get("request","")}
 	return true
 
-func _end(result: Dictionary, ordinary_wear := false) -> Dictionary:
-	# Only a condition-only wear may renew a current encounter proof.
-	# A missing proof, other writer, break or failed delivery invalidates it.
-	if ordinary_wear and _operation.get("serial") == _serial and _ordinary_proof.get("revision") == _serial-1:
+func prepare_encounter_wear(next: Dictionary) -> void:
+	# _begin reserves a revision before capacity reads. Only the one-unit
+	# nonbreaking path proves both sides eligible before those callbacks.
+	if _operation.get("serial") != _serial or _ordinary_proof.get("revision") != _serial-1: return
+	if ordinary_encounter_record(next) or utility.qualified_record(next):
 		_ordinary_proof.revision = _serial
-	else:
+
+func _end(result: Dictionary, qualified_wear := false) -> Dictionary:
+	if not qualified_wear or _operation.get("serial") != _serial or _ordinary_proof.get("revision") != _serial:
 		_ordinary_proof.clear() # A commit can follow an admission-time proof.
 	_operation.clear()
 	return result
@@ -991,6 +1004,7 @@ func recalculate(owner: Object, request: Dictionary, id: Dictionary) -> Dictiona
 func retire_scope(scope: String) -> void:
 	_ordinary_proof.clear()
 	if _scope != scope: return
+	encounter_scans = 0
 	quest.retire()
 	_fresh_inventory.clear()
 	_using.clear()

@@ -13,6 +13,28 @@ func install_timed() -> void:
 	package.content = ["spells.json","scenario.json","costs.json","models.json","policy.json"]
 	package.capabilities = ["data.magic-definitions-v1","data.m2-scenario-v1","data.magic-casting-v1","data.magic-health-v1"]
 	var extra := []
+	if stage=="transfer":
+		package.capabilities.append("data.magic-timed-v1")
+		package.content.append("pulses.json")
+		var variants := []
+		for row: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/resource_timed_models.json")).entries:
+			if row.id not in ["regenerate-magicka","damage-magicka-over-time"]: continue
+			var rule: Dictionary = row.value.value
+			rule.pulse.magnitude = "fixed"
+			rule.pulse.defense = "save-each-pulse" if row.id=="damage-magicka-over-time" else "full-after-admission"
+			rule.recipients = "living-others"
+			variants.append({"id":row.id,"value":{"value":rule}})
+			extra.append(authored("external-"+row.id,"projectile","magic",[timed_component(row.id,1,3)]))
+		write(root.path_join("pulses.json"),JSON.stringify({"domain":"magic.timed","path":"profiles","operation":"patch","entries":variants}))
+		package.capabilities.append("data.magic-attribute-v1")
+		package.content.append("linked.json")
+		var profile: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/attribute_models.json")).entries.filter(func(e): return e.id=="transfer-agility")[0].value.value
+		profile.recipients = "living-others"
+		profile.dispellable = false
+		profile.healable = false
+		profile.link = {"minutes":1,"metres":20,"clock":"calendar","endpoints":"player-from-enemy","range":"admission","end":"deadline-or-endpoint","budget":"equal","source":"released","power":"after-defense","pause":"freeze","transition":"while-resident"}
+		write(root.path_join("linked.json"),JSON.stringify({"domain":"magic.attribute","path":"profiles","operation":"patch","entries":[{"id":"transfer-agility","value":{"value":profile}}]}))
+		extra.append(authored("resource-link","projectile","magic",[component("transfer-agility",3)]))
 	for spec in [["resource-hit-fatigue","damage-fatigue",3],["resource-heal-fatigue","heal-fatigue",5],["resource-hit-magicka","damage-magicka",12],["resource-heal-magicka","heal-magicka",12],["resource-unsafe-fatigue","damage-fatigue",15625001]]:
 		extra.append(authored(spec[0],"self","magic",[component(spec[1],spec[2])]))
 	for spec in [["resource-transfer-health","transfer-health",8],["resource-transfer-fatigue","transfer-fatigue",2],["resource-transfer-magicka","transfer-magicka",12]]:
@@ -173,9 +195,76 @@ func autonomous_recovery_checks() -> void:
 	check("resource AI avoids full-pool and early source recast",count,ai_starts.filter(func(e: Dictionary): return e.actor == npc).size())
 	check("resource AI leaves health unchanged",maximum(npc,"health"),value(npc,"health"))
 	observations.resource_ai_starts = ai_starts.filter(func(e: Dictionary): return e.actor == npc)
+func linked_checks(npc: String) -> void:
+	var actor: String = core.player_actor
+	var session: String = core.gates.session
+	var victim: int = core.actors.attribute_projection(session,npc,"agility").live
+	var receiver: int = core.actors.attribute_projection(session,actor,"agility").live
+	refill()
+	check("link begins",true,begin_spell("resource-link").ok)
+	check("link releases projectile",true,tick(200).ok)
+	core.health_effects.transfer.faults.after_target = true
+	var delivered := tick(1000)
+	check("link receiver waits for recovery",false,delivered.ok)
+	check("link loss is applied once",victim-3,core.actors.attribute_projection(session,npc,"agility").live)
+	if delivered.ok:
+		core.health_effects.transfer.faults.clear()
+		return
+	check("receiver resumes through common delivery",true,retry_stock())
+	check("no duplicate linked harm",victim-3,core.actors.attribute_projection(session,npc,"agility").live)
+	check("same linked budget",receiver+3,core.actors.attribute_projection(session,actor,"agility").live)
+	var persist: RefCounted = core.timed_effects.persistence
+	var saved: Dictionary = persist.capture_state()
+	var valid: Dictionary = persist.save_validate(saved)
+	observations.link_validation = valid
+	check("both live endpoints validate",true,valid.ok)
+	if not saved.states.has(actor): return
+	var linked: Array = saved.states[actor].values().filter(func(r): return r.origin.kind=="link")
+	if linked.is_empty(): return
+	saved.states.erase(npc)
+	check("missing link endpoint refused",false,persist.save_validate(saved).ok)
+	check("link reaches shared deadline",true,advance_to(int(linked.front().expires_ms)))
+	check("victim temporary penalty ends",victim,core.actors.attribute_projection(session,npc,"agility").live)
+	check("caster temporary bonus ends",receiver,core.actors.attribute_projection(session,actor,"agility").live)
+
+func pulse_defense_checks(npc: String) -> void:
+	for effect in ["damage-magicka-over-time","regenerate-magicka"]:
+		var recurring: bool = effect=="damage-magicka-over-time"
+		face_npc()
+		set_pool(npc,"magicka",3 if recurring else 0)
+		if not await resource_cast("external-"+effect,true): return
+		check("external pulse reaches recipient "+effect,true,tick(1000).ok)
+		var rows: Array = core.timed_effects._states.get(npc,{}).values().filter(func(r):return r.effect==effect)
+		check("one periodic incumbent "+effect,1,rows.size())
+		if rows.is_empty(): return
+		var r: Dictionary = rows.front().duplicate(true)
+		check("admission and initial intake "+effect,2 if recurring else 1,value(npc,"magicka"))
+		var persist: RefCounted = core.timed_effects.persistence
+		var saved: Dictionary = persist.capture_state()
+		check("periodic source preflight "+effect,true,persist.save_validate(saved).ok)
+		if recurring:
+			saved.states[npc][r.id].periodic.save_origin = "potion"
+			check("external dose substitution refused",false,persist.save_validate(saved).ok)
+			core.health_effects.periodic.faults.after_intake = true
+		var draws: int = core.randomness.snapshot().sources.magic.logical_count
+		var advanced := advance_to(core.timed_effects._pulse_due(r))
+		check("only assigned recurring intake waits",not recurring,advanced)
+		if recurring:
+			core.gates.release(hold,"casting-test")
+			var resumed: Dictionary = shell.retry_calendar_settlement()
+			hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
+			check("resume accepted recurring intake",true,resumed.ok)
+		check("one save only on recurring policy "+effect,int(recurring),int(core.randomness.snapshot().sources.magic.logical_count)-draws)
+		check("one scheduled intake "+effect,1 if recurring else 2,value(npc,"magicka"))
+		check("policy expires normally "+effect,true,advance_to(core.timed_effects._due(r)))
+		check("released pulse work "+effect,true,core.health_effects.periodic.work.is_empty() and not core.timed_effects._states.get(npc,{}).has(r.id))
+
 func transfer_checks() -> void:
 	var actor: String = core.player_actor; var npc := face_npc()
 	if npc.is_empty(): check("resident transfer recipient exists",true,false); return
+	await linked_checks(npc)
+	await pulse_defense_checks(npc)
+	face_npc()
 	set_pool(npc,"fatigue",1000); set_pool(actor,"fatigue",1000)
 	await resource_cast("resource-transfer-fatigue",true); check("fatigue projectile resolves",true,tick(1000).ok)
 	check("fatigue transfer target loses exactly128 internal units",872,value(npc,"fatigue"))

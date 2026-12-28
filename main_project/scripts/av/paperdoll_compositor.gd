@@ -59,24 +59,14 @@ func build(core: RefCounted, context: Dictionary, equipment: Dictionary, actor: 
 	if not read.ok: return failure("Paper-doll layout unavailable.")
 	var policy: Dictionary = read.record.value
 	var overrides: Dictionary = policy.get("equipped_records",{})
-	read = definitions.query("char.career","policy","stock")
-	if not read.ok: return failure("Character appearance definitions unavailable.")
-	var appearance: Dictionary = read.record.value.races.get(actor.race,{}).get("appearance",{}).get(actor.gender,{})
-	if appearance.is_empty() or not policy.morphologies.has(actor.race): return failure("Character morphology is not mapped.")
-	read = definitions.query("char.identity","policy","stock")
-	if not read.ok: return failure("Character portrait definitions unavailable.")
-	var identity: Dictionary = read.record.value
-	var set_id: String = identity.mappings.get(actor.race+"/"+actor.gender,{}).get("portraits","")
-	var face := -1
-	for entry in identity.portraits.get(set_id,[]):
-		if entry.id == actor.portrait: face = int(entry.get("classic",-1))
-	if face < 0: return failure("The selected portrait has no paper-doll head mapping.")
-	var background: Dictionary = art.doll_source(appearance.background)
-	var body: Dictionary = art.doll_source(appearance.body)
-	var clothed: Dictionary = art.doll_source(appearance.clothed)
-	var head: Dictionary = art.doll_source(appearance.heads,face)
-	for source in [background,body,clothed,head]:
-		if not source.ok: return failure(str(source.get("reason","Paper-doll source unavailable.")))
+	if not policy.morphologies.has(actor.race): return failure("Character morphology is not mapped.")
+	var sources: Dictionary = art.appearance_sources(actor)
+	if not sources.ok: return sources
+	var background: Dictionary = sources.background
+	var body: Dictionary = sources.body
+	var clothed: Dictionary = sources.clothed
+	var head: Dictionary = sources.head
+	var face: int = sources.face
 	var dimensions := Vector2i(int(policy["size"][0]),int(policy["size"][1]))
 	_surface = Image.create(dimensions.x,dimensions.y,false,Image.FORMAT_RGBA8)
 	_hits.resize(dimensions.x*dimensions.y); _hits.fill(-1)
@@ -152,7 +142,10 @@ func build(core: RefCounted, context: Dictionary, equipment: Dictionary, actor: 
 	var source_background: Image = background.image
 	if source_background.get_width() < crop[0]+crop[2] or source_background.get_height() < crop[1]+crop[3]: return failure("Paper-doll background crop is unavailable.")
 	var final := source_background.get_region(Rect2i(crop[0],crop[1],crop[2],crop[3]))
-	final.blend_rect(_surface,Rect2i(Vector2i.ZERO,dimensions),Vector2i.ZERO)
+	if actor.has("form") and actor.form.head.ends_with(".IMG"):
+		_hits.fill(-1)
+		_layers.clear()
+	else: final.blend_rect(_surface,Rect2i(Vector2i.ZERO,dimensions),Vector2i.ZERO)
 	var bounds := {}
 	for y in dimensions.y:
 		for x in dimensions.x:

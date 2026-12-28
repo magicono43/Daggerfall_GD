@@ -40,6 +40,9 @@ func declare(providers: RefCounted) -> Dictionary:
 		if not checked.ok: return checked
 	for race in 8:
 		var sources: Array = [["SCBG%02dI0.IMG" % race,0]]
+		if race==0:
+			for file in ["SCBG08I0.IMG","WOLF00I0.IMG","BOAR00I0.IMG","WERE00I0.IMG","WERE01I0.IMG"]: sources.append([file,0])
+			for index in 16: sources.append(["VAMP00I0.CIF",index])
 		for gender in 2:
 			for dressed in 2: sources.append(["BODY%d%dI%d.IMG" % [gender,race,dressed],0])
 			for face in 10: sources.append(["FACE%d%dI0.CIF" % [gender,race],face])
@@ -123,6 +126,34 @@ func doll_source(file: String, record := 0) -> Dictionary:
 	if image.get_size() != original.image.get_size(): return {"ok":false,"reason":"Paper-doll replacement requires matching native image dimensions."}
 	_doll_sources[key] = {"ok":true,"image":image,"offset":original.offset,"provenance":selected.provenance}
 	return _doll_sources[key]
+
+## The compositor and CHAR preflight use the same media winners and
+## native dimensions. Resolving sources does not build a paper doll.
+func appearance_sources(actor: Dictionary) -> Dictionary:
+	var read: Dictionary = definitions.query("char.career","policy","stock")
+	if not read.ok: return {"ok":false,"reason":"Character appearance definitions unavailable."}
+	var appearance: Dictionary = read.record.value.races.get(actor.race,{}).get("appearance",{}).get(actor.gender,{})
+	if appearance.is_empty(): return {"ok":false,"reason":"Character morphology is not mapped."}
+	read = definitions.query("char.identity","policy","stock")
+	if not read.ok: return {"ok":false,"reason":"Character portrait definitions unavailable."}
+	var identity: Dictionary = read.record.value
+	var set_id: String = identity.mappings.get(actor.race+"/"+actor.gender,{}).get("portraits","")
+	var face := -1
+	for entry in identity.portraits.get(set_id,[]):
+		if entry.id == actor.portrait: face = int(entry.get("classic",-1))
+	if face < 0: return {"ok":false,"reason":"The selected portrait has no paper-doll head mapping."}
+	if actor.has("form"):
+		appearance = appearance.duplicate()
+		appearance.background = actor.form.background
+		appearance.heads = actor.form.head
+		face = int(actor.form.face)
+	var background: Dictionary = doll_source(appearance.background)
+	var body: Dictionary = doll_source(appearance.body)
+	var clothed: Dictionary = doll_source(appearance.clothed)
+	var head: Dictionary = doll_source(appearance.heads,face)
+	for source in [background,body,clothed,head]:
+		if not source.ok: return {"ok":false,"reason":str(source.get("reason","Paper-doll source unavailable."))}
+	return {"ok":true,"background":background,"body":body,"clothed":clothed,"head":head,"face":face}
 
 func paperdoll(core: RefCounted, context: Dictionary, equipment: Dictionary) -> Dictionary:
 	if doll_compositor == null: doll_compositor = preload("res://scripts/av/paperdoll_compositor.gd").new(self)

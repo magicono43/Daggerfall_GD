@@ -19,7 +19,10 @@ func capture_ready() -> bool:
 	return not _busy and _work.is_empty()
 
 func payload_current(payload: Dictionary) -> bool:
-	return _busy and not _work.is_empty() and is_same(_work.payload,payload)
+	return _busy and _work.has("payload") and is_same(_work.payload,payload)
+
+func dose_current(work: Dictionary) -> bool:
+	return _busy and _work.has("dose") and is_same(_work.dose,work)
 
 static func _unit(target: Dictionary) -> Dictionary:
 	var unit := {}
@@ -37,17 +40,22 @@ static func drink(core: RefCounted, owner: Object, target: Dictionary, record: D
 	var authority: RefCounted = core.health_effects.potions
 	return authority._drink(core,owner,target,record)
 
+func pending_notice() -> Dictionary:
+	if _work.has("dose"): return fail("Use the same dose in your inventory to finish.","dose_pending")
+	return fail("Use the same potion to finish drinking.","drink_pending")
+
 func _drink(core: RefCounted, owner: Object, target: Dictionary, record: Dictionary) -> Dictionary:
 	if _busy or not core.items.use_current(owner,target): return fail("Finish the current item action first.","busy")
-	if not _work.is_empty() and not retry_current(target): return fail("Finish drinking the selected potion first.","drink_pending")
+	if not _work.is_empty() and not retry_current(target): return pending_notice()
 	var actor: String = core.player_actor
 	var scope: String = core.snapshot().session
 	var access: Dictionary = core.interactions.player_inventory_context(scope,actor)
 	if not access.ok or access.requester.get_ref() != owner or target.get("actor") != actor or target.get("session") != scope or target.get("context") != access.context.context or target.get("inventory") != access.context.inventory:
 		return fail("Take this potion before drinking it.","retrieve_before_use")
 	var found: Dictionary = core.items.inspect(scope,target.id)
-	if not found.ok or found.record != record or record.kind != "potion" or record.quantity < 1 or record.revision != target.item_revision or record.custody.get("container") != target.inventory or record.state.quest or not core.items.special_record(record):
-		return fail("Select an available potion.")
+	if not found.ok or found.record != record or record.kind not in ["potion","drug"] or record.quantity < 1 or record.revision != target.item_revision or record.custody.get("container") != target.inventory or record.state.quest or not core.items.special_record(record):
+		return fail("Select an available dose.")
+	if not core.items.dose_allowed(record): return fail("Identify this item before using it.","unidentified")
 	_busy = true
 	var result: Variant = _continue(core,owner,target,record)
 	# Back can release the menu pause while a receiver still has a pending
@@ -58,11 +66,12 @@ func _drink(core: RefCounted, owner: Object, target: Dictionary, record: Diction
 		else: _work.recovery = {"token":token,"gates":weakref(core.gates)}
 	_busy = false
 	if not result is Dictionary or not result.get("ok",false):
-		if not _work.is_empty(): return fail("Use this potion again to finish the interrupted action.","drink_pending")
-		return fail("This potion cannot be used right now.")
+		if not _work.is_empty(): return pending_notice()
+		return fail("This dose cannot be used right now.")
 	return result
 
 func _continue(core: RefCounted, owner: Object, target: Dictionary, record: Dictionary) -> Dictionary:
+	if record.kind == "drug": return _dose(core,owner,target,record)
 	var receiver: RefCounted = core.health_effects
 	if _work.is_empty():
 		var prepared := _prepare(core,target,record)
@@ -73,9 +82,11 @@ func _continue(core: RefCounted, owner: Object, target: Dictionary, record: Dict
 			_work.clear()
 			return checked
 		_work.ticket = checked.ticket
-	if not _work.delivered:
+	if not _work.get("applied",false):
 		var result: Dictionary = receiver.delivery_commit(_work.ticket,_work.payload,_work.delivery)
 		if not result.ok: return result
+		_work.applied = true
+	if not _work.delivered:
 		var released: Dictionary = receiver.delivery_finish(_work.ticket)
 		if not released.ok: return released
 		_work.delivered = true
@@ -83,6 +94,24 @@ func _continue(core: RefCounted, owner: Object, target: Dictionary, record: Dict
 	if not spent.ok: return spent
 	_finish()
 	return {"ok":true,"kind":"drank","committed":true,"quantity":1,"action":"drink","inventory":"stay","cue":349}
+
+func _dose(core: RefCounted, owner: Object, target: Dictionary, record: Dictionary) -> Dictionary:
+	if _work.is_empty():
+		var boundary: Dictionary = core.provider.magic_actor_boundary({"session":target.session,"actor":target.actor})
+		if not boundary.ok: return boundary
+		var prepared: Dictionary = core.conditions.prepare_dose(target,record)
+		if not prepared.ok: return prepared
+		if not core.items.use_current(owner,target) or core.items.inspect(target.session,target.id).get("record") != record:
+			return fail("The selected dose changed.")
+		_work = {"unit":_unit(target).duplicate(true),"dose":prepared.dose}
+	if not _work.has("outcome"):
+		var result: Dictionary = core.conditions.apply_dose(self,_work.dose)
+		if not result.ok: return result
+		_work.outcome = result.kind
+	var spent: Dictionary = core.items.consume_use(owner,target)
+	if not spent.ok: return spent
+	_finish()
+	return {"ok":true,"kind":"consumed","committed":true,"quantity":1,"action":"drug","inventory":"stay"}
 
 func _prepare(core: RefCounted, target: Dictionary, record: Dictionary) -> Dictionary:
 	var actor: String = target.actor

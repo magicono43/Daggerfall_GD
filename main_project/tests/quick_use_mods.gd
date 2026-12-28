@@ -14,11 +14,40 @@ func install(h) -> bool:
 	var rows: Array = powers.entries
 	if not Files._put(root.path_join("powers.json"),powers): return false
 	if h.stage == "quick-loose" and not _customize(h,root,manifest): return false
+	if h.stage=="quick-strict":
+		manifest.capabilities.append("data.item-construction-v1")
+		manifest.content.append("strict.json")
+		var special: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/alchemy.json")).entries.filter(func(r):return r.id=="potion-221117")[0].value.special
+		special.require_identification = true
+		if not Files._put(root.path_join("strict.json"),Files.envelope("item.construction","profiles","patch",[{"id":"potion-221117","value":{"special":special}}])): return false
 	if not Files._put(root.path_join("mod.json"),manifest): return false
 	if h.stage == "quick-loose":
-		for row: Dictionary in rows: row.value.require_identification = false
+		for row: Dictionary in rows:
+			row.value.require_identification = false
+			if row.id == "regular-013":
+				row.value.use_schedule = "shared-release"
+				row.value.events = {"breaks":{"attribute":"luck","amount":9,"minutes":6}}
+				row.value.powers = [
+					{"trigger":"used","spell":"classic-spell-004","cost":7,"added":true,"charges":{"maximum":3,"debit":1,"minutes":0}},
+					{"trigger":"used","spell":"classic-spell-034","cost":10},
+					{"trigger":"used","spell":"classic-spell-034","cost":3,"added":true}]
 		if not Files._put(mods.root.path_join("Overrides/allowed.json"),Files.envelope("item.loot","catalog","patch",rows)): return false
-	return Files._enable(mods,PACKAGE)
+	return Files._enable(mods,PACKAGE) and (h.stage!="quick-loose" or _dependent(mods))
+
+func _dependent(mods: RefCounted) -> bool:
+	var zip := ZIPPacker.new()
+	var name := "relic.grants"
+	var manifest := {"manifest_version":1,"id":name,"name":"Favors","version":"1.0.0","dependencies":[{"id":PACKAGE,"version":"1.0.0"}],"capabilities":["data.loot-v1","data.magic-definitions-v1"],"content":["mask.json","forms.json"]}
+	var mask := Files.envelope("item.loot","catalog","patch",[{"id":"artifact-masque","value":{"powers":[{"trigger":"masque","divisor":4}]}}])
+	var forms := Files.envelope("magic.definitions","catalog","patch",[
+		{"id":"vampire","value":{"compatible":["wereboar"]}},
+		{"id":"wereboar","value":{"compatible":["vampire"],"form_abilities":["classic-spell-003"]}}])
+	if zip.open(mods.root.path_join("Mods/Favors.zip"))!=OK: return false
+	var data := {"mod.json":manifest,"mask.json":mask,"forms.json":forms}
+	for file: String in data:
+		if zip.start_file(file)!=OK or zip.write_file(JSON.stringify(data[file]).to_utf8_buffer())!=OK or zip.close_file()!=OK: return false
+	return zip.close()==OK and Files._enable(mods,name)
+
 
 const Media = preload("res://tests/replacement_fixture.gd")
 const Views = preload("res://scripts/ui/quick_use_views.gd")
@@ -62,7 +91,10 @@ func _customize(h, root: String, manifest: Dictionary) -> bool:
 	var registry: RefCounted = h.host.controller.providers.quick_use_views
 	if not registry.stage(PANEL,"1.0.0",create).ok: return false
 	manifest.capabilities.append_array(["data.quick-use-profile-v1","data.media-v1","text-catalog-v1","locale-fonts-v1"])
-	manifest.content.append_array(["view.json","labels.csv","fonts.json","exports.json","targets.json"])
+	manifest.content.append_array(["view.json","labels.csv","fonts.json","exports.json","targets.json","dose.json"])
+	manifest.capabilities.append("data.item-construction-v1")
+	var dose := {"id":"dfu-item-078","value":{"special":{"elemental":false,"save":false}}}
+	if not Files._put(root.path_join("dose.json"),Files.envelope("item.construction","profiles","patch",[dose])): return false
 	var french := {"schema":"locale-fonts-v1","kind":"locale","locale":"fr","roles":{"body":"recovery-sans","title":"recovery-sans","small-ui":"recovery-sans"},"coverage":"Quick-use fixture only","offer":false}
 	if not Files._put(root.path_join("fonts.json"),Files.envelope("text.fonts","installed","add",[{"id":"trial-fr","value":french}])): return false
 	var edits := {"view":PANEL,"sort":"name","back":[21,114,52,11],"use":[83,114,78,11],"selected":"602090"}
@@ -133,6 +165,62 @@ func review(h, source: String) -> void:
 	if not recovery.ok: return
 	var found: Dictionary = registry.candidate_domains(recovery.ticket,["item.loot"]).resources["item.loot:catalog"].records[edit.id]
 	h.check("unrelated later edit retained",true,found.value.price == 321 and not found.value.require_identification and found.fields.price.provider == "@loose")
+	var members: Array = stock.powers.duplicate(true)
+	members.append({"trigger":"used","added":true,"spell":"missing-member","cost":2})
+	var group := {"id":edit.id,"value":{"powers":members,"use_schedule":"shared-release"}}
+	Files._put(path,Files.envelope("item.loot","catalog","patch",[group]))
+	mods.rescan()
+	controller.check_content()
+	var invalid: Dictionary = controller.prepared_content
+	var broken: Array = invalid.get("issues",[])
+	h.observations.invalid_member = broken
+	h.check("bad group never published",true,not invalid.ok and registry.content_ticket()<0 and not registry.check_commit(recovery.ticket,mods).ok)
+	h.check("bad member points past later price",true,broken.any(func(issue): return issue.get("target")=="missing-member" and issue.get("provider",{}).get("provider")==PACKAGE and issue.provider.file=="powers.json" and issue.omittable))
+	if not h.result().ok: return
+	# Both sources exist. Open requires a different interaction contract.
+	# A separate priority patch also makes two compatible forms ambiguous.
+	var folder := path.get_base_dir()
+	var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("mod.json")))
+	spec.capabilities.append("data.magic-definitions-v1")
+	spec.content.append_array(["forms.json","priority.json"])
+	Files._put(folder.path_join("mod.json"),spec)
+	Files._put(folder.path_join("forms.json"),Files.envelope("magic.definitions","catalog","patch",[
+		{"id":"vampire","value":{"compatible":["wereboar"]}},
+		{"id":"wereboar","value":{"compatible":["vampire"]}}]))
+	Files._put(folder.path_join("priority.json"),Files.envelope("magic.definitions","catalog","patch",[{"id":"wereboar","value":{"priority":10}}]))
+	members.back().spell = "classic-spell-017"
+	Files._put(path,Files.envelope("item.loot","catalog","patch",[group]))
+	mods.rescan()
+	controller.check_content()
+	var mixed: Dictionary = controller.prepared_content
+	var conflicts: Array = mixed.get("issues",[])
+	h.observations.incompatible_sources = conflicts
+	h.check("only the two incompatible consumers",2,conflicts.size())
+	h.check("invalid references did not publish",true,not mixed.ok and registry.content_ticket()<0)
+	h.check("ambiguous forms point to the priority winner",true,conflicts.any(func(issue): return issue.get("provider",{}).get("file")=="priority.json" and issue.omittable))
+	if not h.result().ok: return
+	Files._put(folder.path_join("priority.json"),Files.envelope("magic.definitions","catalog","patch",[{"id":"wereboar","value":{"priority":31}}]))
+	# Repairing the priority must leave just the incompatible group.
+	mods.rescan()
+	controller.check_content()
+	var impossible: Dictionary = controller.prepared_content
+	var targeting: Array = impossible.get("issues",[])
+	h.observations.invalid_target = targeting
+	h.check("valid NPC and starting spell references remain valid",1,targeting.size())
+	h.check("interactive member rejected before spend",true,not impossible.ok and targeting.any(func(issue): return issue.get("target")=="classic-spell-017" and issue.get("provider",{}).get("file")=="powers.json" and issue.omittable))
+	if not h.result().ok: return
+	members.back().spell = "classic-spell-009"
+	Files._put(path,Files.envelope("item.loot","catalog","patch",[group]))
+	mods.rescan()
+	controller.check_content()
+	var repaired: Dictionary = controller.prepared_content
+	h.check("repaired group prepares cleanly",true,repaired.ok and not registry.check_commit(invalid.ticket,mods).ok)
+	if not repaired.ok: return
+	var fixed: Dictionary = registry.candidate_domains(repaired.ticket,["item.loot"]).resources["item.loot:catalog"].records[edit.id]
+	h.check("repaired group keeps stable identity",found.identity,fixed.identity)
+	h.check("repaired group keeps later price",321,fixed.value.price)
+	var json := preload("res://scripts/save/bounded_json.gd")
+	h.check("repaired group keeps both members",json.normalize(members.duplicate(true)),json.normalize(fixed.value.powers.duplicate(true)))
 	# Installed edits invalidate prior preparation. Inspect the actual failing
 	# reference and ensure the selected provider owns its diagnostic.
 	var root: String = path.get_base_dir()

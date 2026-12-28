@@ -235,6 +235,10 @@ func use_quick_item(sender: Control, epoch: int) -> Dictionary:
 func _finish_item_use(target: Dictionary, result: Dictionary, quick: bool) -> void:
 	if target.session != core.gates.session: return
 	if quick and quick_use.layer == target.layer: quick_use.close()
+	if result.get("kind") in ["star-empty","star-release","oghma","summon-empty","summon-blocked"]:
+		var fallback: String = {"star-empty":"There is no soul in the Star.","star-release":"The soul has been released.","oghma":"Open your Character Sheet to distribute your attribute points.","summon-empty":"There are no enemies nearby.","summon-blocked":"There is no room to summon an ally."}[result.kind]
+		result.message = _magic_text("feedback."+result.kind,fallback)
+		if quick: _choice_notice(target.session,result.kind,result.message)
 	if result.get("kind") == "readied":
 		if not quick:
 			inventory_view.close()
@@ -713,6 +717,11 @@ func sync_magic_choices() -> void:
 
 func _magic_text(key: String, fallback: String, values := {}) -> String:
 	return preload("res://scripts/ui/spellbook_text.gd").text(core.magic.definitions,host.controller.providers.presentation.locale,key,fallback,values)
+func summoned_duration(remaining_ms: int) -> String:
+	if remaining_ms < 60000: return _magic_text("create.soon","less than a minute")
+	var minutes := (remaining_ms+59999)/60000
+	return _magic_text("create.minute","1 minute") if minutes == 1 else _magic_text("create.minutes","{count:string:plain} minutes",{"count":str(minutes)})
+
 func _choice_notice(session: String, kind: String, text: String) -> void:
 	if not text.is_empty(): gameplay_hud.notify(session,{"key":"magic.choice","context":kind,"text":text})
 
@@ -760,11 +769,8 @@ func respond_object_choice(top: Dictionary, selected: Array, cancel := false) ->
 			for row: Dictionary in top.data.choices:
 				if selected != [row.id]: continue
 				var remaining := maxi(0,int(result.expiry)-int(core.calendar.query().timestamp))
-				var minutes := (remaining+59999)/60000
-				var duration := _magic_text("create.soon","less than a minute")
-				if remaining >= 60000:
-					duration = _magic_text("create.minute","1 minute") if minutes == 1 else _magic_text("create.minutes","{count:string:plain} minutes",{"count":str(minutes)})
-				_choice_notice(top.scope,"created",_magic_text("create.result","You have created {item:string:plain}. It will vanish in {time:string:plain}.",{"item":row.label,"time":duration}))
+				var duration := summoned_duration(remaining)
+				_choice_notice(top.scope,"created-"+core.items._id_key(result.item),_magic_text("create.result","You have created {item:string:plain}. It will vanish in {time:string:plain}.",{"item":row.label,"time":duration}))
 				break
 		elif top.data.kind == "door" and not cancel:
 			if result.has("prepared_action"): message = gameplay_hud.door_text(result.prepared_action,result.kind,message)
@@ -963,6 +969,9 @@ func progress_exhaustion() -> void:
 		schedule_render()
 
 func advance_calendar(delta: float) -> bool:
+	if core.enemies!=null and core.enemies.ambient.summons.pending():
+		core.enemies.ambient.summons.recover()
+		return false
 	update_costs.clear()
 	if not _enemy_spell_recovery_packet.is_empty() or not _interval_recovery.is_empty(): return false
 	if core.travel.active():
@@ -1529,6 +1538,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	core.calendar.definitions = host.controller.providers.definitions
 	core.bind_calendar_source(self)
 	core.actors.definitions = host.controller.providers.definitions
+	core.actors.forms.media_provider = weakref(host.controller.providers)
 	core.items.definitions = host.controller.providers.definitions
 	if host.controller.providers.magic_data != null: core.magic.definitions = host.controller.providers.definitions
 	core.gates.changed.connect(schedule_render)

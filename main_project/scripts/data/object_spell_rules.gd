@@ -10,7 +10,7 @@ const PROVIDERS := ["magic.open","magic.lock","magic.identify","magic.create-ite
 const GROUPS := ["humanoid","animals","undead","daedra","none"]
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["profiles"],"reference_domains":[DOMAIN,D.DOMAIN,"magic.casting","item.construction","npc.archetypes"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["profiles"],"reference_domains":[DOMAIN,D.DOMAIN,"magic.casting","item.construction","npc.archetypes","item.loot"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "Object magic uses profiles."
 func bundled_contributions() -> Array:
 	return [{"root":"res://content/magic","file":"object_models.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/object_models.json")}]
@@ -32,7 +32,13 @@ func validate_record(id: String, record: Dictionary) -> String:
 	if not D.keys(record,["schema","kind","value","provenance"]) or record.schema != VERSION or not record.provenance is Dictionary or record.provenance.is_empty(): return "Complete object schema and provenance required."
 	var p: Variant = record.value
 	if record.kind == "creation-choice":
-		if not D.keys(p,["label","profiles","category","material","style","quantity"]) or not p.label is String or p.label.is_empty() or p.label.length() > 256 or not p.profiles is Dictionary or p.profiles.is_empty() or not D.IDs.valid_id(p.category) or not p.material is String or (not p.material.is_empty() and not D.IDs.valid_id(p.material)) or not D.IDs.valid_id(p.style) or not D.N.integer(p.quantity,1,1000000): return "Explicit stable creation choice and quantity required."
+		if not p is Dictionary or not p.get("allow_drop",false) is bool: return "Optional temporary ground transfer policy must be boolean."
+		var choice_fields := ["label","profiles","category","material","style","quantity"]
+		if p.has("allow_drop"): choice_fields.append("allow_drop")
+		if p.has("enchantment"):
+			if not D.IDs.valid_id(p.enchantment): return "A stable temporary weapon enchantment is required."
+			choice_fields.append("enchantment")
+		if not D.keys(p,choice_fields) or not p.label is String or p.label.is_empty() or p.label.length() > 256 or not p.profiles is Dictionary or p.profiles.is_empty() or not D.IDs.valid_id(p.category) or not p.material is String or (not p.material.is_empty() and not D.IDs.valid_id(p.material)) or not D.IDs.valid_id(p.style) or not D.N.integer(p.quantity,1,1000000): return "Explicit stable creation choice and quantity required."
 		for body in p.profiles:
 			if not D.IDs.valid_id(body) or not D.IDs.valid_id(p.profiles[body]): return "Stable body-to-construction mapping required."
 		return ""
@@ -68,8 +74,13 @@ func validate_references(resources: Dictionary) -> Array:
 	for id: String in rows:
 		var r: Dictionary = rows[id].value; var p: Dictionary = r.value
 		if r.kind == "creation-choice":
+			if p.has("enchantment"):
+				var power: Dictionary = resources.get("item.loot:catalog",{}).get("records",{}).get(p.enchantment,{}).get("value",{})
+				if power.get("kind")!="magic-power" or power.has("artifact"):
+					issues.append({"source":id,"target":p.enchantment,"reason":"Temporary weapons require regular magic."})
 			for body in p.profiles:
 				var item: Dictionary = construction.get(p.profiles[body],{}).get("value",{})
+				if p.has("enchantment") and item.get("type")!="weapon": issues.append({"source":id,"reason":"Only an individual summoned weapon can carry regular magic."})
 				if item.get("kind") != "template" or body not in item.get("bodies",[]) or not item.get("styles",{}).get(p.category,{}).has(p.style) or (not p.material.is_empty() and p.material not in item.get("materials",[])) or (p.category == "weapon" and p.material.is_empty()): issues.append({"source":id,"reason":"Creation requires an existing compatible ITEM body/profile/style/material."})
 				if p.quantity > 1 and item.get("type") != "ammo": issues.append({"source":id,"reason":"Individual equipment creation requires quantity one."})
 			continue

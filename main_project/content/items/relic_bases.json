@@ -1,0 +1,107 @@
+{
+  "domain": "item.construction",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "relic-oghma",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-277",
+        "type": "goods",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 209,
+            "male-elf": 209,
+            "male-argonian": 209,
+            "male-khajiit": 209,
+            "female-human": 209,
+            "female-elf": 209,
+            "female-argonian": 209,
+            "female-khajiit": 209
+          },
+          "record": 2
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemTemplates, MAGIC.DEF",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "authority": "MAGIC-030 / ITEM-004"
+        }
+      }
+    },
+    {
+      "id": "relic-rose",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-019",
+        "type": "goods",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 254,
+            "male-elf": 254,
+            "male-argonian": 254,
+            "male-khajiit": 254,
+            "female-human": 254,
+            "female-elf": 254,
+            "female-argonian": 254,
+            "female-khajiit": 254
+          },
+          "record": 26
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemTemplates, MAGIC.DEF",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "authority": "MAGIC-030 / ITEM-004"
+        }
+      }
+    }
+  ]
+}

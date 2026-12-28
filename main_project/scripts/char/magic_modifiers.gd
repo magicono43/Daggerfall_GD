@@ -13,6 +13,8 @@ static func valid(v: Variant) -> bool:
 		if not D.keys(row,["id","kind","target","value"]) or not D.IDs.valid_id(row.id) or ids.has(row.id): return false
 		if row.kind == "skill":
 			if row.target != "dragonish" or row.value != 15: return false
+		elif row.kind=="magicka":
+			if row.target!="magicka" or not D.N.integer(row.value,1,1000000000): return false
 		elif row.kind not in ["attribute","cap"] or row.target not in preload("res://scripts/data/timed_effect_rules.gd").ATTRIBUTES or not D.N.integer(row.value,-1000000000 if row.kind == "attribute" else 0,1000000000): return false
 		ids[row.id] = true
 	return true
@@ -68,8 +70,8 @@ func validate_unchanged_attributes(scope: String, actor: String) -> bool:
 ## Opposite signs may end/repair independently. A currently masked total cannot
 ## authorize an unsafe future source configuration or unavailable NPC depletion.
 func validate_source_envelopes(record: Dictionary, timed: Array, sources: Array) -> bool:
-	var positive: Array = timed.duplicate(); var negative := []
-	for row: Dictionary in sources:
+	var positive := []; var negative := []
+	for row: Dictionary in timed+sources:
 		if int(row.value) < 0: negative.append(row)
 		else: positive.append(row)
 	var a: RefCounted = _owner.get_ref()
@@ -116,7 +118,6 @@ func prepare(caller: Object, request: Dictionary) -> Dictionary:
 	var derived: Dictionary = a._derive(record,sources,career)
 	if not derived.ok: return a._end(derived)
 	if not caller.modifier_request_current(request) or not a._actors.has(actor) or a._actors[actor].record.revision != old.record.revision: return a._end(fail("Actor/source retired during modifier preparation."))
-	if npc: derived.limits.magicka = old.derived.limits.magicka # NPC setup owns its level-based pool, not the player Intelligence formula.
 	if npc and int(old.record.current.fatigue) > 0 and int(derived.limits.fatigue) == 0: return a._end(fail("Required NPC source-change exhaustion adapter is unavailable."))
 	record.required_sources = a._source_receipts(derived.sources) if not npc or not derived.sources.is_empty() else []
 	for pool: String in record.current: record.current[pool] = mini(int(record.current[pool]),int(derived.limits[pool]))

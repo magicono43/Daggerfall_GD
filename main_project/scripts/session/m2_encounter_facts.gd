@@ -145,14 +145,19 @@ func _relation_facts(r: Dictionary, pair: Dictionary) -> Dictionary:
 	var npc: Dictionary = pair.observer_npc if pair.has("observer_npc") else core.enemies.sensory_actor(_scope,r.observer,true)
 	if not npc.ok: return npc
 	var hostile: bool = npc.reaction == "hostile" and r.target == core.player_actor
-	var ally := false
+	var summoned: Dictionary = core.enemies.ambient.summons.living
+	var ally: bool = summoned.has(r.observer) and r.target==core.player_actor
+	if ally: hostile = false
 	if r.target != core.player_actor:
 		var peer: Dictionary = core.enemies.sensory_actor(_scope,r.target,true)
 		if not peer.ok: return peer
 		ally = npc.team != "none" and npc.team == peer.team
+		if summoned.has(r.observer) or summoned.has(r.target):
+			ally = summoned.has(r.observer) and summoned.has(r.target)
+			hostile = not ally
 		# This bounded ordinary composition has no faction/quest hostility owner.
 		# Different teams alone do not fabricate a hostile relationship.
-	return {"ok":true,"allowed":a.living and b.living,"hostile":hostile,"ally":ally,"suppressed_observer":false,"suppressed_target":false,"protection":core.sensing.protects(r.observer,r.target),"quest_allowed":true,"provenance":"Published explicit hostile-to-player encounter and shared non-none team allies; NPC-owned per-caster peace; inter-enemy hostility unavailable"}
+	return {"ok":true,"allowed":a.living and b.living,"hostile":hostile,"ally":ally,"suppressed_observer":false,"suppressed_target":false,"protection":core.sensing.protects(r.observer,r.target),"quest_allowed":true,"provenance":"Encounter teams, active summoned allies and NPC per-caster peace"}
 func perception_context(r: Dictionary) -> Dictionary:
 	var pair := _pair(r,"observer","target")
 	return _perception_facts(r,pair)

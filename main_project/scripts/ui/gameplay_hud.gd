@@ -43,6 +43,7 @@ func _ready() -> void:
 	shell.core.player_combat.hand_equipped.connect(_hand_equipped)
 	shell.core.casting.routine_notice.connect(notify)
 	shell.core.casting.ready_cleared.connect(_clear_aim)
+	shell.core.items.utility.possession_expired.connect(_possession_expired)
 	shell.core.object_spells.door_result.connect(_door_result)
 	shell.core.object_spells.souls.settled.connect(_soul_settled)
 	shell.core.health_effects.applied.connect(_health_applied)
@@ -140,6 +141,12 @@ func _feedback(session: String, key: String, hold := 1.0, fallback := "") -> voi
 	var locale: String = shell.host.controller.providers.presentation.locale
 	var line := Book.text(shell.core.magic.definitions,locale,"feedback."+key,fallback)
 	notify(session,{"key":"magic.ready","context":key,"text":line,"group":"magic","hold_scale":hold})
+
+func _possession_expired(session: String, key: String) -> void:
+	if session != scope or scope.is_empty(): return
+	var locale: String = shell.host.controller.providers.presentation.locale
+	var line := Book.text(shell.core.magic.definitions,locale,"create.expired","A summoned item has vanished.")
+	notify(session,{"key":"magic.ready","context":"expired-"+key,"text":line,"supersedes":"created-"+key})
 
 func _soul_settled(session: String, outcome: String) -> void:
 	_feedback(session,outcome,1.5 if outcome in ["trap-success","trap-fail"] else 1.0)
@@ -292,7 +299,7 @@ func notify(session: String, descriptor: Dictionary) -> String:
 	elif descriptor.key in ["combat.equipping","combat.equipped"]:
 		descriptor.group = "equipment"
 	elif descriptor.key == "magic.choice":
-		descriptor.group = "magic-choice"
+		descriptor.group = descriptor.context if str(descriptor.context).begins_with("created-") else "magic-choice"
 	elif route == "announcement":
 		descriptor.group = "current-interaction"; descriptor.supersedes = "current-interaction"
 	if descriptor.has("mode") and not profile.is_empty():

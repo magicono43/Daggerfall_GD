@@ -78,6 +78,7 @@ if($Stage -in 'title-read','created-read','traits-read','created-first','created
             }
         }elseif($Stage -ne 'traits-read'){
             'Mods/WoodlandGate/mod.json','Mods/WoodlandGate/layout.json','Mods/WoodlandGate/arrival.json'
+            'Overrides/powers.json'
             if($Stage -ne 'created-changed'){'Overrides/landing.json'}
         }
         $fixtureFiles = @($fixtureFiles | ForEach-Object { "user/$_" })
@@ -110,6 +111,12 @@ if($Stage -in 'title-read','created-read','traits-read','created-first','created
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
         Copy-Item -Recurse -LiteralPath (Join-Path $TitleSeed $relative) -Destination $destination
     }
+}
+if($Stage -eq 'created-outside' -and !$Opening -and !$Gate){
+    $powers='tests/fixtures/created_powers.json'
+    $identity.files[$powers]=(Get-FileHash -LiteralPath "$project/$powers").Hash
+    New-Item -ItemType Directory -Force -Path "$run/user/Overrides" | Out-Null
+    Copy-Item -LiteralPath "$project/$powers" -Destination "$run/user/Overrides/powers.json"
 }
 foreach($name in @('BlueChalk','ColdDraft','WardRound','HallWork','SkyLedger','Brisienna','Tutorial')){
     $identity.files["content/faction_quest/$name.txt"]=(Get-FileHash -LiteralPath "$project/content/faction_quest/$name.txt").Hash

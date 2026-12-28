@@ -68,19 +68,30 @@ func save_validate(p: Dictionary) -> Dictionary:
 			if not D.keys(r,fields) or id != r.id or all_ids.has(id) or not D.N.integer(r.order,1,p.serial) or id != "timed-"+str(int(r.order)) or not D.IDs.valid_id(r.caster) or not D.IDs.valid_id(r.spell) or not D.N.integer(r.component,0,2147483646) or not D.IDs.valid_id(r.effect) or not D.IDs.valid_id(r.variant) or not r.source is String or r.source.length() != 64 or not r.source.is_valid_hex_number() or not D.N.integer(r.power,0,1000000000) or not D.N.integer(r.percentage,1,100) or not timestamp(r.expires_ms) or not D.N.integer(r.expires_fraction,0,999999999999): return fail("Invalid captured contribution identity/power/clock.")
 			if not r.origin is Dictionary or not D.IDs.valid_id(r.origin.get("bundle")) or not D.N.integer(r.origin.get("level"),1,1000000): return fail("Current effect bundle provenance required.")
 			var equipped: bool = r.origin.get("kind") == "equipment"
-			if equipped:
+			if r.origin.get("kind")=="item-event":
+				if not preload("res://scripts/magic/item_events.gd").check(a,actor,r): return fail("Released event and required item power disagree.")
+			elif r.origin.get("kind")=="link":
+				if not preload("res://scripts/magic/linked_attributes.gd").check(a,p.states,actor,r): return fail("Linked contributions require matching current endpoints.")
+			elif equipped:
 				var origin_fields := ["kind","bundle","level","item","power","trigger","slot"]
 				if not D.IDs.valid_id(r.origin.get("slot")): return fail("Required equipped slot missing.")
 				if r.origin.get("trigger") == "held":
 					if not timestamp(r.origin.get("reroll")) or not D.N.integer(r.origin.get("rest"),0,14): return fail("Held spell clock is missing.")
 					origin_fields.append_array(["reroll","rest"])
-				if not D.keys(r.origin,origin_fields) or r.origin.trigger not in ["held","absorption","skill"] or not r.origin.item is String or not r.origin.power is String: return fail("Current equipment source is missing.")
+				if r.origin.get("trigger")=="molag":
+					if not D.N.integer(r.origin.get("overflow"),0,1000000000): return fail("Invalid temporary magicka capacity.")
+					origin_fields.append("overflow")
+				if not D.keys(r.origin,origin_fields) or r.origin.trigger not in ["held","absorption","skill","molag"] or not r.origin.item is String or not r.origin.power is String: return fail("Current equipment source is missing.")
 			elif not D.keys(r.origin,["kind","bundle","level"]) or r.origin.kind not in ["spell","potion"]: return fail("Current effect bundle provenance required.")
 			if r.origin.kind == "potion":
 				if not _potion_valid(a,r,actor): return fail("A consumed potion requires its supported effect and source identity.")
 			elif r.origin.bundle.begins_with("dose-"): return fail("A dose cannot become a spell or an equipment effect.")
 			var model: Dictionary
-			if equipped and r.origin.trigger == "skill":
+			if r.origin.kind in ["link","item-event"]:
+				model = {"ok":true,"value":r.model}
+			elif equipped and r.origin.trigger=="molag":
+				model = {"ok":true,"value":a._core.get_ref().items.enchantments.held._definition({"trigger":"molag","strength":r.power}).model}
+			elif equipped and r.origin.trigger == "skill":
 				var skill: Dictionary = a._core.get_ref().items.enchantments.held._definition({"trigger":"skill"})
 				model = {"ok":true,"value":skill.model}
 			else: model = a.model(r.effect)
@@ -97,7 +108,11 @@ func save_validate(p: Dictionary) -> Dictionary:
 			if r.has("counter") and (not D.keys(r.counter,["chance","level"]) or not D.settings_reason({"chance":r.counter.chance},["chance"]).is_empty() or not D.N.integer(r.counter.level,1,1000000) or int(r.counter.level) != int(r.origin.level) or int(r.power) != Math.scaled(Math.chance(r.counter.chance,int(r.counter.level)),int(r.percentage))): return fail("Captured interception power/settings disagree.")
 			if periodic:
 				var context: Variant = r.periodic
-				if not D.keys(context,["level","magnitude","element","cast","fixed_raw","next_ms","next_fraction","sequence","utility_source"]) or not D.N.integer(context.level,1,1000000) or not D.settings_reason({"magnitude":context.magnitude},["magnitude"]).is_empty() or not preload("res://scripts/rule/effect_health_math.gd").magnitude_bound(context.magnitude,int(context.level)) or context.element not in D.ELEMENTS or context.cast != r.origin.bundle or int(context.level) != int(r.origin.level) or not D.N.integer(context.fixed_raw,0,1000000000) or not timestamp(context.next_ms) or not D.N.integer(context.next_fraction,0,999999999999) or not D.N.integer(context.sequence,0,9007199254740990) or not context.utility_source is String or context.utility_source.length() != 64: return fail("Safe captured periodic power, attribution and next phase required.")
+				var required := ["level","magnitude","element","cast","fixed_raw","next_ms","next_fraction","sequence","utility_source"]
+				if r.model.pulse.defense=="save-each-pulse":
+					required.append("save_origin")
+					if not context is Dictionary or context.get("save_origin") not in ["spell","item","contact","trap"] or r.caster==actor or r.origin.kind!="spell": return fail("External recurring save origin required.")
+				if not D.keys(context,required) or not D.N.integer(context.level,1,1000000) or not D.settings_reason({"magnitude":context.magnitude},["magnitude"]).is_empty() or not preload("res://scripts/rule/effect_health_math.gd").magnitude_bound(context.magnitude,int(context.level)) or context.element not in D.ELEMENTS or context.cast != r.origin.bundle or int(context.level) != int(r.origin.level) or not D.N.integer(context.fixed_raw,0,1000000000) or not timestamp(context.next_ms) or not D.N.integer(context.next_fraction,0,999999999999) or not D.N.integer(context.sequence,0,9007199254740990) or not context.utility_source is String or context.utility_source.length() != 64: return fail("Safe captured periodic power, attribution and next phase required.")
 				var magnitude: Dictionary = context.magnitude
 				if not Pools.magnitude_bound({"settings":{"magnitude":magnitude}},int(context.level),r.model) or not Pools.to_intake(int(r.power),r.model).ok: return fail("Captured periodic power exceeds the selected CHAR pool's intake domain.")
 				var low := Math.magnitude(magnitude,int(context.level),int(magnitude.base_min),int(magnitude.plus_min))
@@ -169,6 +184,10 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	for actor: String in recipients:
 		if not chars.has(actor) or chars[actor].record.current.health <= 0: return fail("Active effects require their current living recipient.")
 		for r: Dictionary in p.states.get(actor,{}).values():
+			if r.origin.kind=="link" and (r.caster!=payloads["base/character"].get("player") or int(r.expires_ms)>int(clock.get("timestamp","0"))+int(r.model.link.minutes)*60000): return fail("Invalid link source or deadline.")
+			if r.origin.kind=="item-event":
+				var profile: Dictionary = _owner.get_ref()._core.get_ref().items.enchantments.profile(r.spell)
+				if int(r.expires_ms)-int(clock.get("timestamp","0"))>int(profile.events[r.origin.trigger].minutes)*60000: return fail("Invalid released item deadline.")
 			if Shares.due(r) <= int(clock.get("timestamp","0")): return fail("Expired contribution cannot be captured as active.")
 			if r.has("periodic") and int(r.periodic.next_ms)+(1 if int(r.periodic.next_fraction) > 0 else 0) <= int(clock.get("timestamp","0")): return fail("Settle every due periodic payload before native capture.")
 		var rows: Array = preload("res://scripts/magic/timed_effects.gd").numeric_rows(p.states.get(actor,{}),p.damage.get(actor,{}))

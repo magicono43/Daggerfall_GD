@@ -582,7 +582,7 @@
         "variants": [
           "charm.default"
         ],
-        "classic": [],
+        "classic": [{"type":34,"subtype":-1,"variant":"charm.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,
@@ -783,7 +783,7 @@
         "variants": [
           "pacify-humanoid.default"
         ],
-        "classic": [],
+        "classic": [{"type":33,"subtype":2,"variant":"pacify-humanoid.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,

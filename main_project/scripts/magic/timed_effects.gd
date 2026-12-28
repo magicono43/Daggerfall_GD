@@ -33,6 +33,7 @@ var _deadlines := {} # Per-recipient minima, rebuilt only for changed recipients
 var _next_advance := Calendar.MAX
 var _next_freeze := Calendar.MAX
 var _retire_pending := {} # Defeated recipients awaiting the current vital consumer.
+var _unlinks := {} # Only the surviving end of a retired connection.
 var _hud_revision := 0
 var _hud_stamp := []
 var persistence: RefCounted
@@ -71,10 +72,36 @@ func model(id: String) -> Dictionary:
 		p["family"] = "timed"
 		_models[id] = p
 	return {"ok":true,"value":_models[id].duplicate(true)}
+func reaction_group(scope: String, group: int) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if scope!=_scope or not ready() or group<0 or group>10: return fail("Current social group required.")
+	var sources: Array = c.items.enchantments.equipped_artifacts(c.player_actor,"masque")
+	if sources.is_empty(): return {"ok":true,"amount":0}
+	var actor: Dictionary = c.actors.talk_inputs(scope,"")
+	if not actor.ok: return actor
+	return {"ok":true,"amount":int(actor.personality)/int(sources[0].power.divisor)}
+
+signal membership_context_changed
+var _membership_revision := 0
+
+func identity_changed(owner: RefCounted, record: Dictionary, was_vampire: bool) -> void:
+	var c: RefCounted = _core.get_ref()
+	if owner!=c.actors.forms or not ready() or not is_same(record,c.actors._actors[c.player_actor].record): return
+	var changed: bool = was_vampire!=record.get("transformation",{}).get("vampire",false)
+	if changed: _membership_revision += 1
+	career.identity_changed(record)
+	if changed and ready() and record.session==_scope: membership_context_changed.emit()
+
+func membership_context(scope: String, actor: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if scope!=_scope or actor!=c.player_actor or not c.actors._current_actor(scope,actor): return {}
+	var form: Dictionary = c.actors._actors[actor].record.get("transformation",{})
+	return {"set":"vampire" if form.get("vampire",false) else "ordinary","revision":_membership_revision}
+
 func service_binding() -> Dictionary:
-	return {"role":"magic-timed","owner":"MAGIC","lifetime":"session","ready":true,"required":true,"provider":self,"disclosed_effects":true,"calendar_due_work":true,"calendar_schedule":{"id":"magic-timed","version":1,"after":[],"interacts":[]},"rest_participant":{"id":"magic-timed","version":1,"required":true,"fallback":"block","roles":["guard"]}}
+	return {"role":"magic-timed","owner":"MAGIC","lifetime":"session","ready":true,"required":true,"provider":self,"reaction_groups":true,"membership_set":true,"disclosed_effects":true,"calendar_due_work":true,"calendar_schedule":{"id":"magic-timed","version":1,"after":[],"interacts":[]},"rest_participant":{"id":"magic-timed","version":1,"required":true,"fallback":"block","roles":["guard"]}}
 func ready() -> bool: return _scope == _core.get_ref().snapshot().session and not _scope.is_empty()
-func capture_ready() -> bool: return _change.is_empty() and _application.is_empty() and _expiry.is_empty() and _removal.is_empty() and _retire_pending.is_empty() and shields._pending.is_empty() and utility.capture_ready() and attribute_damage._work.is_empty() and calendar_facade.capture_ready()
+func capture_ready() -> bool: return _change.is_empty() and _application.is_empty() and _expiry.is_empty() and _removal.is_empty() and _retire_pending.is_empty() and _unlinks.is_empty() and shields._pending.is_empty() and utility.capture_ready() and attribute_damage._work.is_empty() and calendar_facade.capture_ready()
 func has_effects() -> bool: return not _states.is_empty() or not attribute_damage._states.is_empty()
 func before_time(endpoint := -1) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
@@ -112,7 +139,9 @@ static func stat_rows(records: Dictionary) -> Array:
 			result.append({"id":id,"kind":"skill","target":r.model.attribute,"value":int(r.power)})
 			continue
 		if r.model.action != "fortify" or id not in effective: continue
-		result.append({"id":id,"kind":"attribute","target":r.model.attribute,"value":int(r.power)})
+		if r.origin.get("trigger")=="molag" and r.origin.overflow>0:
+			result.append({"id":id+"-overflow","kind":"magicka","target":"magicka","value":int(r.origin.overflow)})
+		result.append({"id":id,"kind":"attribute","target":r.model.attribute,"value":-int(r.power) if r.get("origin",{}).get("negative",false) else int(r.power)})
 		if r.model.cap_bonus > 0: result.append({"id":id+"-cap","kind":"cap","target":r.model.attribute,"value":int(r.model.cap_bonus)})
 	return result
 static func group_key(r: Dictionary) -> String:
@@ -221,7 +250,7 @@ func modifier_consequence_context(request: Dictionary) -> Dictionary:
 	var origin: Variant = work.get("origin",{})
 	if origin is Dictionary and origin.is_empty(): return neutral
 	if not attribute_damage.valid_source(origin): return fail("Current attribute source provenance is unavailable.")
-	if origin.kind == "spell": return {"ok":true,"attribution":{"source":origin.caster,"cause":"spell-attribute","component":origin.profile},"physical":{}}
+	if origin.kind in ["spell","artifact"]: return {"ok":true,"attribution":{"source":origin.caster,"cause":"spell-attribute","component":origin.profile},"physical":{}}
 	return fail("Known condition provenance requires its exact current condition owner.")
 func _publish(actor: String, records: Dictionary, operation: String, damage: Variant = null, permanent: Variant = null) -> Dictionary:
 	if _publishing or not shields._pending.is_empty(): return fail("Effect publication or protected health settlement is already in progress.")
@@ -439,6 +468,7 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 			var phase := _first_pulse(clock,p)
 			if not phase.ok: return phase
 			records[id]["periodic"] = {"level":int(payload.power.level),"magnitude":entry.settings.magnitude.duplicate(true),"element":payload.selection.settings.element,"cast":payload.cast,"fixed_raw":raw,"next_ms":phase.whole,"next_fraction":phase.fraction,"sequence":0,"utility_source":_source(payload,entry,100,component)}
+			if p.pulse.defense=="save-each-pulse": records[id].periodic["save_origin"] = preload("res://scripts/magic/countermagic.gd").origin(payload)
 	var began := Time.get_ticks_usec() if not stat_probe.is_empty() else 0
 	var fits := fits_stats(target,records)
 	if began and not stat_probe.is_empty():
@@ -541,9 +571,12 @@ func reward_attributes_valid(record: Dictionary) -> bool:
 
 ## Safe envelope includes weaker strongest-only sources that can later resume.
 static func potential_stat_rows(records: Dictionary) -> Array:
-	var sum := {}; var strongest := {}
+	var sum := {}; var strongest := {}; var penalties := []
 	for r: Dictionary in records.values():
 		if r.model.action != "fortify": continue
+		if r.get("origin",{}).get("negative",false):
+			penalties.append({"kind":"attribute","target":r.model.attribute,"value":-int(r.power)})
+			continue
 		for pair in [["attribute",int(r.power)],["cap",int(r.model.cap_bonus)]]:
 			var key: String = pair[0]+"/"+r.model.attribute
 			if r.model.stacking == "strongest": strongest[key] = maxi(int(strongest.get(key,0)),pair[1])
@@ -553,6 +586,7 @@ static func potential_stat_rows(records: Dictionary) -> Array:
 		for kind in ["attribute","cap"]:
 			var key: String = kind+"/"+attribute
 			result.append({"kind":kind,"target":attribute,"value":int(sum.get(key,0))+int(strongest.get(key,0))})
+	result.append_array(penalties)
 	return result
 func removal_owner(owner: Object, request: Dictionary) -> bool:
 	var c: RefCounted = _core.get_ref()
@@ -568,7 +602,7 @@ func remove_contributions(owner: Object, request: Dictionary) -> Dictionary:
 		var damage: Dictionary = attribute_damage._states.get(request.actor,{}).duplicate(true)
 		var removed := []
 		for id: String in request.ids:
-			if records.has(id) and records[id].origin.kind != "equipment": records.erase(id); removed.append(id)
+			if records.has(id) and records[id].origin.kind not in ["equipment","link"]: records.erase(id); removed.append(id)
 			elif damage.has(id) and (owner == c.provider or (owner == c.health_effects.counter and damage[id].dispellable and damage[id].source.kind == "spell")): damage.erase(id); removed.append(id)
 		if owner == c.health_effects.counter or owner == c.provider:
 			var clock: Dictionary = c.calendar.query()
@@ -750,18 +784,35 @@ func rest_query(_packet: Dictionary) -> Dictionary:
 	# positive revisions. Offset it so the first real publication also advances
 	# the projection, without inventing an effect or mutating the owner cursor.
 	return {"kind":"blocked" if not capture_ready() or statuses(_core.get_ref().player_actor).paralyzed else "allowed","revision":_revision+1,"reason":"restricted" if not capture_ready() or statuses(_core.get_ref().player_actor).paralyzed else "complete","cutoff":-1}
+func _unlink_peer(actor: String) -> void:
+	for row: Dictionary in _states.get(actor,{}).values():
+		if row.origin.kind!="link": continue
+		var peer: String = row.caster if row.origin.negative else row.origin.victim
+		var id := "timed-"+str(int(row.order)+(1 if row.origin.negative else -1))
+		_unlinks[id] = peer
+
 func actor_removed(scope: String, actor: String) -> void:
 	if scope != _scope: return
+	_unlink_peer(actor)
 	if _change.get("actor") == actor: _change.clear()
 	if _removal.get("request",{}).get("actor") == actor:
 		_removal.result = {"ok":true,"removed":_removal.removed.duplicate(),"kind":"recipient-retired"}; _removal.erase("records"); _removal.erase("damage")
 	_states.erase(actor); attribute_damage._states.erase(actor); _mod_revisions.erase(actor); _retire_pending.erase(actor); _reindex(actor)
 	if attribute_damage._work.get("request",{}).get("actor") == actor: attribute_damage._work.clear()
 func actor_defeated(event: Dictionary) -> void:
+	if event.session==_scope: _unlink_peer(event.actor)
 	if event.session == _scope and (_states.has(event.actor) or attribute_damage._states.has(event.actor)): _retire_pending[event.actor] = true
 func drain_retirements() -> Dictionary:
 	if not _application.is_empty() or not _expiry.is_empty(): return {"ok":true}
 	var c: RefCounted = _core.get_ref()
+	for id: String in _unlinks.keys():
+		var peer: String = _unlinks[id]
+		if _states.get(peer,{}).has(id) and not _retire_pending.has(peer):
+			var next: Dictionary = _states[peer].duplicate(true)
+			next.erase(id)
+			var ended := _publish(peer,next,"unlink-"+id)
+			if not ended.ok: return ended
+		_unlinks.erase(id)
 	for actor: String in _retire_pending.keys():
 		if c.actors._actors.has(actor):
 			var result := _publish(actor,{},"recipient-retirement-"+actor,{})
@@ -785,7 +836,7 @@ func warning_losses(records: Dictionary, effective: Array, free_action: bool) ->
 	for id: String in effective:
 		var r: Dictionary = records[id]
 		if r.model.action == "paralysis" and free_action: continue
-		var due := Calendar.MAX if r.get("origin",{}).get("kind") == "equipment" else _due(r)
+		var due := Calendar.MAX if r.get("origin",{}).get("kind") == "equipment" and r.origin.trigger!="molag" else _due(r)
 		if not cohorts.has(due): cohorts[due] = []
 		cohorts[due].append(r)
 	# Strongest-only reserves age while suppressed. Count a genuine
@@ -808,7 +859,7 @@ func warning_losses(records: Dictionary, effective: Array, free_action: bool) ->
 			if p.stacking == "strongest" and action not in Rules.COUNTERS:
 				var next := -INF
 				for row: Dictionary in reserves.get(group_key(r),[]):
-					if row.get("origin",{}).get("kind") == "equipment" or _due(row) > due:
+					if (row.get("origin",{}).get("kind") == "equipment" and row.origin.trigger!="molag") or _due(row) > due:
 						next = maxf(next,comparison_strength(row))
 				if next < comparison_strength(r): losses[r.id] = "expires" if next == -INF else "weakens"
 				continue
@@ -940,7 +991,12 @@ func disclosed_effects(scope: String, actor: String, text := {}) -> Dictionary:
 			labels[r.effect] = hud_label(read.record.value.label) if read.ok else r.effect.capitalize()
 		if equipment:
 			var active: bool = id in effective
-			groups[key].components.append({"id":id,"label":labels[r.effect],"lifetime":text.get("equipped","while equipped"),"effective":active,"suppressed":not active,"warning":false})
+			var duration: String = text.get("equipped","while equipped")
+			var label: String = labels[r.effect]
+			if r.origin.trigger=="molag":
+				duration = _lifetime(r,maxi(0,_due(r)-now),text)
+				label = item_label
+			groups[key].components.append({"id":id,"label":label,"lifetime":duration,"effective":active,"suppressed":not active,"warning":false})
 			continue
 		var left: int = maxi(0,_due(r)-now)
 		var lifetime := _lifetime(r,left,text)
@@ -955,8 +1011,9 @@ func disclosed_effects(scope: String, actor: String, text := {}) -> Dictionary:
 			if warning: lifetime = text.get(losses[id],losses[id]+" in")+" "+lifetime
 		if r.model.action == "shield": lifetime = "%d/%d %s, %s" % [r.shield.remaining,r.shield.starting,text.get("absorption","absorption"),lifetime]
 		if r.model.action == "elemental-resistance": lifetime = "%d%% %s, %s" % [r.power,text.get("cancellation","cancellation"),lifetime]
-		if not current_profiles.has(r.effect): current_profiles[r.effect] = _models.get(r.effect,{}).get("timing",r.model.timing)
-		if current_profiles[r.effect] != r.model.timing: lifetime += " ("+text.get("saved","saved timing")+")"
+		if r.model.has("timing"):
+			if not current_profiles.has(r.effect): current_profiles[r.effect] = _models.get(r.effect,{}).get("timing",r.model.timing)
+			if current_profiles[r.effect] != r.model.timing: lifetime += " ("+text.get("saved","saved timing")+")"
 		groups[key].components.append({"id":id,"label":labels[r.effect],"lifetime":lifetime,"effective":not suppressed,"suppressed":suppressed,"warning":warning})
 		if r.get("portions",[]).size() > 1:
 			_disclose_portions(groups,spells,actor,r,text,labels[r.effect],now,suppressed)
@@ -1007,9 +1064,11 @@ func time_committed(event: Dictionary) -> void:
 				moved = true
 		if moved: _reindex(actor)
 func retire(scope: String) -> void:
+	if scope==_scope: _unlinks.clear()
 	if scope != _scope: return
 	stat_probe.clear()
 	calendar_facade.retire()
+	_membership_revision = 0
 	career.retire()
 	utility.retire()
 	shields.retire()

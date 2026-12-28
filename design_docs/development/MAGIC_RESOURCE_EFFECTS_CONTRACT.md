@@ -165,7 +165,12 @@ remains separately validated by its owner. The focused fixture runs the actual
 NPC selector at full health with fatigue/magicka deficits and checks both costs,
 real pool recovery and early/full-source recast rejection.
 
-Optional linked fortification, cross-pool conversion/formulas, recurring transfers,
+IMP-034 adds a distinct [temporary attribute pair](MAGIC_ATTRIBUTE_DAMAGE_CONTRACT.md)
+and Mace of Molag Bal. The latter measures actual magicka loss or, on an
+empty victim pool, Strength loss. Only the wielder's accumulated benefit
+expires after the last success. Victim loss follows normal recovery rules.
+These use their own admitted models. Generic linked pool fortification,
+cross-pool conversion/formulas, recurring transfers,
 classic import, additional actor adapters and broad platform qualification remain
 outside this delivered resource increment. They are not accepted via arbitrary
 profile fields or silently treated as baseline resource effects.

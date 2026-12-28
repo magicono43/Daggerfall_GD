@@ -19,10 +19,9 @@ UI/AV consume committed outcomes and ordinary casting/projectile/impact events.
 The two first-party providers are `magic.timed-regeneration` and
 `magic.timed-damage-over-time`, version 1.0.0. Effect definitions require duration
 and magnitude. `magic.timed:profiles` supplies the family model, including
-`pulse: {interval_units, magnitude: per-tick|fixed, defense: retained}`. Duration
-and interval independently use the selected timing profile's units; interval is
-a positive integer up to 1,000,000. Unsupported recurring saves/full-strength
-gates, other pools and arbitrary callbacks reject publication. Existing timing
+`pulse: {interval_units, magnitude: per-tick|fixed, defense: retained}` by
+default. Duration and interval independently use the selected timing profile's
+units. Interval is a positive integer up to 1,000,000. Existing timing
 profiles support shared calendar boundaries and relative calendar/gameplay time,
 with explicit advance/freeze behavior during authorized simulated time.
 
@@ -33,8 +32,17 @@ shared profiles align the interval to its global period. Zero duration creates
 no contribution or payload. Default magnitude is fresh inclusive base/increment
 draws per genuine pulse using captured caster level and the admission-time
 retained percentage. Fixed mode retains initial raw magnitude. No tick recaptures
-caster stats, saves, payment, interception or casting practice. Full-health ticks
-discard excess; ordinary damage/combat does not break regeneration.
+caster stats, payment, interception or casting practice. Full-health ticks
+discard excess. Ordinary damage does not break regeneration.
+
+IMP-034 adds two explicit alternatives for **later** pulses. Use
+`full-after-admission` for 100 percent or `save-each-pulse` for a fresh
+RULE-017 save on an external living recipient. The latter retains
+`periodic.save_origin` for the permission check. A disallowed save uses
+full power. MAGIC checks the current defender, retaining each assigned
+percentage only through that pulse's intake and release. Native preflight
+checks the saved origin against the required source. Initial intake still
+uses admission in either case. An unfinished pulse blocks capture.
 
 Source-local extension/refresh preserves power, defense, attribution and next
 phase without an initial payload or magnitude reroll. The source includes caster,

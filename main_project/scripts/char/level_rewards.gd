@@ -27,17 +27,59 @@ func _remaining(draft: Dictionary) -> int:
 	for id in draft.start: remaining -= draft.working[id]-draft.start[id]
 	return remaining
 
+## Only an exact in-progress ITEM use can append a book. There are no
+## callbacks between retiring that possession and publishing the claim.
+func consume_book(owner: Object, actor: String, key: String) -> Dictionary:
+	var a: RefCounted = _owner.get_ref()
+	var c: RefCounted = a._core.get_ref()
+	var items: RefCounted = c.items
+	var use: Dictionary = items._using
+	if owner!=items.enchantments or _busy or active() or actor!=c.player_actor or use.is_empty() or not items.use_current(use.owner.get_ref(),use.target): return fail("Current book use required.")
+	var item: Dictionary = items._possessions.get(key,{})
+	var power: Dictionary = owner.artifact(item,"oghma")
+	if power.is_empty() or not owner.can_use(item) or item.state.equipped or item.condition<=0 or use.target.actor!=actor or item.id!=use.target.id or item.revision!=use.target.item_revision or item.custody.container!=use.target.inventory: return fail("The book is unavailable.")
+	var begun: Dictionary = a._begin(use.target.session,{},actor)
+	if not begun.ok: return begun
+	var record: Dictionary = a._actors[actor].record
+	if record.current.health<=0 or record.revision>=a.MAXIMUM: return a._end(fail("The reward is unavailable."))
+	var claim := {"kind":"oghma","item":item.id.duplicate(),"profile":item.state.provenance.enchantment,"signature":item.state.provenance.power,"points":power.points}
+	use.spent = true
+	items.retire_used_unit(key)
+	record.progression.pending.append(claim)
+	record.revision += 1
+	return a._end({"ok":true,"committed":true,"kind":"oghma"})
+
+func valid_queue(p: Dictionary) -> bool:
+	if not p.get("pending") is Array: return false
+	var level: int = p.actual_level
+	var books := {}
+	var items: RefCounted = _owner.get_ref()._core.get_ref().items
+	for claim in p.pending:
+		if not claim is Dictionary: return false
+		if claim.get("kind")=="level":
+			level += 1
+			if claim!={"kind":"level","level":level}: return false
+			continue
+		if claim.get("kind")!="oghma" or claim.size()!=5 or not items.collections._valid_id(claim.get("item"),"item") or books.has(claim.item.number) or not claim.get("profile") is String: return false
+		var power: Dictionary = items.enchantments.profile(claim.profile)
+		if not power.ok or power.signature!=claim.get("signature") or power.powers[0].trigger!="oghma" or claim.get("points")!=power.powers[0].points: return false
+		books[claim.item.number] = true
+	return level==p.earned_target
+
 func valid_saved(p: Dictionary, hp: int, policy: Dictionary) -> bool:
 	var d: Variant = p.get("draft")
 	var r: Dictionary = policy.progression.reward
 	if not d is Dictionary: return false
 	if d.is_empty(): return true
 	if not r.defer or p.pending.is_empty() or d.size() != 8 or d.get("claim") != p.pending[0]: return false
-	if not F.integer(d.get("pool"),int(r.pool_min),int(r.pool_max)) or not F.integer(d.get("hp"),hp,hp) or not F.integer(d.get("roll"),F.floor_ratio(hp,int(r.hp_divisor)),hp): return false
-	if not F.integer(d.get("endurance"),int(policy.attributes.endurance.min),int(policy.attributes.endurance.max)) or not F.integer(d.get("gain"),1,1000000000): return false
 	var a: RefCounted = _owner.get_ref()
-	var growth: Dictionary = a._formula("char.growth",d.endurance)
-	if not growth.ok or d.gain != Rule.gain(d.roll,growth.value,r): return false
+	if d.claim.kind=="oghma":
+		if d.get("pool")!=d.claim.points or d.get("hp")!=0 or d.get("roll")!=0 or d.get("endurance")!=0 or d.get("gain")!=0: return false
+	else:
+		if not F.integer(d.get("pool"),int(r.pool_min),int(r.pool_max)) or not F.integer(d.get("hp"),hp,hp) or not F.integer(d.get("roll"),F.floor_ratio(hp,int(r.hp_divisor)),hp): return false
+		if not F.integer(d.get("endurance"),int(policy.attributes.endurance.min),int(policy.attributes.endurance.max)) or not F.integer(d.get("gain"),1,1000000000): return false
+		var growth: Dictionary = a._formula("char.growth",d.endurance)
+		if not growth.ok or d.gain != Rule.gain(d.roll,growth.value,r): return false
 	if not a._permanent(d.get("start"),policy.attributes) or not a._permanent(d.get("working"),policy.attributes): return false
 	for id in d.start:
 		if d.working[id] < d.start[id]: return false
@@ -63,7 +105,7 @@ func rest_claim_due(scope: String) -> bool:
 	var reward: Dictionary = a._policy.value.progression.reward
 	return reward.automatic and not reward.get("rest_requires_safety",false) \
 		and p.policy.mode == "vanilla-ranked-v1" and not p.pending.is_empty() and p.draft.is_empty() \
-		and c.rest.dismissing_sleep(scope,c.player_actor,p.last_advancement.instant)
+		and p.pending[0].kind=="level" and c.rest.dismissing_sleep(scope,c.player_actor,p.last_advancement.instant)
 
 func safety(scope: String, layer := "") -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
@@ -100,7 +142,7 @@ func _begin(scope: String, layer: String, expected_level: int) -> Dictionary:
 	if not begun.ok: return begun
 	var record: Dictionary = a._actors[actor].record
 	var p: Dictionary = record.progression
-	if p.pending.is_empty() or p.pending[0] != {"kind":"level","level":expected_level} or expected_level != p.actual_level+1: return a._end(fail("That reward is no longer pending."))
+	if p.pending.is_empty() or p.pending[0].get("level",expected_level)!=expected_level or expected_level!=p.actual_level+1: return a._end(fail("That reward is no longer pending."))
 	var career: Dictionary = a._career(record.career,record.choices)
 	if not career.ok: return a._end(career)
 	var r: Dictionary = a._policy.value.progression.reward
@@ -109,7 +151,11 @@ func _begin(scope: String, layer: String, expected_level: int) -> Dictionary:
 		c.gates.release(hold,HOLD)
 		return a._end(fail("The sheet changed while preparing this reward."))
 	var prepared: bool = p.draft.is_empty()
-	if prepared:
+	if prepared and p.pending[0].kind=="oghma":
+		p.draft = {"claim":p.pending[0].duplicate(true),"pool":p.pending[0].points,"hp":0,"roll":0,"endurance":0,"gain":0,
+			"start":record.attributes.duplicate(),"working":record.attributes.duplicate()}
+		record.revision += 1
+	elif prepared:
 		var growth: int = a._actors[actor].derived.formulas.growth.value
 		if record.base_health+Rule.gain(career.hp,growth,r) > a.MAXIMUM:
 			c.gates.release(hold,HOLD)
@@ -225,7 +271,7 @@ func _commit(a: RefCounted, ticket: Dictionary, entry: Dictionary, view: Diction
 	var next := _candidate(record,view)
 	next.revision += 1
 	next.progression = record.progression.duplicate(false)
-	next.progression.actual_level = view.claim.level
+	if view.claim.kind=="level": next.progression.actual_level = view.claim.level
 	next.progression.pending = record.progression.pending.slice(1)
 	next.progression.draft = {}
 	var timed: RefCounted = a._core.get_ref().timed_effects
@@ -241,4 +287,4 @@ func _commit(a: RefCounted, ticket: Dictionary, entry: Dictionary, view: Diction
 	entry.record = next
 	entry.derived = derived
 	_release()
-	return {"ok":true,"confirmed":true,"level":view.claim.level,"gain":view.gain,"discarded":view.remaining,"pending":next.progression.pending.size()}
+	return {"ok":true,"confirmed":true,"reward":view.claim.kind,"level":next.progression.actual_level,"gain":view.gain,"discarded":view.remaining,"pending":next.progression.pending.size()}

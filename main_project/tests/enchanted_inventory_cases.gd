@@ -264,6 +264,7 @@ func _ring(h: RefCounted) -> bool:
 	inv.set_mode("equip")
 	await h.frames(2)
 	var original := record("regular-035")
+	var agility: int = c.actors.attribute_projection(scope,actor,"agility").raw
 	var rolled := 0
 	for index in 3:
 		var ring := record("regular-035")
@@ -274,6 +275,8 @@ func _ring(h: RefCounted) -> bool:
 		var held: Array = c.timed_effects._states.get(actor,{}).values().filter(func(r): return r.origin.kind == "equipment" and r.effect == "fortify-strength")
 		h.check("Linked held source count "+str(index),0 if index == 1 else 1,held.size())
 		h.check("Equipped state "+str(index),index != 1,next.state.equipped)
+		if h.stage=="special-powers":
+			h.check("Released equip and unequip boons refresh by unit",agility+(1 if index==0 else 3),c.actors.attribute_projection(scope,actor,"agility").raw)
 		if index == 1:
 			h.check("Removal is free and freezes power",true,next.condition == ring.condition and next.state.resources.get("held-power") == rolled)
 		else:
@@ -332,7 +335,7 @@ func run(h: RefCounted) -> bool:
 	if h.stage == "special-powers":
 		if not await _continuous(h): return false
 		if not await _combat(h): return false
-		return _npc(h)
+		return await _artifacts(h)
 	return true
 
 func _negative_cases(h: RefCounted) -> void:
@@ -351,6 +354,19 @@ func _negative_cases(h: RefCounted) -> void:
 	row.value.powers[0].cost = 10
 	row.value.powers.append(row.value.powers[0].duplicate(true))
 	h.check("Unschedulable repeated use is rejected",false,Magic.reason(row.value).is_empty())
+	row.value.use_schedule = "shared-release"
+	h.check("group cannot invent an original slot",false,Magic._profile_issue(row,inputs).is_empty())
+	row.value.powers.back().added = true
+	h.check("explicit ordered extension accepted",true,Magic.reason(row.value).is_empty() and Magic._profile_issue(row,inputs).is_empty())
+	row.value.powers.back().spell = "missing-added-spell"
+	h.check("missing added member points to powers","powers",Magic._profile_issue(row,inputs).get("token"))
+	row.value.events = {"breaks":{"trigger":"breaks"}}
+	h.check("Recursive break rejected",false,Magic.reason(row.value).is_empty())
+	row.value.erase("events")
+	row.value.powers[0].charges = {"maximum":2,"debit":3,"minutes":1}
+	h.check("Charge debit exceeds maximum",false,Magic.reason(row.value).is_empty())
+	row.value.powers[0].erase("charges")
+	row.value.erase("use_schedule")
 	row.value.powers.pop_back()
 	source.fields.data = {"provider":"broken","token":"source"}
 	source.value.data.type = 1
@@ -389,7 +405,14 @@ func _contact(h: RefCounted, target: String, index: int, amount: int) -> Diction
 		var lost: Dictionary = physical.resolve(request)
 		physical.faults.erase("after_strike")
 		h.check("Lost paid strike acknowledgement","physical_phase_ack_lost",lost.get("kind"))
+	var scans: int = c.items.encounter_scans
+	var start := Time.get_ticks_usec()
 	var result: Dictionary = physical.resolve(request)
+	if not h.observations.has("settle_usec"): h.observations.settle_usec = {}
+	h.observations.settle_usec[id] = Time.get_ticks_usec()-start
+	if not h.observations.has("settle_scans"): h.observations.settle_scans = {}
+	h.observations.settle_scans[id] = c.items.encounter_scans-scans
+	if index == 1: h.check("Paid contact reuses qualified possessions",true,c.items.encounter_scans-scans <= 1)
 	if not result.ok: return result
 	h.check("Same contact retry "+id,true,result == physical.resolve(request))
 	var released: Dictionary = physical.release_target(c.player_combat,id)
@@ -451,6 +474,219 @@ func _combat(h: RefCounted) -> bool:
 		h.check("No retained combat wear "+id,true,c.items.condition._combat_requests.is_empty())
 	return true
 
+func _artifacts(h: RefCounted) -> bool:
+	var rules = preload("res://scripts/magic/artifact_combat.gd")
+	for team in ["vermin","spriggans","bears","tigers","spiders","scorpions"]:
+		h.check("Namira excludes "+team,0,rules.retaliation(team,5))
+	h.check("odd Daedra and undead",[2,10],[rules.retaliation("daedra",5),rules.retaliation("undead",5)])
+	var inv: RefCounted = h.shell.inventory_view
+	if _error(h,"Open artifact inventory",h.shell.open_inventory()): return false
+	await h.frames(2)
+	inv.set_mode("equip")
+	await h.frames(2)
+	for pair in [["namira","ring-first"],["star","amulet-first"],["razor","right-hand"]]:
+		var item := record("artifact-"+pair[0])
+		if _error(h,"Wear "+pair[0],inv.activate(inv._capture(item,inv.context,pair[1]))): return false
+		await h.frames(2)
+	inv.close()
+	await h.frames(3)
+	if not _npc(h): return false
+	var profile: Dictionary = c.object_spells.model("soul-trap")
+	var target := ""
+	for candidate: String in c.enemies.sensory_roster(scope):
+		if c.object_spells.souls.eligible(candidate,profile.value).eligible and c.actors.vital_projection(scope,candidate).current.health>4:
+			target = candidate
+			break
+	h.check("eligible live soul",true,not target.is_empty())
+	if target.is_empty(): return false
+	var key: String = c.items._id_key(ids["artifact-star"])
+	for i in 5:
+		var hp: int = c.actors.vital_projection(scope,target).current.health
+		if hp<1: break
+		var before: int = record("artifact-razor").condition
+		var contact := _contact(h,target,10+i,1)
+		if _error(h,"Razor contact",contact): return false
+		var strike: Dictionary = contact.component.outcomes.strike
+		var ordinary: int = contact.component.outcomes.wear.results[0].applied
+		h.check("ordinary wear plus only accepted special cost",before-ordinary-int(strike.get("cost",0)),record("artifact-razor").condition)
+		if strike.kind=="resisted": continue
+		h.check("captured HP and paid attempt",hp,strike.get("cost"))
+		h.check("one lethal result",true,contact.component.death and contact.component.actual_loss==0)
+		break
+	h.check("automatic capture without a mark",true,c.items.utility._stored.has(key))
+	if not c.items.utility._stored.has(key): return false
+	if _error(h,"Open Star",h.shell.open_inventory()): return false
+	await h.frames(2)
+	inv.set_mode("use")
+	await h.frames(2)
+	var star := record("artifact-star")
+	var release: Dictionary = inv.activate(inv._capture(star,inv.context,"amulet-first"))
+	h.check("release stored soul","star-release",release.get("kind"))
+	h.check("reusable empty Star",true,not c.items.utility._stored.has(key) and record("artifact-star").condition==star.condition)
+	inv.dismiss_feedback()
+	inv.close()
+	await h.frames(2)
+	return await _mace(h)
+
+func _mace(h: RefCounted) -> bool:
+	var inv: RefCounted = h.shell.inventory_view
+	if _error(h,"Open Mace",h.shell.open_inventory()): return false
+	await h.frames(2)
+	inv.set_mode("equip")
+	await h.frames(2)
+	if _error(h,"Equip the Mace",inv.activate(inv._capture(record("artifact-molag"),inv.context,"right-hand"))): return false
+	inv.close()
+	await h.frames(3)
+	var strength: int = c.actors.attribute_projection(scope,actor,"strength").raw
+	var index := 20
+	var touched := {}
+	var capacity: int = c.actors.vital_projection(scope,actor).maximum.magicka
+	var branches := {}
+	for target: String in c.enemies.sensory_roster(scope):
+		var v: Dictionary = c.actors.vital_projection(scope,target)
+		if not v.ok or v.current.health<=5: continue
+		var pool := "magicka" if v.current.magicka>0 else "strength"
+		if branches.has(pool): continue
+		var victim: int = c.actors.attribute_projection(scope,target,"strength").raw
+		var previous: int = record("artifact-molag").condition
+		index += 1
+		var contact := _contact(h,target,index,5)
+		if _error(h,"Mace delivery",contact): return false
+		var strike: Dictionary = contact.component.outcomes.strike
+		h.check("Mace pays only after save",previous-1-int(strike.get("cost",0)),record("artifact-molag").condition)
+		if strike.kind=="resisted": continue
+		h.check("Mace branch",pool,strike.get("pool"))
+		if not strike.has("actual"): return false
+		if pool=="strength":
+			h.check("gain equals live victim loss",victim-c.actors.attribute_projection(scope,target,"strength").raw,c.actors.attribute_projection(scope,actor,"strength").raw-strength)
+			touched = {"actor":target,"after":victim-strike.actual}
+		else:
+			h.check("settled magicka loss",strike.actual,v.current.magicka-c.actors.vital_projection(scope,target).current.magicka)
+		branches[pool] = strike.actual
+		if branches.size()==2: break
+	h.observations.mace_transfers = branches
+	h.check("Mace live transfer",true,branches.has_all(["strength","magicka"]) and branches.strength>0 and branches.magicka>0)
+	var rows: Array = c.timed_effects._states.get(actor,{}).values().filter(func(r): return r.origin.get("trigger")=="molag")
+	h.check("one accumulated 12 minute effect",true,rows.size()==1 and rows[0].expires_ms==c.calendar.query().timestamp+720000)
+	if rows.size()!=1 or touched.is_empty(): return false
+	var saved: RefCounted = c.timed_effects.persistence
+	h.check("Mace native contribution",true,saved.save_validate(saved.capture_state()).ok)
+	# Controlled ordinary TIME input, no movement or additional attacks.
+	var settled: Dictionary = h.shell.ground.retry_activity()
+	if _error(h,"Settle before transfer clock",settled): return false
+	var started := Time.get_ticks_usec()
+	for second in 60:
+		var advanced: Dictionary = c.advance_calendar_frame(h.shell,1.0)
+		if not advanced.ok:
+			_error(h,"Advance transfer lifetime",advanced)
+			return false
+		if second==58: h.check("live at 11:48",true,c.timed_effects._states[actor].has(rows[0].id))
+	h.observations.mace_due_usec = Time.get_ticks_usec()-started
+	h.check("exact transfer endpoint",rows[0].expires_ms,c.calendar.query().timestamp)
+	h.check("source clears while Mace still equipped",true,not c.timed_effects._states.get(actor,{}).has(rows[0].id) and record("artifact-molag").state.equipped)
+	h.check("wielder capacity and Strength reconciled",[capacity,strength],[c.actors.vital_projection(scope,actor).maximum.magicka,c.actors.attribute_projection(scope,actor,"strength").raw])
+	h.check("victim loss remains",touched.after,c.actors.attribute_projection(scope,touched.actor,"strength").raw)
+	# A nearly exhausted Mace can still deal ordinary physical damage.
+	# The same wearer has no active transfer after the deadline above.
+	var worn: Dictionary = c.items._possessions[c.items._id_key(ids["artifact-molag"])]
+	worn.condition = 4
+	worn.revision += 1
+	var candidate := ""
+	for target: String in c.enemies.sensory_roster(scope):
+		if c.actors.vital_projection(scope,target).current.health>10:
+			candidate = target
+			break
+	if candidate.is_empty(): return false
+	var victim_before: Dictionary = c.actors.vital_projection(scope,candidate).current.duplicate()
+	var raw: int = c.actors.attribute_projection(scope,candidate,"strength").raw
+	var rejected := _contact(h,candidate,29,5)
+	if _error(h,"Settle underfunded Mace hit",rejected): return false
+	var denied: Dictionary = rejected.component.outcomes.strike
+	h.observations.mace_refusal = denied
+	h.check("insufficient Mace pays ordinary wear only",true,record("artifact-molag").condition==3 and denied.kind in ["resisted","insufficient-condition"])
+	h.check("no drain or benefit on refusal",true,c.actors.attribute_projection(scope,candidate,"strength").raw==raw and c.actors.vital_projection(scope,candidate).current.magicka==victim_before.magicka and not c.timed_effects._states.get(actor,{}).values().any(func(r):return r.origin.get("trigger")=="molag"))
+	return await _wabbajack(h)
+
+func _wabbajack(h: RefCounted) -> bool:
+	var inv: RefCounted = h.shell.inventory_view
+	if _error(h,"Open Wabbajack",h.shell.open_inventory()): return false
+	await h.frames(2)
+	inv.set_mode("equip")
+	await h.frames(2)
+	if _error(h,"Equip Wabbajack",inv.activate(inv._capture(record("artifact-wabbajack"),inv.context,"right-hand"))): return false
+	inv.close()
+	await h.frames(3)
+	var index := 50
+	h.observations.forms = []
+	for target: String in c.enemies.sensory_roster(scope):
+		var resident: Dictionary = c.enemies._residents[c.enemies._actors[target]]
+		var origin: String = resident.request.archetype
+		var inventory: Dictionary = resident.get("inventory",{}).duplicate(true)
+		var old: Dictionary = c.actors._actors[target]
+		if old.record.current.health<=2: continue
+		var deficit: int = old.derived.limits.health-old.record.current.health
+		index += 1
+		var first := _contact(h,target,index,1)
+		if _error(h,"Wabbajack delivery",first): return false
+		var strike: Dictionary = first.component.outcomes.strike
+		h.observations.forms.append([origin,strike])
+		if strike.kind!="transformed": continue
+		var live: Dictionary = c.actors._actors[target]
+		h.check("Different live monster",true,live.record.career!=origin and live.record.career==strike.form)
+		h.check("Same inventory",inventory,resident.get("inventory",{}))
+		h.check("Same encounter",target,c.enemies._residents[resident.request.operation].actor)
+		h.check("Deficit then primary once",maxi(0,live.derived.limits.health-deficit-1),live.record.current.health)
+		h.check("No added cost",0,strike.cost)
+		if live.record.current.health<2: continue
+		index += 1
+		var again := _contact(h,target,index,1)
+		if _error(h,"Repeated Wabbajack",again): return false
+		h.check("No second transformation","already-transformed",again.component.outcomes.strike.kind)
+		return await _actual_attack(h,target)
+	h.check("Living transformed actor",true,false)
+	return false
+
+func _actual_attack(h: RefCounted, target: String) -> bool:
+	var move: Node = h.shell.placement
+	var events := []
+	var on_component := func(event: Dictionary):
+		if event.actor==actor and event.target==target:
+			var part: Dictionary = event.component
+			events.append({"health":part.physical,"at_contact":c.actors.vital_projection(scope,target).current.health,"D0":part.D0,"Dp":part.Dp,"loss":part.actual_loss,"kind":part.kind,"draws":part.draws,"trace":part.trace,"strike":part.outcomes.get("strike",{})})
+	c.physical.component_settled.connect(on_component)
+	if not c.player_combat.drawn_intent():
+		var ready: Dictionary = c.player_combat.request_ready()
+		h.check("draw equipped staff",true,ready.ok)
+		await h.frames(80)
+	h.observations.gesture = []
+	var starting_hp: int = c.actors.vital_projection(scope,target).current.health
+	for tick in 480:
+		if c.player_combat.readiness().get("available",false): break
+		await h.frames(1)
+	h.observations.before_swing = [c.snapshot(),c.player_combat.readiness(),c.gates._holds.duplicate(true),h.shell.windows.top()]
+	for attempt in 12:
+		if c.enemies._defeated.has(target) or c.snapshot().status!="alive": break
+		var lane: Vector3 = move._actor.position-Vector3.UP*(move._shape.shape.height*0.5+0.01)
+		preload("res://tests/ph_stronghold_cases.gd").place(h,target,lane,0.92)
+		h.aim(c.enemies.placement._bodies[target].node.global_position)
+		await h.frames(2)
+		var admitted: Dictionary = c.player_combat.admit("left")
+		h.observations.gesture.append(admitted)
+		if not admitted.ok: break
+		for frame in 240:
+			await h.frames(1)
+			if c.player_combat._active.is_empty(): break
+		await h.frames(4)
+		if events.any(func(e): return e.loss>0): break
+	c.physical.component_settled.disconnect(on_component)
+	h.observations.real_contact = events
+	var hit: Array = events.filter(func(e): return e.loss>0 and e.D0>0 and e.strike.get("kind")=="already-transformed")
+	h.check("player swing generated a real enchanted strike",true,not hit.is_empty())
+	if hit.is_empty(): return false
+	h.check("real Dp reduces target HP",int(hit[0].health.before)-int(hit[0].loss),hit[0].at_contact)
+	h.check("loss persists after contact",true,c.actors.vital_projection(scope,target).current.health<=hit[0].at_contact and hit[0].at_contact<starting_hp)
+	return true
+
 func _npc(h: RefCounted) -> bool:
 	var archer := ""
 	for entry: Dictionary in c.world.population.state.sources.values():
@@ -482,6 +718,8 @@ func _npc(h: RefCounted) -> bool:
 	var result: Dictionary = physical.resolve(request)
 	if _error(h,"Settle exact original NPC bow",result): return false
 	h.check("NPC vampiric strike cost",1489,c.items.inspect(scope,bow.weapon.id).record.condition)
+	h.check("retaliation after physical impact",1495,record("artifact-namira").condition)
+	h.check("retaliation not another attack","namira",result.receipt.components[0].outcomes.reaction.get("kind"))
 	return not _error(h,"Release original bow contact",physical.release_target(c.archery,id))
 
 func _continuous(h: RefCounted) -> bool:

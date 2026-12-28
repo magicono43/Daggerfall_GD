@@ -36,7 +36,7 @@ func save_capture(request: Dictionary) -> Dictionary:
 	return capture_records(c.provider,request.session)
 func capture_records(owner: Object, scope: String) -> Dictionary:
 	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref()
-	if owner != c.provider or scope != c.snapshot().session or not c.snapshot().ready or c.gates.simulation() or a._busy or not a._operations.is_empty() or not a._banishment.is_empty(): return fail("Finish NPC construction/cancellation/banishment before saving.")
+	if owner != c.provider or scope != c.snapshot().session or not c.snapshot().ready or c.gates.simulation() or a._busy or a.ambient.summons.pending() or not a._operations.is_empty() or not a._banishment.is_empty(): return fail("Finish NPC construction/cancellation/banishment before saving.")
 	var records := {}
 	var content: int = c.actors.definitions.content_ticket()
 	for key: String in a._residents:
@@ -46,7 +46,7 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 		if not a._actors.has(s.actor) and not a.quest.suppressed.has(s.request.slot): return fail("Unowned retired source.")
 		if s.request.session != scope or s.owner.get_ref() != expected: return fail("Current native resident authority required.")
 		var r := {}
-		for field in FIELDS+["inventory","loot_result"]:
+		for field in FIELDS+["inventory","loot_result","form"]:
 			if s.has(field): r[field] = Context.geometry_records(s[field],scope,content)
 		records[key] = r
 	var payload := {"schema":VERSION,"serial":a._serial,"records":records,"actors":a._actors.duplicate(true),"defeated":Context.geometry_records(a._defeated,scope,content),"banished":Context.geometry_records(a._banished,scope,content)}
@@ -58,7 +58,7 @@ func save_validate(p: Dictionary) -> Dictionary:
 	var actors := {}; var slots := {}
 	for key: String in p.records:
 		var s: Variant = p.records[key]
-		if not s is Dictionary or s.size() != FIELDS.size()+int(s.has("inventory"))+int(s.has("loot_result")): return fail("Complete current NPC source/setup record required.")
+		if not s is Dictionary or s.size() != FIELDS.size()+int(s.has("inventory"))+int(s.has("loot_result"))+int(s.has("form")): return fail("Complete current NPC source/setup record required.")
 		for field in FIELDS:
 			if not s.has(field): return fail("Missing NPC fact: "+field)
 		var r: Variant = s.request
@@ -77,8 +77,18 @@ func save_validate(p: Dictionary) -> Dictionary:
 		else:
 			slot = a.Ambient.source(s.actor,r,r.layout_ticket.layout) if r.context == a.Ambient.CONTEXT else a._definition(r.slot,"slot",r.layout_ticket.layout)
 		if not archetype.ok or not slot.ok: return fail("Required NPC archetype/source unavailable.")
-		var body: Dictionary = a._definition(archetype.record.value.body,"body")
 		var loadout: Dictionary = a._definition(archetype.record.value.loadout,"loadout")
+		if s.has("form"):
+			if r.context=="quest-member" or not s.form is Dictionary or s.form.size()!=2 or not a.Data.IDs.valid_id(s.form.get("id")) or not a.Data.IDs.valid_id(s.form.get("power")) or r.archetype==s.form.id: return fail("Invalid live monster form.")
+			var power: Dictionary = a._core.get_ref().items.enchantments.profile(s.form.power)
+			if not power.ok or power.powers[0].trigger!="wabbajack" or s.form.id not in power.powers[0].forms: return fail("Required transformation pool changed.")
+			archetype = a._definition(s.form.id,"archetype")
+			if not archetype.ok: return fail("Required transformation missing.")
+		var body: Dictionary = a._definition(archetype.record.value.body,"body")
+		if loadout.ok and r.context==a.Ambient.CONTEXT and r.slot in a.ambient.summons.SLOTS:
+			loadout = loadout.duplicate(true)
+			loadout.record.value.erase("loot")
+			if s.has("loot_result"): return fail("Summons cannot retain ordinary loot.")
 		if not body.ok or not loadout.ok or not N.equal_input(s.archetype,archetype.record.value) or not N.equal_input(s.slot,slot.record.value) or not N.equal_input(s.body,body.record.value) or not N.equal_input(s.loadout,loadout.record.value) or s.definition != archetype.record.identity or r.archetype not in s.slot.archetypes or r.layout_ticket.layout != s.slot.layout: return fail("Selected NPC definitions or binding changed.")
 		if not s.assignment is Dictionary or s.assignment.size() != 2 or not N.integer(s.player_level,1,4096) or not N.integer(s.assignment.get("level"),int(s.archetype.level.minimum),int(s.archetype.level.maximum)) or not Health.valid_assignment(s.assignment.get("health"),int(s.assignment.level),s.archetype.health): return fail("Invalid assigned NPC level/maximum health.")
 		if s.archetype.level.mode == "player" and s.archetype.policy != "watch" and s.assignment.level != s.player_level: return fail("NPC captured player level differs.")
@@ -131,7 +141,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var entry: Dictionary = chars.get(actor,{})
 		if entry.get("kind") != "enemy": return fail("NPC has no CHAR enemy.")
 		var r: Dictionary = entry.record
-		if r.get("career") != s.request.archetype or r.get("enemy",{}).get("operation") != s.request.operation or not N.equal_input(r.enemy.get("assignment"),s.assignment): return fail("CHAR/NPC assigned facts differ.")
+		if r.get("career") != s.get("form",{}).get("id",s.request.archetype) or r.get("enemy",{}).get("operation") != s.request.operation or not N.equal_input(r.enemy.get("assignment"),s.assignment): return fail("CHAR/NPC assigned facts differ.")
 		var dead: Dictionary = r.get("lethal",{}).get("dead",{})
 		if p.defeated.has(actor):
 			if p.defeated[actor].event != dead or r.current.health != 0: return fail("NPC defeat differs from CHAR.")
@@ -182,6 +192,8 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			a._slots[packet.ticket.scope+":"+a.claim_id(s.request)] = key
 		a._actors = packet.payload.actors.duplicate(true); a._serial = int(packet.payload.serial)
 		a._defeated = Context.bind_geometry(packet.payload.defeated,packet.ticket.scope,packet.content,layouts)
+		for s: Dictionary in a._residents.values():
+			if s.request.context==a.Ambient.CONTEXT and s.request.slot in a.ambient.summons.SLOTS and not a._defeated.has(s.actor): a.ambient.summons.living[s.actor] = true
 		a._banished = Context.bind_geometry(packet.payload.banished,packet.ticket.scope,packet.content,layouts)
 		a._banished_slots.clear()
 		for fact: Dictionary in a._banished.values(): a._banished_slots[fact.request.layout_ticket.request.layout+":"+a.claim_id(fact.request)] = fact.actor

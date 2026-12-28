@@ -62,7 +62,8 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		if p.action in UTILITY:
 			var reason: String = preload("res://scripts/data/utility_rules.gd").reason(p)
 			if not reason.is_empty(): return reason
-		if p.action in PERIODIC and (not D.keys(p.pulse,["interval_units","magnitude","defense"]) or not D.N.integer(p.pulse.interval_units,1,1000000) or p.pulse.magnitude not in ["per-tick","fixed"] or p.pulse.defense != "retained"): return "Periodic health requires a positive interval, explicit magnitude policy and admission-time retained defense; recurring saves are not qualified."
+		if p.action in PERIODIC and (not D.keys(p.pulse,["interval_units","magnitude","defense"]) or not D.N.integer(p.pulse.interval_units,1,1000000) or p.pulse.magnitude not in ["per-tick","fixed"] or p.pulse.defense not in ["retained","full-after-admission","save-each-pulse"]): return "Periodic health requires a positive interval, explicit magnitude and supported defense policy."
+		if p.action in PERIODIC and p.pulse.defense=="save-each-pulse" and p.recipients!="living-others": return "Recurring saves require an external recipient."
 		if p.action in PERIODIC:
 			var reason: String = preload("res://scripts/magic/resource_effects.gd").reason(p)
 			if not reason.is_empty(): return reason

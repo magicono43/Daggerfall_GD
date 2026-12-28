@@ -357,6 +357,13 @@ text-catalog-v1,text-token-v1,spellbook,en,create.result,add,en,false,false,item
 text-catalog-v1,text-token-v1,spellbook,en,create.minute,add,en,false,false,,false,1 minute
 text-catalog-v1,text-token-v1,spellbook,en,create.minutes,add,en,false,false,count:string:plain,false,{count:string:plain} minutes
 text-catalog-v1,text-token-v1,spellbook,en,create.soon,add,en,false,false,,false,less than a minute
+text-catalog-v1,text-token-v1,spellbook,en,create.remaining,add,en,false,false,time:string:plain,false,Summoned. Vanishes in {time:string:plain}.
+text-catalog-v1,text-token-v1,spellbook,en,create.expired,add,en,false,false,,false,A summoned item has vanished.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.star-empty,add,en,false,false,,false,There is no soul in the Star.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.summon-empty,add,en,false,false,,false,There are no enemies nearby.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.summon-blocked,add,en,false,false,,false,There is no room to summon an ally.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.star-release,add,en,false,false,,false,The soul has been released.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.oghma,add,en,false,false,,false,Open your Character Sheet to distribute your attribute points.
 text-catalog-v1,text-token-v1,spellbook,en,labels.retry,add,en,false,false,,false,Try again
 text-catalog-v1,text-token-v1,spellbook,en,effects.chameleon-normal.caption,add,en,false,false,,false,"Chameleon
 Normal"

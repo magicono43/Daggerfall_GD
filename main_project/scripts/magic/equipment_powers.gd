@@ -21,6 +21,8 @@ static func valid_field(p: Dictionary, field: String, n: Variant) -> bool:
 	return D.N.integer(n,0,{"held-power":1000000000,"held-level":1000000,"held-until":REROLL,"held-due":INTERVAL,"held-rest":14}[field])
 
 func _definition(power: Dictionary) -> Dictionary:
+	if power.trigger=="molag":
+		return {"ok":true,"entry":{"effect":"fortify-strength","variant":"equipment"},"model":{"action":"fortify","attribute":"strength","cap_bonus":int(power.get("strength",0)),"stacking":"independent","dispellable":false,"timing_profile":{"clock":"calendar","unit_ms":60000,"alignment":"individual","simulated":"advance"}}}
 	if power.trigger == "skill":
 		return {"ok":true,"entry":{"effect":"enhances-dragonish","variant":"equipment"},"model":{"action":"skill","attribute":"dragonish","stacking":"independent","dispellable":false,"timing_profile":{"clock":"calendar","unit_ms":60000,"alignment":"shared","simulated":"advance"}}}
 	var c := core()
@@ -137,12 +139,36 @@ func prepare(actor: String, incoming: Dictionary, changes: Dictionary, slot := "
 					incoming.condition -= cost
 			records[id] = record
 			changed = true
-	if not changed: return {"ok":true}
+	var events := preload("res://scripts/magic/item_events.gd").apply(owner,actor,changes,records,order,now)
+	if not events.ok: return fail()
+	if not changed and order==events.serial: return {"ok":true}
+	order = events.serial
 	if not timed.ready() or not timed._change.is_empty() or not timed.fits_stats(actor,records): return fail()
 	return {"ok":true,"state":{"records":records,"serial":order,"revision":timed._revision,"roll":roll}}
 
 func complete(actor: String, operation: String, state: Dictionary) -> Dictionary:
 	var timed: RefCounted = core().timed_effects
+	# Last-condition payment can release new effects between admission
+	# and cleanup. Rebase the removal on that committed projection once.
+	if state.has("break_key") and state.revision!=timed._revision and not state.has("rebased"):
+		var current: Dictionary = timed._states.get(actor,{}).duplicate(true)
+		for id: String in current.keys():
+			var o: Dictionary = current[id].origin
+			if o.kind=="equipment" and o.item==state.break_key: current.erase(id)
+		var serial: int = timed._serial
+		for row: Dictionary in state.records.values():
+			if row.order<=state.serial and row.origin.kind=="item-event" and row.origin.trigger=="breaks" and row.origin.number==core().items._possessions[state.break_key].id.number:
+				for id: String in current.keys():
+					if current[id].source==row.source: current.erase(id)
+				serial += 1
+				row.order = serial
+				row.id = "timed-"+str(serial)
+				row.origin.bundle = "event-"+str(serial)
+				current[row.id] = row
+		if current.size()>128 or serial>9007199254740990 or not timed.fits_stats(actor,current): return fail()
+		state.records = current
+		state.serial = serial
+		state.rebased = true
 	if not state.roll.is_empty():
 		var decision := _roll(state.roll.entry,state.roll.level,state.roll)
 		if not decision.ok: return decision
@@ -150,6 +176,24 @@ func complete(actor: String, operation: String, state: Dictionary) -> Dictionary
 		state.roll = {}
 	timed._serial = maxi(timed._serial,state.serial)
 	return timed._publish(actor,state.records,operation)
+
+## Natural expiry is neither a voluntary unequip nor a break. Keep released
+## effects even when they came from this exact unit. Retain the projection
+## only through acknowledgement of the CHAR modifier update.
+func expire(owner: RefCounted, packet: Dictionary, work: Dictionary) -> Dictionary:
+	var c := core()
+	if owner!=c.items.utility or not owner.expiry_current(packet) or not is_same(work,owner._expiry.current) or work.phase!="powers": return fail()
+	var timed: RefCounted = c.timed_effects
+	var actor: String = work.transition.actor
+	if not work.has("remaining"):
+		var live: Dictionary = timed._states.get(actor,{})
+		for id: String in live:
+			var origin: Dictionary = live[id].origin
+			if origin.kind!="equipment" or origin.item!=work.key: continue
+			if not work.has("remaining"): work.remaining = live.duplicate(true)
+			work.remaining.erase(id)
+	if not work.has("remaining"): return {"ok":true}
+	return timed._publish(actor,work.remaining,work.transition.operation)
 
 func maintain(timed: RefCounted, packet: Dictionary, actor: String, work: Dictionary) -> Dictionary:
 	var c := core()
@@ -161,6 +205,7 @@ func maintain(timed: RefCounted, packet: Dictionary, actor: String, work: Dictio
 			if r.origin.kind != "equipment" or r.origin.trigger != "held" or int(r.expires_ms) > int(packet.timestamp): continue
 			var source: Dictionary = c.items._possessions.get(r.origin.item,{})
 			if source.is_empty() or not source.state.equipped or not owner.validate(source) or source.state.provenance.power != r.origin.power: return fail()
+			if c.items.utility.expired(source): continue
 			var next: Dictionary = r.duplicate(true)
 			var now := int(packet.timestamp)
 			next.expires_ms = now+INTERVAL
@@ -208,7 +253,7 @@ func native_links(payloads: Dictionary) -> bool:
 		var profile: Dictionary = owner.profile(record.state.provenance.enchantment)
 		for i in profile.powers.size():
 			var power: Dictionary = profile.powers[i]
-			if power.trigger in CONTINUOUS: sources[Hash.digest([key,profile.signature,i])] = {"key":key,"signature":profile.signature,"index":i,"power":power,"id":record.id,"profile":record.state.provenance.enchantment}
+			if power.trigger in CONTINUOUS or power.trigger=="molag": sources[Hash.digest([key,profile.signature,i])] = {"key":key,"signature":profile.signature,"index":i,"power":power,"id":record.id,"profile":record.state.provenance.enchantment}
 	var states: Dictionary = payloads.get("base/active-effects",{}).get("states",{})
 	for actor: String in states:
 		for r: Dictionary in states[actor].values():
@@ -218,6 +263,10 @@ func native_links(payloads: Dictionary) -> bool:
 			if source.is_empty() or placement.get("id") != source.id or placement.get("slot") != r.origin.get("slot"): return false
 			if source.is_empty() or not actors.get(actor,{}).get("items",{}).has(source.key) or r.caster != actor or r.origin.item != source.key or r.origin.power != source.signature or r.component != source.index or r.origin.trigger != source.power.trigger: return false
 			if r.origin.bundle != "equipped-"+source.id.number+"-"+str(source.index) or r.percentage != 100 or r.expires_fraction != 0: return false
+			if source.power.trigger=="molag":
+				if r.spell!=source.profile or r.model!=_definition({"trigger":"molag","strength":r.power}).model or r.effect!="fortify-strength" or r.variant!="equipment" or int(r.expires_ms)>int(payloads["base/time"].timestamp)+int(source.power.minutes)*60000: return false
+				sources.erase(r.source)
+				continue
 			var definition := _definition(source.power)
 			if not definition.ok or r.model != definition.model or r.effect != definition.entry.effect or r.variant != definition.entry.variant: return false
 			if source.power.trigger == "held":
@@ -227,4 +276,4 @@ func native_links(payloads: Dictionary) -> bool:
 					if not Math.magnitude_bound(m,int(r.origin.level)) or int(r.power) < Math.magnitude(m,r.origin.level,m.base_min,m.plus_min) or int(r.power) > Math.magnitude(m,r.origin.level,m.base_max,m.plus_max): return false
 			elif r.spell != source.profile or int(r.expires_ms) != Calendar.MAX or r.power != (15 if source.power.trigger == "skill" else 100): return false
 			sources.erase(r.source)
-	return sources.is_empty()
+	return sources.values().all(func(source): return source.power.trigger=="molag")

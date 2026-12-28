@@ -1323,10 +1323,69 @@ func street_spell(doors: RefCounted, travel: RefCounted) -> Dictionary:
 		check("forgotten source leaves independent flight",true,core.magic.forget(intent,true).ok and c._flights.has(release.cast))
 	return release
 
+func interrupted_wait() -> bool:
+	var view: Control = shell.rest_view
+	if not view.open().ok: return false
+	var start: int = core.calendar.query().timestamp
+	var rest: RefCounted = core.rest
+	var started: Dictionary = rest.start("loiter","2")
+	observations.interrupted_wait = {"start":started}
+	if not started.ok or not rest.active():
+		view.close()
+		return false
+	var id: String = rest.projection().activity
+	for i in 60:
+		rest.advance(0.05,true)
+		if not rest.active() or rest.projection().elapsed_ms>0: break
+	var elapsed: int = rest.projection().elapsed_ms
+	var stop: Dictionary = rest.stop(id)
+	for i in 60:
+		if not rest.active(): break
+		rest.advance(0.05,true)
+	observations.interrupted_wait.elapsed = elapsed
+	observations.interrupted_wait.result = rest.projection()
+	var correct: bool = stop.ok and not rest.active() and elapsed>0 and elapsed<7200000 and core.calendar.query().timestamp==start+elapsed and not rest.stop(id).ok
+	view.close()
+	await frames(2)
+	return correct
+
+func departure_group() -> bool:
+	var key: String = await preload("res://tests/effect_gear.gd").grant(self,"dfu-item-140","regular-014",false)
+	if key.is_empty(): return false
+	var item: Dictionary = core.items._possessions[key]
+	var original: int = item.condition
+	var mana: int = core.actors.vital_projection(core.gates.session,"player").current.magicka
+	var last: Dictionary = core.casting._last.duplicate(true)
+	await tap(KEY_G)
+	var q: Control = shell.quick_use
+	if not q.active(): return false
+	var index: int = q._model.rows.find_custom(func(row): return row.target.id==item.id)
+	if index<0: return false
+	await tap(KEY_HOME)
+	for i in index: await tap(KEY_DOWN)
+	await tap(KEY_ENTER)
+	for i in 240:
+		await frames(1)
+		if not core.casting.casting("player") and not core.casting.readied("player"): break
+	var effects: Array = core.timed_effects._states.get("player",{}).values().map(func(r): return r.effect)
+	observations.group = {"original":original,"condition":core.items._possessions[key].condition,"effects":effects}
+	var charged: Dictionary = core.items._possessions[key]
+	var resource := preload("res://scripts/item/power_resources.gd")
+	var power: Dictionary = core.items.enchantments.profile("regular-014").powers[0]
+	observations.group.key = key
+	observations.group.resources = charged.state.resources.duplicate(true)
+	check("one independent charge spent",2,charged.state.resources.get("charges-0"))
+	if not charged.state.resources.has("charges-0"): return false
+	var end := resource.deadline(charged.state.resources,0)
+	check("cooldown blocks at departure",false,resource.available(charged,power,0,core.calendar.query().timestamp))
+	check("exact calendar cooldown",true,not resource.available(charged,power,0,end-1) and resource.available(charged,power,0,end))
+	return not q.active() and observations.group.condition==original-14 and "light" in effects and "free-action" in effects and core.casting._last==last and core.actors.vital_projection(core.gates.session,"player").current.magicka==mana
+
 func departure_effects() -> String:
 	const Gear = preload("res://tests/effect_gear.gd")
 	var ring: String = await Gear.equip(self)
 	if ring.is_empty(): return ""
+	check("G releases both self powers for item condition only",true,await departure_group())
 	var scope: String = core.snapshot().session
 	var grant := {"spell":"starter-spell-absorption","source":"created-course","protected":false}
 	var learned: Dictionary = core.magic.learn(core.provider,scope,grant)
@@ -1391,6 +1450,7 @@ func travel_before_entry(doors: RefCounted) -> void:
 		var held := Gear.active(core,ring)
 		observations.ward["arrival"] = held.duplicate(true)
 		check("travel expires temporary ward",[],effect_wards())
+		check("both G effects end on the journey",true,core.timed_effects._states.get("player",{}).values().all(func(r): return r.spell not in ["classic-spell-004","classic-spell-009"]))
 		check("wear and phase advance in transit",true,not held.is_empty() and held.id==observations.ward.ring.id and int(held.expires_ms)>int(observations.ward.ring.expires_ms) and core.items._possessions[ring].condition<observations.ward.condition)
 	if core.quests._instances.has(1) and core.quests.view(1).definition==OpeningCases.Plan.TUTORIAL:
 		var later := OpeningCases.new()
@@ -1429,6 +1489,11 @@ func travel_before_entry(doors: RefCounted) -> void:
 			check("resumed independent motion",true,current.is_empty() or current.remaining_ns<resumed.remaining_ns)
 	if not ring.is_empty() and core.snapshot().ready:
 		check("travelled held source reconstructed",true,not Gear.active(core,ring).is_empty())
+		if observations.get("group",{}).has("key"):
+			var charged: Dictionary = core.items._possessions[observations.group.key]
+			check("travel and load preserve spent charges and absolute deadline",observations.group.resources,charged.state.resources)
+			var power: Dictionary = core.items.enchantments.profile("regular-014").powers[0]
+			check("cooldown cleared in transit",true,preload("res://scripts/item/power_resources.gd").available(charged,power,0,core.calendar.query().timestamp))
 		await Gear.remove(self,ring)
 	check("unvisited after travelled reload",true,core.snapshot().ready and w._scope!=scope and w.presence(w._scope).town==travel.AWAY and w.visit.settled_outside(w))
 	check("only earned room exploration",true,not memory.maps.is_empty() and Equal.equal_input(memory,core.automap.memory.state))
@@ -1441,6 +1506,8 @@ func travel_before_entry(doors: RefCounted) -> void:
 		check("ordinary paid flight permits departure",true,core.casting.crossing_ready())
 		if not await travel.towns._trip(doors,travel.map.move,"building"): return
 		check("market releases street delivery and pending receiver",true,not core.casting._flights.has(release.cast) and not core.health_effects._pending.has(release.cast))
+		await frames(8)
+		check("created character interrupts market loiter at committed time",true,await interrupted_wait())
 	observations.created_complete = true
 
 func read_character() -> void:

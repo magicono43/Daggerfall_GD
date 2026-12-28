@@ -88,6 +88,10 @@ func install_conditions() -> void:
 		profile.value.alignment = "next-boundary" if spec[1] == "disease" else "relative"; profile.value.onset = [spec[2],spec[2]]; profile.value.cadence = 1
 		profile.value.ticks = [maxi(1,spec[3]),maxi(1,spec[3])]; profile.value.until_cured = spec[3] < 0
 		profile.value.reexposure = "independent" if id == "course-scale" else "redundant"
+		if stage=="calendar" and id in ["course-immediate","course-waiting"]:
+			profile.value.reexposure = "refresh" if id=="course-immediate" else "accumulate"
+			profile.value.ticks = [2,2]
+			profile.value.unit_ms = 10000
 		profile.value.completion = "clear" if spec[1] == "disease" else "residual"; profile.value.payloads = payloads.duplicate(true); profile.value.tick_roll = [1,1]
 		if id == "course-lethal": profile.value.payloads = [{"kind":"pool","target":"health","action":"damage","unit":"points","roll":[2,2],"scale":1,"healable":true},{"kind":"attribute","target":"intelligence","action":"penalty","unit":"points","roll":[10,10],"scale":1,"healable":true}]
 		if id == "course-contact-capacity": profile.value.payloads = [{"kind":"attribute","target":"strength","action":"bonus","unit":"points","roll":[200,200],"scale":1,"healable":false},{"kind":"attribute","target":"strength","action":"penalty","unit":"points","roll":[200,200],"scale":1,"healable":true},{"kind":"attribute","target":"endurance","action":"penalty","unit":"points","roll":[200,200],"scale":1,"healable":true}]
@@ -321,17 +325,24 @@ func contact_conditions() -> void:
 	check("contact phase-qualified native restore ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.contact_restore = {"message":shell.message,"state":core.snapshot()}; return
 	check("contact source and illness restore without exposure replay",expected,core.conditions.persistence.capture_state())
+	var wounded := health()
+	if not review_cast_restored("course-cure-disease"): return
+	check("ordinary cure clears restored contact illness",true,rows().is_empty() and core.conditions.capture_ready())
+	check("cure does not undo creature hit",wounded,health())
 func elapsed(ms: int) -> Dictionary:
 	core.gates.release(hold,"casting-test"); hold = 0
 	course_clock.request = {"session":core.snapshot().session,"owner":"condition-course","operation":"course-"+str(core.calendar.query().timestamp),"reason":"condition-course","duration_ms":ms}
 	var outcome: Dictionary = core.calendar.activity(course_clock,course_clock.request)
 	for i in 100:
-		if not core.calendar.pending(): break
-		outcome = core.calendar.activity(course_clock,course_clock.request)
+		if not outcome.ok or not core.calendar.pending(): break
+		outcome = core.calendar.continue_pending(course_clock,core.calendar.scheduler.ticket())
+	if outcome.ok and core.calendar.pending(): outcome = {"ok":false,"kind":"unsettled"}
 	if outcome.ok and not core.calendar.pending():
 		var released: Dictionary = core.calendar.release_activity(course_clock,course_clock.request)
 		if not released.ok: outcome = released
-	if not outcome.ok: observations["failed-elapsed-"+str(observations.size())] = outcome
+	if not outcome.ok:
+		observations["failed-elapsed-"+str(observations.size())] = outcome
+		observations.uncertain = [core.calendar.scheduler.operation.get("uncertain",{}).duplicate(true),core.timed_effects.calendar_facade._route.duplicate(true),core.conditions._due.duplicate(true)]
 	course_clock.request.clear(); hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
 	return outcome
 func basic_conditions() -> void:
@@ -431,6 +442,7 @@ func calendar_conditions() -> void:
 	check("finite disease stops before a third payload",0,rows().size())
 	check("future day settles with no disease",true,elapsed(86400000).ok)
 	check("no post-recovery damage",base_health-2,health())
+	observations.after_days = {"holds":core.gates._holds.duplicate(true),"pending":core.calendar.pending(),"clock":core.calendar.query(),"casting":core.casting._casts.keys(),"step":core.casting._step.keys(),"work":core.casting._work.keys(),"window":shell.windows.top(),"state":core.snapshot()}
 	if not await cast_checked("course-until-spell"): return
 	check("until-cured count remains explicit",-1,condition_row("course-until").remaining)
 	if not await cast_checked("course-cure-disease"): return
@@ -441,6 +453,20 @@ func calendar_conditions() -> void:
 	check("frozen condition shifts remaining phase",int(frozen.next_ms)+5000,int(condition_row("course-frozen").next_ms))
 	observations.calendar = core.calendar.query()
 	if not await cast_checked("course-cure-poison"): return
+	for id in ["course-immediate","course-waiting"]:
+		if not await cast_checked(id+"-spell"): return
+		var state := condition_row(id)
+		if state.is_empty(): check("first finite application",true,false); return
+		if not await cast_checked(id+"-spell"): return
+		state.remaining = 2 if id=="course-immediate" else 4
+		check("same phase and attribution on second dose "+id,state,condition_row(id))
+		var persistence: RefCounted = core.conditions.persistence
+		var retained: Dictionary = persistence.capture_state()
+		check("updated course validates",true,persistence.save_validate(retained).ok)
+		retained.states[actor][state.id].remaining += 1
+		check("unsupported remaining count",false,persistence.save_validate(retained).ok)
+		if not await cast_checked("course-cure-poison"): return
+		check("each extended course released",true,rows().is_empty())
 	if not await cast_checked("course-lethal-spell"): return
 	check("real lethal condition health setup",true,set_pool(actor,"health",1).ok)
 	var intelligence: int = core.actors._actors[actor].derived.attributes.intelligence.raw
@@ -451,6 +477,9 @@ func calendar_conditions() -> void:
 	check("terminal event stops later attribute payload",intelligence,core.actors._actors[actor].derived.attributes.intelligence.raw)
 	check("terminal condition owner retires current sources",true,rows().is_empty() and core.timed_effects.attribute_damage._states.is_empty())
 	check("terminal condition event releases its actual work",true,core.conditions.capture_ready())
+	var market: RefCounted = core.factions.politics.market
+	check("same midnight market closes after death",true,market.pending.is_empty() and market.next_ms>int(lethal.next_ms) and not core.calendar.pending())
+	check("death still closes ordinary draws","random_session_not_ready",core.randomness.source(core.snapshot().session,core.conditions,"magic").get("error"))
 func native_conditions() -> void:
 	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 	if not await cast_checked("course-random-spell"): return

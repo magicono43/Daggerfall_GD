@@ -11,7 +11,7 @@ const Icons = preload("res://scripts/data/spell_icons.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const TARGETS := ["self","touch","projectile","area-self","area-range"]
 const TIMED_PROVIDERS := ["magic.timed-fortify","magic.timed-paralysis","magic.timed-silence","magic.timed-free-action","magic.timed-regeneration","magic.timed-damage-over-time","magic.timed-shield","magic.timed-elemental-resistance","magic.timed-spell-absorption","magic.timed-spell-reflection","magic.timed-light","magic.timed-invisibility","magic.timed-chameleon","magic.timed-detection","magic.timed-slow-fall","magic.timed-levitation","magic.timed-water-walking","magic.timed-water-breathing","magic.timed-climbing","magic.timed-jumping","magic.timed-shadow","magic.timed-comprehend-languages","magic.timed-spell-resistance"]
-const IMMEDIATE_PROVIDERS := ["magic.heal-health","magic.damage-health","magic.resource-heal","magic.resource-damage","magic.resource-transfer","magic.attribute-drain","magic.attribute-repair","magic.attribute-transfer","magic.condition-poison","magic.condition-disease","magic.condition-cure-poison","magic.condition-cure-disease","magic.charm","magic.pacify","magic.cure-paralysis","magic.dispel-magic","magic.recall","magic.open","magic.lock","magic.identify","magic.create-item","magic.soul-trap","magic.banish","magic.disintegrate"]
+const IMMEDIATE_PROVIDERS := ["magic.morph-self","magic.heal-health","magic.damage-health","magic.resource-heal","magic.resource-damage","magic.resource-transfer","magic.attribute-drain","magic.attribute-repair","magic.attribute-transfer","magic.condition-poison","magic.condition-disease","magic.condition-cure-poison","magic.condition-cure-disease","magic.charm","magic.pacify","magic.cure-paralysis","magic.dispel-magic","magic.recall","magic.open","magic.lock","magic.identify","magic.create-item","magic.soul-trap","magic.banish","magic.disintegrate"]
 const ELEMENTS := ["fire","cold","poison","shock","magic"]
 # Supported stock icon-atlas choices. Wider source icon values remain optional
 # presentation metadata; this does not reinterpret them as another atlas cell.
@@ -41,7 +41,7 @@ func reference_targets(_domain: String, resources: Dictionary) -> Array:
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Magic definitions use catalog."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["definitions.json","enemy_spells.json","timed_spells.json","timed_free_action.json","defense_spells.json","counter_spells.json","utility_spells.json","movement_spells.json","resource_spells.json","attribute_spells.json","condition_spells.json","object_spells.json","additional_spells.json","potion_recipes.json","potion_providers.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
+	for file in ["definitions.json","transformations.json","enemy_spells.json","timed_spells.json","timed_free_action.json","defense_spells.json","counter_spells.json","utility_spells.json","movement_spells.json","resource_spells.json","attribute_spells.json","condition_spells.json","object_spells.json","additional_spells.json","potion_recipes.json","potion_providers.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
@@ -85,6 +85,8 @@ static func ids(v: Variant) -> bool:
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Explicit magic schema/provenance required."
 	match v.get("kind"):
+		"transformation":
+			return preload("res://scripts/data/transformation_rules.gd").reason(_id,v)
 		"career-passives":
 			if _id != "career-passives" or not keys(v,["schema","kind","dawn_hour","dusk_hour","interval_minutes","regeneration","sunlight_damage","holy_damage","holy_interiors","reduced_percent","hearing_percent","provenance"]): return "Complete career passive rules required."
 			if not N.integer(v.dawn_hour,0,22) or not N.integer(v.dusk_hour,int(v.dawn_hour)+1,23): return "Ordered daylight hours required."
@@ -237,12 +239,35 @@ func holy_site_issues(resources: Dictionary) -> Array:
 			"referring":row.identity,"provider":origin,"token":origin.get("token",""),"omittable":not str(origin.provider).begins_with("@shipped/")})
 	return issues
 
+func _transformation_issues(records: Dictionary, index: Dictionary) -> Array:
+	var issues := []
+	for id: String in records:
+		var rule: Dictionary = records[id].value
+		if rule.kind!="transformation": continue
+		for other: String in rule.compatible:
+			var peer: Dictionary = records.get(other,{}).get("value",{})
+			if peer.get("kind")!="transformation" or id not in peer.compatible:
+				issues.append(recipe_issue(records[id],other,"Transformations require mutual compatibility and distinct priorities.","compatible",records.get(other,{}),"compatible"))
+			elif peer.priority==rule.priority and id<other:
+				var conflict := recipe_issue(records[id],other,"Compatible transformations need distinct priorities.","priority",records[other],"priority")
+				if not conflict.omittable: conflict = recipe_issue(records[id],other,conflict.reason,"compatible",records[other],"compatible")
+				issues.append(conflict)
+		for field in ["abilities","form_abilities"]:
+			for spell: String in rule[field]:
+				var checked := _check_spell(index.spells[spell].value,index,true) if index.spells.has(spell) else (_convert(spell,index.sources[spell],index,true) if index.sources.has(spell) else {})
+				if not checked.get("semantic_ready",false):
+					issues.append(recipe_issue(records[id],spell,"Transformation requires an executable ability.",field))
+	return issues
+
 func validate_references(resources: Dictionary) -> Array:
 	var started := Time.get_ticks_usec()
 	var built := _build(resources)
-	if built.issues.is_empty():
-		built.issues.append_array(preload("res://scripts/data/magic_loot.gd").spell_issues(resources,self,built.index))
+	# Consumer errors block the entire publication. Other reference validators
+	# can still check valid spells under this same ticket until finish_candidate.
 	_pending = built.index if built.issues.is_empty() else {}
+	if not _pending.is_empty():
+		built.issues.append_array(_transformation_issues(resources[DOMAIN+":catalog"].records,_pending))
+		built.issues.append_array(preload("res://scripts/data/magic_loot.gd").spell_issues(resources,self,_pending))
 	measurements = {"index_validate_usec":Time.get_ticks_usec()-started}
 	return built.issues
 ## Reference-phase validation against this candidate's one checked index.
@@ -289,6 +314,7 @@ func finish_candidate(_resources: Dictionary, valid: bool) -> void:
 ## inspection may describe a combination for which no delivery adapter exists.
 static func composition(target: String, providers: Array) -> Dictionary:
 	var first := -1
+	if "magic.morph-self" in providers and (providers.size()!=1 or target!="self"): return fail("invalid_form","Morph Self must be the sole self effect.")
 	for slot in providers.size():
 		var provider: String = providers[slot]
 		if provider in ["magic.open","magic.lock"] and target != "self":
@@ -371,6 +397,7 @@ func _convert(id: String, record: Dictionary, index: Dictionary, required: bool)
 		# Learned settings enter strict native JSON. A new dot key is a StringName.
 		receipt["correction"] = {"rule":"ph-buoyancy-element-v1","index":2,"original":1,"replacement":element}
 	var spell := {"schema":VERSION,"kind":"spell","name":data.name,"variant":"classic","icon":data.icon,"target":TARGETS[int(data.range)],"element":ELEMENTS[element],"effects":[],"provenance":{"source":record.identity,"input":receipt,"raw":data.duplicate(true),"winner":{"provider":winner.provider,"file":winner.file,"version":winner.version}}}
+	if data.legacy_index==92 and data.name=="!Lycanthropy" and data.effects[0].type==29: spell.name = "Lycanthropy"
 	for slot in data.effects.size():
 		var raw: Dictionary = data.effects[slot]
 		if int(raw.type) == -1: continue

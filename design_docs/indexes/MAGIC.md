@@ -6,9 +6,11 @@ Open the feature ID for its full record. Check the [decision log](../design/GAME
 for amendments and cross-references. The IMP identifies the backlog owner.
 
 [IMP-033 acceptance and evidence](../development/evidence/IMP-033-DELIVERY-2026-12-28.md#user-acceptance)
-cover spell learning, targeting and delivery. The [IMP-058 assignment](../development/handoffs/IMP-058-REMAINING-WORK-PROMPT.md)
-covers effect defense, lifetime, restoration and the HUD. See
-[delivery, integration and open gates](../development/evidence/IMP-058-DELIVERY-2026-12-28.md).
+cover spell learning, targeting and delivery. [IMP-058 acceptance and evidence](../development/evidence/IMP-058-DELIVERY-2026-12-28.md#user-acceptance)
+cover effect defense, lifetime, restoration and the HUD. See the
+[IMP-034 assignment](../development/handoffs/IMP-034-REMAINING-WORK-PROMPT.md) for remaining effect families and sources.
+See the [implementation and verification ledger](../development/evidence/IMP-034-WORK-2026-12-28.md)
+and its [artifact rules and authoring guide](../development/evidence/IMP-034-WORK-2026-12-28.md#dedicated-artifacts).
 
 | Feature | Subject | Decision log | Task or exclusion |
 | --- | --- | --- | --- |

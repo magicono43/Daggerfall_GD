@@ -183,6 +183,8 @@ func _eligibility(observer: String, target: String, relation: Dictionary = {}, r
 	if not r.allowed or not r.quest_allowed or r.protection: return {"ok":true,"eligible":false}
 	if _retaliation.get(observer,{}).has(target): return {"ok":true,"eligible":true,"hostile":true}
 	if not r.hostile: return {"ok":true,"eligible":false}
+	var summons: Dictionary = _core.get_ref().enemies.ambient.summons.living
+	if summons.has(observer)!=summons.has(target): return {"ok":true,"eligible":true,"hostile":true}
 	var profile: Dictionary = _profiles.get(observer,_policy)
 	if profile.is_empty(): return failure("policy_unavailable")
 	if b.player or (r.ally and profile.ally_exception): return {"ok":true,"eligible":true,"hostile":true}
@@ -198,6 +200,7 @@ func _invalidate_targets(observers: Variant = null) -> Dictionary:
 	return {"ok":true}
 
 func _can_pair(observer: String) -> bool:
+	if not _core.get_ref().enemies.ambient.summons.living.is_empty(): return false
 	var player: String = _core.get_ref().player_actor
 	if not _paired_perception or not _bounded_candidates or _candidate_targets.size() != 1: return false
 	if _candidate_targets[0] != player or _targets.get(observer,player) != player: return false
@@ -754,10 +757,21 @@ func advance(packet: Dictionary) -> Dictionary:
 		# domain. Retaliation remains authoritative even outside that domain.
 		var observer_candidates: Array = candidates
 		if _bounded_candidates:
-			observer_candidates = _candidate_targets.duplicate()
-			for target: String in _retaliation.get(observer,{}):
-				if target not in observer_candidates: observer_candidates.append(target)
-			observer_candidates.sort()
+			var summons: Dictionary = core.enemies.ambient.summons.living
+			var current: String = _targets.get(observer,"")
+			# Between reassessments the existing filter admits only this
+			# target. Check membership without copying and sorting the roster.
+			if not reassess and current!="":
+				var ordinary: bool = current in roster if summons.has(observer) else (current in _candidate_targets or summons.has(current))
+				observer_candidates = [current] if ordinary or _retaliation.get(observer,{}).has(current) else []
+			else:
+				if summons.has(observer): observer_candidates = roster.duplicate()
+				else:
+					observer_candidates = _candidate_targets.duplicate()
+					if not summons.is_empty(): observer_candidates.append_array(summons.keys())
+				for target: String in _retaliation.get(observer,{}):
+					if target not in observer_candidates: observer_candidates.append(target)
+				observer_candidates.sort()
 		for target in observer_candidates:
 			if not reassess and _targets.has(observer) and target != _targets[observer]: continue
 			var eligibility := _eligibility(observer,target)

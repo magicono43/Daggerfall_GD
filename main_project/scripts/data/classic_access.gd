@@ -347,13 +347,13 @@ func creation_image(file: String, record := 0) -> Dictionary:
 	return {"ok":true,"image":Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba),"provenance":{"image":data.provenance,"palette":palette_data.provenance,"alpha_index":alpha,"sampling":"nearest","source_identity":data.identity}}
 
 func paperdoll_image(file: String, record := 0) -> Dictionary:
-	var allowed: Array[String] = []
+	var allowed: Array[String] = ["SCBG08I0.IMG","VAMP00I0.CIF","WOLF00I0.IMG","WERE01I0.IMG","BOAR00I0.IMG","WERE00I0.IMG"]
 	for race in 8:
 		allowed.append("SCBG%02dI0.IMG" % race)
 		for gender in 2:
 			allowed.append("FACE%d%dI0.CIF" % [gender,race])
 			for dressed in 2: allowed.append("BODY%d%dI%d.IMG" % [gender,race,dressed])
-	if not ready() or file not in allowed or record < 0 or record > 9 or (not file.ends_with(".CIF") and record != 0): return {"ok":false,"reason":"Unsupported paper-doll source."}
+	if not ready() or file not in allowed or record < 0 or record > (15 if file=="VAMP00I0.CIF" else 9) or (not file.ends_with(".CIF") and record != 0): return {"ok":false,"reason":"Unsupported paper-doll source."}
 	var reader := MediaReader.new("classic-cif-v1" if file.ends_with(".CIF") else "classic-img-v1")
 	var checked: Dictionary = reader.initialize(_active_source.path_join(file))
 	if not checked.ok: return checked
@@ -363,7 +363,7 @@ func paperdoll_image(file: String, record := 0) -> Dictionary:
 	var pixels: Dictionary = read.value.projection()
 	pixels.ok = true
 	var colors := preload("res://scripts/data/classic_image.gd").new().palette(FileAccess.get_file_as_bytes(_active_source.path_join("ART_PAL.COL")))
-	var rgba := preload("res://scripts/data/classic_image.gd").new().rgba(pixels,colors,-1 if file.begins_with("SCBG") else 0)
+	var rgba := preload("res://scripts/data/classic_image.gd").new().rgba(pixels,colors,-1 if file.begins_with("SCBG") or file in ["WOLF00I0.IMG","BOAR00I0.IMG"] else 0)
 	if not rgba.ok: return rgba
 	return {"ok":true,"image":Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba),"offset":Vector2i(pixels.offset_x,pixels.offset_y),"provenance":pixels.provenance}
 

@@ -76,6 +76,9 @@ func model(id: String) -> Dictionary:
 	if _timed_ids.has(id): return _timed_model(id)
 	if not _models.has(id):
 		var definition: Dictionary = _core.get_ref().magic.definitions.query(D.DOMAIN,"catalog",id)
+		if definition.ok and definition.record.value.get("provider")=="magic.morph-self":
+			_models[id] = {"action":"morph-self","school":"alteration","family":"identity","recipients":"living-self","save_modifier":0}
+			return {"ok":true,"value":_models[id].duplicate()}
 		if definition.ok and definition.record.value.get("provider","") in preload("res://scripts/data/object_spell_rules.gd").PROVIDERS: return _core.get_ref().object_spells.model(id)
 		if definition.ok and definition.record.value.get("provider","") in D.TIMED_PROVIDERS:
 			_timed_ids[id] = true
@@ -204,6 +207,7 @@ func actor_eligibility(actor: String, spell: Dictionary) -> Dictionary:
 	for entry: Dictionary in spell.effects:
 		var read := model(entry.effect)
 		if not read.ok: return read
+		if read.value.action=="morph-self": return _core.get_ref().actors.forms.may_morph(actor)
 		if read.value.action in ["dispel-magic","recall"] and actor != _core.get_ref().player_actor: return D.fail("unsupported_effect_actor","This post-cast choice requires the qualified player self adapter; NPC interaction is unsupported.")
 		if read.value.get("family") == "object" and read.value.action != "soul-trap" and actor != _core.get_ref().player_actor: return D.fail("unsupported_effect_actor","Object interactions currently require the actual player adapter.")
 		if read.value.get("family") == "object" and read.value.action == "create-item":
@@ -548,7 +552,7 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 			# Binary RULE-017 admission. CHAR drains exactly current health after
 			# settlement, through normal lethal resolution, without a damage pulse.
 			work["pool"] = "health"; work["action"] = "drain"; work.phase = "intake"
-		if profile.get("family") in ["counter","social","condition","object"]: work.phase = "social-intake"
+		if profile.get("family") in ["counter","social","condition","object","identity"]: work.phase = "social-intake"
 		if profile.get("family") == "timed":
 			if profile.action == "comprehend-languages":
 				work["raw"] = Math.language_score(entry.settings.chance,int(payload.power.level))
@@ -600,6 +604,7 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 	if work.phase == "social-intake":
 		var accepted: Dictionary
 		if profile.get("family") == "counter": accepted = counter.apply(payload,entry,work.target,work.operation)
+		elif profile.get("family") == "identity": accepted = c.actors.forms.morph(payload,work.operation)
 		elif profile.get("family") == "object": accepted = c.object_spells.apply(payload,entry,work.target,work.operation,int(state.entry))
 		elif profile.get("family") == "condition": accepted = c.conditions.apply(payload,entry,work.target,work.operation)
 		else: accepted = c.timed_effects.utility.social_apply(payload,entry,work.target,work.operation)
@@ -752,7 +757,7 @@ func validate_component(entry: Dictionary, level: int) -> Dictionary:
 		return _core.get_ref().timed_effects.duration(entry,level)
 	if read.value.get("family") == "condition": return _core.get_ref().conditions.validate_component(entry,level)
 	if read.value.get("family") == "object": return _core.get_ref().object_spells.validate_component(entry,level)
-	if read.value.get("family") in ["social","counter"]: return {"ok":true}
+	if read.value.get("family") in ["social","counter","identity"]: return {"ok":true}
 	return {"ok":true} if entry.settings.has("magnitude") and not entry.settings.has("duration") else fail("Unsupported immediate health components.")
 func direct_current(payload: Dictionary, action: String, target: Dictionary, work: Dictionary) -> bool:
 	var state: Dictionary = _pending.get(_active,{})

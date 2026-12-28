@@ -97,7 +97,7 @@ func attack_sources(scope: String, actor: String) -> Dictionary:
 		var slot: Dictionary = state.items[key]
 		var read: Dictionary = a.inspect(scope,slot.id)
 		if not read.ok: return read
-		if read.record.kind != "weapon": continue
+		if read.record.kind != "weapon" or (read.record.state.summoned and a.utility.expired(read.record)): continue
 		if read.record.condition <= 0: continue
 		sources.append({"kind":"weapon","id":slot.id.duplicate(true),"equipment_revision":state.revision})
 	return {"ok":true,"sources":sources,"revision":state.revision}
@@ -110,7 +110,7 @@ func arrow_wear_source(scope: String, actor: String, source: Dictionary, capture
 	var a: RefCounted = _authority.get_ref()
 	var state: Dictionary = _actors.get(actor,{})
 	var original: Dictionary = a.inspect(scope,source.id)
-	if original.ok and not state.is_empty() and original.record.condition > 0 and original.record.custody.get("container") == state.inventory:
+	if original.ok and not state.is_empty() and original.record.condition > 0 and original.record.custody.get("container") == state.inventory and not a.utility.expired(original.record):
 		return {"ok":true,"weapon":captured.merged({"revision":original.record.revision,"condition":original.record.condition,"equipment_revision":state.revision},true),"shield":{},"armor":{}}
 	# Keep a nonempty weapon for defender RULE-016 eligibility, while marking
 	# the original as unavailable for source-specific condition mutation.
@@ -126,7 +126,7 @@ func npc_bow(scope: String, actor: String, policy: Dictionary) -> Dictionary:
 	var keys: Array = a.collections._members.get(a.collections._key(access.inventory),{}).keys(); keys.sort()
 	for key: String in keys:
 		var r: Dictionary = a._possessions[key]
-		if r.kind != "weapon" or r.profile not in policy.bows or r.condition <= 0: continue
+		if r.kind != "weapon" or r.profile not in policy.bows or r.condition <= 0 or a.utility.expired(r): continue
 		if r.state.quest or (r.state.enchanted and not a.enchantments.validate(r)): return failure("required_npc_bow_source_provider")
 		return {"ok":true,"available":true,"source":{"kind":"weapon","id":r.id.duplicate(true),"actor":actor,"profile":r.profile,"material":r.material,"condition":r.condition,"role":"bow"},"weapon":{"id":r.id.duplicate(true),"revision":r.revision,"actor":actor,"condition":r.condition,"profile":r.profile,"material":r.material,"enchanted":r.state.enchanted,"equipment_revision":_actors.get(actor,{}).get("revision",0)}}
 	return {"ok":true,"available":false}
@@ -154,6 +154,7 @@ func combat_sources(scope: String, actor: String, source: Dictionary, part := ""
 		var read: Dictionary = a.inspect(scope,slot.id)
 		if not read.ok: return read
 		var record: Dictionary = read.record
+		if record.state.summoned and a.utility.expired(record): continue
 		var facts := {"id":record.id.duplicate(true),"revision":record.revision,"actor":actor,"condition":record.condition,"profile":record.profile,"material":record.material,"enchanted":record.state.enchanted,"equipment_revision":state.revision}
 		if source.get("kind") == "weapon" and source.get("id") == record.id:
 			if slot.hand_role not in ["weapon","two-handed","bow"] or record.condition <= 0: return failure("combat_source_unusable")
@@ -196,6 +197,7 @@ func player_hand_source(scope: String, actor: String, hand: String) -> Dictionar
 		if slot.hand_role not in ["weapon","two-handed","bow"]: return {"ok":true,"source":natural}
 		var item: Dictionary = a.inspect(scope,slot.id)
 		if not item.ok: return item
+		if item.record.state.summoned and a.utility.expired(item.record): return failure("combat_source_unusable")
 		if item.record.condition <= 0: return failure("broken_player_source")
 		return {"ok":true,"source":{"kind":"weapon","id":slot.id.duplicate(true),"item_revision":item.record.revision,"equipment_revision":state.revision,"hand":hand,"role":slot.hand_role,"profile":item.record.profile,"condition":item.record.condition,"material":item.record.material}}
 	return {"ok":true,"source":natural}

@@ -30,9 +30,11 @@ through `2335bf4c` that day. Both fresh starts now run the
 control. M3 remains open.
 
 The user [accepted IMP-033](evidence/IMP-033-DELIVERY-2026-12-28.md#user-acceptance)
-through `0ecff3dd` on December 28. The [consolidated IMP-058 prompt](handoffs/IMP-058-REMAINING-WORK-PROMPT.md)
-covers effect defense, lifetime, restoration and HUD work. See the
-[integrated evidence for review](evidence/IMP-058-DELIVERY-2026-12-28.md).
+through `0ecff3dd` and [IMP-058](evidence/IMP-058-DELIVERY-2026-12-28.md#user-acceptance)
+through `c83a6181` on December 28. Both prerequisites for the
+[consolidated IMP-034 assignment](handoffs/IMP-034-REMAINING-WORK-PROMPT.md) are satisfied.
+See [connected work and targeted evidence](evidence/IMP-034-WORK-2026-12-28.md).
+IMP-034 and M3 acceptance remain open.
 Paid spell settlement stays with IMP-046.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance) through `a3c543cf`.**

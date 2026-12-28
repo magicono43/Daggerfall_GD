@@ -24,6 +24,12 @@ static func reason(v: Dictionary) -> String:
 	if v.type == "ingredient":
 		return "Inert ingredients cannot declare powers." if v.has("special") else ""
 	var spec: Variant = v.get("special")
+	if v.type == "drug":
+		if not Magic.keys(spec,["effect","identified","require_identification","label","unknown","elemental","save"]) or not Magic.IDs.valid_id(spec.effect) or not _labels(spec.label) or not _labels(spec.unknown):
+			return "Drug requires a named poison exposure and disclosure policy."
+		for key in ["identified","require_identification","elemental","save"]:
+			if not spec[key] is bool: return "Explicit drug access and exposure flags required."
+		return ""
 	if not spec is Dictionary or not Magic.N.integer(spec.get("price"),0,1000000000) or not _labels(spec.get("label")):
 		return "Explicit alchemy price and translated name required."
 	if v.type == "recipe":
@@ -32,7 +38,11 @@ static func reason(v: Dictionary) -> String:
 		for id: String in spec.ingredients:
 			if not Magic.IDs.valid_id(id) or not Magic.N.integer(spec.ingredients[id],1,2147483647): return "Invalid ingredient identity or quantity."
 		return ""
-	if not Magic.keys(spec,["recipe","version","price","label","unknown","info_record","identified","potency","defenses","effects"]) or not Magic.IDs.valid_id(spec.recipe) or not Magic.N.integer(spec.version,1,1) or not Magic.N.integer(spec.info_record,0,65534):
+	var fields := ["recipe","version","price","label","unknown","info_record","identified","potency","defenses","effects"]
+	if spec.has("require_identification"):
+		if not spec.require_identification is bool: return "Bottle identification requires a boolean."
+		fields.append("require_identification")
+	if not Magic.keys(spec,fields) or not Magic.IDs.valid_id(spec.recipe) or not Magic.N.integer(spec.version,1,1) or not Magic.N.integer(spec.info_record,0,65534):
 		return "Versioned bottle contents required."
 	if not _labels(spec.unknown) or not spec.identified is bool or (not (spec.potency is String and spec.potency == "drinker-level") and not Magic.N.integer(spec.potency,1,1000000)):
 		return "Supported disclosure and potency policies required."
@@ -84,7 +94,14 @@ static func issues(resources: Dictionary) -> Array:
 	for id: String in records:
 		var row: Dictionary = records[id]
 		var v: Dictionary = row.value
-		if v.get("type") == "ingredient":
+		if v.get("type") == "drug":
+			var exposure: String = v.special.effect
+			var model: Dictionary = resources.get("magic.conditions:profiles",{}).get("records",{}).get(exposure,{})
+			var terms: Dictionary = model.get("value",{}).get("value",{})
+			if model.get("value",{}).get("kind") != "model" or terms.get("action") != "poison" or terms.get("save_type") != "poison" or terms.get("recipients") not in ["living-any","living-self"] or terms.candidates.size() != 1:
+				var field := "special.effect" if row.get("fields",{}).has("special.effect") else "special"
+				errors.append(_issue(row,exposure,"A dose requires one self-eligible poison model.",field,model,"value"))
+		elif v.get("type") == "ingredient":
 			if not inputs.get(v.template,{}).get("value",{}).get("data",{}).get("isIngredient",false):
 				errors.append(_issue(row,v.template,"Ingredient must resolve to an ingredient template.","template",inputs.get(v.template,{}),"data"))
 		elif v.get("type") == "recipe":
@@ -139,6 +156,10 @@ static func apply(record: Dictionary, v: Dictionary) -> void:
 		record.state.contents = {"substance":v.template}
 		return
 	var spec: Dictionary = v.special
+	if v.type == "drug":
+		record.state.contents = {"effect":spec.effect,"policy":JSON.stringify({"elemental":spec.elemental,"save":spec.save,"require_identification":spec.require_identification})}
+		record.state.knowledge = {"identity":spec.identified}
+		return
 	record.value = int(spec.price)
 	if v.type == "recipe":
 		record.state.contents = {"recipe":record.profile}
@@ -165,7 +186,7 @@ static func recipe_text(payload: Dictionary, registry: RefCounted, _locale := "e
 static func disclosure(record: Dictionary, v: Dictionary, _registry: RefCounted = null, locale := "en") -> Dictionary:
 	if record.kind == "ingredient": return {"ok":true,"applicable":false}
 	var label := _text(v.special.label,locale)
-	if record.kind == "potion" and not record.state.knowledge.get("identity",false):
+	if record.kind in ["potion","drug"] and not record.state.knowledge.get("identity",false):
 		label = _text(v.special.unknown,locale)
 	var info := label
 	if record.kind == "recipe":

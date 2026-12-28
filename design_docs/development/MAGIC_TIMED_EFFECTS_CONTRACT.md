@@ -4,6 +4,25 @@
 
 # Continuous timed buffs and debuffs
 
+**IMP-034, December 28.** The same current-state owner publishes released
+item boons, equipped Mace benefits and conserved [Agility pairs](MAGIC_ATTRIBUTE_DAMAGE_CONTRACT.md).
+The same unit and event refresh one boon. A released boon can survive its
+unit, including the final Breaks payment. Keep its numerical unit identity,
+trigger, resolved profile, amount and absolute deadline until removal.
+A Mace benefit requires the live equipped source and carries only the
+current accumulated Strength, temporary magicka allowance and shared end
+time. End it on source departure or the deadline after the latest success.
+Normal victim damage is independent. Reconcile the updated equipment set
+after paid delivery so a last-condition effect is retained.
+
+The calendar facade settles due work including [periodic defenses](MAGIC_PERIODIC_EFFECTS_CONTRACT.md)
+and [temporary item expiry](MAGIC_OBJECT_UTILITY_CONTRACT.md). Required
+deliveries block capture until acknowledged. On native restore, validate
+current links and phase without emitting grants, payment or expiry notices.
+The live form service publishes the current membership set to FACT. Its
+session revision changes on a set transition and never authorizes an old
+session callback. See the [integration evidence](evidence/IMP-034-WORK-2026-12-28.md).
+
 **Career effects, 2026-12-21.** [PH-22 career trait behavior and checks](evidence/PH-22-CAREER-TRAITS-2026-12-21.md)
 cover the player subset of MAGIC-030. The timed facade selects a career
 deadline after existing same-instant sources. Passive input consists of
