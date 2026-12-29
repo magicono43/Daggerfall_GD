@@ -31,6 +31,58 @@ void fragment() {
 	ALBEDO = pixel.rgb * tint;
 }"""
 
+# Distant cutouts share the sector's existing transforms and atlas. Keep
+# them out of the near depth-writing/discard pass on Intel D3D12.
+const DISTANCE_M := 819.2
+const DISTANT := """shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never;
+uniform sampler2D sheet : source_color, filter_nearest, repeat_disable;
+uniform vec4 regions[32];
+uniform vec4 sizes[32];
+uniform vec3 tint : source_color;
+uniform float range_m;
+varying float coverage;
+void vertex() {
+	int slot = clamp(int(INSTANCE_CUSTOM.x + 0.5),0,30);
+	vec4 bounds = sizes[slot];
+	vec4 rect = regions[slot];
+	vec3 delta = MODEL_MATRIX[3].xyz - CAMERA_POSITION_WORLD;
+	float metres = length(delta);
+	// A two-metre bush fades just past the near range. A ten-metre
+	// tree remains visible up to the edge of the resident ring.
+	float reach = min(range_m, max(200.0,100.0*bounds.y));
+	float fade = min(80.0,(reach-200.0)*0.5);
+	if (metres>200.0 && metres<reach) {
+		vec3 right = normalize(vec3(INV_VIEW_MATRIX[0].x,0.0,INV_VIEW_MATRIX[0].z));
+		vec2 offset = VERTEX.xy * bounds.xy + bounds.zw;
+		VERTEX = right*offset.x + vec3(0.0,offset.y,0.0);
+		coverage = smoothstep(0.0,fade,reach-metres);
+	} else {
+		VERTEX = vec3(0.0);
+		coverage = 0.0;
+	}
+	UV = rect.xy + UV * rect.zw;
+}
+void fragment() {
+	vec4 pixel = texture(sheet,UV);
+	ALBEDO = pixel.rgb*tint;
+	ALPHA = pixel.a*coverage;
+}"""
+
+## The bank owns both materials. Copy only shader bindings at publication,
+## never pixel or instance buffers. Seasonal swaps keep the far material.
+static func publish(bank: Dictionary, cutouts: ShaderMaterial, distant: Shader) -> void:
+	bank.combined.material = cutouts
+	var far_art: ShaderMaterial = bank.distant
+	if cutouts==null:
+		far_art.shader = null
+		far_art.set_shader_parameter("sheet",null)
+		return
+	far_art.shader = distant
+	for key in ["regions","sizes","tint","sheet"]:
+		far_art.set_shader_parameter(key,cutouts.get_shader_parameter(key))
+	far_art.set_shader_parameter("range_m",DISTANCE_M)
+
 static func prepare(shader: Shader, trees: Dictionary, tint: Array) -> ShaderMaterial:
 	if trees.size()!=31: return null
 	var sizes := PackedVector4Array()
@@ -68,7 +120,7 @@ static func prepare(shader: Shader, trees: Dictionary, tint: Array) -> ShaderMat
 	material.set_shader_parameter("tint",Color(tint[0],tint[1],tint[2]))
 	return material
 
-static func populate(root: Node3D, detail: RefCounted, corner: Vector3, quad: QuadMesh) -> void:
+static func populate(root: Node3D, detail: RefCounted, corner: Vector3, quad: QuadMesh, distant: ShaderMaterial) -> void:
 	root.set_meta("combined",true)
 	if detail.count==0: return
 	# Small static sectors let Godot discard whole groups off screen.
@@ -96,3 +148,10 @@ static func populate(root: Node3D, detail: RefCounted, corner: Vector3, quad: Qu
 		trees.visibility_range_end = 320.0
 		trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(trees)
+		var far_trees := MultiMeshInstance3D.new()
+		far_trees.multimesh = multi
+		far_trees.material_override = distant
+		far_trees.extra_cull_margin = trees.extra_cull_margin
+		far_trees.visibility_range_end = DISTANCE_M+120.0
+		far_trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		trees.add_child(far_trees)

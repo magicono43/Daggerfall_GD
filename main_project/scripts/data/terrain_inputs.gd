@@ -232,7 +232,7 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 	_window = profile.get("window",defaults)
 	profile.erase("window")
 	_common = {"profile":profile,"pools":{"":[]},"surfaces":{},"appearances":{},
-		"classic_ground":true,"classic_plants":true,"additional":{},"extra_climates":{}}
+		"classic_heights":true,"classic_ground":true,"classic_plants":true,"additional":{},"extra_climates":{}}
 	for id: String in keys:
 		var v: Dictionary = rows[id].value
 		# Leave explicit v1 rule winners in charge, including replacements
@@ -244,6 +244,8 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 		elif v.kind!="edit" and id.begins_with("packs/stock#"):
 			for field: String in rows[id].fields:
 				if field in ["window","provenance"] or rows[id].fields[field].provider=="@shipped/"+Schema.VERSION: continue
+				if v.kind=="profile" and field in ["coarse_m","local_m","seed","detail_m","sea_m","beach_m"]:
+					_common.classic_heights = false
 				if v.kind=="plant": _common.classic_plants = false
 				elif v.kind!="profile" or field in Schema.SURFACES: _common.classic_ground = false
 		match v.kind:
@@ -306,4 +308,4 @@ func point_query(ticket: int, request: Dictionary) -> Dictionary:
 	if not Geo.valid_ref(south): return {"ok":false,"reason":"Resolved neighboring climate required."}
 	var reserve: bool = not south.begins_with("packs/classic#climate-") or _common.extra_climates.has("") or _common.extra_climates.has(south)
 	return selected.merged({"ok":true,"effects":effects,"version":Hash.digest_plain(selected),"reserve_south":reserve,
-		"classic_plants":classic_plants,"classic_ground":_common.classic_ground})
+		"classic_plants":classic_plants,"classic_ground":_common.classic_ground,"classic_heights":_common.classic_heights})

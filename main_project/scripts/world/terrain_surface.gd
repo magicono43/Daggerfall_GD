@@ -331,6 +331,7 @@ func incline_contact(center: Vector3, radius: float, walk_y: float) -> Dictionar
 	var v := local.z-nw.z
 	var best := {}
 	var distance := radius*radius
+	var edges: Array[Dictionary] = []
 	for z in range(maxi(0,floori((v-radius)/STEP)),mini(SIDE,1+floori((v+radius)/STEP))):
 		for x in range(maxi(0,floori((u-radius)/STEP)),mini(SIDE,1+floori((u+radius)/STEP))):
 			if _street_tiles.has(x+z*SIDE) or _partial.has(Vector2i(x,z)) or _hole.intersects(Rect2(x,z,1,1)): continue
@@ -347,15 +348,34 @@ func incline_contact(center: Vector3, radius: float, walk_y: float) -> Dictionar
 				var separation := local-point
 				var squared := separation.length_squared()
 				if squared >= distance or squared < 0.000001: continue
-				# A convex lip can still be in reach after passing the face.
-				# Hand off to the ledge solver instead of hanging from its back.
-				if separation.normalized().dot(normal) < 0.999: continue
+				var radial := separation.normalized()
+				var adjacent := Vector2i(-1,-1)
+				if radial.dot(normal) < 0.999:
+					# A lone lip belongs to the ledge solver. Around a convex
+					# crease the capsule follows the arc between TWO steep
+					# faces whose closest points coincide inside their edge.
+					if radial.y<=0 or radial.y+0.000001>=walk_y or radial.dot(normal)<=0: continue
+					if minf(point.distance_squared_to(a),minf(point.distance_squared_to(b),point.distance_squared_to(d)))<0.000001: continue
+					for edge: Dictionary in edges:
+						if point.distance_squared_to(edge.point)>0.00000004: continue
+						var other_normal: Vector3 = edge.normal
+						var cosine := normal.dot(other_normal)
+						if radial.dot(normal)>cosine and radial.dot(other_normal)>cosine:
+							adjacent = edge.index
+							normal = radial
+							break
+					if adjacent.x<0:
+						edges.append({"point":point,"normal":normal,"index":Vector2i(k,other)})
+						continue
 				var offset := [clampf(point.x-nw.x,0,SIDE*STEP),clampf(point.z-nw.z,0,SIDE*STEP)]
 				var sample: Dictionary = cell.ground(offset)
 				if not sample.ok or not sample.water.is_empty() or absf(point.y+_datum-sample.height_m)>TOLERANCE: continue
 				distance = squared
 				var record := {"kind":"terrain-face","pixel":[pixel.x,pixel.y],"quad":[x,z],"half":half}
-				var definition := Cell.Hash.digest_plain([Cell.VERSION,_datum,cell._heights[k],cell._heights[k+Cell.STRIDE+1],cell._heights[other],sample.surface])
+				var inputs := [Cell.VERSION,_datum,cell._heights[k],cell._heights[k+Cell.STRIDE+1],cell._heights[other],sample.surface]
+				if adjacent.x>=0:
+					inputs.append([adjacent.x,adjacent.y,cell._heights[adjacent.x],cell._heights[adjacent.x+Cell.STRIDE+1],cell._heights[adjacent.y]])
+				var definition := Cell.Hash.digest_plain(inputs)
 				best = {"record":record,"definition":definition,"normal":normal,"point":point+origin}
 	return best
 

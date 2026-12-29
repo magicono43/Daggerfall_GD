@@ -87,6 +87,7 @@ const NAMES := ["bed","shore","meadow","stone"]
 var water := StandardMaterial3D.new()
 const Foliage = preload("res://scripts/av/terrain_foliage.gd")
 var _foliage := Shader.new()
+var _distant := Shader.new()
 var _shader := Shader.new()
 var _av: RefCounted
 var _season := ""
@@ -107,6 +108,7 @@ func configure(av: RefCounted, options: Dictionary, season: String) -> void:
 	_season = season
 	_shader.code = GROUND
 	_foliage.code = Foliage.SOURCE
+	_distant.code = Foliage.DISTANT
 	water.albedo_color = Color(0.18,0.37,0.48,0.82)
 	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	water.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -164,7 +166,7 @@ func acquire(climate: String, region: String) -> Dictionary:
 			context.category = read.record.value.data.category
 		var material := ShaderMaterial.new()
 		material.shader = _shader
-		var bank := {"key":key,"context":context,"material":material,"users":0,"mapped":{},"trees":{},"combined":QuadMesh.new(),"omissions":{},"selection":{}}
+		var bank := {"key":key,"context":context,"material":material,"users":0,"mapped":{},"trees":{},"combined":QuadMesh.new(),"distant":ShaderMaterial.new(),"omissions":{},"selection":{}}
 		var prepared := _prepare(bank,_season)
 		if not prepared.ok:
 			_prune()
@@ -261,7 +263,7 @@ func _apply(change: Dictionary) -> void:
 		_pending[bank.key] = unique.keys()
 	if not change.changes.is_empty():
 		bank.omissions = change.omissions
-		bank.combined.material = change.combined
+		Foliage.publish(bank,change.combined,_distant)
 	bank.selection = change.selection
 
 func palette(id: String, art: Dictionary) -> Dictionary:
@@ -327,7 +329,7 @@ func ready() -> bool:
 	else:
 		failure = _notice(bank.selection,record,built)
 	if not _pending.has(key) and _records==range(1,32):
-		bank.combined.material = Foliage.prepare(_foliage,bank.trees,bank.selection.tint)
+		Foliage.publish(bank,Foliage.prepare(_foliage,bank.trees,bank.selection.tint),_distant)
 	return false
 
 static func _notice(selected: Dictionary, record: int, result: Dictionary) -> String:
@@ -374,7 +376,7 @@ func decorate(cell: RefCounted, corner: Vector3, bank: Dictionary) -> Node3D:
 	if _records.is_empty(): return root
 	if cell.detail!=null and not cell.detail.groups.is_empty():
 		if bank.combined.material!=null:
-			Foliage.populate(root,cell.detail,corner,bank.combined)
+			Foliage.populate(root,cell.detail,corner,bank.combined,bank.distant)
 			return root
 		for record in cell.detail.groups.size():
 			var points: PackedVector4Array = cell.detail.groups[record]

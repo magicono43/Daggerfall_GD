@@ -49,8 +49,10 @@ For a sphere overlapping the generated bed, MOVE supplies the published
 walking cutoff to [WORLD](../world/TERRAIN.md#physical-publication). An
 eligible face supplies the measured normal and nearest point. The grip
 record identifies the pixel, quad and triangle. The definition hashes
-the terrain version, datum, three elevations and gameplay surface. The
-current grip alone retains this contact. Native load and collision adoption
+the terrain version, datum, triangle elevations and gameplay surface.
+At a convex join WORLD can supply the capsule's radial normal and
+fingerprint both contributing steep triangles. The current grip alone
+retains this contact. Native load and collision adoption
 repeat the full probe against the active geometry and policy. They require
 the same identity and definition. The existing contact schema suffices.
 

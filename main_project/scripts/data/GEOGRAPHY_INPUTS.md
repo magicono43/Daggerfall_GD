@@ -212,7 +212,13 @@ actual pixel, coarse byte, southward inner rows, stable climate, winning
 tile, provider and source identity. Classic rows reverse the northward
 helper result. Authored tiles retain their own axis. DATA borrows validated
 tile rows for the index lifetime. Only the detached taps cross the boundary.
-This read supplies no political coverage, gameplay height or travel rights.
+The stock cubic sampler also queries `{"op":"elevation","pixel":[x,y]}`
+for a 5×5 row-major coarse grid centred on that same validated pixel.
+Resolve authored coverage first. The classic reader checks the live
+WOODS length once and reads at most 25 distinct addresses from its
+published coarse index. Duplicated world-edge neighbors reuse the same
+byte. This query adds no detail or climate reads. Neither query supplies
+political coverage, gameplay height or travel rights.
 
 Frame `geography-pixel-north-down-v1`, unit `map-pixel`: X east, Y south, integral
 pixel queries, active data-defined half-open bounds. Classic adapter bounds are

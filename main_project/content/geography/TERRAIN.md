@@ -97,7 +97,11 @@ is intentionally remapped to 232, so its frost rule also selects 232.
   field keeps its own winner. Read the definition to inspect each source.
 - `packs/stock#active` selects the seed, coarse and local scales, detail
   amplitude, ocean level, beach band, rock threshold, host blend and
-  nature clearance in metres. Its four surface references each resolve
+  nature clearance in metres. Stock elevation uses bicubic interpolation
+  and two Perlin samples. Overriding `seed`, `coarse_m`, `local_m`,
+  `detail_m`, `sea_m` or `beach_m` selects the original v1 bilinear
+  and seeded detail rules. Edits still apply after height generation.
+  Its four surface references each resolve
   to a `surface` with a default `appearance`. An appearance names an
   integer visual slot, quarter turns, material and transition rule.
   See the [slot mapping](../../scripts/av/WORLD_PRESENTATION.md#generated-terrain).

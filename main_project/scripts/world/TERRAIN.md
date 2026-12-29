@@ -71,8 +71,13 @@ still be the current installed shape. Search only the sphere's local
 lattice bounds. Reconstruct regular faces in bed order, excluding cuts
 and fitted streets. Qualify the dry face by its geometric grade, nearest
 point, approach side and measured height. The gameplay water column at
-the point decides wetness even on a dry strip with ocean art. A grip
-retains no lease, scene object or cached terrain query.
+the point decides wetness even on a dry strip with ocean art. At a
+convex crease within the same bed, two steep faces with coincident
+closest points inside the shared edge can supply a radial normal.
+It must face out of both triangles, lie between their normals and
+remain steep. The support fingerprint then includes both triangles.
+A lone lip cannot supply this arc. A grip retains no lease, scene
+object or cached terrain query.
 
 The paired PH route has a whole, unrotated, single dry RMB. Cut out its
 actual rectangle, including partial Z intervals. Subtract the fitted
@@ -187,7 +192,7 @@ above the sampler datum. The fitted height of the dry floor corresponds to
 LOC Y −0.025 m. The capsule centre remains a MOVE pose relative to LOC zero.
 The stock ocean plane is 27.2 m above the sampler datum.
 
-`world-terrain-1` uses 32 intervals of 25.6 m per axis, 33 × 33 shared
+`world-terrain-2` uses 32 intervals of 25.6 m per axis, 33 × 33 shared
 vertices plus one neighboring sample on each side for cardinal slopes
 and transitions. This gives four intervals across a 102.4 m RMB floor
 and 1,024 authored plant candidates per pixel. Stock scenery uses 16,384.
@@ -208,14 +213,23 @@ Authored tiles already run southward. Resolve CLIMATE at classic
 or player-position inference. A complete extension can generate even
 when it lacks political coverage for travel.
 
-Bilinear interpolation uses the coarse centre of each pixel and the
-centres of the three local subdivisions on each axis. The stock base
-is 8 m per coarse unit plus 4 m per local unit. Vary it by at most
-0.65 m using the signed world sample and profile seed. Smoothstep
-attenuates the variation over 12.8 m around the shoreline. The interpolated
-coarse value times the sum of both scales determines the wet side of the
-unedited coast. Limit fine detail to that side, with a minimum 1 mm
-separation for dry ground. Stock beach width is 12.8 vertical metres,
+Stock elevation combines bicubic surfaces at 8 m per coarse unit and
+4 m per local unit. Use a 5 × 5 coarse stencil and the 9 × 9 local
+samples from those nine neighborhoods. Both sources retain the pixel
+and subdivision centre registration. Evaluate DFU's cubic polynomial
+on each axis. On land add ten times the product of two half-amplitude
+Perlin samples at 0.3 and 0.9 cycles per classic interval. Sample every
+fourth interval, east and north, on one world field. FastNoiseLite with
+seed zero approximates Unity noise. Cap natural land at 1539 m.
+The geography fingerprint includes the coarse stencil. Rebuild support
+on load and reject stale revisions, including old terrain grips.
+
+The bilinear coarse value times the sum of both scales fixes the unedited
+coast. Smoothstep fades relief to that coarse elevation across the 12.8 m
+beach band on either side. Keep at least 1 mm clearance on dry land.
+For v1 profile overrides of seed, either scale, detail, sea or beach,
+retain bilinear interpolation on both grids with signed, seeded variation
+bounded by the profile detail amplitude. Stock beach width is 12.8 vertical metres,
 and the rock threshold is 600 m. Water has an independent level, extent
 at the sampled vertices, reference and surface-only or depth-enabled mode.
 A declared plane covers its footprint where the bed is at or below it.
@@ -242,7 +256,10 @@ The stock tile field refines each of the two support triangles at
 6.4 m spacing for texture and scenery decisions. [Terrain tiles](terrain_tiles.gd)
 classifies the 129×129 shared corners and keeps 128×128 one-byte
 assignments. Use north-down WORLD rows and reverse latitude for the
-DFU noise coordinates. The three octaves, threshold bands and corner
+DFU noise coordinates. Add 417028 to each scaled coordinate in all
+three octaves, using the same Perlin field as elevation. See the
+[range and elevation comparison](../../../design_docs/development/evidence/M3-TERRAIN-RANGE-2026-12-29.md).
+The three octaves, threshold bands and corner
 lookup are documented in the [comparison](../../../design_docs/development/evidence/M3-TERRAIN-DETAIL-2026-12-29.md).
 A slot holds the packed record index and two turn bits. Each pending build
 retains two classification rows and one elevation and slope row. Release

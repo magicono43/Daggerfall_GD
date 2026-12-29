@@ -52,11 +52,7 @@ func _init(data: Dictionary, coarse: int, climate: String) -> void:
 	_south.resize(WIDTH)
 	_elevation.resize(WIDTH)
 	_slope.resize(WIDTH)
-	_noise = FastNoiseLite.new()
-	_noise.noise_type = FastNoiseLite.TYPE_PERLIN
-	_noise.fractal_type = FastNoiseLite.FRACTAL_NONE
-	_noise.frequency = 0.05
-	_noise.seed = 417028
+	_noise = preload("res://scripts/world/terrain_heights.gd").perlin()
 
 ## Generate the four fine rows belonging to each coarse row. Keep the
 ## previous edge across dispatches. Godot Z goes south, DFU Y goes north.
@@ -92,7 +88,10 @@ func rows(cell: RefCounted, first: int, end: int) -> void:
 				_south[x] = 1
 			else:
 				# Same three octave weights on signed Perlin mapped to [0,1].
-				var weight := 0.702 + 0.45*_noise.get_noise_2d(wx,latitude) + 0.18*_noise.get_noise_2d(wx*2,latitude*2) + 0.072*_noise.get_noise_2d(wx*4,latitude*4)
+				# DFU adds 417028 to both coordinates after scaling.
+				var weight := 0.702 + 0.45*_noise.get_noise_2d(417028+wx*0.05,417028+latitude*0.05) \
+					+ 0.18*_noise.get_noise_2d(417028+wx*0.1,417028+latitude*0.1) \
+					+ 0.072*_noise.get_noise_2d(417028+wx*0.2,417028+latitude*0.2)
 				_south[x] = 1 if weight<0.5 else (3 if weight>0.95 else 2)
 		if z>0:
 			var base := (z-1)*SIDE

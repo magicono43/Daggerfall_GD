@@ -157,6 +157,8 @@ func point_query(ticket: int, context: Dictionary) -> Dictionary:
 				return {"ok":_check_initial(context.get("packages"),absent),"absent":absent}
 	if context.get("op") == "terrain" and ticket == _index_ticket and _index.get("ok",false):
 		return _neighborhood(context.get("pixel"))
+	if context.get("op") == "elevation" and ticket == _index_ticket and _index.get("ok",false):
+		return _elevation(context.get("pixel"))
 	if context.get("op") == "sites" and ticket == _index_ticket and _index.get("ok",false):
 		var pixel: Variant = context.get("pixel")
 		if not pixel is Array or pixel.size() != 2 or not Common.integer(pixel[0],-1000000,1000000) or not Common.integer(pixel[1],-1000000,1000000) or not contains(_index.context.bounds,int(pixel[0]),int(pixel[1])):
@@ -593,6 +595,50 @@ func _neighborhood(pixel: Variant) -> Dictionary:
 			if not read.has(key): return Formats.fail("missing","Missing interior terrain sample.")
 			taps.append(read[key])
 	return {"ok":true,"frame":Formats.FRAME,"unit":"classic-height-u8","bounds":bounds_,"taps":taps,"reads":read.size()}
+
+## Only the cubic sampler needs the extra coarse ring. Resolve authored
+## tiles here. The classic reader validates one live WOODS extent and
+## borrows its existing coarse index without opening 16 detail records.
+func _elevation(pixel: Variant) -> Dictionary:
+	var bounds_: Array = _index.context.bounds
+	if not pixel is Array or pixel.size()!=2 or not pixel[0] is int or not pixel[1] is int or not contains(bounds_,pixel[0],pixel[1]):
+		return Formats.fail("out_of_bounds","Expected a covered terrain pixel.")
+	var values := PackedByteArray()
+	values.resize(25)
+	var indices := PackedInt32Array()
+	var addresses: Array[Vector2i] = []
+	var seen := {}
+	for i in 25:
+		var x := clampi(pixel[0]+i%5-2,bounds_[0],int(bounds_[2])-1)
+		var y := clampi(pixel[1]+i/5-2,bounds_[1],int(bounds_[3])-1)
+		var point := Vector2i(x,y)
+		if seen.has(point):
+			continue
+		seen[point] = i
+		var found := false
+		for row: Dictionary in _tiles:
+			var tile: Dictionary = row.value
+			var rect: Array = tile.data.bounds
+			if not contains(rect,x,y): continue
+			if tile.kind=="classic_samples":
+				indices.append(i)
+				addresses.append(point)
+			else:
+				values[i] = tile.data.heights[(y-int(rect[1]))*int(rect[2]-rect[0])+x-int(rect[0])]
+			found = true
+			break
+		if not found: return Formats.fail("missing","Missing interior elevation sample.")
+	if not addresses.is_empty():
+		if classic==null: return Formats.fail("source_unavailable","Application classic reader provider unavailable.")
+		var read: Dictionary = classic.read_record("WOODS.WLD",{"coarse":addresses})
+		if not read.ok: return read
+		for j in indices.size(): values[indices[j]] = read.values_u8[j]
+	if seen.size()!=25:
+		for i in 25:
+			var x := clampi(pixel[0]+i%5-2,bounds_[0],int(bounds_[2])-1)
+			var y := clampi(pixel[1]+i/5-2,bounds_[1],int(bounds_[3])-1)
+			values[i] = values[seen[Vector2i(x,y)]]
+	return {"ok":true,"coarse":values,"reads":seen.size()}
 
 func _read_height(tile: Dictionary, x: int, y: int) -> Dictionary:
 	if tile.kind == "classic_samples":

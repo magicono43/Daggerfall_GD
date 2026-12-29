@@ -5,7 +5,8 @@ const Inputs = preload("res://scripts/data/terrain_inputs.gd")
 const Schema = Inputs.Schema
 const Geo = Inputs.Geo
 const Hash = Inputs.Hash
-const VERSION := "world-terrain-1"
+const VERSION := "world-terrain-2"
+const Heights = preload("res://scripts/world/terrain_heights.gd")
 const SIDE := Schema.SIDE
 const STEP := Schema.STEP
 const STRIDE := SIDE+3 # Shared endpoints plus one neighbor on each side.
@@ -59,6 +60,20 @@ func begin_build(registry: RefCounted, pixel: Array, season: String, ticket: int
 	_climate = grid.taps[4].climate
 	var data: Dictionary = registry.point_query(Inputs.DOMAIN,{"pixel":pixel,"climate":_climate,"south_climate":grid.taps[7].climate})
 	if not data.ok: return data
+	var elevation := {}
+	var inputs := [grid.frame,grid.unit,grid.taps]
+	if data.classic_heights:
+		var ring: Dictionary = registry.point_query(Geo.DOMAIN,{"op":"elevation","pixel":pixel})
+		if not ring.ok: return ring
+		if ring.coarse.size()!=25: return fail("Incomplete elevation stencil.")
+		inputs.append(ring.coarse.hex_encode())
+		grid.reads = ring.reads
+		var inner := PackedByteArray()
+		inner.resize(81)
+		for k in 9:
+			for j in 9:
+				inner[((k/3)*3+j/3)*9+(k%3)*3+j%3] = grid.taps[k].inner[j]
+		elevation = {"coarse":ring.coarse,"inner":inner}
 	_art = data.appearances
 	_heights.resize(COUNT)
 	_surface.resize(COUNT)
@@ -70,10 +85,10 @@ func begin_build(registry: RefCounted, pixel: Array, season: String, ticket: int
 	for effect: Dictionary in data.effects: ids.append(effect.id)
 	_source = {"version":VERSION,"pixel":pixel.duplicate(),"bounds":grid.bounds,"spacing_m":STEP,
 		"intervals":SIDE,"seed":data.profile.seed,"profile":data.version,"climate":_climate,
-		"geography":Hash.digest_plain([grid.frame,grid.unit,grid.taps]),"source_reads":grid.reads,
+		"geography":Hash.digest_plain(inputs),"source_reads":grid.reads,
 		"tile":grid.taps[4].tile,"effects":ids,"edits":Hash.digest_plain(data.effects),"seasonal":data.seasonal}
 	_season = season if data.seasonal else ""
-	_work = {"data":data,"taps":grid.taps,"stage":"height","revision":Hash.digest_plain([_source,_season])}
+	_work = {"data":data,"elevation":elevation,"taps":grid.taps,"stage":"height","revision":Hash.digest_plain([_source,_season])}
 	if registry.content_ticket() != ticket: return fail("Terrain inputs superseded.")
 	return {"ok":true,"revision":_work.revision}
 
@@ -81,7 +96,11 @@ func begin_build(registry: RefCounted, pixel: Array, season: String, ticket: int
 func advance(rows: int) -> bool:
 	match _work.stage:
 		"height":
-			_interpolate(_work.taps,_work.data.profile)
+			if _work.data.classic_heights:
+				_heights = Heights.sample(_pixel,_work.elevation,_work.data.profile)
+			else:
+				_interpolate(_work.taps,_work.data.profile)
+			_work.erase("elevation")
 			_work.stage = "surface" if _work.data.effects.is_empty() else "effects"
 			_work.next = 0
 			_work.weights = {}

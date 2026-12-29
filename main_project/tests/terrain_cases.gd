@@ -133,6 +133,22 @@ func published(h) -> void:
 	h.observations.cell = first.summary()
 	h.observations.entrance = sample
 	h.observations.unedited_m = first.vertex(10,12).height_m
+	if h.stage=="terrain-smoke":
+		var north := _build(h,registry,[109,157],ticket)
+		if north==null: return
+		var blocked: Dictionary = registry.point_query(Geo.DOMAIN,{"op":"elevation","pixel":[-1,0]})
+		var halo: Dictionary = registry.point_query(Geo.DOMAIN,{"op":"elevation","pixel":PH})
+		var corner: Dictionary = registry.point_query(Geo.DOMAIN,{"op":"elevation","pixel":[0,0]})
+		h.check("bounded elevation lookup",true,not blocked.ok and halo.ok and halo.reads==25 and halo.coarse[12]==25)
+		h.check("outer coarse taps clamp only at world bounds",true,corner.ok and corner.reads==9 and corner.coarse[0]==corner.coarse[12])
+		h.check("DFU cubic coefficients",2.453125,Cell.Heights.cubic(1,2,4,8,0.25))
+		h.check("inland and coastal support elevations",true,absf(first.vertex(10,12).height_m-282.48358)<0.001 and absf(north.vertex(4,17).height_m-29.60054)<0.001)
+		var seam := true
+		for j in range(-1,2):
+			for x in range(-1,Cell.SIDE+2):
+				seam = seam and north._heights[Cell.index(x,Cell.SIDE+j)]==first._heights[Cell.index(x,j)]
+		h.check("repeated support rows agree exactly",true,seam)
+		h.check("complete north-south halo",true,_edge(north,first,false))
 	h.check("PH source or authored elevation",true,sample.height_m == (318.0 if h.stage == "terrain-review" else 312.0) and sample.excluded and sample.water.is_empty() and sample.placement.is_empty())
 	h.check("stock support classification stays provisional",true,not first.summary().installed and first.summary().spacing_m == 25.6 and sample.surface == "packs/stock#grass")
 	h.check("reject stale request",false,Cell.new().generate(registry,PH,"winter",ticket-1).ok)
@@ -708,6 +724,10 @@ static func live(h) -> Dictionary:
 static func _cells(h, registry: RefCounted, ticket: int) -> void:
 	var active: Dictionary = registry.query(Inputs.DOMAIN,STOCK,"active").record
 	var window: Dictionary = registry.point_query(Inputs.DOMAIN,{"op":"window"})
+	var stock: Dictionary = registry.point_query(Inputs.DOMAIN,{"pixel":PH,"climate":Geo.ref("climate-231")})
+	h.check("v1 elevation parameters retain their sampler",true,stock.ok and not stock.classic_heights)
+	var extension_grid: Dictionary = registry.point_query(Geo.DOMAIN,{"op":"elevation","pixel":[1000,0]})
+	h.check("cubic stencil respects authored map extension",true,extension_grid.ok and extension_grid.coarse[12]==27 and extension_grid.coarse[14]==27)
 	h.check("complete v1 replacement inherits shipped scheduling only",true,not active.value.has("window") and active.winner.provider == "marsh" and window.ok and window.policy.radius == 1 and window.policy.capacity == 12)
 	if not h.result().ok: return
 	for p: Array in [[0,0],[999,499],[269,407],[1000,0]]:

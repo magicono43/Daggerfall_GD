@@ -151,9 +151,16 @@ repeats. Fixed v1 hosts without a border suppress generated artwork.
 Missing optional records appear in bank diagnostics and collapse to zero
 size. Required profiles must load. Sample the resolved static frame, pivot
 and size. [Foliage](terrain_foliage.gd) batches the fixed-Y cutouts in
-102.4 m sectors with a shared sprite sheet per bank. Cull sectors at
-320 m and individual sprites beyond 200 m or across the near plane.
-Seasonal publication keeps the transforms and changes the sheet. Custom
+102.4 m sectors with a shared sprite sheet per bank. The opaque cutout
+pass culls sectors at 320 m and individual sprites beyond 200 m or
+across the near plane. A second draw uses the same MultiMesh and
+texture with alpha blending and no depth writes. Beyond 200 m, a
+plant fades out at 100 times its height, capped at 819.2 m. The fade
+spans up to the final 80 m. Small plants up to 2 m tall use only the
+first pass. Cull far sectors beyond the maximum plus 120 m. Fog, terrain
+and resident coverage can reduce visibility before these thresholds.
+Seasonal publication keeps transforms and swaps both materials together.
+See the [range comparison](../../../design_docs/development/evidence/M3-TERRAIN-RANGE-2026-12-29.md). Custom
 lists, oversized art, blended or full-camera sprites use separate profile
 batches. The v1 plant pool retains its 520 m batch range and 18% scale
 for scrub and off-bed anchors. Vegetation stays decorative.

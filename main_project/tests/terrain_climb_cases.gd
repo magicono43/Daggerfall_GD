@@ -23,16 +23,23 @@ func run(h: RefCounted) -> void:
 	var g: RefCounted = h.shell.ground
 	var c: RefCounted = g.climbing
 	var bed: RefCounted = w.residency._window.coverage
+	if h.rendered and h.stage=="area-ground-texture":
+		await _turn(h,90,0)
+		await _distance_control(h,bed,h.shell.view.camera.get_viewport().get_viewport_rid())
 	# An ordinary origin-ground writer can reproduce the same shoreline
 	# without retaining a player's save. Stay within the floating origin
 	# placement bounds and let WORLD settle each setup hop.
 	var stock: bool = not read and h.expected.has("arch")
 	if stock:
 		h.observations.placements = []
-		for point in [Vector3(40,0,-43),Vector3(-160,0,-390),Vector3(-160,0,-465.2),Vector3(-257.5,0,-721.25),Vector3(-368.54584,0,-849.97302)]:
+		# The former 46.77 degree grip is now beach. Keep its exact
+		# viewpoint for art. Walk down the new dry face for climbing.
+		var art: bool = h.stage=="area-ground-texture"
+		var destination := Vector3(-368.54584,0,-849.97302) if art else Vector3(-54.5,0,-802.5)
+		for point in [Vector3(40,0,-43),Vector3(-160,0,-390),Vector3(-160,0,-465.2),Vector3(-257.5,0,-721.25),destination]:
 			var ground: Dictionary = bed.at(point+w.spatial.translation)
 			var seam: bool = is_equal_approx(point.z,-465.2)
-			if not await h.origin_cases._place(h,point.x,point.z,0 if seam else 53.7,0.61+0.301/ground.normal.y): return
+			if not await h.origin_cases._place(h,point.x,point.z,53.7 if art and not seam else 0.0,0.61+0.301/ground.normal.y): return
 			if not await h.origin_cases._settle(h): return
 			if seam:
 				# Cross into the coastal climate on foot so the daily weather
@@ -65,11 +72,14 @@ func run(h: RefCounted) -> void:
 		h.observations.slope = [a.frame_position(),slope,c.state.duplicate(true)]
 		h.check("dry steep bank without unintended grip",true,slope.available and slope.water.is_empty() and slope.normal.y<0.707 and not c.active() and c.state.check_sequence==checks_before and not a.air.airborne)
 		if not h.result().ok: return
-		await _turn(h,179,-25)
+		var uphill_yaw := 175 if stock else 179
+		await _turn(h,uphill_yaw,-25)
 		h.observations.facing = h.shell.view.facing
-		h.check("looking uphill",true,absf(h.shell.view.facing.x-179)<0.1)
+		h.check("looking uphill",true,absf(h.shell.view.facing.x-uphill_yaw)<0.1)
 		if not h.result().ok: return
 	if read:
+		if h.expected.has("arch"):
+			_check_crease(h,bed.active[Vector2i(109,157)])
 		h.check("grip restored without a new roll",true,c.state.mode=="secure" and c.state.check_sequence==h.expected.checks and c.state.phase==h.expected.phase and start==preload("res://scripts/save/native_context.gd").unpack(h.expected.pose))
 		if not h.result().ok: return
 	if h.rendered: await h.capture(h.host,"approach")
@@ -140,6 +150,23 @@ func run(h: RefCounted) -> void:
 	h.key(KEY_S,false)
 	h.check("back down onto supported ground",true,not c.active() and not a.air.airborne and a.frame_position().y<here.y-1 and g.reason.is_empty())
 
+## Mid-arc on the dry diagonal crossed after restoring the stock grip.
+## Tighten just the walking threshold to make the second half walkable.
+func _check_crease(h: RefCounted, binding: RefCounted) -> void:
+	var cell: RefCounted = binding.cell
+	var a: Vector3 = binding._position(15,17,cell.vertex(15,17).height_m)
+	var b: Vector3 = binding._position(16,17,cell.vertex(16,17).height_m)
+	var c: Vector3 = binding._position(15,18,cell.vertex(15,18).height_m)
+	var d: Vector3 = binding._position(16,18,cell.vertex(16,18).height_m)
+	var n := (d-a).cross(b-a).normalized()
+	var m := (c-a).cross(d-a).normalized()
+	var radial := (n+m).normalized()
+	var point: Vector3 = binding.body.global_position+a.lerp(d,0.9)
+	var center := point+radial*0.312
+	var grip: Dictionary = binding.incline_contact(center,0.35,cos(deg_to_rad(45)))
+	h.check("both steep halves support the shared arc",true,not grip.is_empty() and grip.point.distance_to(point)<0.001 and grip.normal.dot(radial)>0.99999)
+	h.check("walkable neighbor remains a lip",true,n.y<radial.y and radial.y<m.y and binding.incline_contact(center,0.35,(m.y+radial.y)*0.5).is_empty())
+
 ## Time the first and sixteen subsequent acquisitions with decoded images cached.
 func _measure_ground(h: RefCounted, display: RefCounted, archive: int) -> void:
 	var warm := []
@@ -189,21 +216,10 @@ func _landscape(h: RefCounted, coverage: RefCounted) -> void:
 	_check_map(h,binding,display)
 	if not h.result().ok or not h.rendered: return
 	var rid: RID = h.shell.view.camera.get_viewport().get_viewport_rid()
-	var gpu := []
-	var times := []
 	await _turn(h,110,1)
-	RenderingServer.viewport_set_measure_render_time(rid,true)
-	var last := Time.get_ticks_usec()
-	for i in 144:
-		await RenderingServer.frame_post_draw
-		var now := Time.get_ticks_usec()
-		if i>=24:
-			times.append(now-last)
-			gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
-		last = now
-	RenderingServer.viewport_set_measure_render_time(rid,false)
-	h.observations.draw_us = times
-	h.observations.gpu_ms = gpu
+	var coast := await _measure(rid)
+	h.observations.draw_us = coast.times
+	h.observations.gpu_ms = coast.gpu
 	await h.capture(h.host,"hillside")
 	await _turn(h,160,18)
 	await h.capture(h.host,"near")
@@ -364,6 +380,13 @@ func _check_map(h: RefCounted, binding: RefCounted, display: RefCounted) -> void
 	h.check("all nature draws available",range(1,32),display._records)
 	var sheet_material: ShaderMaterial = binding.art.combined.material
 	h.check("installed sector batches",true,sheet_material!=null and binding.scenery.has_meta("combined"))
+	var far_material: ShaderMaterial = binding.art.distant
+	h.check("distant trees reuse the current seasonal sheet",true,far_material.get_shader_parameter("sheet")==sheet_material.get_shader_parameter("sheet"))
+	var shared := true
+	for sector in binding.scenery.get_children():
+		var far_batch: MultiMeshInstance3D = sector.get_child(0)
+		shared = shared and far_batch.multimesh==sector.multimesh and far_batch.material_override==far_material
+	h.check("same transforms at distance",true,shared)
 	if not h.rendered or not h.result().ok: return
 	var sheet: Image = sheet_material.get_shader_parameter("sheet").get_image()
 	var sizes: PackedVector4Array = sheet_material.get_shader_parameter("sizes")
@@ -420,3 +443,59 @@ func _edge_view(h: RefCounted, binding: RefCounted) -> void:
 			h.check("edge preview returns to winter",true,display.season("winter").ok)
 			return
 	h.check("dirt/grass edge in coastal wilderness",true,false)
+
+func _measure(rid: RID) -> Dictionary:
+	var gpu := []
+	var times := []
+	RenderingServer.viewport_set_measure_render_time(rid,true)
+	var last := Time.get_ticks_usec()
+	for i in 144:
+		await RenderingServer.frame_post_draw
+		var now := Time.get_ticks_usec()
+		if i>=24:
+			times.append(now-last)
+			gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+		last = now
+	RenderingServer.viewport_set_measure_render_time(rid,false)
+	return {"gpu":gpu,"times":times}
+
+## Compare identical sectors, weather and placement with and without
+## submitting the far pass, including its draw overhead.
+func _distance_control(h: RefCounted, coverage: RefCounted, rid: RID) -> void:
+	var materials := {}
+	var far_batches := []
+	var sectors := 0
+	var far_sites := 0
+	var camera: Camera3D = h.shell.view.camera
+	for binding: RefCounted in coverage.active.values():
+		if not is_instance_valid(binding.scenery) or not binding.scenery.has_meta("combined"): continue
+		var material: ShaderMaterial = binding.art.distant
+		materials[material] = material.get_shader_parameter("range_m")
+		sectors += binding.scenery.get_child_count()
+		for sector in binding.scenery.get_children(): far_batches.append(sector.get_child(0))
+		for group: PackedVector4Array in binding.cell.detail.groups:
+			for p in group:
+				var at: Vector3 = binding.corner+coverage.root.global_position+Vector3(p.x,p.y-p.w,p.z)
+				var distance := camera.global_position.distance_to(at)
+				if distance>200 and distance<=819.2 and camera.is_position_in_frustum(at):
+					far_sites += 1
+	h.observations.range_test = [sectors,far_sites,camera.far,materials.values()]
+	h.check("distant candidates in view and stock range",true,far_sites>0 and not materials.is_empty() and materials.values().all(func(v): return is_equal_approx(v,819.2)))
+	var extended := await _measure(rid)
+	h.observations.forest_us = extended.times
+	h.observations.forest_gpu = extended.gpu
+	await h.capture(h.host,"forest")
+	for batch in far_batches: batch.visible = false
+	var control := await _measure(rid)
+	h.observations.control_us = control.times
+	h.observations.control_gpu = control.gpu
+	await h.capture(h.host,"short-range")
+	for batch in far_batches: batch.visible = true
+	var a := Image.load_from_file(h.sandbox.path_join("forest.png"))
+	var b := Image.load_from_file(h.sandbox.path_join("short-range.png"))
+	var changed := 0
+	for y in range(80,a.get_height()-100,3):
+		for x in range(0,a.get_width(),3):
+			if absf(a.get_pixel(x,y).get_luminance()-b.get_pixel(x,y).get_luminance())>0.02: changed += 1
+	h.observations.far_pixels = changed
+	h.check("far vegetation visible in the actual viewport",true,changed>20)
