@@ -34,7 +34,12 @@ DATA owns `npc.relevance:profiles`, schema `npc-relevance-v1`, package capabilit
 The full production composition registers the adapter. Only a committed content
 ticket can read its maintained archetype lookup index; a failed candidate clears
 the index. Point queries return detached values and originating identity, without
-copying the whole archetype catalog. No new external dependency is introduced.
+copying the whole archetype catalog. For reference validation the adapter
+reads the detached profile with field provenance and only the referenced
+archetype kinds. Missing or overlapping bindings identify the offending
+profile, list field, target and winning contributor. See the
+[playtest A evidence](evidence/M3-PLAYTEST-01-A-2026-12-28.md).
+No new external dependency is introduced.
 
 Each profile explicitly declares `units:"metres"`, `mode` (`distance-or-sight`
 or `always`), unique `archetypes` (up to 64), `source_index`, `fallback_band`,
@@ -215,6 +220,7 @@ only. They carry no grant or independent gameplay authority.
 | --- | --- | --- |
 | NPC construction sorted candidate IDs | Stock roster reads filter the current actor keys in order. Availability, defeat, banishment, session, operation, content, requester slots and native association are checked on each read. Spell binding pruning still asks for current members. | Key insertion/removal, runtime port invalidation or scope disposal. Verify size and keys before reuse, including native reconstruction. |
 | NPC relevance prepared order and owner IDs | Reuse immutable scheduling bindings only after comparing the freshly admitted roster and checking NPC, CHAR, DATA, placement identity and content ticket. CHAR ports still read current state and fall back on unsupported or retired reads. | Reconcile on changed membership. Invalidate on removal, owner/content change, geometry notification, bind, hydration or retirement. |
+| NPC relevance point selection (2026-12-28) | During one preparation the exact session, CHAR, DATA registry and published stock adapter can share one detached point result per archetype, including mod winners. Custom readers retain individual dispatch. Per-actor slot admission, band selection and offsets remain independent. | Release the lookup on every return, including failure. Existing bindings keep only their usual fields. No native field. |
 | NPC actor offsets and next band boundary | Current relevance binding only. The scheduler batches coincident band and probe pose requests. | Replace the boundary after classification. Discard with binding on removal, owner/content replacement, geometry change, bind, hydration or retirement. |
 | NPC earliest possible pose check | Minimum of next band times and sleeping probe deadlines. Skips only the pose request scan. Zero cadence or unpaid overdue probes force reconsideration. | Clear before a fallible scan and on preparation change. Publish only on success. Neither poses nor a second actor registry survive the call. |
 | NPC interval base and read-only membership | Sensing, spells, physical activity guard when applicable, melee and movement. Reconcile current wake, useful tracks and owner obligations on each request. A stock owner may skip inspecting details only if the base covers every possible source key. Custom dispatch and late work remain live. Insert unique additions in order in the detached result. | Remove unavailable actors immediately. Replace on the next interval, invalidate on geometry or binding change, release on retirement. Additions last for one call. |
@@ -239,6 +245,10 @@ or a first paid probe, classification remains immediately eligible. Zero
 Rebuild the band boundary from the pre-packet clock on bind. Keep the saved
 probe deadline, including a previously aligned or overdue one, until the
 actor actually probes. Suppression and failed probes leave it unpaid.
+The visual probe needs the existing ray for either an in-range Stealth
+opportunity or an in-range, in-cone sight opportunity. Test the angle
+only if it can affect that union. Prior contact and hearing range still
+gate the separate acoustic query. This shortcut cannot assign a sense.
 Only a successful probe schedules its next absolute boundary. Active sensing
 and owner obligations still run on each required packet. COMBAT's unassigned
 phase origin remains independent of both offsets. No RNG is used for timing.

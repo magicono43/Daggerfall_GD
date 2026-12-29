@@ -356,6 +356,7 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 	if fixture.stage.begins_with("created-"):
 		var course := "res://tests/creation_fit_cases.gd" if fixture.stage.begins_with("created-fit") else "res://tests/created_entry_cases.gd"
 		if fixture.stage == "created-polish": course = "res://tests/presentation_polish_cases.gd"
+		if fixture.has("enemy_course"): course = "res://tests/ph_created_encounter.gd"
 		await load(course).new().exercise(self)
 		check("created course reached its final assertion",true,observations.get("created_complete",false))
 		return result()

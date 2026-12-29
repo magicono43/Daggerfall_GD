@@ -17,11 +17,13 @@ class Aligned extends "res://scripts/npc/relevance.gd":
 
 class Definitions extends RefCounted:
 	var ticket := 1
+	var reads := 0
 	var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/relevance.json")).entries[0].value
 	var bound := true
 	var identity := {"domain":"npc.relevance","package":"@course","local":"profiles#dungeon-ground","record":"dungeon-ground"}
 	func content_ticket() -> int: return ticket
 	func point_query(_domain: String, _context: Dictionary) -> Dictionary:
+		reads += 1
 		if _context.archetype == "slow":
 			return {"ok":true,"bound":true,"profile":"slow","value":policy.merged({"band_ns":90000000,"probe_ns":130000000},true),"identity":identity.merged({"record":"slow"},true)}
 		return {"ok":true,"bound":true,"profile":"dungeon-ground","value":policy.duplicate(true),"identity":identity.duplicate(true)} if bound else {"ok":true,"bound":false}
@@ -67,6 +69,7 @@ class Player extends Node:
 	func sensory_pose(_scope: String, _ticket: Dictionary) -> Dictionary:
 		return {"ok":true,"position":position,"eye":position+Vector3.UP,"forward":forward,"rid":RID()}
 class Enemies extends RefCounted:
+	var ambient := {"summons":{"living":{}}}
 	var placement: Node
 	func encounter_language(_scope: String, _actor: String) -> Dictionary:
 		return {"ok":true,"eligible":false,"skill":"none"} # The controlled rat has no language.
@@ -74,6 +77,7 @@ class Enemies extends RefCounted:
 		return {"ok":true,"archetype":"slow" if _actor == "slow" else "dungeon-rat","context":"dungeon-population","slot":"source","layout_ticket":{"id":"course"},"attack":"stock"}
 	func sensory_roster(_scope: String) -> Array: return ["enemy"]
 class Core extends RefCounted:
+	var world := {"spatial":{"translation":Vector3.ZERO}}
 	var rest := {"policy":{}}
 	var gates: RefCounted
 	var calendar: RefCounted
@@ -143,6 +147,20 @@ func active() -> bool: return "enemy" in owner.scheduled("course",sense._last_pa
 func rebuild() -> void: owner.geometry_changed()
 
 func scheduling_changes() -> void:
+	reset()
+	var repeated := ["enemy","other"]
+	owner.prepare(repeated)
+	check("custom provider still sees both rat bindings",2,core.actors.definitions.reads)
+	owner.prepare(repeated)
+	check("same prepared order reuses bindings",2,core.actors.definitions.reads)
+	core.actors.definitions.ticket += 1
+	owner.prepare(repeated)
+	check("new ticket replaces both bindings",4,core.actors.definitions.reads)
+	rebuild()
+	owner.prepare(repeated)
+	check("geometry invalidates both bindings",6,core.actors.definitions.reads)
+	owner.retire()
+	check("no bindings survive retirement",{},owner._bindings)
 	reset()
 	core.actors.definitions.policy.band_ns = 50000000
 	var mixed := ["slow","enemy"]

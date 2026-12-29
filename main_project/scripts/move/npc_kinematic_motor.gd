@@ -2,6 +2,7 @@ extends "res://scripts/move/placement_authority.gd"
 ## MOVE's NPC kinematic motor. Pure plans use native capsule motion tests;
 ## commitment applies those native results without repeating the same solver.
 ## No query observation, engine floor flag or velocity survives a movement call.
+var measured_sweeps := -1 # Opt-in per-body diagnostic. No retained query results.
 var _motion_parameters: PhysicsTestMotionParameters3D
 var _motion_result: PhysicsTestMotionResult3D
 var _separating: Array[RID] = [] # Scratch for the current plan only.
@@ -87,11 +88,13 @@ class AirSweep:
 			pose.origin = start
 			parameters.from = pose
 		parameters.motion = motion
+		if motor.measured_sweeps >= 0: motor.measured_sweeps += 1
 		if PhysicsServer3D.body_test_motion(body,parameters,hit): return BLOCKED
 		var result: Dictionary = motor._sweep_result(space,start,motion,tuning,parameters,hit,false)
 		return motor._air_endpoint(space,start,result.travel,tuning)
 
 func _sweep(space: PhysicsDirectSpaceState3D, from: Vector3, motion: Vector3, tuning: Dictionary) -> Dictionary:
+	if measured_sweeps >= 0: measured_sweeps += 1
 	if _actor.is_inside_tree() and _shape.get_parent() == _actor:
 		var parameters: PhysicsTestMotionParameters3D = _motion_parameters
 		if parameters == null: parameters = PhysicsTestMotionParameters3D.new()
@@ -234,9 +237,17 @@ func _follow_once(space: PhysicsDirectSpaceState3D, point: Vector3, tuning: Dict
 	if -correction.y > depth: return {"ok":false,"kind":"unsafe_drop"}
 	return {"ok":true,"position":point+correction,"support":support,"path":[point,touch,point+correction]}
 
-func _step(space: PhysicsDirectSpaceState3D, from: Vector3, motion: Vector3, tuning: Dictionary) -> Dictionary:
+func _step(space: PhysicsDirectSpaceState3D, from: Vector3, motion: Vector3, tuning: Dictionary, search: Variant) -> Dictionary:
 	var rise: float = tuning.step_up
-	var up := _sweep(space,from,Vector3.UP*rise,tuning)
+	# Only clear-only candidates share this exact origin, space, exclusions
+	# and tuning. The dry search cannot slide or move a body. Keep the
+	# detached result locally, never the mutable engine hit buffer.
+	var up: Dictionary
+	if search != null and search.has("lift"):
+		up = search.lift
+	else:
+		up = _sweep(space,from,Vector3.UP*rise,tuning)
+		if search != null: search.lift = up
 	if up.blocked: return {}
 	var raised: Vector3 = from+up.travel
 	var across := _sweep(space,raised,motion,tuning)
@@ -259,7 +270,7 @@ func _ground_plan(start: Vector3, displacement: Vector3, tuning: Dictionary) -> 
 	var support := _ground_start(space,start,tuning,stationary)
 	if not support.ok: return support
 	if stationary: return {"ok":true,"position":start,"path":[start]}
-	return _ground_travel(space,start,displacement,tuning,support.normal,false)
+	return _ground_travel(space,start,displacement,tuning,support.normal)
 
 func _ground_start(space: PhysicsDirectSpaceState3D, start: Vector3, tuning: Dictionary, stationary: bool) -> Dictionary:
 	if not start_clear(space,start,tuning): return {"ok":false,"kind":"initial_overlap"}
@@ -269,7 +280,7 @@ func _ground_start(space: PhysicsDirectSpaceState3D, start: Vector3, tuning: Dic
 	var support := _footing(space,start,tuning,depth,false) if stationary else _floor(space,start,tuning,depth,false)
 	return support if support.ok else {"ok":false,"kind":"support_lost"}
 
-func _ground_travel(space: PhysicsDirectSpaceState3D, start: Vector3, displacement: Vector3, tuning: Dictionary, normal: Vector3, require_clear: bool) -> Dictionary:
+func _ground_travel(space: PhysicsDirectSpaceState3D, start: Vector3, displacement: Vector3, tuning: Dictionary, normal: Vector3, search: Variant = null) -> Dictionary:
 	var remaining := _surface_tangent(displacement,normal)
 	if remaining.length_squared() > 1e-12: remaining = remaining.normalized()*displacement.length()
 	var position := start; var path: Array = [start]; var deflected := false
@@ -279,13 +290,13 @@ func _ground_travel(space: PhysicsDirectSpaceState3D, start: Vector3, displaceme
 		if remaining.length_squared() < 1e-12: break
 		var hit := _sweep(space,position,remaining,tuning)
 		if hit.blocked and hit.normal.y < cos(deg_to_rad(float(tuning.walk_degrees))):
-			var step := _step(space,position,remaining,tuning)
+			var step := _step(space,position,remaining,tuning,search)
 			if not step.is_empty():
 				path.append_array(step.path.slice(1))
 				return {"ok":true,"position":step.position,"path":path,"deflected":deflected}
 		# After the step opportunity this hit irrevocably marks a deflection.
 		# Only a clear-only proposal may stop here. Performed steps still slide.
-		if hit.blocked and require_clear: return {"ok":false,"kind":"route_deflected"}
+		if hit.blocked and search != null: return {"ok":false,"kind":"route_deflected"}
 		var travel: Vector3 = hit.travel
 		if travel.length_squared() > 1e-12:
 			var next := position+travel
@@ -312,7 +323,7 @@ func _ground_travel(space: PhysicsDirectSpaceState3D, start: Vector3, displaceme
 func _ground_candidate(search: Dictionary, displacement: Vector3, tuning: Dictionary) -> Dictionary:
 	var previous_parameters := _motion_parameters; var previous_result := _motion_result
 	_motion_parameters = search.parameters; _motion_result = search.hit
-	var result := _ground_travel(search.space,search.start,displacement,tuning,search.normal,true)
+	var result := _ground_travel(search.space,search.start,displacement,tuning,search.normal,search)
 	_motion_parameters = previous_parameters; _motion_result = previous_result
 	return result
 

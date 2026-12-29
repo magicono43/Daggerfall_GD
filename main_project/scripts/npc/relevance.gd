@@ -45,6 +45,7 @@ var _phase_origins := {} # Cadence reference until COMBAT assigns its first phas
 var _packet := {}
 var _residents := []
 var _scheduled := []
+var sample: Variant = null # Opt-in, one interval, supplied and released by the course.
 var diagnostics := {} # Latest interval only; never saved.
 
 func _init(core: RefCounted, sensing: RefCounted) -> void:
@@ -138,6 +139,14 @@ func prepare(roster: Array) -> Dictionary:
 		return {"ok":true}
 	_prepared.clear(); _next_check = 0
 	preparation_passes += 1
+	# A stock point read depends only on the published ticket and archetype.
+	# Share its detached result only within this preparation. Per-slot bands,
+	# phases, character and sensing admission still belong to each resident.
+	var definitions: RefCounted = core.actors.definitions
+	var share: bool = core.get_script() == SessionLifecycle and core.actors.get_script() == ActorState \
+		and definitions.get_script() == preload("res://scripts/data/definition_registry.gd") \
+		and definitions.uses_point_adapter(Data.DOMAIN,Data)
+	var selections := {}
 	var present := {}
 	for actor: String in roster: present[actor] = true
 	for actor: String in _bindings.keys():
@@ -150,8 +159,12 @@ func prepare(roster: Array) -> Dictionary:
 		if not info.ok: return info
 		var prepared: Dictionary = sense._prepare(actor)
 		if not prepared.ok: return prepared
-		var selected: Dictionary = core.actors.definitions.point_query(Data.DOMAIN,{"archetype":info.archetype})
-		if not selected.ok: return selected
+		var selected: Dictionary = selections.get(info.archetype,{})
+		if selected.is_empty():
+			selected = core.actors.definitions.point_query(Data.DOMAIN,{"archetype":info.archetype})
+			if sample != null: sample.policy_reads += 1
+			if not selected.ok: return selected
+			if share: selections[info.archetype] = selected
 		var binding := Binding.new()
 		binding.info = info
 		binding.sensory = sense._profiles[actor]
@@ -203,6 +216,7 @@ func _forced(reconcile := false) -> Dictionary:
 	_collect(result,core.movement,reconcile)
 	_collect(result,core.combat,reconcile)
 	_collect(result,core.enemy_spells,reconcile)
+	if sample != null: sample.forced.append(result.keys())
 	return result
 
 func _collect(result: Dictionary, owner: RefCounted, reconcile: bool) -> void:
@@ -321,6 +335,7 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 		_probes[actor] = _next_window(elapsed,b.probe_ns,b.probe_offset)
 		next_check = mini(next_check,int(_probes[actor]))
 		diagnostics.probes += 1
+		if sample != null: sample.probes.append(actor)
 		if probe.opportunity: _scheduled.append(actor)
 	if due: _next_check = next_check
 	if not _ordered:
@@ -332,23 +347,25 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 	return {"ok":true}
 
 func _probe(actor: String, sensory: Dictionary, ticket: Dictionary, pose: Dictionary, player: Dictionary) -> Dictionary:
-	var delta: Vector3 = player.eye-pose.eye
 	var distance: float = pose.position.distance_to(player.position)
-	var angle := rad_to_deg(pose.forward.angle_to(delta)) if delta.length_squared() > 0.000000000001 else 0.0
-	var sight: bool = distance < float(sensory.sight_range) and angle < float(sensory.full_cone_degrees)*0.5
-	var skip: Array[RID] = [pose.rid,player.rid]
-	var loc: Node = _core.get_ref().enemies.placement.assembly
-	var clue := false
-	if sight or distance < float(sensory.stealth_range):
-		var visual: Dictionary = loc.sensory_path(ticket,pose.eye,player.eye,skip,false)
+	# Either visual opportunity needs the same clear path. Only the outer
+	# sight-only region needs an angle. Full observation still decides sense.
+	var visual_range: bool = distance < float(sensory.stealth_range)
+	if not visual_range and distance < float(sensory.sight_range):
+		var delta: Vector3 = player.eye-pose.eye
+		var angle := rad_to_deg(pose.forward.angle_to(delta)) if delta.length_squared() > 0.000000000001 else 0.0
+		visual_range = angle < float(sensory.full_cone_degrees)*0.5
+		if sample != null: sample.cones += 1
+	if visual_range:
+		var skip: Array[RID] = [pose.rid,player.rid]
+		var visual: Dictionary = _core.get_ref().enemies.placement.assembly.sensory_path(ticket,pose.eye,player.eye,skip,false)
 		if not visual.ok: return visual
-		clue = visual.clear
-		if sight and clue: return {"ok":true,"opportunity":true}
-	# A broadphase may admit false positives, never invent an observation/roll.
-	if clue and distance < float(sensory.stealth_range): return {"ok":true,"opportunity":true}
+		if visual.clear: return {"ok":true,"opportunity":true}
+	if distance >= float(sensory.hearing_range): return {"ok":true,"opportunity":false}
 	var track: Dictionary = _sensing.get_ref()._tracks.get(actor,{}).get(_core.get_ref().player_actor,{})
-	if track.get("prior",false) and distance < float(sensory.hearing_range):
-		var hearing: Dictionary = loc.sensory_path(ticket,pose.eye,player.eye,skip,true)
+	if track.get("prior",false):
+		var skip: Array[RID] = [pose.rid,player.rid]
+		var hearing: Dictionary = _core.get_ref().enemies.placement.assembly.sensory_path(ticket,pose.eye,player.eye,skip,true)
 		if not hearing.ok: return hearing
 		if hearing.clear: return {"ok":true,"opportunity":true}
 	return {"ok":true,"opportunity":false}
@@ -365,6 +382,7 @@ func scheduled(scope: String, packet: Dictionary) -> Array:
 	for actor: String in _forced(true):
 		if not _base.has(actor) and actor in _residents:
 			result.insert(result.bsearch(actor),actor)
+	if sample != null: sample.choices.append(result.duplicate())
 	return result
 func attack_profile(actor: String) -> String:
 	var binding: Binding = _bindings.get(actor)

@@ -10,6 +10,9 @@ param(
     [switch]$Climate,
     [switch]$VerboseEngine,
     [string]$TitleSeed,
+    [ValidateSet('bear-stairs','first-aggro')][string]$EnemyCourse,
+    [switch]$MarkHitch,
+    [switch]$WriterOnly,
     [ValidateSet('timeout','overdue','meeting','city','active','terminal','warning','early','decline','pack','changed')][string]$Opening,
     [ValidateSet('installed','loose')][string]$Gate,
     [ValidateSet('arkay','direct','split')][string]$Biography,
@@ -18,6 +21,9 @@ param(
 # The first two timing launches preserve the original setup and direct-menu pair.
 # Two fresh processes then isolate each route with the opposite cache state.
 $ErrorActionPreference='Stop'
+if($WriterOnly -and $Stage -ne 'created-write'){throw 'Use -WriterOnly with created-write to seed a separate Load Game course.'}
+if($EnemyCourse -and ($Mode -ne 'rendered' -or $Stage -ne 'created-read')){throw 'Use -EnemyCourse with rendered created-read.'}
+if($MarkHitch -and !$EnemyCourse){throw 'Choose -EnemyCourse for -MarkHitch.'}
 if($Gate -and $Stage -ne 'created-outside'){throw 'Use -Gate with created-outside.'}
 if($Biography -and $Stage -ne 'created-write'){throw 'Use -Biography with -Stage created-write.'}
 if($ExtraRegions -and ($Stage -ne 'created-write' -or $Biography)){throw 'Use -ExtraRegions with the ordinary created-write course.'}
@@ -37,6 +43,11 @@ foreach($file in @('tests/startup_media_fixture.gd','tests/lethal_event_cases.gd
     $identity.files[$file]=(Get-FileHash -LiteralPath "$project/$file").Hash
 }
 $identity.files['tests/stock_composition.gd']=(Get-FileHash -LiteralPath "$project/tests/stock_composition.gd").Hash
+if($EnemyCourse){
+    foreach($file in @('tests/ph_created_encounter.gd','tests/ph_enemy_course.gd','tests/ph_first_aggro.gd','tests/ph_bear_stairs.gd','tests/ph_back_room_cases.gd')){
+        $identity.files[$file]=(Get-FileHash -LiteralPath "$project/$file").Hash
+    }
+}
 if($Stage.StartsWith('created') -or $Stage.StartsWith('traits-')){
     $identity.files['tests/opening_cases.gd']=(Get-FileHash -LiteralPath "$project/tests/opening_cases.gd").Hash
     $identity.files['tests/opening_pack.gd']=(Get-FileHash -LiteralPath "$project/tests/opening_pack.gd").Hash
@@ -191,7 +202,7 @@ try {
         $guards+=,[IO.File]::Open($source,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
         if((Get-FileHash -LiteralPath $source).Hash -ine $entry.Value){throw "Launch audit source changed: $($entry.Name)"}
     }
-    $stages=switch ($Stage){ 'timing'{@('fresh','saved','saved-miss','setup-hit')} 'pair'{@('fresh','saved')} 'title'{@('title-write','title-read')} 'created-fit'{@('created-fit','created-fit-reopen')} 'created-write'{@('created-write','created-read')} 'traits-write'{@('traits-write','traits-read')} 'created-mod'{@('created-mod','created-read')} 'capture'{@('fresh','capture')} 'misses'{@('fresh','saved-miss')} 'setup'{'fresh'} 'cache'{@('cache-seed','cache-hit','cache-fault','cache-recover')} default {$Stage} }
+    $stages=switch ($Stage){ 'timing'{@('fresh','saved','saved-miss','setup-hit')} 'pair'{@('fresh','saved')} 'title'{@('title-write','title-read')} 'created-fit'{@('created-fit','created-fit-reopen')} 'created-write'{if($WriterOnly){'created-write'}else{@('created-write','created-read')}} 'traits-write'{@('traits-write','traits-read')} 'created-mod'{@('created-mod','created-read')} 'capture'{@('fresh','capture')} 'misses'{@('fresh','saved-miss')} 'setup'{'fresh'} 'cache'{@('cache-seed','cache-hit','cache-fault','cache-recover')} default {$Stage} }
     $scripts=@($identity.files.Keys | Where-Object {$_ -like 'scripts\*.gd'} | ForEach-Object {'res://'+$_.Replace('\','/')})
     foreach($course in $stages){
         $caseRoot=$run
@@ -218,6 +229,7 @@ try {
         }
         $fixture=@{sandbox=$caseRoot.Replace('\','/');mode='m2-entry';fixture='launch-audit-v1';stage=$course;scripts=$scripts;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence=$sequence}}
         if($Stage -eq 'created-mod' -or ($Stage -eq 'created-read' -and (Test-Path -LiteralPath "$TitleSeed/created-mod-result.json"))){$fixture.created_mod=$true}
+        if($EnemyCourse){$fixture.enemy_course=$EnemyCourse; $fixture.mark_hitch=[bool]$MarkHitch; $fixture.inputs=@{input_sequence="Load Game then $EnemyCourse";seed="from slot";clock="from slot"}}
         $fixturePath=Join-Path $run ($course+'-fixture.json')
         if($ExtraRegions -or ($Stage -eq 'created-read' -and (Test-Path -LiteralPath "$TitleSeed/created-write-fixture.json") -and (Get-Content "$TitleSeed/created-write-fixture.json" -Raw | ConvertFrom-Json).extra_regions)){ $fixture.extra_regions=$true }
         if($Gate){$fixture.gate=$Gate}
@@ -239,11 +251,12 @@ try {
         $start.FileName=$Godot; $start.UseShellExecute=$false; $start.CreateNoWindow=$true
         $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
         $start.RedirectStandardOutput=$true; $start.RedirectStandardError=$true
-        foreach($argument in @('--path',$project,'--max-fps','60','--log-file',"$run/$course-engine.log")){$start.ArgumentList.Add($argument)}
+        foreach($argument in @('--path',$project,'--log-file',"$run/$course-engine.log")){$start.ArgumentList.Add($argument)}
+        if(!$EnemyCourse){$start.ArgumentList.Add('--max-fps'); $start.ArgumentList.Add('60')}
         if($Mode -eq 'headless'){$start.ArgumentList.Add('--headless')}
         if($VerboseEngine){$start.ArgumentList.Add('--verbose')}
         $start.ArgumentList.Add('--'); $start.ArgumentList.Add('--profile-launch'); $start.ArgumentList.Add('--startup-fixture='+$fixturePath)
-        if($course -eq 'capture'){$start.ArgumentList.Add('--profile-play')}
+        if($course -eq 'capture' -or $MarkHitch){$start.ArgumentList.Add('--profile-play')}
         $start.Environment['APPDATA']=Join-Path $run 'roaming'
         $start.Environment['LOCALAPPDATA']=Join-Path $run 'local'
         $clock=[Diagnostics.Stopwatch]::StartNew()
@@ -282,7 +295,7 @@ try {
         }
         if(!$result.ok -or $result.stage -ne $course -or $result.count -lt 1 -or $result.count -ne $result.checks.Count -or $result.fixture -ne 'launch-audit-v1' -or ($Mode -eq 'rendered' -and $result.display -eq 'headless') -or $process.ExitCode -ne 0 -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)'){throw "Launch audit failed: $run"}
         foreach($relative in $identity.files.Keys){if((Get-FileHash -LiteralPath (Join-Path $project $relative)).Hash -cne $identity.files[$relative]){throw "Runtime input changed: $relative"}}
-        if($course -eq 'capture'){
+        if($course -eq 'capture' -or $MarkHitch){
             $reports=@(Get-ChildItem -LiteralPath "$run/user/logs/profiles" -Filter 'play-*.json')
             if($reports.Count -ne 1){throw 'INCOMPLETE expected a single play report'}
             Copy-Item -LiteralPath $reports[0].FullName -Destination "$run/play.json"

@@ -607,6 +607,9 @@ address issues as they arise. Keep M3 open and M4 on hold until the user
 confirms they are satisfied and directs progression. The joint checks
 below retain their existing status.
 
+The [first playtest work list](handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md) groups
+18 player observations into 13 assignments for investigation and repair.
+
 **World Map and Fast Travel moved into M3 by user direction on 2026-12-22.**
 The [delivery plan](M3_WORLD_LOCATIONS_AND_TRAVEL.md) orders discovery,
 playable locations, maps, Fast Travel, population and world persistence.

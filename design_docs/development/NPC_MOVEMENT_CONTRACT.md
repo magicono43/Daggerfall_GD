@@ -185,7 +185,12 @@ door query on blockage and the door check after an eligible slide remain.
   MOVE's `first_ground_route` admits the current body afresh. It lends
   its starting volume check, floor normal, live player capsule and native
   sweep scratch to the ordered candidates only. They share one start,
-  shape, tuning and space. The first viable waypoint ends the query.
+  shape, tuning and space. For a steep obstruction the qualified motor
+  may reuse the detached result of the identical upward step sweep from
+  that start, including a blocked lift, in this one synchronous search.
+  Horizontal sweeps and support still depend on direction. Direct travel,
+  slides, commitments, retries and custom providers get no shared lift.
+  The first viable waypoint ends the query.
   No authorization or contact passes back to NPC. Rejection, exhaustion
   and success all release the scratch. No callback, yield, geometry move,
   body mutation or fragment change can intervene.

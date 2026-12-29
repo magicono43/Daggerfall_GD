@@ -11,7 +11,7 @@ var _index := {}
 static func band_interval(policy: Dictionary) -> int: return int(policy.get("band_ns",62500000))
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"npc.archetypes"],"reference_projection":{DOMAIN:"values","npc.archetypes":"kinds"},"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"npc.archetypes"],"reference_projection":{DOMAIN:"full","npc.archetypes":"kinds"},"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "NPC relevance uses profiles."
 func bundled_contributions() -> Array:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/relevance.json"))
@@ -42,11 +42,18 @@ func validate_references(resources: Dictionary) -> Array:
 	var issues := []; var claimed := {}
 	var actors: Dictionary = resources.get("npc.archetypes:catalog",{}).get("records",{})
 	for id: String in resources.get(DOMAIN+":profiles",{}).get("records",{}):
-		var v: Dictionary = resources[DOMAIN+":profiles"].records[id].value
-		for actor: String in v.archetypes + v.get("full_updates",[]):
-			if actors.get(actor,{}).get("value",{}).get("kind") != "archetype": issues.append({"source":id,"target":actor,"reason":"Relevance binding requires a resolved NPC archetype."})
-			if claimed.has(actor): issues.append({"source":id,"target":actor,"reason":"An archetype has more than one relevance policy."})
-			claimed[actor] = id
+		# Only the policy record needs field provenance. Referenced archetypes
+		# remain kind-only. Attribute a patched list to its own winning file.
+		var record: Dictionary = resources[DOMAIN+":profiles"].records[id]
+		for field: String in ["archetypes","full_updates"]:
+			for actor: String in record.value.get(field,[]):
+				var missing: bool = actors.get(actor,{}).get("value",{}).get("kind") != "archetype"
+				if missing or claimed.has(actor):
+					var context := {"source":id,"record":id,"field":field,"target":actor,
+						"provider":record.get("fields",{}).get(field,{})}
+					if missing: issues.append(context.merged({"reason":"Relevance binding requires a resolved NPC archetype."}))
+					if claimed.has(actor): issues.append(context.merged({"reason":"An archetype has more than one relevance policy."}))
+				claimed[actor] = id
 	return issues
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
 	_ticket = ticket; _index.clear()

@@ -40,6 +40,7 @@ var _elapsed := 0
 var _last_interval := -1
 var _last_packet := {}
 var _last_result := {}
+var geometry_sample: Variant = null # Opt-in observer, cleared each measured interval.
 var _retired_interval := {} # An actual settled interval invalidated by defeat.
 var _revision := 0
 var _relationship_revision := 0
@@ -434,6 +435,7 @@ func _track(observer: String, target: String) -> Dictionary:
 		_tracks[observer][target] = {"prior":false,"observation":{},"visual":{},"previous_visual":{},"visual_sequence":false,"destination":{},"remaining":0,"illusion":{},"stealth":{},"reason":"unobserved"}
 	return _tracks[observer][target]
 func _geometry(observer: String, target: String, observation_only := false, read: Variant = null) -> Dictionary:
+	if geometry_sample != null: geometry_sample.append([observer,target,observation_only])
 	var profile: Dictionary = _profiles.get(observer,_policy)
 	if profile.is_empty(): return failure("policy_unavailable")
 	var a: Dictionary = read.observer if read != null and read.has("observer") else _actor(observer)

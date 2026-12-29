@@ -15,7 +15,7 @@ func before_population_prepare(fixture: Dictionary) -> bool:
 	package.capabilities = ["data.npc-relevance-v1"]; package.content = ["policy.json"]
 	var folder: String = host.controller.mods.root.path_join("Mods/RelevanceReview")
 	write(folder.path_join("mod.json"),JSON.stringify(package))
-	write(folder.path_join("policy.json"),JSON.stringify({"domain":"npc.relevance","path":"profiles","operation":"patch","entries":[{"id":"dungeon-ground","value":{"probe_ns":125000000,"mode":"distance-or-sight"}}]}))
+	write(folder.path_join("policy.json"),JSON.stringify({"domain":"npc.relevance","path":"profiles","operation":"patch","entries":[{"id":"dungeon-ground","value":{"probe_ns":125000000,"mode":"distance-or-sight","band_ns":63000000}}]}))
 	var override := {"band_ns":37000000} if independent_cadence else {"mode":"always"}
 	write(host.controller.mods.root.path_join("Overrides/relevance.json"),JSON.stringify({"domain":"npc.relevance","path":"profiles","operation":"patch","entries":[{"id":"dungeon-ground","value":override}]}))
 	host.controller.mods.rescan(); host.controller.mods.edit("relevance.review","toggle")
@@ -41,7 +41,7 @@ func await_definition_checks(classic: String) -> void:
 		else: host.controller.check_content()
 		check("atomic DATA rejects relevance "+label,false,host.controller.prepared_content.ok)
 		observations.relevance_rejections[label] = host.controller.prepared_content.get("issues",[])
-		check("specific rejection reaches publication "+label,true,host.controller.prepared_content.get("issues",[]).any(func(issue: Dictionary): return str(issue.get("reason","")).contains(reasons[label])))
+		check("specific rejection reaches publication "+label,true,host.controller.prepared_content.get("issues",[]).any(func(issue: Dictionary): return str(issue.get("reason","")).contains(reasons[label]) and issue.get("record") == "dungeon-ground" and issue.get("provider",{}).get("provider") == "relevance.validation" and str(issue.get("provider",{}).get("file","")).ends_with("policy.json")))
 		check("invalid relevance has no published index "+label,false,host.controller.providers.definitions.point_query("npc.relevance",{"archetype":"dungeon-rat"}).ok)
 	write(file,JSON.stringify({"domain":"npc.relevance","path":"profiles","operation":"add","entries":[{"id":"duplicate","value":original}]}))
 	host.controller.mods.rescan(); host.controller.check_content()
@@ -58,7 +58,15 @@ func await_definition_checks(classic: String) -> void:
 
 func population_gameplay() -> void:
 	if stage == "relevance-mod":
-		var value: Dictionary = core.actors.definitions.query("npc.relevance","profiles","dungeon-ground").record.value
+		var registry: RefCounted = core.actors.definitions
+		var record: Dictionary = registry.query("npc.relevance","profiles","dungeon-ground").record
+		var value: Dictionary = record.value
+		check("locked winner provenance",true,host.controller.mods.locked and registry.preparation_gate().kind == "locked" and record.fields.probe_ns.provider == "relevance.review" and record.fields["band_ns" if independent_cadence else "mode"].provider == "@loose")
+		var scheduler: RefCounted = core.sensing.relevance
+		check("published winner reached live bindings",true,not scheduler._bindings.is_empty() and scheduler._policies.get("dungeon-ground",{}) == value)
+		var detached: Dictionary = registry.point_query("npc.relevance",{"archetype":"dungeon-rat"})
+		detached.value.bands.clear()
+		check("detached point mutation cannot change publication or bindings",true,registry.point_query("npc.relevance",{"archetype":"dungeon-rat"}).value == value and scheduler._policies["dungeon-ground"] == value)
 		check("installed relevance interval reaches DATA",125000000,value.probe_ns)
 		if independent_cadence:
 			check("loose activation period reaches DATA",37000000,value.band_ns)
@@ -68,11 +76,13 @@ func population_gameplay() -> void:
 			for sample: Dictionary in _trace:
 				for deadline in sample.relevance.probes.values(): seen[deadline] = true
 			check("modded sleepers actually probe across windows",true,seen.size() >= 4)
+			if host.fixture.ai_details: await approach_rat()
 			return
 		check("loose relevance mode wins over installed package","always",value.mode)
 		check("modded always mode schedules every resident",enabled_population_count(),core.sensing.relevance.scheduled(core.snapshot().session,core._calendar_current).size())
 		check("modded always mode creates real cadence for every resident",enabled_population_count(),core.combat._states.size())
 		await super.population_gameplay()
+		if host.fixture.ai_details: await approach_rat()
 		return
 	if stage != "relevance-writer": return
 	check("dormant opening retains all body identities",enabled_population_count(),core.enemies.placement._bodies.size())
@@ -117,6 +127,38 @@ func population_gameplay() -> void:
 	else:
 		await save_relevance_branch("engaged",actor)
 	write(sandbox.path_join("population-expected.json"),Bundle.json_bytes({"branches":branches}).get_string_from_utf8())
+
+## Preserve the original 32-step trace. The optional continuation uses
+## the same cave input until the rat actually pursues, through the live policy.
+func approach_rat() -> void:
+	var route: RefCounted = load("res://tests/ph_first_aggro.gd").new()
+	route.host = host
+	route.core = core
+	route.shell = shell
+	route.scope = core.snapshot().session
+	var rat := ""
+	for source: Dictionary in core.world.population.state.sources.values():
+		if source.identity.placement == "placement-00001" and source.identity.record == "record-00117":
+			rat = source.actor
+	check("stock rat for modded approach",true,not rat.is_empty())
+	if rat.is_empty(): return
+	var start: int = observations.update_compute.total_usec
+	var first := -1
+	route.turn(0)
+	for i in 420:
+		await tick(1,1.0/60.0)
+		route.ticks.append({"player":shell.placement._actor.global_position})
+		if first < 0 and core.sensing.pursuing_player(route.scope,rat): first = i
+		if first >= 0 and i-first >= 12: break
+		if not route.next_leg(): break
+	route.key(KEY_W,false)
+	route.key(KEY_SHIFT,false)
+	route.key(KEY_2,false)
+	route.grab_edge(false)
+	observations.modded_approach = {"first":first,"ticks":route.ticks.size(),"actor":rat,"player":str(shell.placement._actor.global_position),
+		"us":observations.update_compute.total_usec-start,"cadence":core.sensing.relevance._bindings[rat].cadence,
+		"counts":core.sensing.relevance.diagnostics.duplicate()}
+	check("winning cadence and actual pursuit",true,first >= 0 and core.movement._states.get(rat,{}).get("sequence",0) > 0 and observations.modded_approach.cadence == (37000000 if independent_cadence else 63000000))
 
 func save_relevance_branch(label: String, actor := "") -> void:
 	check("relevance branch is settled "+label,true,await settle_play_boundary())

@@ -107,7 +107,12 @@ func _sensory_path(space: PhysicsDirectSpaceState3D, ticket: Dictionary, start: 
 			if _current_acoustic_door(rid,ticket): skip.append(rid)
 	return _ray_result(_sensory_ray(space,start,end,skip,acoustic).is_empty(),acoustic)
 
+# Optional development counter, reset by the short encounter observer.
+var sensory_counts: Variant = null
 func _sensory_ray(space: PhysicsDirectSpaceState3D, start: Vector3, end: Vector3, excluded: Array[RID], _acoustic: bool) -> Dictionary:
+	if sensory_counts != null:
+		var channel := "hearing" if _acoustic else "sight"
+		sensory_counts[channel] = sensory_counts.get(channel,0)+1
 	var query := PhysicsRayQueryParameters3D.create(start,end,0xffffffff,excluded)
 	var hit := space.intersect_ray(query)
 	return hit
