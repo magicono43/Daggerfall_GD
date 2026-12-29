@@ -133,6 +133,15 @@ bow input and non-gesture admission retain their prior gates. No new DATA, input
 state, SAVE field or configurable threshold is introduced. See the
 [source trace and focused checks](evidence/PH-ATTACK-LOOK-CAPTURE-2026-12-08.md).
 
+**2026-12-29, [M3 playtest C](evidence/M3-PLAYTEST-01-C-2026-12-29.md).**
+When a player's melee hit would kill an enemy, CHAR blocks simulation,
+gameplay input and SAVE during the synchronous prevention check. That
+hold alone preserves the current input epoch and reservation. A retained hold becomes an ordinary interruption before
+intake returns, even on failure. Independent restrictions still win immediately.
+Neither confirmed victim death nor same-call prevention cancels the attacker.
+No button or gesture is reconstructed. Recovery, release and fresh input follow
+the rules above.
+
 Mouse samples use eligible simulation time and their rolling **net vector**.
 Opposing displacement cancels; zero cannot choose a direction. Samples coalesce
 within an eligible packet, expire once, and maintain a cached net sum with an

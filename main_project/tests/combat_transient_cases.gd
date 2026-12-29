@@ -94,6 +94,9 @@ func focused_actor_feedback(shell: Control) -> void:
 func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 	physical = core.physical
 	core.enemies.placement.assembly = contact_course
+	if fixture.get("cleave_only",false):
+		await preload("res://tests/melee_contact_checks.gd").new().run(self,shell)
+		return terminal(fixture)
 	if fixture.get("combat_feedback_only",false):
 		await focused_actor_feedback(shell)
 		return terminal(fixture)

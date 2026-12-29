@@ -43,6 +43,7 @@ class Effects:
 	var prevention := "none"
 	var evaluations := {}
 	var consumptions := {}
+	var consumption_calls := 0
 	var phase_requests := {}
 	var phase_receipts := {}
 	var phase_mode := "pass"
@@ -78,6 +79,7 @@ class Effects:
 		if not evaluations.has(key): evaluations[key] = {"ok":true,"source":"controlled-benefit","revision":1,"success":prevention == "success","receipt":{"event":key}}
 		return evaluations[key].duplicate(true)
 	func lethal_consume(r: Dictionary) -> Dictionary:
+		consumption_calls += 1
 		var key: String = r.event.operation
 		consumptions[key] = {"ok":true,"source":"controlled-benefit","revision":1,"receipt":{"cost":key}}
 		return consumptions[key].duplicate(true)
@@ -142,6 +144,8 @@ func create_participant() -> RefCounted:
 	for index in 40: participant.slots.append("settlement-slot-"+str(index))
 	participant.slots.append("settlement-rear-slot")
 	return participant
+var cleave_only := false
+
 func expected_profile() -> Dictionary: return {"frames":5,"fatigue":11}
 func configure_capture(capture: Dictionary) -> void:
 	capture.attributes.strength = 50
@@ -172,6 +176,10 @@ func configure_combat_content(controller: RefCounted, root: String, package: Dic
 	var definitions: Array = [{"id":"stock","value":policy},{"id":"dfu-item-113","value":weapon},{"id":"dfu-item-114","value":low_weapon},{"id":"dfu-item-115","value":zero_weapon},{"id":"course-monster","value":natural}]
 	write(root.path_join("physical.json"),JSON.stringify({"domain":PhysicalData.DOMAIN,"path":"profiles","operation":"patch","entries":definitions}))
 	var additions: Array = [{"id":"material-immune","value":immune},{"id":"payload-model","value":payload},{"id":"strike-model","value":strike},{"id":"reaction-model","value":reaction},{"id":"missing-model","value":missing}]
+	if cleave_only:
+		var resistant: Dictionary = natural.duplicate(true)
+		resistant.weapon_rules = [{"id":"negate","category":"any","material":"any","numerator":0,"denominator":1}]
+		additions.append({"id":"negated-weapon","value":resistant})
 	for phase in ["payload","strike","reaction"]:
 		additions.append({"id":"test-"+phase,"value":{"schema":PhysicalData.VERSION,"kind":"phase","phase":phase,"provider":"controlled.effects-v1","routes":["weapon","humanoid","monster"],"frequency":{"every":1,"chance":100,"cooldown_ms":0,"policy":"positive-component/every-then-cooldown-then-chance/settled-including-resisted/session"},"provenance":{"source":"Controlled phase contract qualification; no real MAGIC family"}}})
 	var missing_phase: Dictionary = additions.back().value.duplicate(true)
@@ -181,12 +189,15 @@ func configure_combat_content(controller: RefCounted, root: String, package: Dic
 	write(root.path_join("phase-models.json"),JSON.stringify({"domain":PhysicalData.DOMAIN,"path":"profiles","operation":"add","entries":additions}))
 	var original: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/archetypes.json")).entries.filter(func(e: Dictionary): return e.id == "course-monster")[0].value
 	var archetypes: Array = []
-	for id in ["ordinary","immune","miss","payload","strike","reaction","duelist","humanoid","shielded","striker","missing"]:
+	var opponents := ["ordinary","immune","miss","payload","strike","reaction","duelist","humanoid","shielded","striker","missing"]
+	if cleave_only: opponents.append("negated")
+	for id in opponents:
 		var v: Dictionary = original.duplicate(true)
 		v.health = {"mode":"monster","minimum":200,"maximum":200}; v.base_armor = -100 if id == "miss" else 20
 		v.setup.skill_offset = 100; v.setup.skill_per_level = 0
 		v.physical = {"immune":"material-immune","payload":"payload-model","strike":"strike-model","striker":"strike-model","reaction":"reaction-model","missing":"missing-model"}.get(id,"course-monster")
 		v.visual = "knight" if id == "duelist" else "rat"
+		if id == "negated": v.physical = "negated-weapon"
 		if id == "payload": v.team = "settlement-payload-team"
 		if id in ["duelist","striker"]: v.loadout = "settlement-loadout"
 		if id == "shielded": v.loadout = "settlement-shield"
@@ -215,6 +226,7 @@ func configure_combat_content(controller: RefCounted, root: String, package: Dic
 	loose.entries[0].value.contact.profiles.stock.geometry = "discrete-sweep"
 	write(loose_path,JSON.stringify(loose))
 func run(shell: Control, fixture: Dictionary) -> Dictionary:
+	cleave_only = fixture.get("cleave_only",false)
 	var selected := fixture.duplicate(true)
 	preview = fixture.get("interactive_review",false)
 	selected.interactive_review = true # Reuse normal initialization, override review.

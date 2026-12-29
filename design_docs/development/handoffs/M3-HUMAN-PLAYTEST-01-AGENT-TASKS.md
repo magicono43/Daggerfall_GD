@@ -1,22 +1,22 @@
 # M3 human playtest 01 · Agent assignments
 
-December 28, 2026 · Repository reviewed at `db48f667` · **13 assignments covering 18 player observations. Assignment A is complete and 12 remain open.** The numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). [M3 stays open for playtesting](../MILESTONES.md#m3) and M4 is on hold.
+December 28, 2026 · Repository reviewed at `db48f667` · **13 assignments covering 18 player observations. Assignments A and B are complete and 11 remain open.** The numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). [M3 stays open for playtesting](../MILESTONES.md#m3) and M4 is on hold.
 
 ## How to assign the work
 
 Give one agent one letter and the shared rules below. Use the original item numbers in results. Each checkbox is independently reviewable. Copy this instruction and substitute the letter you want.
 
 ```text
-Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follow the shared rules and carry out assignment B only. Check current code and evidence first. Fix confirmed in-scope defects and implement the requested changes for that assignment. Preserve investigation-only limits. End with focused verification, a mod support review and a short manual retest.
+Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follow the shared rules and carry out assignment C only. Check current code and evidence first. Fix confirmed in-scope defects and implement the requested changes for that assignment. Preserve investigation-only limits. End with focused verification, a mod support review and a short manual retest.
 ```
 
 | Order | Assignment | Reports | First decision |
 | --- | --- | --- | --- |
-| Complete | [A · Enemy frame drops](#a-enemy-frame-drops) | 2, 17 | Use the matched results for B |
+| Complete | [A · Enemy frame drops](#a-enemy-frame-drops) | 2, 17 | Matched baselines available |
+| Complete | [B · Ground pursuit](#b-ground-pursuit) | 18 | See the room and hit response traces |
 | First | [C · Melee continuity and cleave](#c-melee-continuity-and-cleave) | 1, 3 | Compare a kill and a surviving hit |
 | First | [D · Outdoor slopes](#d-outdoor-slopes) | 4 | Separate walkable ground, uphill limits and falls |
 | First | [M · Two UI removals](#m-two-ui-removals) | 11, 15 | Small independent cleanup |
-| Next | [B · Ground pursuit](#b-ground-pursuit) | 18 | Use the baseline from A |
 | Next | [E · Stealth practice](#e-stealth-practice) | 16 | Count legitimate uses before changing balance |
 | Next | [F · Indoor World Map](#f-indoor-world-map) | 13 | Block ordinary indoor entry |
 | Next | [G · Pointer focus](#g-pointer-focus) | 5, 14b | Fix both affected windows |
@@ -26,7 +26,7 @@ Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follo
 | Then | [K · Book reader](#k-book-reader) | 10 | Restore scrolling and keep illustrated books |
 | Then | [L · Paperdoll background](#l-paperdoll-background) | 12 | Compare matching race, form and settings |
 
-**Coordination.** A's baselines are available. Coordinate NPC changes in B and E, isolate timing and repeat A's affected cases after B. Sequence M before F in `session/session_shell.gd`, F before I for journal map links, and G before H for automap controls. Coordinate shared parchment work in G, H, I and J. Keep J's Info popup separate from K's reader. Use separate working copies or agree on file ownership. Serialize timing, desktop focus and rendered input.
+**Coordination.** Use B's surviving hit as a control for C. Coordinate any shared NPC work with E. Sequence M before F in `session/session_shell.gd`, F before I for journal map links, and G before H for automap controls. Coordinate shared parchment work in G, H, I and J. Keep J's Info popup separate from K's reader. Use separate working copies or agree on file ownership. Serialize timing, desktop focus and rendered input.
 
 ### Shared rules for every assignment
 
@@ -61,12 +61,16 @@ Compare matched seed, pose, population, render settings and cache state. Capture
 
 [Standalone implementation prompt for Assignment B](M3-PLAYTEST-01-B-GROUND-PURSUIT-PROMPT.md)
 
-[Room traces, repair and player retest](../evidence/M3-PLAYTEST-01-B-2026-12-28.md) · Awaiting user acceptance.
+[Room traces, repair and player retest](../evidence/M3-PLAYTEST-01-B-2026-12-28.md) · **User confirmed complete on December 28, 2026 EST through `d1497331`.**
 
-- [ ] **18 · Investigate enemies stopping at props.** Reproduce a rat pressing into the first room's pedestals and an enemy navigating the archer room tables. Compare a small and larger ground actor, reachable paths around either side, a truly impassable gap and the player moving clear again. Distinguish intentional waiting, attack range, loss of target, blocked movement and repeated failed steering.
+- [x] **18 · Investigate enemies stopping at props.** Reproduce a rat pressing into the first room's pedestals and an enemy navigating the archer room tables. Compare a small and larger ground actor, reachable paths around either side, a truly impassable gap and the player moving clear again. Distinguish intentional waiting, attack range, loss of target, blocked movement and repeated failed steering.
 - Trace `npc/movement.gd` and `move/npc_kinematic_motor.gd`. Compare [ground detours](../evidence/PH-MELEE-DETOURS-2026-12-17.md) and [doorway steering](../evidence/PH-DOORWAY-STEERING-2026-12-20.md). Record movement intent, displacement, blocker, retry cost and attack eligibility. A reachable enemy should resume progress or attack. An unreachable one must stay responsive without tunnelling, swinging through cover or retrying expensively every tick.
 
 ## C Melee continuity and cleave
+
+[Standalone implementation prompt for Assignment C](M3-PLAYTEST-01-C-MELEE-CONTINUITY-AND-CLEAVE-PROMPT.md)
+
+[December 29 investigation, fixes and player retests](../evidence/M3-PLAYTEST-01-C-2026-12-29.md) · Awaiting human review.
 
 - [ ] **1 · Investigate kill interrupting the next swing.** With identical weapon, timing and mouse motion, vary only the target's remaining health. Compare miss, surviving hit, lethal hit and a kill with another eligible enemy. Hold Attack, then repeat with release and repress during recovery. Capture animation frame, strike marker, look reservation, camera delta, input reset reason, recovery end and first fresh gesture. Check corpse creation and any frame spike alongside combat cancellation.
 - Start at [attack capture](../evidence/PH-ATTACK-LOOK-CAPTURE-2026-12-08.md), `input/player_combat_input.gd`, `combat/player_attacks.gd` and `ph_attack_look_cases.gd`. Run `& ./main_project/tools/verify_ph_attack_look.ps1 -Mode headless -Stage stock` and its rendered counterpart as applicable. [COMBAT-003](../../design/systems/COMBAT/COMBAT-003.md) keeps gesture look reserved while held, discards early motion and accepts fresh motion after recovery. Preserve hold-to-repeat separately. A kill alone should neither cancel the swing nor release look. Do not introduce buffered attacks.

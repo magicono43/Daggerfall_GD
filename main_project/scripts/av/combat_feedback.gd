@@ -41,6 +41,7 @@ func bind(owner: RefCounted, source: RefCounted) -> void:
 	if entropy.size() == 8: _rng.seed = int(entropy.decode_u64(0))
 	else: _rng.seed = 0; diagnostics["presentation-rng"] = {"kind":"entropy-unavailable","fallback":"deterministic-presentation-only"}
 	core.physical.component_settled.connect(present)
+	core.physical.attack_settled.connect(_attack_settled)
 	core.combat.melee_missed.connect(_melee_missed)
 	core.physical.environment_struck.connect(present_environment)
 	core.archery.presentation_cue.connect(_arrow_cue)
@@ -184,7 +185,11 @@ func present(event: Dictionary) -> void:
 	if kind == "ineffective" and event.get("actor") == core.player_actor:
 		var explanation_id: String = "ineffective:"+event.attack
 		if not decisions.has(explanation_id):
-			decisions[explanation_id] = true; _operations[event.operation].append(explanation_id)
+			# Cleave releases each target before issuing the next. Only the
+			# explanation spans targets. Impact sounds remain per component.
+			decisions[explanation_id] = true
+			if not core.physical.player_melee_outcome(event):
+				_operations[event.operation].append(explanation_id)
 			explanation = "The material of the weapon you are using is ineffective."
 			ineffective_material.emit(explanation)
 	var point: Vector3 = event.get("swing_origin",event.point) if not hit and not parry else event.point
@@ -379,6 +384,10 @@ func _process(_delta: float) -> void:
 		if not flash.is_empty():
 			var alpha: float = flash.reduced_alpha if preferences.value(preferences.FLASH) == "reduced" else float(flash.normal_alpha)*_flash_remaining/float(flash.duration)
 			_flash.color = Color(0.7,0,0,alpha)
+
+func _attack_settled(event: Dictionary) -> void:
+	if event.session == _scope and not decisions.is_empty():
+		decisions.erase("ineffective:"+event.attack)
 
 func release_operation(operation: String) -> void:
 	for id: String in _operations.get(operation,[]):

@@ -1368,7 +1368,7 @@ func _release_vital_hold(actor: String) -> void:
 		_vital_holds.erase(actor)
 		if core != null: core.gates.release(token,"CHAR:vitals:"+actor)
 
-func _sync_vital_hold(actor: String) -> void:
+func _sync_vital_hold(actor: String, melee_prevention := false) -> void:
 	if not _actors.has(actor): return
 	var record: Dictionary = _actors[actor].record
 	# NPC terminal facts are actor-scoped. Pending prevention still gates safely;
@@ -1384,7 +1384,7 @@ func _sync_vital_hold(actor: String) -> void:
 		var core: SessionLifecycle = _core.get_ref()
 		# Install sentinel before changed observers can reenter. Mutations stay busy.
 		_vital_holds[actor] = 0
-		var token := core.gates.acquire("CHAR:vitals:"+actor,record.session,["simulation","input","save"])
+		var token := core.gates.acquire_melee_prevention(actor,record.session) if melee_prevention else core.gates.acquire("CHAR:vitals:"+actor,record.session,["simulation","input","save"])
 		if _actors.has(actor): _vital_holds[actor] = token
 		else:
 			_vital_holds.erase(actor)
@@ -1490,7 +1490,15 @@ func _intake(owner: Object, request: Dictionary) -> Dictionary:
 			# Both operands <=1e9: intermediate <=2e9, safely signed int64.
 			after = mini(maximum,before+request.amount)
 		"fill": after = maximum
-	if request.pool == "health" and before > 0 and after == 0: return lethal.resolve(request,protected.get("shield",{}))
+	if request.pool == "health" and before > 0 and after == 0:
+		var core: SessionLifecycle = _core.get_ref()
+		var melee_victim: bool = owner == core.physical and request.caller == "combat-physical" \
+			and request.attribution.cause == "physical-melee" and request.attribution.source == core.player_actor \
+			and _enemy_candidates.has(request.actor) and not _vital_holds.has(request.actor)
+		var outcome: Dictionary = lethal.resolve(request,protected.get("shield",{}),melee_victim)
+		if melee_victim and _vital_holds.has(request.actor):
+			core.gates.finish_melee_prevention(_vital_holds[request.actor])
+		return outcome
 	var candidate: Dictionary = record.duplicate(false)
 	candidate.current = record.current.duplicate()
 	candidate.current[request.pool] = after

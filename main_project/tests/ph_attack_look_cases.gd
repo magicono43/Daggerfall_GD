@@ -113,6 +113,20 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if actions.disconnect_pending(): actions.continue_keyboard()
 		finish_swing()
 		if DisplayServer.get_name() != "headless": await capture(host,"attack-look-review")
+		# Repeat is deliberately armed by its press, unlike a gesture.
+		set_mode("repeat",false)
+		var before_repeat: int = core.player_combat._serial
+		attack_button(true)
+		check("repeat starts immediately",before_repeat+1,core.player_combat._serial)
+		check("repeat never reserves the mouse",true,shell.view._gestures.is_empty())
+		for i in 12:
+			if core.player_combat._serial != before_repeat+1: break
+			tick(0.1)
+		check("repeat fires once on readiness without motion",before_repeat+2,core.player_combat._serial)
+		attack_button(false)
+		finish_swing()
+		tick()
+		check("release disarms repeat",before_repeat+2,core.player_combat._serial)
 	core.gates.release(gesture_clock_hold,"attack-look-review")
 	await return_title()
 	check("retirement leaves no look reservations",true,shell.view._gestures.is_empty() and shell.view._stick_reservations.is_empty())

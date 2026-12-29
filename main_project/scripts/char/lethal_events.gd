@@ -82,7 +82,7 @@ func outcome(e: Dictionary) -> Dictionary:
 		result.erase("shield") # No pool debit has committed while prevention is pending.
 	return result
 
-func resolve(r: Dictionary, shield: Dictionary = {}) -> Dictionary:
+func resolve(r: Dictionary, shield: Dictionary = {}, melee_prevention := false) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	if not current(r,true): return fail("Lethal context retired.","stale")
 	var record: Dictionary = a._actors[r.actor].record
@@ -108,7 +108,7 @@ func resolve(r: Dictionary, shield: Dictionary = {}) -> Dictionary:
 		state.count += 1
 		state.active = {"caller":r.caller,"operation":r.operation}
 		record.revision += 1
-		a._sync_vital_hold(r.actor)
+		a._sync_vital_hold(r.actor,melee_prevention)
 	if not current(r): return fail("Event retained after scope retirement.","stale")
 	var core: SessionLifecycle = a._core.get_ref()
 	var binding: Dictionary = core.prevention_provider(r.session)

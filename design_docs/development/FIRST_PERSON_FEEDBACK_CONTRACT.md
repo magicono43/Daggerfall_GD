@@ -248,7 +248,11 @@ settlement forwards the resolved definition's stable `identity.record`.
 
 Physical blood and pain require actual settled loss L. D0, delivered Dp, L,
 restoration, death and separate effect receipts remain distinct. Material rejection
-emits one nonmodal explanation per attack. Miss/zero/prevention use explicit
+emits one nonmodal explanation per attack. During player melee, AV keeps only
+the explanation flag across target releases until COMBAT settles the attack
+or the session retires. Each reached component still has its own impact
+decision and release. See [M3 playtest C](evidence/M3-PLAYTEST-01-C-2026-12-29.md).
+Miss/zero/prevention use explicit
 deflection/miss treatment. Lethal injury can emit impact/blood, with no surviving
 pain voice or ordinary force. Surviving eligible humanoid voice chance is 40%;
 the stock rational `heavy_threshold` is 1/4, exactly `4*L >= intake.maximum`.

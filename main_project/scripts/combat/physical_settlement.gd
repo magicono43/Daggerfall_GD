@@ -46,6 +46,12 @@ var _settled_event := {} # Synchronous authority proof, released after listeners
 func outcome_current(event: Dictionary) -> bool: return current(true) and not _settled_event.is_empty() and event == _settled_event
 signal attack_settled(outcome: Dictionary)
 
+## Only the current player melee delivery has a later attack_settled boundary.
+func player_melee_outcome(event: Dictionary) -> bool:
+	if not outcome_current(event): return false
+	var request: Dictionary = _targets.get(event.operation,{}).get("request",{})
+	return request.get("origin") == "player" and not request.has("captured")
+
 ## Only landed contact contributes a direction. Use the captured melee origin
 ## or the incoming arrow segment, never the attacker's subsequent position.
 func perception_outcome(scope: String, id: String) -> Dictionary:

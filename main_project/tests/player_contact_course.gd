@@ -1,6 +1,8 @@
 extends "res://tests/ground_course.gd"
 ## This controlled contact course has no LOC mechanism provider.
 func mechanism_owner(_ticket := {}) -> Node: return null
+func _hit_record(body: Object, _shape: int) -> String:
+	return surfaces.get(body.get_instance_id(),{}).get("id","course obstacle")
 func layout_offset(_ticket: Dictionary) -> Vector3: return Vector3.ZERO
 ## Controlled LOC/NPC observations, measured native Jolt colliders. Real MOVE
 ## placement and resolved view, CORE/DATA/TIME/ITEM lifecycle remain in use.

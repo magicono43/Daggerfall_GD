@@ -24,10 +24,35 @@ func end_origin(token: int) -> void:
 	if _holds.get(token,{}).get("owner") == "world-origin": _holds.erase(token)
 
 func acquire(owner: String, scope: String, channels: Array) -> int:
+	return _acquire({"owner": owner, "scope": scope, "channels": channels.duplicate()})
+
+## Preserve the existing input epoch only while CHAR resolves a player
+## melee victim synchronously. The three actual gates stay closed throughout.
+func acquire_melee_prevention(actor: String, scope: String) -> int:
+	return _acquire({"owner":"CHAR:vitals:"+actor,"scope":scope,
+		"channels":["simulation","input","save"],"melee_prevention":true})
+
+func finish_melee_prevention(token: int) -> void:
+	# A retained hold (e.g. prevention failed) becomes a real interruption
+	# before returning to the caller, without releasing its safety gates.
+	if _holds.has(token) and _holds[token].erase("melee_prevention"):
+		changed.emit()
+
+func melee_prevention_only() -> bool:
+	var found := false
+	for token: int in _holds:
+		var hold: Dictionary = _holds[token]
+		if not hold.scope.is_empty() and hold.scope != session: continue
+		if "input" not in hold.channels: continue
+		if hold.scope != session or not hold.get("melee_prevention",false): return false
+		found = true
+	return found
+
+func _acquire(hold: Dictionary) -> int:
 	_next += 1
 	# Observers may synchronously acquire another hold or retire this scope.
 	var token := _next
-	_holds[token] = {"owner": owner, "scope": scope, "channels": channels.duplicate()}
+	_holds[token] = hold
 	changed.emit()
 	return token
 
