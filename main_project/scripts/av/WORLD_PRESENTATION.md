@@ -91,9 +91,11 @@ geography. Origin shifts change neither.
   meshes, people, lights, markers and interiors keep their own sources.
 
 The locked catalog owns the selector index. WORLD holds one shared
-ground texture set per selected archive and one material per resident
-climate/region pair. Last release drops the bank. The LOC root retains
-only current material and billboard bindings, source keys and anchors
+ground texture set per selected archive and one base material per resident
+climate/region pair. Each mapped wilderness surface owns a material
+with a private tile map and shares the selected archive textures.
+Last release drops the bank. The LOC root retains only current
+material and billboard bindings, source keys and anchors
 until retirement. Updates stage privately against the current AV preset.
 Stock plant placements remain stable. Optional trees keep the scheduler.
 SAVE stores no art or history. A reader resolves from compatible content,
@@ -109,24 +111,52 @@ The existing daylight profile supplies sun, mist, sky and ground colors.
 At a misty mapped horizon, blend the lower sky from the same horizon
 color toward the configured ground at nadir.
 
-| Appearance input | Stock rendering |
+Stock ground uses a 128² R8 map aligned to the collision mesh. The low
+nibble selects one of sixteen 64² slots in the climate's 4×4 atlas and
+the next two bits turn the slot. Limit mip selection to level six to
+avoid crossing records. Seasonal publication swaps the shared textures
+in every current material. Closing a surface removes that binding.
+[Terrain detail](../../../design_docs/development/evidence/M3-TERRAIN-DETAIL-2026-12-29.md)
+describes the lookup, eligibility and comparison.
+
+For authored meshes and pixels marked 255 (painted quads and banks
+skipping a height band), use the following mapping. It also applies to
+an unrecognized archive or missing or nonstandard transition records.
+The original four base records remain required.
+
+| Appearance input | Layer rendering |
 | --- | --- |
 | `tile` | 0 bed, 1 beach, 2 meadow, 3 rock. Use records 0–3 of the pixel’s resolved ground archive, frame 0. Higher symbolic slots reuse that bank modulo four with an extra stable hue. |
 | `turns` | Quarter turns of the shared four-repeat lattice UV. Select the dominant interpolated axis, X first on ties. |
 | `material` | Stock names retain neutral tint. Winter cools and amber warms. Other symbolic names use a deterministic hue. |
 | `transition` | Weight the four layers and normalize in the shader. Stock water, beach, grass and rock use 1, 1.35, 1.2 and 1.8. Other names get a deterministic positive weight. |
 
+Generated ground keeps nearest texels and uses a private mip chain per
+record, shared for the lifetime of its selected archive. Calculate the
+footprint on the continuous lattice with a half-level bias toward detail.
+The stock 64×64 coastal snow meadow (403/2, exact decoded RGBA8 match)
+also samples a finer rotated copy of itself. Reduce its saturation and
+brightness, shift the exposed patches gradually and fade fine marks at
+grazing angles. Both layers repeat over a whole cell. A palette or pixel
+edit changing that image skips the snow treatment. Season changes publish
+the flag with the textures. Keep source images, tile weights, vertex tints,
+collision and SAVE unchanged. See the [snow comparison](../../../design_docs/development/evidence/M3-SNOW-TERRAIN-2026-12-29.md).
+
 The classic image reader uses the user's read-only game files. Required
 ground and placed scenery must load under cover. Water retains its own
 translucent plane. The original RMB retains authored tile IDs and UVs.
-A host's `nature_border` chooses generated records in order with repeats.
-Seasonal hosts without a border use records 1–31. Fixed v1 hosts without
-a border suppress generated artwork. Missing optional classic records
-appear in the omission diagnostics for that bank. Selected profiles must
-load. Sample one static frame with the resolved pivot and size. Scrub
-and aquatic profiles use 18% scale. One fixed-Y MultiMesh batch per
-profile per cell, 520 m visibility range. No animated plant logic,
-script permission, new asset format or interactive vegetation.
+The stock PH perimeter list applies to its host. Seasonal wilderness uses
+records 1–31 unless a different border list selects records in order with
+repeats. Fixed v1 hosts without a border suppress generated artwork.
+Missing optional records appear in bank diagnostics and collapse to zero
+size. Required profiles must load. Sample the resolved static frame, pivot
+and size. [Foliage](terrain_foliage.gd) batches the fixed-Y cutouts in
+102.4 m sectors with a shared sprite sheet per bank. Cull sectors at
+320 m and individual sprites beyond 200 m or across the near plane.
+Seasonal publication keeps the transforms and changes the sheet. Custom
+lists, oversized art, blended or full-camera sprites use separate profile
+batches. The v1 plant pool retains its 520 m batch range and 18% scale
+for scrub and off-bed anchors. Vegetation stays decorative.
 
 **PH scenery submission, 2026-12-12.** Each published AV binding indexes
 independent sprites, full-camera and fixed-Y batches, and loops grouped by

@@ -7,26 +7,86 @@ const BANK := {"open-water":1.0,"grass-bank":1.2,"rock-bank":1.8,"beach":1.35}
 const TURN := [Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT,Vector2.UP]
 const GROUND := """shader_type spatial;
 render_mode specular_disabled;
-uniform sampler2D bed : source_color, filter_nearest, repeat_enable;
-uniform sampler2D shore : source_color, filter_nearest, repeat_enable;
-uniform sampler2D meadow : source_color, filter_nearest, repeat_enable;
-uniform sampler2D stone : source_color, filter_nearest, repeat_enable;
+uniform sampler2D bed : source_color, filter_nearest_mipmap, repeat_enable;
+uniform sampler2D shore : source_color, filter_nearest_mipmap, repeat_enable;
+uniform sampler2D meadow : source_color, filter_nearest_mipmap, repeat_enable;
+uniform sampler2D stone : source_color, filter_nearest_mipmap, repeat_enable;
+uniform bool coastal_snow = false;
+uniform sampler2D tile_map : filter_nearest, repeat_disable;
+uniform sampler2D tileset : source_color, filter_nearest_mipmap, repeat_disable;
+uniform bool has_transitions = false;
 varying vec4 weights;
 void vertex() {
 	weights = CUSTOM0;
+}
+vec3 meadow_color(vec2 uv, vec2 dx, vec2 dy) {
+	vec3 grass;
+	if (coastal_snow) {
+		// Shift the dark patch gradually so it doesn't line up in rows.
+		// Both phase and detail repeat exactly across a 128-tile cell.
+		vec2 phase = (uv * 3.0 + uv.yx * 7.0) * (TAU / 32.0);
+		vec2 patch_uv = uv + 0.22 * sin(phase);
+		vec3 patch_color = textureGrad(meadow, patch_uv, dx, dy).rgb;
+		const mat2 detail = mat2(vec2(4.0, 1.5), vec2(-1.5, 4.0));
+		vec3 grain = textureGrad(meadow, detail * uv, detail * dx, detail * dy).rgb;
+		// Reserve the dark marks for the coarse layer. Use the tile's
+		// own average under the fine snow instead of repeating tiny tufts.
+		vec3 mean = textureLod(meadow, vec2(0.5), 6.0).rgb;
+		const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
+		// At grazing angles the fine layer's tufts merge into dotted bands.
+		// Fade that layer to its mean over footprints of 1 to 3 base texels.
+		float footprint = max(dot(dx, dx), dot(dy, dy)) * (64.0 * 64.0);
+		float fine = 1.0 - smoothstep(1.0, 9.0, footprint);
+		grain = mix(mean, grain, fine * smoothstep(0.31, 0.50, dot(grain, luma)));
+		grass = mix(patch_color, grain, 0.8);
+		grass = mix(vec3(dot(grass, luma)), grass, 0.60) * 0.72;
+	} else {
+		grass = textureGrad(meadow, uv, dx, dy).rgb;
+	}
+	return grass;
 }
 void fragment() {
 	vec4 w = max(weights, vec4(0.0));
 	w /= max(dot(w, vec4(1.0)), 0.0001);
 	vec2 axis = abs(UV2.x) >= abs(UV2.y) ? vec2(sign(UV2.x), 0.0) : vec2(0.0, sign(UV2.y));
 	vec2 uv = vec2(dot(UV, axis), dot(UV, vec2(-axis.y, axis.x)));
-	vec3 base = texture(bed, uv).rgb * w.x + texture(shore, uv).rgb * w.y
-		+ texture(meadow, uv).rgb * w.z + texture(stone, uv).rgb * w.w;
+	// Take derivatives before the discrete quarter turn. Scale the footprint
+	// by 2^(-0.5) to match DFU's half-level bias on square ground records.
+	vec2 dx = dFdx(UV) * 0.70710678;
+	vec2 dy = dFdy(UV) * 0.70710678;
+	// A byte packs the atlas column/row and two quarter-turn bits.
+	// Keeping this path in floating point avoids varying integer division.
+	float code = floor(textureLod(tile_map, UV / 128.0, 0.0).r * 255.0 + 0.5);
+	float layer = mod(code, 16.0);
+	vec2 origin = vec2(mod(layer, 4.0), floor(layer * 0.25));
+	vec2 local = fract(UV);
+	float turns = floor(code / 16.0);
+	local = mix(local, vec2(1.0-local.y, local.x), mod(turns, 2.0));
+	local = mix(local, 1.0-local, step(2.0, turns));
+	// Clamp to one texel per slot before the atlas mips start to mix.
+	float footprint = max(dot(dx,dx),dot(dy,dy))*4096.0;
+	float lod = 0.5 * log2(clamp(footprint, 1.0, 4096.0));
+	vec3 tile = textureLod(tileset, (origin+min(local,vec2(0.99999)))*0.25, lod).rgb;
+	vec3 grass = meadow_color(uv, dx, dy);
+	if (coastal_snow) {
+		float light = dot(tile,vec3(0.2126,0.7152,0.0722));
+		float snow = smoothstep(0.25,0.50,light) * step(7.0,layer);
+		tile = mix(tile, mix(vec3(light),tile,0.60)*0.72, snow);
+		tile = mix(tile, grass, 1.0-step(0.5,abs(layer-2.0)));
+	}
+	vec3 layers = textureGrad(bed, uv, dx, dy).rgb * w.x + textureGrad(shore, uv, dx, dy).rgb * w.y
+		+ grass * w.z + textureGrad(stone, uv, dx, dy).rgb * w.w;
+	vec3 base = mix(layers, tile, float(has_transitions)*(1.0-step(254.5,code)));
 	ALBEDO = base * COLOR.rgb * 2.0;
 	ROUGHNESS = 1.0;
 }"""
+# Decoded RGBA8, TEXTURE.403 record 2 with stock PAL.PAL. Preserve replacement art.
+const COASTAL_SNOW := "4fe36dca936e65f878c2e3b209f586c149b3bd19f5273fc82c8b5f806d786204"
+const TILESET := preload("res://scripts/world/terrain_tiles.gd").RECORDS
 const NAMES := ["bed","shore","meadow","stone"]
 var water := StandardMaterial3D.new()
+const Foliage = preload("res://scripts/av/terrain_foliage.gd")
+var _foliage := Shader.new()
 var _shader := Shader.new()
 var _av: RefCounted
 var _season := ""
@@ -46,6 +106,7 @@ func configure(av: RefCounted, options: Dictionary, season: String) -> void:
 	_options = options
 	_season = season
 	_shader.code = GROUND
+	_foliage.code = Foliage.SOURCE
 	water.albedo_color = Color(0.18,0.37,0.48,0.82)
 	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	water.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -53,7 +114,42 @@ func configure(av: RefCounted, options: Dictionary, season: String) -> void:
 	if av == null: return
 	_ticket = av.definitions.content_ticket()
 	_records = options.get("nature_border",[])
-	if options.get("seasonal",false) and _records.is_empty(): _records = range(1,32)
+	# PH's stock perimeter list belongs to the bounded host. The wilderness
+	# draws from the climate's entire archive. Honor custom border lists.
+	if options.get("seasonal",false) and (_records.is_empty() or (_options.get("nature_archive",0)==504 and PackedInt32Array(_records)==PackedInt32Array([12,17,11,18,15,25,16,17,15,12,11,25,18]))):
+		_records = range(1,32)
+
+## Each visible cell has an immutable R8 tile map. Its material borrows
+## the bank's textures. Staging and cancellation never write into live maps.
+func bind_tiles(bank: Dictionary, detail: RefCounted) -> ShaderMaterial:
+	if _av==null or detail==null or not detail.classic_ground: return null
+	var map := Image.create_from_data(128,128,false,Image.FORMAT_R8,detail.tiles)
+	var material := ShaderMaterial.new()
+	material.shader = _shader
+	material.set_shader_parameter("tile_map",ImageTexture.create_from_image(map))
+	_ground_params(material,_ground_images[bank.selection.ground],true)
+	bank.mapped[material] = true
+	return material
+
+func _ground_params(material: ShaderMaterial, images: Dictionary, mapped: bool) -> void:
+	for i in 4: material.set_shader_parameter(NAMES[i],images.textures[i])
+	material.set_shader_parameter("coastal_snow",images.coastal_snow)
+	if mapped:
+		material.set_shader_parameter("tileset",images.tileset)
+		material.set_shader_parameter("has_transitions",images.tileset!=null)
+
+## Four originals, three transition families and their saddles. Power-of-two
+## slots keep every level up to 1x1 independent with nearest sampling.
+func _tileset(archive: int) -> ImageTexture:
+	if archive not in [2,102,103,302,303,402,403]: return null
+	var atlas := Image.create_empty(256,256,false,Image.FORMAT_RGBA8)
+	for i in TILESET.size():
+		var decoded: Dictionary = _av.image({"kind":"classic","archive":archive,"record":TILESET[i],"frame":0})
+		if not decoded.ok or decoded.image.get_size()!=Vector2i(64,64): return null
+		atlas.blit_rect(decoded.image,Rect2i(0,0,64,64),Vector2i(i%4,i>>2)*64)
+	if atlas.generate_mipmaps()!=OK: return null
+	_count("transition_uploads")
+	return ImageTexture.create_from_image(atlas)
 
 func _count(key: String, n := 1) -> void:
 	if not metrics.is_empty(): metrics[key] = metrics.get(key,0)+n
@@ -68,7 +164,7 @@ func acquire(climate: String, region: String) -> Dictionary:
 			context.category = read.record.value.data.category
 		var material := ShaderMaterial.new()
 		material.shader = _shader
-		var bank := {"key":key,"context":context,"material":material,"users":0,"trees":{},"omissions":{},"selection":{}}
+		var bank := {"key":key,"context":context,"material":material,"users":0,"mapped":{},"trees":{},"combined":QuadMesh.new(),"omissions":{},"selection":{}}
 		var prepared := _prepare(bank,_season)
 		if not prepared.ok:
 			_prune()
@@ -106,14 +202,22 @@ func _prepare(bank: Dictionary, season: String) -> Dictionary:
 			selected = {"ground":int(result.ground),"nature":int(result.nature),"tint":result.tint}
 		if not _ground_images.has(selected.ground):
 			var textures := []
+			var coastal_snow := false
 			for i in 4:
 				var source := {"kind":"classic","archive":selected.ground,"record":i,"frame":0}
 				var decoded: Dictionary = _av.image(source)
 				if not decoded.ok: return decoded.merged({"reason":"Missing landscape "+str(source)},true)
-				var texture := ImageTexture.create_from_image(decoded.image)
+				# The AV cache also supplies unmipped art to other consumers.
+				var pixels: Image = decoded.image.duplicate()
+				if selected.ground == 403 and i == 2:
+					coastal_snow = _stock_snow(pixels)
+				if pixels.generate_mipmaps() != OK:
+					return {"ok":false,"reason":"Landscape mipmap generation failed."}
+				var texture := ImageTexture.create_from_image(pixels)
 				if texture == null: return {"ok":false,"reason":"Landscape upload failed."}
 				textures.append(texture)
-			_ground_images[selected.ground] = textures
+			_ground_images[selected.ground] = {"textures":textures,"coastal_snow":coastal_snow,
+				"tileset":_tileset(selected.ground)}
 			_count("ground_uploads",4)
 	var changes := {}
 	var omissions := {}
@@ -129,12 +233,19 @@ func _prepare(bank: Dictionary, season: String) -> Dictionary:
 				empty.size = Vector2.ZERO
 				changes[record] = empty
 			else: changes[record] = built.mesh
-	return {"ok":true,"bank":bank,"selection":selected,"changes":changes,"omissions":omissions}
+	var combined := Foliage.prepare(_foliage,changes,selected.tint) if _records==range(1,32) else null
+	return {"ok":true,"bank":bank,"selection":selected,"changes":changes,"omissions":omissions,"combined":combined}
+
+static func _stock_snow(pixels: Image) -> bool:
+	if pixels.get_size() != Vector2i(64,64): return false
+	return preload("res://scripts/data/native_media.gd").digest(pixels.get_data()) == COASTAL_SNOW
 
 func _apply(change: Dictionary) -> void:
 	var bank: Dictionary = change.bank
 	if _av != null and bank.selection.get("ground") != change.selection.ground:
-		for i in 4: bank.material.set_shader_parameter(NAMES[i],_ground_images[change.selection.ground][i])
+		var images: Dictionary = _ground_images[change.selection.ground]
+		_ground_params(bank.material,images,false)
+		for mapped: ShaderMaterial in bank.mapped: _ground_params(mapped,images,true)
 		_count("ground_bindings",4)
 	for record in change.changes:
 		# Existing multimeshes borrow this quad. Keep all transforms and identities.
@@ -148,7 +259,9 @@ func _apply(change: Dictionary) -> void:
 		var unique := {}
 		for record in _records: unique[int(record)] = true
 		_pending[bank.key] = unique.keys()
-	if not change.changes.is_empty(): bank.omissions = change.omissions
+	if not change.changes.is_empty():
+		bank.omissions = change.omissions
+		bank.combined.material = change.combined
 	bank.selection = change.selection
 
 func palette(id: String, art: Dictionary) -> Dictionary:
@@ -213,6 +326,8 @@ func ready() -> bool:
 		bank.trees[record] = empty
 	else:
 		failure = _notice(bank.selection,record,built)
+	if not _pending.has(key) and _records==range(1,32):
+		bank.combined.material = Foliage.prepare(_foliage,bank.trees,bank.selection.tint)
 	return false
 
 static func _notice(selected: Dictionary, record: int, result: Dictionary) -> String:
@@ -221,7 +336,7 @@ static func _notice(selected: Dictionary, record: int, result: Dictionary) -> St
 func _tree(selected: Dictionary, record: int) -> Dictionary:
 	var id := str([selected.nature,record,selected.tint])
 	if _meshes.has(id):
-		var cached: StandardMaterial3D = _meshes[id].material.get_ref()
+		var cached: Material = _meshes[id].material.get_ref()
 		if cached != null:
 			var copy := QuadMesh.new()
 			copy.size = _meshes[id].size
@@ -245,16 +360,36 @@ func _tree(selected: Dictionary, record: int) -> Dictionary:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	mesh.material = material
-	_meshes[id] = {"size":mesh.size,"offset":mesh.center_offset,"material":weakref(material)}
+	if v.alpha=="cutout" and v.facing=="fixed-y":
+		material.set_meta("cutout",result.image)
+	_meshes[id] = {"size":mesh.size,"offset":mesh.center_offset,"material":weakref(mesh.material)}
 	_count("tree_uploads")
 	return {"ok":true,"mesh":mesh}
 
-## Static fixed-Y vegetation. A batch per selected profile, no tree nodes,
+## Static vegetation. Batch per sector or selected profile. No tree nodes,
 ## gameplay registrations, per-frame CPU facing work or RNG stream reads.
 func decorate(cell: RefCounted, corner: Vector3, bank: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	var groups := {}
 	if _records.is_empty(): return root
+	if cell.detail!=null and not cell.detail.groups.is_empty():
+		if bank.combined.material!=null:
+			Foliage.populate(root,cell.detail,corner,bank.combined)
+			return root
+		for record in cell.detail.groups.size():
+			var points: PackedVector4Array = cell.detail.groups[record]
+			if points.is_empty(): continue
+			var id: int = _records[record%_records.size()]
+			if not groups.has(id): groups[id] = PackedVector4Array()
+			groups[id].append_array(points)
+		for id: int in groups:
+			var points: PackedVector4Array = groups[id]
+			if not bank.trees.has(id): continue
+			var multi := _batch(root,bank.trees[id],points.size())
+			for i in points.size():
+				var p := points[i]
+				multi.set_instance_transform(i,Transform3D(Basis.IDENTITY,corner+Vector3(p.x,p.y-p.w,p.z)))
+		return root
 	for placement: Dictionary in cell._nature.values():
 		var id: int = _records[(int(placement.plant.hash())+int(placement.variant))%_records.size()]
 		if not groups.has(id): groups[id] = []
@@ -262,18 +397,22 @@ func decorate(cell: RefCounted, corner: Vector3, bank: Dictionary) -> Node3D:
 	for id: int in groups:
 		var mesh: QuadMesh = bank.trees.get(id)
 		if mesh == null: continue
-		var multi := MultiMesh.new()
-		multi.transform_format = MultiMesh.TRANSFORM_3D
-		multi.mesh = mesh
-		multi.instance_count = groups[id].size()
+		var multi := _batch(root,mesh,groups[id].size())
 		for i in multi.instance_count:
 			var item: Dictionary = groups[id][i]
 			var point := corner+Vector3(item.offset_m[0],item.elevation_m,item.offset_m[1])
 			var scale := 0.18 if item.plant == "packs/stock#scrub" or item.anchor != "terrain" else 1.0
 			multi.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*scale),point))
-		var trees := MultiMeshInstance3D.new()
-		trees.multimesh = multi
-		trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		trees.visibility_range_end = 520.0
-		root.add_child(trees)
 	return root
+
+static func _batch(root: Node3D, mesh: QuadMesh, size: int) -> MultiMesh:
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	multi.instance_count = size
+	var trees := MultiMeshInstance3D.new()
+	trees.multimesh = multi
+	trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	trees.visibility_range_end = 520.0
+	root.add_child(trees)
+	return multi

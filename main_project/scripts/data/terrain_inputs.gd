@@ -231,9 +231,21 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 	var profile: Dictionary = rows[ACTIVE].value.duplicate()
 	_window = profile.get("window",defaults)
 	profile.erase("window")
-	_common = {"profile":profile,"pools":{"":[]},"surfaces":{},"appearances":{}}
+	_common = {"profile":profile,"pools":{"":[]},"surfaces":{},"appearances":{},
+		"classic_ground":true,"classic_plants":true,"additional":{},"extra_climates":{}}
 	for id: String in keys:
 		var v: Dictionary = rows[id].value
+		# Leave explicit v1 rule winners in charge, including replacements
+		# that remove an original climate from a plant's eligibility.
+		if v.kind=="plant" and id not in ["packs/stock#woodland","packs/stock#scrub"]:
+			_common.additional[id] = true
+			for climate: String in ([""] if v.climates.is_empty() else v.climates):
+				_common.extra_climates[climate] = true
+		elif v.kind!="edit" and id.begins_with("packs/stock#"):
+			for field: String in rows[id].fields:
+				if field in ["window","provenance"] or rows[id].fields[field].provider=="@shipped/"+Schema.VERSION: continue
+				if v.kind=="plant": _common.classic_plants = false
+				elif v.kind!="profile" or field in Schema.SURFACES: _common.classic_ground = false
 		match v.kind:
 			"surface": _common.surfaces[id] = v.appearance
 			"appearance": _common.appearances[id] = v
@@ -279,11 +291,19 @@ func point_query(ticket: int, request: Dictionary) -> Dictionary:
 	for id: String in surfaces.values(): art[id] = _common.appearances[id]
 	var plants := []
 	var seasonal := false
+	var classic_plants: bool = _common.classic_plants and climate.begins_with("packs/classic#climate-")
 	for pool: Array in [_common.pools[""],_common.pools.get(climate,[])]:
 		for plant: Dictionary in pool:
 			if not plant.surfaces.is_empty() and not plant.surfaces.any(func(id: String) -> bool: return surfaces.has(id)): continue
 			plants.append(plant)
+			if _common.additional.has(plant.id): classic_plants = false
 			if not plant.seasons.is_empty(): seasonal = true
 	plants.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.id < b.id)
 	var selected := {"profile":_common.profile,"plants":plants,"surfaces":surfaces,"appearances":art,"seasonal":seasonal}
-	return selected.merged({"ok":true,"effects":effects,"version":Hash.digest_plain(selected)})
+	# Where a v1 pool can own the next north edge, reserve its 32
+	# coarse sites. The other 96 fine sites still belong to this cell.
+	var south: Variant = request.get("south_climate",climate)
+	if not Geo.valid_ref(south): return {"ok":false,"reason":"Resolved neighboring climate required."}
+	var reserve: bool = not south.begins_with("packs/classic#climate-") or _common.extra_climates.has("") or _common.extra_climates.has(south)
+	return selected.merged({"ok":true,"effects":effects,"version":Hash.digest_plain(selected),"reserve_south":reserve,
+		"classic_plants":classic_plants,"classic_ground":_common.classic_ground})

@@ -190,8 +190,8 @@ The stock ocean plane is 27.2 m above the sampler datum.
 `world-terrain-1` uses 32 intervals of 25.6 m per axis, 33 × 33 shared
 vertices plus one neighboring sample on each side for cardinal slopes
 and transitions. This gives four intervals across a 102.4 m RMB floor
-and 1,024 potential placements per pixel. The original LOC floor supplies
-sub-grid authored geometry, including the doorway.
+and 1,024 authored plant candidates per pixel. Stock scenery uses 16,384.
+The original LOC floor supplies sub-grid authored geometry, including the doorway.
 Horizontal sample addresses are integer pairs `32 * pixel + index`.
 Indices 0 and 32 share samples with adjoining cells. Exact equality
 applies to repeated vertices, including slopes, water, visual assignments
@@ -238,7 +238,36 @@ even for a valid, intentional override.
 
 ## Nature and lifetime
 
-Each pixel owns indices 0 through 31 in both axes. The west and north
+The stock tile field refines each of the two support triangles at
+6.4 m spacing for texture and scenery decisions. [Terrain tiles](terrain_tiles.gd)
+classifies the 129×129 shared corners and keeps 128×128 one-byte
+assignments. Use north-down WORLD rows and reverse latitude for the
+DFU noise coordinates. The three octaves, threshold bands and corner
+lookup are documented in the [comparison](../../../design_docs/development/evidence/M3-TERRAIN-DETAIL-2026-12-29.md).
+A slot holds the packed record index and two turn bits. Each pending build
+retains two classification rows and one elevation and slope row. Release
+those scratch arrays and the local Perlin sampler when the cell finishes.
+
+Stock decorative anchors use the southwest corner of each tile. Thus a
+cell owns west and south anchors. Its neighbors own east and north.
+When the southern climate can use an authored pool, reserve the 32
+shared coarse sites for that pool year round. Keep the other 96 sites.
+Reject every tile touching a protected coarse vertex, any anchor in water or
+below the beach line and slopes above 50°. Dirt, grass and stone use
+0.20, 0.90 and 0.05 trials scaled by clamped WOODS height and the
+desert multiplier. Mixed tiles have no plants. Keep compact groups of
+east, bed height, south and visual slope sink by record. The implicit
+identity is pixel and integer tile address. Only AV applies the sink.
+No global random stream, time, presentation preset or saved detail cache
+enters generation. Seasons keep these groups and exchange their artwork.
+The stable 32-interval surface queries and collision plane remain unchanged.
+
+An additional 1,024 bytes index the records on coarse support vertices.
+The vertex projection exposes the classic record and world address for
+these sites. Authored v1 placements retain plant and variant fields.
+
+For the [authored v1 plant pool](../../content/geography/TERRAIN.md),
+each pixel owns indices 0 through 31 in both axes. The west and north
 edges are included. The east and south neighbors own their starting
 edges and the southeast cell owns the shared corner. A candidate must
 pass the union of exclusions, climate, surface, elevation, maximum
@@ -256,8 +285,9 @@ enters these choices. Stock seasons preserve the placement set. A mounted
 window uses [seasonal art](../av/WORLD_PRESENTATION.md#seasonal-exterior-art)
 for each resolved climate and optional region. DAY changes use committed
 TIME and the settled endpoint of scheduled activity. The generated bed
-and the fallback street patches bind the same material. A sampler alone
-subscribes only for applicable rules. A day change queries the calendar,
+and the fallback street patches borrow the same seasonal archive. A
+stock ground mesh binds its own tile map. Streets keep authored weights.
+A sampler alone subscribes only for applicable rules. A day change queries the calendar,
 replacing the decorative set only for a changed season. There are no
 plant interaction, collision or reward
 owners in v1. Required gameplay declarations fail validation.

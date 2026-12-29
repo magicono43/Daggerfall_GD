@@ -20,6 +20,8 @@ var _water := []
 var _excluded := PackedByteArray()
 var _art := {}
 var _nature := {}
+var _painted := PackedByteArray()
+var detail: RefCounted
 var _revision := ""
 var _season := ""
 var _hosts := {}
@@ -55,7 +57,7 @@ func begin_build(registry: RefCounted, pixel: Array, season: String, ticket: int
 		return fail("Required geography neighborhood missing.")
 	_pixel = Vector2i(pixel[0],pixel[1])
 	_climate = grid.taps[4].climate
-	var data: Dictionary = registry.point_query(Inputs.DOMAIN,{"pixel":pixel,"climate":_climate})
+	var data: Dictionary = registry.point_query(Inputs.DOMAIN,{"pixel":pixel,"climate":_climate,"south_climate":grid.taps[7].climate})
 	if not data.ok: return data
 	_art = data.appearances
 	_heights.resize(COUNT)
@@ -96,12 +98,18 @@ func advance(rows: int) -> bool:
 				_work.weights.clear()
 		"surface":
 			_classify(_work.data)
-			_work = {"stage":"nature","pool":_eligible(_work.data,_season),"row":0,"revision":_work.revision}
+			var data: Dictionary = _work.data
+			if data.classic_ground or data.classic_plants:
+				detail = preload("res://scripts/world/terrain_tiles.gd").new(data,_work.taps[4].coarse,_climate)
+			var pool := [] if data.classic_plants else _eligible(data,_season)
+			_work = {"stage":"nature","pool":pool,"row":0,"revision":_work.revision}
 		"nature":
 			var end := mini(SIDE,_work.row+rows)
+			if detail != null: detail.rows(self,_work.row,end)
 			_populate(_work.pool,_work.row,end)
 			_work.row = end
-			if end == SIDE or _work.pool.is_empty():
+			if end == SIDE or (detail == null and _work.pool.is_empty()):
+				_painted.clear()
 				_revision = _work.revision
 				_work = {}
 				return true
@@ -118,12 +126,12 @@ static func _bilinear(values: PackedFloat64Array, width: int, u: float, v: float
 
 func _interpolate(taps: Array, profile: Dictionary) -> void:
 	var coarse := PackedFloat64Array()
-	var detail := PackedFloat64Array()
-	detail.resize(81)
+	var inner_heights := PackedFloat64Array()
+	inner_heights.resize(81)
 	for k in 9:
 		coarse.append(taps[k].coarse)
 		for j in 9:
-			detail[(floori(k/3.0)*3+floori(j/3.0))*9+(k%3)*3+j%3] = taps[k].inner[j]
+			inner_heights[(floori(k/3.0)*3+floori(j/3.0))*9+(k%3)*3+j%3] = taps[k].inner[j]
 	var seed: int = profile.seed
 	var sea: float = profile.sea_m
 	var base: float = profile.coarse_m
@@ -134,7 +142,7 @@ func _interpolate(taps: Array, profile: Dictionary) -> void:
 		for x in range(-1,SIDE+2):
 			var u := float(x)/SIDE
 			var broad := _bilinear(coarse,3,0.5+u,0.5+v)
-			var fine := _bilinear(detail,9,2.5+3*u,2.5+3*v)
+			var fine := _bilinear(inner_heights,9,2.5+3*u,2.5+3*v)
 			var shore := broad*(base+local)-sea
 			var height := broad*base+fine*local
 			var variation := noise(_pixel.x*SIDE+x,_pixel.y*SIDE+y,seed)*2.0-1.0
@@ -190,6 +198,9 @@ func _edit(e: Dictionary) -> void:
 				if inside: _heights[i] = c.height_m
 				elif pad > 0: _heights[i] = lerpf(_heights[i],c.height_m,1.0-smoothstep(0.0,pad,_distance(east,south,b)))
 			if not inside: continue
+			if c.has("surface") or c.has("appearance") or c.has("water"):
+				if _painted.is_empty(): _painted.resize(COUNT)
+				_painted[i] = 1
 			if c.has("surface"): _surface[i] = c.surface
 			if c.has("appearance"): _visual[i] = c.appearance
 			if c.has("water"): _water[i] = c.water
@@ -275,7 +286,7 @@ func refresh_season(registry: RefCounted, ticket: int, season: String) -> bool:
 func summary() -> Dictionary:
 	if _revision.is_empty(): return fail("Terrain construction incomplete.")
 	return _source.merged({"ok":true,"revision":_revision,"season":_season,
-		"placements":_nature.size(),"vertices":(SIDE+1)*(SIDE+1),"installed":false}).duplicate(true)
+		"placements":_nature.size()+(detail.count if detail!=null else 0),"vertices":(SIDE+1)*(SIDE+1),"installed":false}).duplicate(true)
 
 ## Evaluate the visual edge assignments from the resolved halo. Both
 ## endpoints use the dry material's shoreline rule, even on direct edges.
@@ -296,7 +307,15 @@ func vertex(x: int, y: int) -> Dictionary:
 	return {"ok":true,"revision":_revision,"height_m":_heights[i],"slope_deg":_slope(i),
 		"surface":_surface[i],"appearance":_visual[i],"tile":art.tile,"turns":art.turns,"material":art.material,
 		"transitions":transitions,"water":_water[i].duplicate(),"excluded":bool(_excluded[i]),
-		"placement":_nature.get(i,{}).duplicate(true)}
+		"placement":_placement(x,y,i)}
+
+func _placement(x: int, y: int, i: int) -> Dictionary:
+	var record: int = detail.record_at(x,y) if detail!=null else 0
+	if record==0: return _nature.get(i,{}).duplicate(true)
+	var address := _pixel*SIDE+Vector2i(x,y)
+	return {"id":"classic-nature@%d,%d"%[address.x*4,address.y*4],"record":record,
+		"offset_m":[x*STEP,y*STEP],"elevation_m":_heights[i],"anchor":"terrain",
+		"surface":_surface[i],"behavior":"decorative"}
 
 ## The two clockwise ground triangles share the NW-SE diagonal. The
 ## classification is the nearest lattice assignment, ties east and south.
@@ -352,7 +371,7 @@ func fit(host: String, site: String, point: Dictionary, entrances: Dictionary, r
 			var i := index(x,y)
 			if not _water[i].is_empty() or absf(_heights[i]-floor_m) > 0.001:
 				return _unsafe_fit(registry,host,Vector2i(x0,y0),Vector2i(x,y))
-			if _nature.has(i): return fail("Vegetation obstructs the protected approach.")
+			if _nature.has(i) or (detail!=null and detail.record_at(x,y)>0): return fail("Vegetation obstructs the protected approach.")
 			checked += 1
 	var doors := {}
 	for id: String in entrances:

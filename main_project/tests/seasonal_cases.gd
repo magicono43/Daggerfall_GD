@@ -232,6 +232,13 @@ static func before_display(change: Dictionary, h) -> void:
 	if change.new==405*Calendar.YEAR+354*Calendar.DAY:
 		h.seasonal_before = _owners(h.core)
 
+## Compare the complete upload, including every byte of the original base level.
+static func ground_matches(actual: Image, source: Image) -> bool:
+	if source.has_mipmaps(): return false
+	var expected: Image = source.duplicate()
+	if expected.generate_mipmaps() != OK: return false
+	return actual != null and actual.has_mipmaps() and actual.get_size()==source.get_size() and actual.get_data()==expected.get_data()
+
 static func inspect(h, label: String) -> void:
 	var w: RefCounted = h.core.world
 	var coverage: RefCounted = w.residency._window.coverage
@@ -248,13 +255,13 @@ static func inspect(h, label: String) -> void:
 		var image: Dictionary = av.image({"kind":"classic","archive":archive,"record":2,"frame":0})
 		var texture: Texture2D = bank.material.get_shader_parameter("meadow")
 		valid = valid and image.ok and texture.get_size()==Vector2(image.image.get_size()) and surface.mesh.surface_get_material(0)==bank.material
-		if h.rendered: valid = valid and texture.get_image().get_data()==image.image.get_data()
+		if h.rendered: valid = valid and ground_matches(texture.get_image(),image.image)
 		if h.rendered and not checked_banks.has(bank.key):
 			checked_banks[bank.key] = true
 			for index in 4:
 				var tile: Dictionary = av.image({"kind":"classic","archive":archive,"record":index,"frame":0})
 				var bound: Texture2D = bank.material.get_shader_parameter(coverage.display.NAMES[index])
-				valid = valid and bound.get_image().get_data()==tile.image.get_data()
+				valid = valid and ground_matches(bound.get_image(),tile.image)
 			for record in bank.trees:
 				if bank.omissions.has(record): continue
 				var selected: Dictionary = av.nature_profile(bank.selection.nature,record,coverage.display._options.nature_archive)
@@ -262,7 +269,7 @@ static func inspect(h, label: String) -> void:
 				var tree: StandardMaterial3D = bank.trees[record].material
 				var tint: Array = bank.selection.tint
 				valid = valid and tree.albedo_color.is_equal_approx(Color(tint[0],tint[1],tint[2])) and tree.albedo_texture.get_image().get_data()==flat.image.get_data()
-		cells.append([surface.pixel,bank.context,bank.selection,bank.trees.size(),surface.cell._nature.size(),image.provenance])
+		cells.append([surface.pixel,bank.context,bank.selection,bank.trees.size(),surface.cell.summary().placements,image.provenance])
 	for ref_: WeakRef in coverage._views.values():
 		var art: RefCounted = ref_.get_ref()
 		if art == null: continue
@@ -454,6 +461,8 @@ func outside(h, loaded: bool) -> void:
 static func _woodland(coverage: RefCounted) -> int:
 	var count := 0
 	for b in coverage.active.values():
+		if b.cell.detail!=null and b.cell._climate=="packs/classic#climate-231":
+			count += b.cell.detail.count
 		for placement in b.cell._nature.values():
 			if placement.plant=="packs/stock#woodland": count += 1
 	return count

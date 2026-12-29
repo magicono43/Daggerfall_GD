@@ -39,6 +39,13 @@ func season(value: String) -> void:
 		if view != null: views.append(view)
 	var result := display.season(value,views)
 	art_error = "" if result.ok else result.get("reason","Required seasonal art unavailable.")
+	if not result.ok: return
+	# Ordinary season changes only swap the sheet. A replacement can
+	# change facing or alpha policy and therefore require separate draws.
+	for binding: RefCounted in active.values():
+		if not is_instance_valid(binding.scenery) or binding.cell.detail==null or binding.cell.detail.groups.is_empty(): continue
+		if binding.scenery.has_meta("combined") != (binding.art.combined.material!=null):
+			binding.decorate()
 var _dry: Rect2
 var _northwest: Vector2
 

@@ -131,6 +131,15 @@ is intentionally remapped to 232, so its frost rule also selects 232.
   per owned vertex. Stock placement ignores season and visual quality.
   Rules can vary eligibility. V1 accepts only decorative behavior.
   Unsupported required dependencies fail during intake.
+- In unmodified classic climates, [stock scenery](../../scripts/world/TERRAIN.md#nature-and-lifetime)
+  uses 6.4 m tiles, the full climate archive and height-scaled density.
+  The shipped woodland and scrub entries supply v1 defaults when a mod
+  replaces a stock plant rule or adds an eligible plant to that climate.
+  These cases use one weighted v1 pool on the support vertices, with no
+  duplicate stock pass. Nonclassic climates also use the v1 pool.
+  Replacement surface or appearance definitions and remapped profile
+  surface references retain authored layer weights. Local surface,
+  appearance and water edits retain them on affected quads.
 - For altered source samples or extensions, follow
   [geography](../../scripts/data/GEOGRAPHY_INPUTS.md). Its separate
   `data.geography-inputs-v1` capability requires complete, nonoverlapping
@@ -160,7 +169,7 @@ Installed package order applies first and a later loose patch wins.
 | `radius` | 0–8 | 1 | Map pixels each way from the player. Clip the square at the published extent. |
 | `capacity` | 1–128 | 12 | Total cell slots per mapped assignment, including unfinished and cached cells. |
 | `inactive` | 0–127 and less than capacity | 3 | Maximum completed departures to keep when space permits. |
-| `rows_per_tick` | 1–32 | 4 | Plant rows per scheduled nature step. A row has 32 candidates. |
+| `rows_per_tick` | 1–32 | 4 | Plant rows per scheduled nature step. Each row covers 32 v1 sites or 4 × 128 stock tiles. |
 
 The example asks for 25 pixels before clipping. At most 16 can coexist.
 Required cells take priority, even outside the square. The cache may be

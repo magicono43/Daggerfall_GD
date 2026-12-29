@@ -258,7 +258,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		player = core.saves.current_character()
 		check("cold load before quest, no automatic binding",true,core.snapshot().ready and player==generation.character and core.quests._instances.is_empty())
 		if result().ok: await _play()
-	elif stage.begins_with("area-ground-climb"):
+	elif stage.begins_with("area-ground-climb") or stage=="area-ground-texture":
 		await load("res://tests/terrain_climb_cases.gd").new().run(self)
 	elif stage == "remains-read":
 		await disposition.read_back(self)

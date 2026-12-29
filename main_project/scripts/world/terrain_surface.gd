@@ -252,6 +252,7 @@ func build() -> bool:
 	body.add_child(shape)
 	visual = MeshInstance3D.new()
 	visual.mesh = mesh
+	if not _triangles.is_empty(): visual.material_override = _display.bind_tiles(art,cell.detail)
 	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(visual)
 	bed.changed.connect(_modified)
@@ -299,7 +300,9 @@ func detach() -> void:
 	if is_instance_valid(body) and body.get_parent() != null: body.get_parent().remove_child(body)
 
 func close() -> void:
-	if _display != null: _display.release(art)
+	if _display != null:
+		if is_instance_valid(visual) and visual.material_override!=null: art.mapped.erase(visual.material_override)
+		_display.release(art)
 	art = {}
 	if is_instance_valid(body): body.free()
 	# A cancelled partial build or an obsolete query handle must not pin art or physics.

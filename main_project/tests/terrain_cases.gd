@@ -167,7 +167,7 @@ func published(h) -> void:
 		var start_read := Time.get_ticks_usec()
 		for i in 256: first.vertex(21,16)
 		h.observations.read_256_usec = Time.get_ticks_usec()-start_read
-		h.observations.buffers_bytes = var_to_bytes([first._heights,first._visual,first._surface,first._water,first._excluded,first._nature]).size()
+		h.observations.buffers_bytes = _cell_bytes(first)
 		var repeat := []
 		for i in 4:
 			var begin := Time.get_ticks_usec()
@@ -442,12 +442,17 @@ static func _advance_to_delivery(w: RefCounted) -> Dictionary:
 		w.advance()
 	return {}
 
+static func _cell_bytes(c: RefCounted) -> int:
+	var buffers := [c._heights,c._visual,c._surface,c._water,c._excluded,c._nature]
+	if c.detail!=null: buffers.append_array([c.detail.tiles,c.detail.groups,c.detail.aligned])
+	return var_to_bytes(buffers).size()
+
 static func _bytes(w: RefCounted) -> int:
 	var total := 0
 	for slot: Dictionary in w._slots.values():
 		if not slot.has("cell"): continue
 		var c: RefCounted = slot.cell
-		total += var_to_bytes([c._heights,c._visual,c._surface,c._water,c._excluded,c._nature]).size()
+		total += _cell_bytes(c)
 	return total
 
 static func _season(h, registry: RefCounted, ticket: int) -> void:
@@ -467,6 +472,12 @@ static func _season(h, registry: RefCounted, ticket: int) -> void:
 	var winter: RefCounted = w.cell(HOME)
 	h.check("winter active and departing cells",true,winter != null and winter._season == "winter" and w.cell(cached) != null and w.cell(cached)._season == "winter")
 	if not h.result().ok: return
+	var reserved: bool = stock.detail!=null and not stock.detail.groups.is_empty()
+	var owned := 0
+	for x in Cell.SIDE:
+		reserved = reserved and stock.vertex(x,Cell.SIDE).placement.is_empty()
+		if not winter.vertex(x,0).placement.is_empty(): owned += 1
+	h.check("v1 north edge has exclusive use of shared coarse sites",true,reserved and owned>0)
 	var expired: WeakRef = weakref(w.cell(cached))
 	w.claim("motion",{HOME:true,pending:true})
 	w.bind_frame(ANCHOR,Vector3.ZERO,1,center)
@@ -645,7 +656,12 @@ static func _edge(a: RefCounted, b: RefCounted, horizontal: bool) -> bool:
 	for i in Cell.SIDE+1:
 		var left: Dictionary = a.vertex(Cell.SIDE,i) if horizontal else a.vertex(i,Cell.SIDE)
 		var right: Dictionary = b.vertex(0,i) if horizontal else b.vertex(i,0)
-		if not left.placement.is_empty(): return false
+		# Stock SW sites and authored NW sites own opposite horizontal edges.
+		if horizontal or a.detail==null or a.detail.groups.is_empty():
+			if not left.placement.is_empty(): return false
+		elif b.detail==null or b.detail.groups.is_empty():
+			if not left.placement.is_empty(): return false
+		elif not right.placement.is_empty(): return false
 		for key: String in ["placement","revision"]:
 			left.erase(key)
 			right.erase(key)
@@ -781,6 +797,8 @@ static func _cells(h, registry: RefCounted, ticket: int) -> void:
 	h.check("released unowned cell",true,orphan.get_ref() == null)
 
 static func _same(a: RefCounted, b: RefCounted) -> bool:
+	if (a.detail==null)!=(b.detail==null): return false
+	if a.detail!=null and (a.detail.tiles!=b.detail.tiles or a.detail.groups!=b.detail.groups or a.detail.aligned!=b.detail.aligned): return false
 	return a.summary() == b.summary() and a._heights == b._heights and a._water == b._water and a._surface == b._surface and a._visual == b._visual and a._excluded == b._excluded and a._nature == b._nature
 
 static func _winners(h, registry: RefCounted) -> void:
