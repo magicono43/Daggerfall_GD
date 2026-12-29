@@ -120,10 +120,14 @@ and [enemy contract](../../../design_docs/development/ENEMY_ATTACK_COMMITMENT_CO
 # Player reach/contact profile extension — IMP-019 Increment 2
 
 `player_attacks.json` now declares `player-attacks-v2` and nested
-`player-contact-v1`. Stock reach 2.25 and radius 0.25 follow the pinned MIT DFU
-`Assets/Scripts/Game/WeaponManager.cs` reference constants, with the same explicit
-1-reference-unit/1-Godot-metre baseline as IMP-020. Original executable parity
-is unverified. The forward cylinder intersected with a reach sphere, conservative
+`player-contact-v1`. Stock reach 2.25 follows the pinned MIT DFU
+`Assets/Scripts/Game/WeaponManager.cs` reference with the same explicit
+1-reference-unit/1-Godot-metre baseline as IMP-020. COMBAT-005-D21
+(2026-12-29) scales DFU's reference 0.25 m radius by 2 horizontally and
+1.5 vertically for player melee. The stock `horizontal_radius` and
+`vertical_radius` are independent half dimensions in metres. Existing
+profiles using only `radius` retain their authored circle. Original executable
+parity is unverified. The elliptical cylinder intersected with a reach sphere, conservative
 one-micrometre exclusion, deterministic primitive witnesses, enemy-first cleave,
 uncapped default and nearest stable ordering are project-authored engineering
 choices under COMBAT-005-A01/PROJECT-DATA-D01. Open/moving ordinary-door attack

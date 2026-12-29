@@ -49,14 +49,34 @@ func _context(aim: Dictionary) -> Dictionary:
 	for rid in value.exclude:
 		if not rid is RID: return failure("invalid_contact_exclusion")
 	return value
+static func _right(forward: Vector3) -> Vector3:
+	var right := forward.cross(Vector3.UP).normalized()
+	return Vector3.RIGHT if right.is_zero_approx() else right
+
 static func direction(aim: Dictionary, sample: Dictionary) -> Vector3:
-	var right: Vector3 = aim.forward.cross(Vector3.UP).normalized()
-	if right.is_zero_approx(): right = Vector3.RIGHT
+	var right := _right(aim.forward)
 	return (Basis(right,deg_to_rad(float(sample.pitch)))*Basis(Vector3.UP,deg_to_rad(float(sample.yaw)))*aim.forward).normalized()
+
+# Scale the axes once per sample. Projecting a witness onto them gives
+# coordinates in a unit disc perpendicular to that sample's direction.
+static func _section(forward: Vector3, p: Dictionary) -> Basis:
+	if p.has("radius"): return Basis(Vector3.ZERO,Vector3.ZERO,forward)
+	var right := _right(forward)
+	var up := right.cross(forward)
+	return Basis(right/(float(p.horizontal_radius)-EPS),up/(float(p.vertical_radius)-EPS),forward)
+
+static func _contains(delta: Vector3, section: Basis, reach: float, radius: float) -> bool:
+	var along := delta.dot(section.z)
+	if along <= EPS or delta.length() > reach-EPS: return false
+	if radius > 0.0:
+		# Retain the original v1 calculation, including its boundary rounding.
+		return (delta-section.z*along).length() <= radius-EPS
+	var x := delta.dot(section.x)
+	var y := delta.dot(section.y)
+	return x*x+y*y <= 1.0
+
 static func inside(point: Vector3, origin: Vector3, forward: Vector3, p: Dictionary) -> bool:
-	var delta := point-origin
-	var along := delta.dot(forward)
-	return along > EPS and delta.length() <= float(p.reach)-EPS and (delta-forward*along).length() <= float(p.radius)-EPS
+	return _contains(point-origin,_section(forward,p),p.reach,p.get("radius",0.0))
 
 func _round_surface(radius: float, axis: float) -> PackedVector3Array:
 	if radius == _radius and axis == _axis: return _surface
@@ -178,8 +198,13 @@ func contact(id: String, aim: Dictionary, p: Dictionary, sample_limit := 2147483
 	var actor := _actor(id)
 	if not actor.ok: return actor
 	if not actor.exists or not actor.living or not actor.eligible or actor.category not in p.eligibility: return {"ok":true,"found":false,"reason":"ineligible"}
-	var candidates: Array = []
+	# One ray per exact endpoint for this actor and this observation only.
+	# Coincident components and repeated samples use the same obstruction
+	# path. Preserve the winning component and its earliest sample.
+	var candidates := {}
 	var nearest := {}
+	var reach: float = p.reach
+	var radius: float = p.get("radius",0.0)
 	for c: Dictionary in actor.components:
 		# Narrow broad phase against native primitive bounds, no query result buffer.
 		var extent: float = c.shape.size.length()*0.5 if c.shape is BoxShape3D else (c.shape.height*0.5 if c.shape is CapsuleShape3D else c.shape.radius)
@@ -188,10 +213,12 @@ func contact(id: String, aim: Dictionary, p: Dictionary, sample_limit := 2147483
 			var sample: Dictionary = p.samples[sample_index]
 			if sample.frame < 0 or sample.frame > sample_limit: continue
 			var forward := direction(aim,sample)
-			for point in witnesses(c,aim.origin,forward,float(p.reach)):
-				if not inside(point,aim.origin,forward,p): continue
+			var section := _section(forward,p)
+			for point in witnesses(c,aim.origin,forward,reach):
+				if not _contains(point-aim.origin,section,reach,radius): continue
+				if candidates.has(point) and candidates[point].component <= c.id: continue
 				var candidate := {"actor":id,"category":actor.category,"component":c.id,"point":point,"distance":aim.origin.distance_to(point),"sample":sample_index,"frame":sample.frame}
-				candidates.append(candidate)
+				candidates[point] = candidate
 				if nearest.is_empty() or _before(candidate,nearest): nearest = candidate
 	# Most contacts need one ray. Only sort the remaining witnesses when
 	# the first is blocked, without repeating its classification callback.
@@ -199,9 +226,10 @@ func contact(id: String, aim: Dictionary, p: Dictionary, sample_limit := 2147483
 	var first := _ray(aim,p,nearest.point)
 	if not first.ok: return first
 	if not first.blocked: return {"ok":true,"found":true,"contact":nearest}
-	candidates.sort_custom(_before)
-	for index in range(1,candidates.size()):
-		var c: Dictionary = candidates[index]
+	var ordered := candidates.values()
+	ordered.sort_custom(_before)
+	for index in range(1,ordered.size()):
+		var c: Dictionary = ordered[index]
 		var ray := _ray(aim,p,c.point)
 		if not ray.ok: return ray
 		if not ray.blocked: return {"ok":true,"found":true,"contact":c}

@@ -2,12 +2,23 @@ extends RefCounted
 ## Nested DATA schema: publication/precedence remain player-attacks-v2's owner.
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 const VERSION := "player-contact-v1"
+const PROFILE_FIELDS := ["reach","geometry","aim","cap","eligibility","blocking","wall_stop","samples","provenance"]
+const ROUND_FIELDS := PROFILE_FIELDS + ["radius"]
+const ELLIPTICAL_FIELDS := PROFILE_FIELDS + ["horizontal_radius","vertical_radius"]
+
 static func validate(v: Variant, directions: Array, frames: int, marker: int) -> String:
 	if not E.keys(v,["schema","default","profiles","mappings"]) or v.schema != VERSION or not E.IDs.valid_id(v.default) or not v.profiles is Dictionary or v.profiles.is_empty() or v.profiles.size() > 256 or not v.profiles.has(v.default) or not v.mappings is Dictionary or v.mappings.size() > 256: return "Complete bounded contact profiles required."
 	for id in v.profiles:
 		var p: Variant = v.profiles[id]
-		if not E.IDs.valid_id(id) or not E.keys(p,["reach","radius","geometry","aim","cap","eligibility","blocking","wall_stop","samples","provenance"]): return "Complete contact geometry required."
-		if not E.number(p.reach,0.01,20) or not E.number(p.radius,0.001,5) or p.geometry not in ["forward-volume","discrete-sweep"] or p.aim not in ["camera-forward","cursor"] or not E.N.integer(p.cap,0,65536) or not p.eligibility is Array or p.eligibility.is_empty() or p.eligibility.size() > 2 or typeof(p.wall_stop) != TYPE_BOOL or not p.provenance is Dictionary or p.provenance.is_empty(): return "Unsupported contact policy."
+		if not E.IDs.valid_id(id) or not p is Dictionary: return "Complete contact geometry required."
+		# Legacy v1 profiles remain circular. Never silently ignore an authored axis.
+		if p.has("radius"):
+			if not E.keys(p,ROUND_FIELDS) or not E.number(p.radius,0.001,5): return "Circular contact requires only radius in 0.001..5 m."
+		else:
+			if not E.keys(p,ELLIPTICAL_FIELDS): return "Contact requires radius or both horizontal_radius and vertical_radius."
+			for axis in ["horizontal_radius","vertical_radius"]:
+				if not E.number(p[axis],0.001,5): return "Contact %s must be in 0.001..5 m." % axis
+		if not E.number(p.reach,0.01,20) or p.geometry not in ["forward-volume","discrete-sweep"] or p.aim not in ["camera-forward","cursor"] or not E.N.integer(p.cap,0,65536) or not p.eligibility is Array or p.eligibility.is_empty() or p.eligibility.size() > 2 or typeof(p.wall_stop) != TYPE_BOOL or not p.provenance is Dictionary or p.provenance.is_empty(): return "Unsupported contact policy."
 		var seen := {}
 		for category in p.eligibility:
 			if category not in ["enemy","civilian"] or seen.has(category): return "Distinct supported cleave eligibility required."

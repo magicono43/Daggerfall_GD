@@ -3109,6 +3109,8 @@ The complete [COMBAT-006 specification](systems/COMBAT/COMBAT-006.md) is approve
 - **COMBAT-005-D19 — 2026-11-08:** Ordinary civilians are excluded from default enemy cleave but remain deliberately attackable through central aim when no reachable combat enemy takes priority. Damage/legal consequences remain their owners' rules; eligibility is moddable. User: “2. Yes” to sixth interview.
 - **COMBAT-005-D20 — 2026-11-08:** Default melee uses resolved camera-forward aim even in gameplay cursor mode; cursor continues ordinary interaction targeting. HUD-consumed input cannot also start an attack. Mods may explicitly support cursor-directed combat. User: “3. Yes” to sixth interview.
 
+- **COMBAT-005-D21 — 2026-12-29, approved player melee dimensions.** The user requested 100% more horizontal coverage and 50% more vertical coverage with unchanged reach, independently moddable dimensions and compatibility with existing mods. Amend D04's initial circular cross-section to an ellipse with horizontal radius 0.50 m and vertical radius 0.375 m relative to aim. Preserve the 2.25 m reach sphere and single-radius mod behavior. All other contact rules stand.
+
 The complete [COMBAT-005 specification](systems/COMBAT/COMBAT-005.md) is approved — finalized v1 under COMBAT-005-A01. Documented owner dependencies remain open. No implementation is authorized.
 
 ## COMBAT-004 interview decisions

@@ -74,24 +74,30 @@ func swing(direction := "up", ns := 1000000000) -> Dictionary:
 
 func run(cases: RefCounted, shell: Control) -> void:
 	h = cases
+	await boundaries(shell)
+	await remaining_contacts(shell)
+
+func boundaries(shell: Control) -> void:
 	await reset(shell)
-	check("stock native scale",[2.25,0.25],[p.reach,p.radius])
+	check("stock native scale",[2.25,0.5,0.375],[p.reach,p.horizontal_radius,p.vertical_radius])
 	check("forward exact reach conservative",false,Contact.inside(o+Vector3.FORWARD*2.25,o,Vector3.FORWARD,p))
 	check("forward inner reach",true,Contact.inside(o+Vector3.FORWARD*2.24999,o,Vector3.FORWARD,p))
 	check("radius cannot extend reach",false,Contact.inside(o+Vector3(0.1,0,-2.251),o,Vector3.FORWARD,p))
-	check("exact radius conservative",false,Contact.inside(o+Vector3(0.25,0,-1),o,Vector3.FORWARD,p))
-	check("inner radius",true,Contact.inside(o+Vector3(0.24999,0,-1),o,Vector3.FORWARD,p))
+	check("exact radius conservative",false,Contact.inside(o+Vector3(0.5,0,-1),o,Vector3.FORWARD,p))
+	check("inner radius",true,Contact.inside(o+Vector3(0.49999,0,-1),o,Vector3.FORWARD,p))
 	check("rear plane excluded",false,Contact.inside(o+Vector3(0,0,0.001),o,Vector3.FORWARD,p))
 	# Independently measured native capsules straddle both exact outer surfaces.
 	# Their physics bodies are real; all contacts still take the native thin ray.
 	scene.add_target("reach-exact",o+Vector3(0,0,-2.55),0.3)
 	scene.add_target("reach-inner",o+Vector3(0,0,-2.54999),0.3)
 	scene.add_target("reach-outer",o+Vector3(0,0,-2.55001),0.3)
-	scene.add_target("radius-exact",o+Vector3(0.55,0,-1),0.3)
-	scene.add_target("radius-inner",o+Vector3(0.54999,0,-1),0.3)
-	scene.add_target("radius-outer",o+Vector3(0.55001,0,-1),0.3)
+	scene.add_target("radius-exact",o+Vector3(0.8,0,-1),0.3)
+	scene.add_target("radius-inner",o+Vector3(0.79999,0,-1),0.3)
+	scene.add_target("radius-outer",o+Vector3(0.80001,0,-1),0.3)
 	await sync(shell)
 	check("native exact and neighboring boundaries",["radius-inner","reach-inner"],ids(acquire()))
+
+func remaining_contacts(shell: Control) -> void:
 	await reset(shell)
 	scene.add_target("far",o+Vector3(0,0,-2.3),0.3)
 	scene.add_target("near",o+Vector3(0,0,-1),0.3)

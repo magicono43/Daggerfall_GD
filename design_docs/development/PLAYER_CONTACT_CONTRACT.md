@@ -81,14 +81,17 @@ mixed-classification compound exclusion is not a supported v1 provider contract.
 
 One reference unit is one Godot metre, consistent with the accepted enemy
 contact contract and the 0.025-metre classic geometry conversion. Stock reach
-is 2.25 metres and radius 0.25 metres. The volume is an open-front cylinder
-along captured facing, intersected with the origin-centred reach sphere:
-positive axial projection, perpendicular distance within radius, and total
-point distance within reach. The spherical reach clips the far cylinder cap;
-neither acquisition thickness nor a rounded cast cap adds reach. There is no
-rear cap. A **0.000001-metre conservative exclusion strip** applies to the
-origin plane, reach and radius. Exact outer-boundary witnesses are excluded;
-no positive epsilon widens either dimension.
+remains 2.25 metres. Under [COMBAT-005-D21](../design/GAMEPLAY_DECISIONS.md#combat-005-interview-decisions)
+the forward cylinder has an elliptical cross-section 1.0 m wide and
+0.75 m high. Use each sampled forward vector crossed with world up to
+derive normalized right (fallback +X at a pole). Right crossed with forward
+gives local up. Pitching down therefore rotates the cross-section with aim.
+For right and up offsets x and y from the captured origin, require
+`(x/(horizontal_radius−ε))² + (y/(vertical_radius−ε))² ≤ 1`.
+The forward projection must exceed ε and the full 3D point distance must
+stay within reach minus ε. The reach sphere clips the far end. There is
+no rear cap. Keep the conservative ε of 0.000001 m. A legacy circle
+continues to test perpendicular distance against `radius−ε`.
 
 Supported authoritative components are rigid, unit-scale capsule, sphere and
 box primitives, at most 256 uniquely named components per actor. Unsupported
@@ -104,7 +107,10 @@ a contact. The deterministic witness inventory is:
 
 Every witness must satisfy volume/reach and a thin origin-to-contact native
 ray with `hit_from_inside`. Candidates sort by distance, component ID, sample
-index and point coordinates; the first unobstructed witness wins. A blocked
+index and point coordinates; the first unobstructed witness wins. Identical world points on the same
+actor in one observation need just one ray. Keep the earliest ordered
+component and sample for that exact point. Never merge nearby points or
+carry visibility between actors, revalidation or retries. A blocked
 centre cannot reject an exposed waist/edge through a genuine gap. This finite
 inventory does **not** promise exhaustive visibility through infinitesimal gaps,
 arbitrary limb meshes or continuous sprite collision. Solid-origin rays cannot
@@ -206,10 +212,25 @@ remains a detached complete definition inspection, not the per-frame input path.
 `contact` declares schema `player-contact-v1`, a default profile, named profiles
 and weapon-source/direction mappings (exact direction, then `*`, then default).
 Mapped sources must exist in preparation and practice routing. Supported bounds:
-reach 0.01..20m, radius 0.001..5m, cap 0..65,536, at most 256 profiles/source maps,
+reach 0.01..20m, each radius 0.001..5m, cap 0..65,536, at most 256 profiles/source maps,
 eligibility from distinct enemy/civilian categories, explicit door blocking,
 camera-forward/cursor aim, and attributable profile provenance. Solid wall bypass
 is unsupported. Added semantics/fields are rejected, not ignored.
+
+**Modding the dimensions (2026-12-29).** Use `data.player-attacks-v2`
+and supply the complete `contact` field when patching the stock record.
+Under `contact.profiles.<id>`, choose one of these field sets. All other
+required fields remain unchanged. See the [bundled example](../../main_project/content/combat/player_attacks.json).
+
+| Fields in metres | Effect |
+| --- | --- |
+| `"horizontal_radius": 0.5, "vertical_radius": 0.375` | Current stock. Change either radius independently. Both are half dimensions. |
+| `"radius": 0.25` | Existing v1 contact format. Uses the authored value for both axes, with no scaling. |
+
+Both formats can coexist in different named profiles. Missing one axis,
+mixing both forms in one profile, and invalid or nonfinite values fail
+publication. No implicit inheritance of nested profile fields. Existing
+exact-content SAVE checks still apply to the resolved profile.
 
 `forward-volume` is exactly one `{frame:0,yaw:0,pitch:0}` sample and wall-stop off.
 `discrete-sweep` supports up to 64 ordered finite directional samples, yaw/pitch

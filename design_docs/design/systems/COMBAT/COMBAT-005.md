@@ -1,7 +1,7 @@
 # COMBAT-005 — Player reach and collision
 
 Approval status: **Approved — finalized v1.** User approved the complete Draft v1 on 2026-11-08: “I approve”.
-Updated: 2026-11-08.
+Updated: 2026-12-29. COMBAT-005-D21 amends the initial D04 dimensions.
 
 ## Gameplay purpose and intended player experience
 
@@ -28,9 +28,9 @@ At the COMBAT-004 commitment marker, resolve targeting from current player posit
 
 Default aim remains camera-forward in gameplay cursor mode. The visible cursor continues to target ordinary interactions; HUD-consumed input cannot start an attack. Mods may provide explicit cursor-directed combat policies.
 
-Default melee uses a modest forward volume, not exact sprite-motion collision. Initial balance dimensions are reach R=2.25 reference units and acquisition radius r=0.25, subject to Godot world-scale verification. Valid contact must lie in front of the origin, inside the configured forward volume and within actual reach; broad-phase volume thickness cannot extend reach. Close enemies overlapping the volume at commitment remain hittable when these contact tests pass; do not inherit a cast-origin overlap blind spot. Behind-origin contact does not qualify.
+Default melee uses a forward elliptical cylinder with horizontal radius 0.50 m and vertical radius 0.375 m in the plane perpendicular to aim. The 2.25 m reach sphere clips its far end. Valid contact must lie in front of the origin, inside the configured forward volume and within actual reach; broad-phase volume thickness cannot extend reach. Close enemies overlapping the volume at commitment remain hittable when these contact tests pass; do not inherit a cast-origin overlap blind spot. Behind-origin contact does not qualify.
 
-The exact primitive/cap representation and axis/tolerance conversion require native fixtures. These are bounded engineering details, not permission to widen the approved 0.25 radius, add rear coverage or extend 2.25 contact reach. Broad-phase casts/overlaps only find candidates; collider-center proximity alone is not a confirmed hit.
+The exact primitive/cap representation and axis/tolerance conversion require native fixtures. Implementation tolerances must preserve both radii, the forward-only rule and the 2.25 m reach. Broad-phase casts/overlaps only find candidates; collider-center proximity alone is not a confirmed hit.
 
 ### Reachable contact and obstruction
 
@@ -68,7 +68,7 @@ Timed mod sweeps require explicit reconciliation with COMBAT-004's one commitmen
 
 ## Relevant formulas and parameters
 
-Baseline R=2.25 and r=0.25 reference units. For contact P and captured origin O, require positive forward projection relative to captured unit facing F, valid configured volume membership, distance |P−O|≤R and an unobstructed segment O→P. Boundary epsilon and primitive endpoints require consistent native scale fixtures; radius must not add to allowed distance R.
+Baseline reach R=2.25 m. For offsets x and y along the horizontal and vertical sample axes, require (x/0.50)² + (y/0.375)² ≤ 1 before conservative boundary handling. For contact P and captured origin O, require positive forward projection relative to captured unit facing F, valid configured volume membership, distance |P−O|≤R and an unobstructed segment O→P. Boundary epsilon and primitive endpoints require consistent native scale fixtures; radius must not add to allowed distance R.
 
 Sort initial valid contacts by ascending contact distance and stable actor identity on exact ties. Each actor occurs once. Default target cap is absent; any mod cap must be explicit and validated. Costs/practice remain COMBAT-004's once-per-swing/per-eligible-enemy policies; reach/width do not introduce new damage/accuracy bonuses.
 
@@ -94,7 +94,7 @@ During cleave, removed/dead/moved/obstructed targets are skipped; new actors are
 
 ## Configuration and balancing options
 
-Initial reach/radius and no-cap baseline are confirmed, with native scale testing retained. Mods may configure weapon/direction-specific profiles, sweeps, caps, blocking, eligibility, cursor aim and optional wall stop. Exact numeric bounds, schemas, provider precedence and content compatibility remain dependencies under approved DATA/MOD/RULE validation. No new player-facing reach/cap slider or default arc-wall cancellation is approved.
+Mods can set horizontal and vertical radii independently. Existing single-radius profiles keep their authored circle. The default remains uncapped. Mods may configure weapon/direction-specific profiles, sweeps, caps, blocking, eligibility, cursor aim and optional wall stop. Exact numeric bounds, schemas, provider precedence and content compatibility remain dependencies under approved DATA/MOD/RULE validation. No new player-facing reach/cap slider or default arc-wall cancellation is approved.
 
 ## Save/load considerations
 
@@ -107,7 +107,7 @@ Target Godot 4.7.2. Separate broad-phase acquisition, deterministic contact qual
 ## Acceptance criteria
 
 1. Commitment-time current position/resolved facing controls melee, excluding cosmetic offsets and gameplay cursor position by default.
-2. Forward 2.25-reach/0.25-radius acquisition supports multiple enemies and very close overlap without behind-origin hits or radius-based reach extension.
+2. Forward 2.25 m reach with a 1.0 m wide, 0.75 m high cross-section supports multiple enemies and very close overlap without behind-origin hits or radius-based reach extension.
 3. A deterministic reachable collider contact may qualify through a real gap even with blocked actor center; solid world barriers prevent through-wall strikes.
 4. Open/moving nonblocking ordinary doors do not block merely through interaction targetability; closed solid doors block, subject to explicit validated mod policy.
 5. Initial targets deduplicate by actor, order nearest-first with stable ties, and have no default gameplay cap. Technical overflow never silently truncates.

@@ -38,7 +38,7 @@ func encounter() -> void:
 	var trials: Array = {
 		"prop-melee":["idle","survive","kill","pair","cleave"],
 		"prop-lethal":["survive","kill","survive-up","kill-up","empty","empty-up"],
-		"prop-cleave":["pair","cleave","pair-up","cleave-up"],
+		"prop-cleave":["pair","cleave","pair-up","cleave-up","wide"],
 		"prop-miss":["miss","miss-up"],
 		"prop-stock":["stock"]
 	}[stage]
@@ -64,7 +64,7 @@ func reset_counters() -> void:
 	# This fixture samples contact work only. No NPC profiling is enabled.
 	pass
 
-func multiple() -> bool: return trial.trim_suffix("-up") in ["pair","cleave","stock"]
+func multiple() -> bool: return trial.trim_suffix("-up") in ["pair","cleave","stock","wide"]
 func lethal() -> bool: return trial.begins_with("kill") or trial.begins_with("cleave")
 func health(id: String) -> int: return core.actors.vital_projection(scope,id).current.health
 
@@ -95,7 +95,7 @@ func fight() -> void:
 		second = observations.markers[PREFIX+"00113"]
 		if not position_rat(second,Vector3(17.72,12.8,-6.57)): return
 		subjects.append(second)
-		shell.view.place_facing(scope,{"version":1,"yaw":82.0,"pitch":44.0})
+		shell.view.place_facing(scope,{"version":1,"yaw":64.0 if trial == "wide" else 82.0,"pitch":44.0})
 	else:
 		face_enemy(rat)
 		if trial.begins_with("empty") and not position_rat(rat,Vector3(21,12.8,-5.675)): return
@@ -239,10 +239,20 @@ func verify_fight() -> void:
 	var expected := 0 if trial.begins_with("empty") else 2 if multiple() and stage != "prop-cap" else 1
 	check(trial+" one charge",[[27,"player-melee-1",11]],data.charges)
 	check(trial+" settled contacts",subjects.slice(0,expected),data.hits.map(func(e): return e.target))
+	var horizontal := 0.25 if stage == "prop-cap" else 0.45 if stage == "prop-loose" else 0.5
+	var vertical := 0.25 if stage == "prop-cap" else 0.30 if stage == "prop-loose" else 0.375
 	for e: Dictionary in data.hits:
 		var offset: Vector3 = e.point-e.aim.origin
 		var axial: float = offset.dot(e.aim.forward)
-		check(trial+" forward witness "+e.target,true,axial > 0 and offset.length() <= 2.25001 and (offset-axial*e.aim.forward).length() <= 0.25001)
+		var right: Vector3 = e.aim.forward.cross(Vector3.UP).normalized()
+		var x := offset.dot(right)
+		var y := offset.dot(right.cross(e.aim.forward))
+		var ellipse := Vector2(x/horizontal,y/vertical)
+		check(trial+" forward witness "+e.target,true,axial > 0 and offset.length() <= 2.25001 and ellipse.length() <= 1.00001)
+		if trial == "wide" and e.target == second:
+			# Upright capsule. Even the closest lateral edge must miss the old circle.
+			var centre: Vector3 = data.poses[second]-e.aim.origin
+			check("second rat beyond old width",true,absf(centre.dot(right))-0.30 > 0.25 and absf(x)>0.25)
 		if DisplayServer.get_name() != "headless":
 			check(trial+" audible impact "+e.target,true,e.started and e.gain > 0)
 	if trial != "stock":

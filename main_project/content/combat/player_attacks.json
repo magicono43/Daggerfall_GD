@@ -117,7 +117,8 @@
           "profiles": {
             "stock": {
               "reach": 2.25,
-              "radius": 0.25,
+              "horizontal_radius": 0.5,
+              "vertical_radius": 0.375,
               "geometry": "forward-volume",
               "aim": "camera-forward",
               "cap": 0,
@@ -139,9 +140,9 @@
                 }
               ],
               "provenance": {
-                "source": "COMBAT-005-A01 / DFU WeaponManager constants",
+                "source": "COMBAT-005-D21 / DFU WeaponManager reach",
                 "scale": "one reference unit = one Godot metre; IMP-020 contract",
-                "policy": "project forward cylinder intersected with reach sphere; no rear coverage"
+                "policy": "project forward elliptical cylinder intersected with reach sphere; no rear coverage"
               }
             }
           },

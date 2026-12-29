@@ -11,6 +11,15 @@ func contact_patch(path: String, cap: int) -> void:
 	contact.profiles.sweep = contact.profiles.stock.duplicate(true)
 	contact.profiles.sweep.geometry = "discrete-sweep"
 	contact.profiles.sweep.samples.append({"frame":2,"yaw":-30,"pitch":0})
+	if cap == 0:
+		contact.profiles.direct.horizontal_radius = 0.45
+		contact.profiles.direct.vertical_radius = 0.30
+	else:
+		# A complete package authored against the original single-radius v1.
+		for profile: Dictionary in contact.profiles.values():
+			profile.erase("horizontal_radius")
+			profile.erase("vertical_radius")
+			profile.radius = 0.25
 	contact.mappings = {"dfu-item-122":{"down":"direct","*":"sweep"}}
 	write(path,JSON.stringify({"domain":base.domain,"path":base.path,"operation":"patch",
 		"entries":[{"id":"stock","value":{"contact":contact}}]}))
@@ -94,10 +103,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("captured content and timing",[provider_id,defs.content_ticket(),"direct",1 if stage == "prop-cap" else 0,397959184],
 			[data.origin.fields.contact.provider,data.origin.content,data.admission.id,int(data.admission.value.cap),ticks[4].attack.marker_ns])
 		if stage == "prop-cap":
+			check("legacy circle retained",0.25,data.admission.value.radius)
 			check("other direction captures wildcard sweep",["sweep","discrete-sweep",2],
 				[data.wildcard.id,data.wildcard.value.geometry,data.wildcard.value.samples.size()])
 			check("other rat untouched",data.initial.hp[second],health(second))
 		else:
+			check("loose ellipse retained",[0.45,0.30],[data.admission.value.horizontal_radius,data.admission.value.vertical_radius])
 			await save_fight()
 	else:
 		rat = expected.actor
@@ -151,4 +162,5 @@ func read_fight(expected: Dictionary) -> void:
 	await tick(1,STEP)
 	check("fresh gesture under restored loose profile",[state.serial+1,"direct",0],
 		[pc._serial,pc._active.contact_profile.id,int(pc._active.contact_profile.value.cap)])
+	check("restored radii",[0.45,0.30],[pc._active.contact_profile.value.horizontal_radius,pc._active.contact_profile.value.vertical_radius])
 	button_edge(false)

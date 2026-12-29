@@ -1,6 +1,8 @@
 extends RefCounted
 ## Focused complements to the PH fight. Native controlled geometry first,
 ## then independent real NPCs and the current transient physical owner.
+const Contact = preload("res://scripts/combat/player_contacts.gd")
+const Profile = preload("res://scripts/data/player_contact_profile.gd")
 var h: RefCounted
 
 func run(cases: RefCounted, shell: Control) -> void:
@@ -27,8 +29,81 @@ func equip(item: Dictionary) -> void:
 	h.check("equip "+item.profile,true,h.execute(item,"equip","right-hand").ok)
 	for i in 3: h.update(1000000000)
 
+# Same native bodies, poses and visibility on either side of the balance change.
+func measure(c: RefCounted, label: String, expected: Array) -> void:
+	var durations := []
+	var queries := []
+	for i in 8:
+		var before: int = c.scene.query_count
+		var start := Time.get_ticks_usec()
+		var result: Dictionary = c.acquire()
+		var elapsed := Time.get_ticks_usec()-start
+		if c.ids(result) != expected:
+			h.check(label+" measured contacts",expected,c.ids(result))
+			return
+		if i > 0:
+			durations.append(elapsed)
+			queries.append(c.scene.query_count-before)
+	h.observations[label] = {"microseconds":durations,"classifications":queries}
+
+func dimensions(shell: Control, c: RefCounted) -> void:
+	await c.boundaries(shell)
+	await c.reset(shell)
+	var p: Dictionary = c.p
+	var o: Vector3 = c.o
+	var f := Vector3.FORWARD
+	for point: Vector3 in [Vector3(0,0.375,-1),Vector3(0,-0.376,-1),Vector3(0.4,0.25,-1),Vector3(0.49,0,-2.2)]:
+		h.check("outside ellipse or reach "+str(point),false,Contact.inside(o+point,o,f,p))
+	for point: Vector3 in [Vector3(0,0.37499,-1),Vector3(0,-0.37499,-1),Vector3(0.4,0.2,-1),Vector3(-0.49,0,-1)]:
+		h.check("inside ellipse "+str(point),true,Contact.inside(o+point,o,f,p))
+	var tilted := Vector3(0.8,-0.6,0)
+	h.check("yaw and pitch keep lateral width",true,Contact.inside(tilted+Vector3.BACK*0.45,Vector3.ZERO,tilted,p))
+	h.check("pitch rotates the short axis",false,Contact.inside(tilted+Vector3(0.6,0.8,0)*0.4,Vector3.ZERO,tilted,p))
+	h.check("vertical pole uses X for width",true,Contact.inside(Vector3(0.45,1,0),Vector3.ZERO,Vector3.UP,p))
+	var attack: Dictionary = h.combat.profile().value
+	var catalog: Dictionary = attack.contact.duplicate(true)
+	var legacy: Dictionary = p.duplicate(true)
+	legacy.erase("horizontal_radius")
+	legacy.erase("vertical_radius")
+	legacy.radius = 0.25
+	catalog.profiles.stock = legacy
+	h.check("legacy circular definition","",Profile.validate(catalog,attack.directions,attack.frames,attack.marker))
+	for axis in ["horizontal_radius","vertical_radius"]:
+		for invalid in [null,0,5.001,NAN,INF,"0.5",true]:
+			var bad: Dictionary = p.duplicate(true)
+			if invalid == null: bad.erase(axis)
+			else: bad[axis] = invalid
+			catalog.profiles.stock = bad
+			h.check("reject "+axis+" "+str(invalid),true,not Profile.validate(catalog,attack.directions,attack.frames,attack.marker).is_empty())
+	catalog.profiles.stock = p.merged({"radius":0.25})
+	h.check("reject mixed radius formats",true,not Profile.validate(catalog,attack.directions,attack.frames,attack.marker).is_empty())
+	# Nearest surfaces at 0.49 m to the side and 0.36 m above.
+	var ball := SphereShape3D.new()
+	ball.radius = 0.05
+	c.scene.primitive_target("side",o+Vector3(0.54,0,-1),ball)
+	c.scene.primitive_target("above",o+Vector3(0,0.41,-1.4),ball)
+	c.scene.primitive_target("high",o+Vector3(0,0.43,-1.8),ball)
+	c.scene.primitive_target("corner",o+Vector3(0.47,0.35,-1.2),ball)
+	await c.sync(shell)
+	h.check("new horizontal and vertical contacts only",["side","above"],c.ids(c.acquire()))
+	h.check("legacy quarter metre misses both",[],c.ids(c.selector.acquire(c.aim,legacy)))
+	legacy.radius = 0.37
+	h.check("legacy authored radius honored",["above"],c.ids(c.selector.acquire(c.aim,legacy)))
+	var narrow: Dictionary = p.duplicate(true)
+	narrow.horizontal_radius = 0.25
+	h.check("horizontal edit alone",["above"],c.ids(c.selector.acquire(c.aim,narrow)))
+	var low: Dictionary = p.duplicate(true)
+	low.vertical_radius = 0.25
+	h.check("vertical edit alone",["side"],c.ids(c.selector.acquire(c.aim,low)))
+	var sweep: Dictionary = low.duplicate(true)
+	sweep.geometry = "discrete-sweep"
+	sweep.samples = [{"frame":0,"yaw":80,"pitch":0},{"frame":2,"yaw":0,"pitch":0}]
+	h.check("sweep before lateral sample",[],c.ids(c.selector.acquire(c.aim,sweep.merged({"samples":[sweep.samples[0]]},true))))
+	h.check("sweep lateral sample",["side"],c.ids(c.selector.acquire(c.aim,sweep)))
+
 func geometry(shell: Control) -> void:
 	var c: RefCounted = h.contact_checks
+	await dimensions(shell,c)
 	await c.reset(shell)
 	var view: RefCounted = h.shell_owner.view
 	var o: Vector3 = c.o
@@ -44,12 +119,13 @@ func geometry(shell: Control) -> void:
 	for id in ["b","a"]: c.scene.add_target(id,o+Vector3.FORWARD*1.35)
 	c.scene.add_target("a",o+Vector3.FORWARD*1.35,0.3,1.8,"enemy","extra")
 	c.scene.add_target("far",o+Vector3.FORWARD*2.4)
-	c.scene.add_target("outside",o+Vector3(0.551,0,-1.4))
+	c.scene.add_target("outside",o+Vector3(0.801,0,-1.4))
 	c.scene.reverse_roster = true
 	await c.sync(shell)
 	var value: Dictionary = c.acquire()
 	h.check("stable tie, one per actor, far surface, protected civilian",["a","b","far"],c.ids(value))
 	h.check("no central fallback",{},value.get("central"))
+	measure(c,"clear",["a","b","far"])
 	var capped: Dictionary = c.p.duplicate(true)
 	capped.cap = 1
 	h.check("nearest tie cap",["a"],c.ids(c.selector.acquire(c.aim,capped)))
@@ -62,6 +138,12 @@ func geometry(shell: Control) -> void:
 	c.scene.add_surface("wall",o+Vector3.FORWARD*0.25,Vector3(2,2,0.05))
 	await c.sync(shell)
 	h.check("wall",[],c.ids(c.acquire()))
+	measure(c,"blocked",[])
+	var single: Dictionary = c.p.duplicate(true)
+	single.samples = [single.samples[0]]
+	var start: int = c.scene.query_count
+	h.check("one sample sees the same wall",[],c.ids(c.selector.acquire(c.aim,single)))
+	h.check("repeated sweep endpoints do not repeat blocked rays",c.scene.query_count-start,h.observations.blocked.classifications[0])
 	view.cursor_mode = false
 	view.place_origin(o)
 	await c.reset(shell)
