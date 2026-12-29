@@ -20,10 +20,12 @@ var a: Node3D
 var space: PhysicsDirectSpaceState3D
 var dimensions := {}
 var tuning := {}
+var walk_y := 0.0
 var ticket := {}
 var shape: CapsuleShape3D
 func _init(authority: Node3D) -> void: a = authority
-func prepare(p: Dictionary, settings: Dictionary, layout: Dictionary = {}) -> void:
+func prepare(p: Dictionary, settings: Dictionary, layout: Dictionary = {}, ground: Dictionary = {}) -> void:
+	walk_y = cos(deg_to_rad(ground.walk_degrees)) if not ground.is_empty() else 0.0
 	dimensions = p; tuning = settings
 	ticket = layout if not layout.is_empty() else a._state.ticket
 	space = a.assembly.placement_space(ticket)
@@ -78,7 +80,14 @@ func probe(center: Vector3, toward: Vector3, previous: Dictionary = {}, sample_o
 				# Fresh contact must not claim an authored walking connector.
 				# Existing grips and their restore probes keep their original witness.
 				if previous.is_empty(): hit.climb_entry = true
-				var candidate: Dictionary = a.assembly.climb_contact(ticket,hit,center+Vector3.UP*offset,sphere.radius,tuning.wall_y)
+				var candidate: Dictionary
+				# The generated bed is owned by WORLD and has no LOC wall mesh.
+				if walk_y > 0 and hit.collider is StaticBody3D and hit.collider.has_meta("terrain_pixel") and a.assembly.has_method("terrain_owner"):
+					var terrain: RefCounted = a.assembly.terrain_owner(ticket)
+					if terrain == null: continue
+					candidate = terrain.incline_contact(hit,center+Vector3.UP*offset,sphere.radius,walk_y)
+				else:
+					candidate = a.assembly.climb_contact(ticket,hit,center+Vector3.UP*offset,sphere.radius,tuning.wall_y)
 				if candidate.is_empty(): continue
 				candidate.offset = offset
 				var separation: float = (center+Vector3.UP*offset).distance_to(candidate.point)

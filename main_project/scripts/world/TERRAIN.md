@@ -66,6 +66,14 @@ MOVE checks actual foot and breathing points, intervening geometry,
 receiving depth and pool identity. Surface-only swimmers stay at the
 surface and cannot dive. A dry bridge carries its own support.
 
+For [climbing](../move/CLIMBING.md), an overlapping terrain body must
+still be the current installed shape. Search only the sphere's local
+lattice bounds. Reconstruct regular faces in bed order, excluding cuts
+and fitted streets. Qualify the dry face by its geometric grade, nearest
+point, approach side and measured height. The gameplay water column at
+the point decides wetness even on a dry strip with ocean art. A grip
+retains no lease, scene object or cached terrain query.
+
 The paired PH route has a whole, unrotated, single dry RMB. Cut out its
 actual rectangle, including partial Z intervals. Subtract the fitted
 height plus 0.025 m to put the bed exactly at the authored `@ground`

@@ -216,6 +216,12 @@ func at(position: Vector3) -> Dictionary:
 	if not is_instance_valid(root): return {"available":false}
 	return point(Routes.project(anchor,position,root.global_position))
 
+func incline_contact(hit: Dictionary, center: Vector3, radius: float, walk_y: float) -> Dictionary:
+	var body: Object = hit.collider
+	var p: Vector2i = body.get_meta("terrain_pixel")
+	if hit.shape != 0 or installed(p) == null or active[p].body != body: return {}
+	return active[p].incline_contact(center,radius,walk_y)
+
 func contact(hit: Dictionary) -> Dictionary:
 	var body: Object = hit.get("collider")
 	if not is_instance_valid(body) or not body.has_meta("terrain_pixel"): return {}

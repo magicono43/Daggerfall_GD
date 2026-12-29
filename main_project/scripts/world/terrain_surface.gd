@@ -317,6 +317,45 @@ func close() -> void:
 	street_floors.clear()
 	_proof = false
 
+## The live sphere overlap selects the bed. Inspect only regular triangles
+## under the sphere (at most four quads), using the same diagonal as rows().
+## A cut or fitted street cannot borrow the uncut lattice as a grip.
+func incline_contact(center: Vector3, radius: float, walk_y: float) -> Dictionary:
+	var origin := body.global_position
+	var local := center-origin
+	var nw := _position(0,0,0)
+	var u := local.x-nw.x
+	var v := local.z-nw.z
+	var best := {}
+	var distance := radius*radius
+	for z in range(maxi(0,floori((v-radius)/STEP)),mini(SIDE,1+floori((v+radius)/STEP))):
+		for x in range(maxi(0,floori((u-radius)/STEP)),mini(SIDE,1+floori((u+radius)/STEP))):
+			if _street_tiles.has(x+z*SIDE) or _partial.has(Vector2i(x,z)) or _hole.intersects(Rect2(x,z,1,1)): continue
+			var k := Cell.index(x,z)
+			var a := _position(x,z,cell._heights[k])
+			var d := _position(x+1,z+1,cell._heights[k+Cell.STRIDE+1])
+			for half in 2:
+				var other := k+1 if half == 0 else k+Cell.STRIDE
+				var b := _position(x+1-half,z+half,cell._heights[other])
+				var normal := (d-a).cross(b-a).normalized()
+				if half == 1: normal = -normal
+				if normal.y <= 0 or normal.y+0.000001 >= walk_y: continue
+				var point := preload("res://scripts/loc/climb_mesh.gd").closest(local,a,b,d)
+				var separation := local-point
+				var squared := separation.length_squared()
+				if squared >= distance or squared < 0.000001: continue
+				# A convex lip can still be in reach after passing the face.
+				# Hand off to the ledge solver instead of hanging from its back.
+				if separation.normalized().dot(normal) < 0.999: continue
+				var offset := [clampf(point.x-nw.x,0,SIDE*STEP),clampf(point.z-nw.z,0,SIDE*STEP)]
+				var sample: Dictionary = cell.ground(offset)
+				if not sample.ok or not sample.water.is_empty() or absf(point.y+_datum-sample.height_m)>TOLERANCE: continue
+				distance = squared
+				var record := {"kind":"terrain-face","pixel":[pixel.x,pixel.y],"quad":[x,z],"half":half}
+				var definition := Cell.Hash.digest_plain([Cell.VERSION,_datum,cell._heights[k],cell._heights[k+Cell.STRIDE+1],cell._heights[other],sample.surface])
+				best = {"record":record,"definition":definition,"normal":normal,"point":point+origin}
+	return best
+
 func registered(root: Node3D) -> bool:
 	if not _pristine or not is_instance_valid(root) or not root.is_inside_tree() or not is_instance_valid(body) or body.get_parent() != root or body.collision_layer != GROUND_LAYER: return false
 	if not is_instance_valid(visual) or visual.mesh != mesh or not visual.visible or visual.transform != Transform3D.IDENTITY or body.transform != Transform3D(Basis.IDENTITY,_base): return false

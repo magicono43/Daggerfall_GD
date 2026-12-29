@@ -1,5 +1,12 @@
 # Climbing and edges — IMP-040 C1
 
+**Outdoor follow-up, 2026-12-29.** On dry generated ground steeper than
+the active walk limit, hold Forward into the slope within the existing
+entry angle. The ordinary standing grip, delay, check, fatigue, idle hold,
+release, ledge and descent rules apply. Approaching across or down the
+bank does not start a grip. Authored walls keep their separate wall-normal
+limit. See the [shoreline case](../../../design_docs/development/evidence/M3-PLAYTEST-01-D-2026-12-29.md#runner-testing-3).
+
 **Starting cave follow-up, 2026-12-16.** See the [angled join and blocked-work
 measurements](../../../design_docs/development/evidence/PH-STARTING-CAVE-CLIMBING-2026-12-16.md).
 
@@ -37,6 +44,15 @@ a wall eligible even when a nearer floor belongs to the same mesh. The
 fallback ray uses the same current ground permission. An existing grip
 still revalidates its measured witness, including during native reconstruction.
 No support or permission survives the query in a new MOVE cache.
+
+For a sphere overlapping the generated bed, MOVE supplies the published
+walking cutoff to [WORLD](../world/TERRAIN.md#physical-publication). An
+eligible face supplies the measured normal and nearest point. The grip
+record identifies the pixel, quad and triangle. The definition hashes
+the terrain version, datum, three elevations and gameplay surface. The
+current grip alone retains this contact. Native load and collision adoption
+repeat the full probe against the active geometry and policy. They require
+the same identity and definition. The existing contact schema suffices.
 
 Walk modifiers resolve once through the standing Walk reference, then divide by
 the published climbing divisor, multiply once for qualified enhanced climbing,

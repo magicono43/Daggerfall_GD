@@ -31,7 +31,7 @@ func solver(posture: Dictionary, ticket: Dictionary = {}) -> RefCounted:
 	var g: RefCounted = owner.get_ref()
 	var p: Dictionary = g.placement._receipts[g.placement._state.handoff_id].policy.duplicate()
 	p.height = posture.height; p.margin = g.profile.surface.motion_margin
-	var result := Surface.new(g.placement); result.prepare(p,policy,ticket)
+	var result := Surface.new(g.placement); result.prepare(p,policy,ticket,g.profile.surface)
 	result.work = work
 	return result
 func release(impulse := Vector3.ZERO, gate := false) -> void:
@@ -313,7 +313,13 @@ static func valid(s: Variant, p: Dictionary) -> bool:
 	if s.mode.is_empty(): return s.contact.is_empty()
 	if s.entry != 0.0: return false # Entry preparation has finished at actual grip.
 	var c: Dictionary = s.contact
-	return c.size() == 5 and (c.get("offset") is float or c.get("offset") is int) and is_finite(float(c.offset)) and absf(c.offset) <= 1.5 and c.get("record") is Dictionary and not c.record.is_empty() and c.get("definition") is String and c.definition.length() == 64 and c.get("point") is Vector3 and c.point.is_finite() and c.point.length() < 10000 and c.get("normal") is Vector3 and c.normal.is_finite() and absf(c.normal.length()-1.0) < 0.00001 and absf(c.normal.y) <= p.wall_y
+	# The authored wall limit does not classify terrain. The exact restore
+	# probe checks its live face against the current walking policy.
+	if not c.get("normal") is Vector3 or not c.get("record") is Dictionary: return false
+	if c.record.get("kind") == "terrain-face":
+		if c.normal.y <= 0 or c.normal.y >= 1: return false
+	elif absf(c.normal.y) > p.wall_y: return false
+	return c.size() == 5 and (c.get("offset") is float or c.get("offset") is int) and is_finite(float(c.offset)) and absf(c.offset) <= 1.5 and not c.record.is_empty() and c.get("definition") is String and c.definition.length() == 64 and c.get("point") is Vector3 and c.point.is_finite() and c.point.length() < 10000 and c.normal.is_finite() and absf(c.normal.length()-1.0) < 0.00001
 
 static func portable(s: Dictionary) -> Dictionary:
 	var context = preload("res://scripts/save/native_context.gd")

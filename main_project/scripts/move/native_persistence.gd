@@ -57,7 +57,7 @@ func adopt_local_geometry(owner: Object, scope: String, ticket: Dictionary) -> D
 		if ground.climbing.state.mode not in ["secure","slipping"]: return fail("Finish current ledge positioning before geometry adoption.")
 		var surface := preload("res://scripts/move/climb_surface.gd").new(a)
 		policy.margin = ground.profile.surface.motion_margin
-		surface.prepare(policy,ground.climbing.policy,ticket)
+		surface.prepare(policy,ground.climbing.policy,ticket,ground.profile.surface)
 		var held: Dictionary = ground.climbing.state.contact
 		var contact: Dictionary = surface.probe(a._actor.position,-held.normal,held)
 		if contact.is_empty() or contact.record != held.record or contact.definition != held.definition: return fail("Existing climbing support cannot adopt replacement collision.")
@@ -333,7 +333,7 @@ func validate_pose(payload: Dictionary, ticket: Dictionary) -> Dictionary:
 	var climb_settings: Dictionary = a.core.actors.definitions.query("move.climb","policy","player")
 	var climb_surface := preload("res://scripts/move/climb_surface.gd").new(a)
 	if not climb_settings.ok: return fail("Climbing geometry policy unavailable.")
-	climb_surface.prepare(policy,climb_settings.record.value,ticket)
+	climb_surface.prepare(policy,climb_settings.record.value,ticket,tuning)
 	var positions: Array[Vector3] = [exact]
 	for offset: Vector3 in policy.offsets:
 		if wilderness: break # No alternate terrain contact can stand in for a changed bed.
