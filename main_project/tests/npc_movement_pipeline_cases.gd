@@ -81,6 +81,9 @@ func run() -> void:
 	for side in [-1,1]: box(scene,Vector3(1.35,1.1,-11.0+side*2.025),Vector3(0.15,2.2,3.0))
 	box(scene,Vector3(1.4,1,-6),Vector3(0.2,2,4))
 	box(scene,Vector3(1.6,0.12,6),Vector3(2,0.24,4))
+	# Low tabletop spans more than one detour. The clear end is three
+	# metres to either side. No door hint or authored route.
+	box(scene,Vector3(2,0.78,13),Vector3(1.275,0.125,6))
 	c._state.session = "course"; c._state.ready = true; c._state.status = "alive"; c._snapshot_view = {}
 	c.gates.session = "course"; c.gates.ready = true
 	var definitions := preload("res://scripts/data/definition_registry.gd").new()
@@ -196,11 +199,13 @@ func exercise() -> void:
 
 class Routed extends Extension:
 	var routes := 0
+	var points: Variant = null
 	func movement_route(request: Dictionary) -> Dictionary:
 		routes += 1
 		request.layout_ticket.clear()
 		request.destination.clear()
 		if invalidate.is_valid(): invalidate.call()
+		if points != null: return {"ok":true,"points":points}
 		return {"ok":true,"points":[request.from+Vector3.BACK*2]}
 
 func arrange_search(x: float) -> void:
@@ -302,10 +307,118 @@ func exercise_search() -> void:
 	check("route callback invalidates all borrowed facts",["stale",2,1,0,before,0],[stale.get("kind"),custom.routes,physical.motion_costs.one.segments,physical.motion_costs.one.searches,one.node.global_transform,one.sequence])
 	check("route request was detached",[1,Vector3(9,0.44,0)],[ticket.request.content_ticket,c.sensing._tracks.one.goal.destination.position])
 	one.layout_ticket = ticket; m._provider = weakref(facts)
+	for points in [[Vector3.BACK,Vector3.INF],[Vector3.RIGHT*9]]:
+		arrange_search(0.62)
+		custom.invalidate = Callable(); custom.points = points
+		m._provider = weakref(custom)
+		check("invalid extension rejects before travel","invalid_route_extension",m._advance_actor("one").get("kind"))
+		check("invalid extension leaves no cursor",0,one.sequence)
+	for points in [[],[Vector3.RIGHT*2]]:
+		arrange_search(0.62)
+		custom.points = points
+		check("absent or occupied extension falls back","detour",m._advance_actor("one").get("tactic"))
+	m._provider = weakref(facts)
+	if failures.is_empty(): exercise_table()
 	if failures.is_empty(): exercise_opening()
 	if failures.is_empty(): exercise_lost_sight()
 	if failures.is_empty(): exercise_ground_proposals()
 	physical.measure_motion = false; physical.motion_costs.clear()
+
+func table_start(enhanced: bool) -> void:
+	arrange_search(10.0)
+	c.sensing.enhanced = enhanced
+	var one: Dictionary = physical._bodies.one
+	one.node.position.z = 13
+	one.position = one.node.position
+	one.node.force_update_transform()
+	physical._index_body("one")
+	c.sensing._tracks.one.goal.destination.position = Vector3(5,0.44,13)
+
+func exercise_table() -> void:
+	var one: Dictionary = physical._bodies.one
+	var p: Dictionary = m._profiles.stock
+	for enhanced in [false,true]:
+		arrange_search(10.0)
+		c.sensing.enhanced = enhanced
+		var clear: Dictionary = m._advance_actor("one")
+		check("ordinary clear approach "+str(enhanced),["approach",0],[clear.get("tactic"),physical.motion_costs.one.searches])
+		table_start(enhanced)
+		# Reverse the approach to exercise the other end of this edge.
+		if enhanced:
+			one.node.position.x = 4
+			one.position = one.node.position
+			one.node.force_update_transform()
+			physical._index_body("one")
+			c.sensing._tracks.one.goal.destination.position.x = -1
+		var outside := false
+		var passed := false
+		for i in 160:
+			packet()
+			var result: Dictionary = m._advance_actor("one")
+			if not result.ok:
+				check("table travel",true,result)
+				return
+			if (one.position.z-13)*(1 if enhanced else -1) > 3.25: outside = true
+			passed = one.position.x < 1.05 if enhanced else one.position.x > 2.95
+			if passed: break
+		print(["low obstacle",enhanced,one.position,physical.motion_costs.one.searches])
+		check("round low edge before returning to clue "+str(enhanced),true,outside and passed)
+		check("bounded local searches",true,physical.motion_costs.one.searches <= 6)
+	for floor_delta in [-6.0,6.0]:
+		table_start(false)
+		for i in 70:
+			packet()
+			m._advance_actor("one")
+			if m._states.one.has_route and one.position.distance_to(m._states.one.route) < 0.3: break
+		check("reached live waypoint",true,m._states.one.has_route and one.position.distance_to(m._states.one.route) < 0.3)
+		c.sensing._tracks.one.goal.destination.position.y += floor_delta
+		packet()
+		physical.motion_costs.clear()
+		var resumed: Dictionary = m._advance_actor("one")
+		check("different floor keeps ordinary approach "+str(floor_delta),["approach",0],[resumed.get("tactic"),physical.motion_costs.one.searches])
+	table_start(false)
+	p.detour_probes = 0
+	for i in 30:
+		packet()
+		m._advance_actor("one")
+	check("zero budget cannot skirt the edge",true,one.position.x < 1.2 and physical.motion_costs.one.searches == 0)
+	p.detour_probes = 8
+	table_start(false)
+	p.route_ns = 25000000
+	for i in 30:
+		packet()
+		m._advance_actor("one")
+		if m._states.one.has_route: break
+	check("authored expiry",m._elapsed+25000000,m._states.one.get("route_until"))
+	# Clear the approach without changing targets. The old waypoint
+	# remains valid until expiry, then cannot choose another leg.
+	c.sensing._tracks.one.goal.destination.position = Vector3(-5,0.44,13)
+	packet()
+	check("current waypoint", "detour",m._advance_actor("one").get("tactic"))
+	packet()
+	check("expired waypoint",["approach",false],[m._advance_actor("one").get("tactic"),m._states.one.has_route])
+	p.erase("route_ns")
+	table_start(false)
+	for i in 30:
+		packet()
+		m._advance_actor("one")
+		if m._states.one.has_route: break
+	check("active waypoint",true,m._states.one.has_route)
+	var saved: Vector3 = one.position
+	packet()
+	c.sensing._tracks.one.goal.remaining = 0
+	check("lost pursuit cancels before travel",["pursuit_stopped",false,saved],[m._advance_actor("one").kind,m._states.one.has_route,one.position])
+	table_start(false)
+	for i in 30:
+		packet()
+		m._advance_actor("one")
+		if m._states.one.has_route: break
+	packet()
+	c.actors._actors.one.record.current.fatigue = 0
+	check("interruption drops waypoint",["forced_state",false],[m._advance_actor("one").kind,m._states.one.has_route])
+	c.actors._actors.one.record.current.fatigue = 10
+	packet()
+	check("fresh search on recovery",true,m._advance_actor("one").ok and m._states.one.has_route)
 
 func exercise_opening() -> void:
 	var loc: Node = shell.dungeon_assembly

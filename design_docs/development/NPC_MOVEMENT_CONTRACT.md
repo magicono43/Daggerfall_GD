@@ -1,3 +1,18 @@
+**2026-12-28 · [Ground pursuit at props](evidence/M3-PLAYTEST-01-B-2026-12-28.md).**
+After a failed step beneath a lip, MOVE slides along its horizontal
+edge and checks the settled capsule against the next start's clearance.
+For stock dry steering, restrict the following two adjustments to clues
+within the body's vertical extent plus one authored step up or down.
+A lateral or receding detour can face its accepted visual destination
+at the usual turn rate. Reaching an
+unexpired waypoint away from an opening allows one bounded direct
+test toward that destination. Only a low static obstruction can extend
+the turn on the incoming side. Count the direct test in the profile
+budget. The height ray selects directions only. Require normal support,
+occupancy, body, medium and bounds checks and a fresh actual step.
+Keep provider precedence, spacing, interruption, retry and the existing
+waypoint deadline rules. No retained edge, probe proof or new SAVE field.
+
 **2026-12-23 · [Dungeon follow-up](evidence/M3-DUNGEON-FOLLOWUP-2026-12-23.md).**
 A dry ground profile may declare `wings` with a required flight policy.
 While the player is targeted, count eligible simulation time once per

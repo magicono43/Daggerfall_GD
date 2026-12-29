@@ -1,6 +1,7 @@
 extends "res://tests/created_entry_cases.gd"
 ## A copied created-character slot. No scenario entry, synthetic clock, trace
-## hashing or detailed course observer. Only the bear start relocates the player.
+## hashing or detailed course observer. Local bear and table starts move
+## only the player. Residents keep their actual saved poses.
 class InputDriver extends Node:
 	var route: RefCounted
 	var done := false
@@ -18,15 +19,20 @@ func exercise(audit: RefCounted) -> void:
 	if not core.snapshot().ready: return
 	OpeningCases.loaded(self,saved)
 	var bear: bool = audit.fixture.enemy_course == "bear-stairs"
+	var tables: bool = audit.fixture.enemy_course == "prop-tables"
 	var mark: bool = audit.fixture.mark_hitch
 	var route: RefCounted = load("res://tests/ph_bear_stairs.gd" if bear else "res://tests/ph_first_aggro.gd").new()
+	if tables:
+		route = load("res://tests/ph_prop_pursuit.gd").new()
+		route.stage = "prop-tables"
 	route.host = host
 	route.shell = shell
 	route.core = core
 	route.scope = core.snapshot().session
 	var m: Node = shell.placement
-	if bear:
-		var start: Vector3 = route.FOOT+Vector3.UP*(m._shape.shape.height*0.5+0.01)
+	if bear or tables:
+		var sole: Vector3 = route.arrival_marker()[0]
+		var start: Vector3 = sole+Vector3.UP*(m._shape.shape.height*0.5+0.01)
 		var space: PhysicsDirectSpaceState3D = m._actor.get_world_3d().direct_space_state
 		var surface: Dictionary = shell.ground.profile.surface
 		var policy := {"margin":surface.motion_margin}
@@ -35,7 +41,8 @@ func exercise(audit: RefCounted) -> void:
 		if not safe: return
 		m._actor.global_position = start
 		m._state.position = m._actor.position
-		shell.view.place_origin(route.FOOT+Vector3.UP*1.55)
+		shell.view.place_origin(sole+Vector3.UP*1.55)
+		if tables: shell.view.place_facing(route.scope,{"version":1,"yaw":180.0,"pitch":0.0})
 	if shell._focus_hold != 0: shell.focus_changed(true)
 	check("ordinary session and expected capture",true,core.quests._serial > 0 and (host.play_capture != null) == mark)
 	observations.entry = [str(m._actor.global_position),core.quests._serial,core.enemies.placement._bodies.size(),core.sensing._elapsed]
@@ -62,9 +69,17 @@ func exercise(audit: RefCounted) -> void:
 	driver.free()
 	route.key(KEY_W,false)
 	route.key(KEY_SHIFT,false)
+	if tables: route.key(KEY_A,false)
 	observations.play = {"us":last-start_us,"draws":draws,"ticks":route.ticks.size(),"leg":route.leg,
 		"end":str(m._actor.global_position),"markers":marked,"targets":core.sensing._targets.duplicate()}
-	check("ordinary approach completed",true,route.leg == (5 if bear else 10) and not core.sensing._targets.is_empty())
+	if tables:
+		var source: Dictionary = core.world.population.state.sources.values().filter(func(s): return s.identity.placement == "placement-00001" and s.identity.record == "record-00005").front()
+		var end: Vector3 = core.enemies.placement._bodies[source.actor].node.global_position
+		observations.archer = [source.actor,end,core.sensing._targets.get(source.actor)]
+		check("loaded archer has rounded the table",true,route.ticks.size() >= 360 and source.archetype == "dungeon-archer" and core.sensing._targets.get(source.actor) == core.player_actor and (end.x > 22.42 or end.z < -9.14))
+		await capture(host,"loaded-table")
+	else:
+		check("ordinary approach completed",true,route.leg == (5 if bear else 10) and not core.sensing._targets.is_empty())
 	if mark:
 		if marked.is_empty():
 			audit.profile_key(KEY_F6)

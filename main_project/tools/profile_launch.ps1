@@ -10,7 +10,7 @@ param(
     [switch]$Climate,
     [switch]$VerboseEngine,
     [string]$TitleSeed,
-    [ValidateSet('bear-stairs','first-aggro')][string]$EnemyCourse,
+    [ValidateSet('bear-stairs','first-aggro','prop-tables')][string]$EnemyCourse,
     [switch]$MarkHitch,
     [switch]$WriterOnly,
     [ValidateSet('timeout','overdue','meeting','city','active','terminal','warning','early','decline','pack','changed')][string]$Opening,
@@ -44,7 +44,9 @@ foreach($file in @('tests/startup_media_fixture.gd','tests/lethal_event_cases.gd
 }
 $identity.files['tests/stock_composition.gd']=(Get-FileHash -LiteralPath "$project/tests/stock_composition.gd").Hash
 if($EnemyCourse){
-    foreach($file in @('tests/ph_created_encounter.gd','tests/ph_enemy_course.gd','tests/ph_first_aggro.gd','tests/ph_bear_stairs.gd','tests/ph_back_room_cases.gd')){
+    foreach($file in @('tests/ph_created_encounter.gd','tests/ph_prop_pursuit.gd','tests/ph_enemy_course.gd','tests/ph_first_aggro.gd','tests/ph_bear_stairs.gd',
+        'tests/ph_back_room_cases.gd','tests/ph_border_slopes.gd','tests/ph_concealment_performance.gd','tests/ph_population_play_cases.gd',
+        'tests/ph_population_cases.gd','tests/m2_custody_cases.gd','tests/m2_encounter_cases.gd')){
         $identity.files[$file]=(Get-FileHash -LiteralPath "$project/$file").Hash
     }
 }

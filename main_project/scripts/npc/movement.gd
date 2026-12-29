@@ -459,6 +459,21 @@ func _stock_ground_route(actor: String, a: Dictionary, p: Dictionary, start: Vec
 	for index in int(p.detour_probes): options.append(_detour_motion(direct,index,p.detour_metres))
 	return _core.get_ref().enemies.placement.first_ground_route(self,_scope,actor,a.layout_ticket,start,options,p.surface,bounds)
 
+## At a reached waypoint, avoid immediately sliding back along the same
+## low edge. Count the direct leg in the budget, then turn toward the
+## side just travelled. No wall history or clearance survives this query.
+func _continue_edge(actor: String, a: Dictionary, p: Dictionary, start: Vector3, destination: Vector3, waypoint: Vector3, bounds: AABB) -> Dictionary:
+	var direct := (destination-start).slide(Vector3.UP)
+	var heading := (waypoint-start).slide(Vector3.UP)
+	if direct.length() <= p.spacing or heading.is_zero_approx(): return {}
+	var turn := direct.signed_angle_to(heading,Vector3.UP)
+	if absf(turn) < PI/8 or absf(turn) > PI*0.875: return {}
+	var leg := direct.limit_length(float(p.detour_metres))
+	var options: Array[Vector3] = [leg]
+	for index in range(1,mini(int(p.detour_probes),7)):
+		options.append(leg.rotated(Vector3.UP,signf(turn)*index*PI/8))
+	return _core.get_ref().enemies.placement.first_ground_route(self,_scope,actor,a.layout_ticket,start,options,p.surface,bounds,true)
+
 ## Clearance and first-solid door handling have already had their turn.
 ## Requalify after the last handoff. No medium, body, support or space
 ## observation from the direct attempt is valid for this search.
@@ -855,8 +870,22 @@ func _advance_actor(actor: String) -> Dictionary:
 			s.mode = mode; s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
 		if not s.has_route: s.erase("air_route")
 		if s.has_route and _elapsed >= int(s.get("route_until",0)): s.has_route = false; s.erase("air_route"); s.erase("route_until")
+		# A high ray can also clear a stair riser. Keep ordinary steering
+		# for clues outside the body's vertical span plus one ground step.
+		var local_edge: bool = (s.has_route and mode == "ground" and stock_start and not fragment.media.is_empty()
+				and not provider.has_method("movement_route")
+				and destination.y <= pose.position.y+a.body.height*0.5+p.surface.step_up
+				and destination.y >= pose.position.y-a.body.height*0.5-p.surface.step_down)
 		if s.has_route and pose.position.distance_to(s.route) < (0.05 if mode == "air" else 0.3):
 			if mode == "air" and not s.get("air_route",[]).is_empty(): s.route = s.air_route.pop_front()
+			elif local_edge and p.detour_probes >= 2 and provider.movement_opening(_scope,a.layout_ticket,pose.position).is_empty():
+				var next := _continue_edge(actor,a,p,pose.position,destination,s.route,fragment.media.bounds)
+				if not next.get("ok",true): return next
+				s.has_route = next.has("route")
+				if s.has_route:
+					s.route = next.route
+					s.route_until = _elapsed+Data.route_interval(p)
+				else: s.erase("route_until")
 			else: s.has_route = false; s.erase("air_route"); s.erase("route_until")
 		var route_destination: Vector3 = s.route if s.has_route else destination
 		var tactic: Dictionary
@@ -865,6 +894,14 @@ func _advance_actor(actor: String) -> Dictionary:
 			if mode == "ground": direction.y = 0
 			tactic = {"ok":true,"motion":direction.normalized(),"forward":Vector3(direction.x,0,direction.z).normalized(),"multiplier":1.0,"kind":"detour"}
 			if tactic.forward.length_squared() < 0.5: tactic.forward = s.forward
+			# A lateral step can otherwise turn a visible opponent behind
+			# us and immediately lose the route to an area search. Keep
+			# facing the accepted visual clue while moving away from it.
+			if local_edge:
+				var visual: Dictionary = intent.track.get("observation",{})
+				var bearing: Vector3 = (destination-pose.position).slide(Vector3.UP)
+				if visual.get("sense") == "sight" and not bearing.is_zero_approx() and direction.dot(bearing) <= 0:
+					tactic.forward = bearing.normalized()
 		else: tactic = _tactic(s,intent,c,p,a,pose.position,route_destination)
 		if not tactic.ok: return tactic
 		# Keep the tactical clock and draws. At melee spacing a wall can

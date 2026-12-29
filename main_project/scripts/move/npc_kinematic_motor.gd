@@ -3,6 +3,7 @@ extends "res://scripts/move/placement_authority.gd"
 ## commitment applies those native results without repeating the same solver.
 ## No query observation, engine floor flag or velocity survives a movement call.
 var measured_sweeps := -1 # Opt-in per-body diagnostic. No retained query results.
+var sweep_sample: Variant = null # Disposable observer clears this after each physics step.
 var _motion_parameters: PhysicsTestMotionParameters3D
 var _motion_result: PhysicsTestMotionResult3D
 var _separating: Array[RID] = [] # Scratch for the current plan only.
@@ -104,6 +105,11 @@ func _sweep(space: PhysicsDirectSpaceState3D, from: Vector3, motion: Vector3, tu
 		var hit: PhysicsTestMotionResult3D = _motion_result
 		if hit == null: hit = PhysicsTestMotionResult3D.new()
 		var blocked := PhysicsServer3D.body_test_motion(_actor.get_rid(),parameters,hit)
+		if sweep_sample != null and sweep_sample.size() < 64 and motion.y == 0:
+			var record := ""
+			if blocked and hit.get_collision_count() and hit.get_collider() is StaticBody3D:
+				record = assembly._hit_record(hit.get_collider(),hit.get_collider_shape())
+			sweep_sample.append([from,motion,hit.get_travel(),record,hit.get_collision_normal() if blocked else Vector3.ZERO])
 		return _sweep_result(space,from,motion,tuning,parameters,hit,blocked)
 	# Detached shortened/native-restore shapes never alter the live body to query.
 	var q := _query(_shape.shape,from,float(tuning.motion_margin)*2.0)
@@ -284,6 +290,7 @@ func _ground_travel(space: PhysicsDirectSpaceState3D, start: Vector3, displaceme
 	var remaining := _surface_tangent(displacement,normal)
 	if remaining.length_squared() > 1e-12: remaining = remaining.normalized()*displacement.length()
 	var position := start; var path: Array = [start]; var deflected := false
+	var under_lip := false
 	# Bound wall/slope resolution. Each iteration uses the engine's full capsule
 	# contact travel/normal; no independent per-stride terrain reconstruction.
 	for index in 3:
@@ -296,7 +303,17 @@ func _ground_travel(space: PhysicsDirectSpaceState3D, start: Vector3, displaceme
 				return {"ok":true,"position":step.position,"path":path,"deflected":deflected}
 		# After the step opportunity this hit irrevocably marks a deflection.
 		# Only a clear-only proposal may stop here. Performed steps still slide.
-		if hit.blocked and search != null: return {"ok":false,"kind":"route_deflected"}
+		if hit.blocked and search != null:
+			if search.get("check_edge",false) and hit.collider is StaticBody3D and absf(hit.normal.y) < 0.9:
+				# A ray above this contact distinguishes a low obstacle from
+				# a wall. It only selects headings. Never grants clearance.
+				var high: Vector3 = start+Vector3.UP*(_shape.shape.height*0.5+float(tuning.step_up))
+				var point: Vector3 = hit.point
+				point.y = high.y
+				var ray := PhysicsRayQueryParameters3D.create(high,point+(point-high).normalized()*float(tuning.contact_gap),_actor.collision_mask,[_actor.get_rid()])
+				ray.hit_from_inside = true
+				search.low_edge = space.intersect_ray(ray).is_empty()
+			return {"ok":false,"kind":"route_deflected"}
 		var travel: Vector3 = hit.travel
 		if travel.length_squared() > 1e-12:
 			var next := position+travel
@@ -307,7 +324,14 @@ func _ground_travel(space: PhysicsDirectSpaceState3D, start: Vector3, displaceme
 		var rest: Vector3 = remaining-travel
 		if hit.normal.length_squared() < 0.5: break
 		remaining = rest.slide(hit.normal)
-		if not _walkable(hit.normal,tuning): remaining.y = 0 # Steep walls cannot become ramps.
+		if not _walkable(hit.normal,tuning):
+			# Dropping the downward component of a slide under a lip
+			# leaves motion into the lip. Slide along its horizontal edge.
+			if hit.normal.y < 0.0:
+				under_lip = true
+				var wall := Vector3(hit.normal.x,0,hit.normal.z).normalized()
+				if not wall.is_zero_approx(): remaining = rest.slide(wall)
+			remaining.y = 0
 		if remaining.dot(displacement) <= 0.00000001: break
 	var followed := _follow(space,position,tuning,float(tuning.step_down)+float(tuning.contact_gap)*2)
 	if not followed.ok: return followed
@@ -316,6 +340,9 @@ func _ground_travel(space: PhysicsDirectSpaceState3D, start: Vector3, displaceme
 	var progress := Vector2(followed.position.x-start.x,followed.position.z-start.z)
 	# Floor settling/recovery is not forward progress through a blocking door.
 	if requested.length_squared() > 1e-12 and progress.dot(requested.normalized()) < minf(float(tuning.motion_margin),requested.length()*0.1): return {"ok":false,"kind":"blocked"}
+	# Settling back onto the floor can bring the upper cap back into
+	# contact. Require the same full volume as the next ground start.
+	if under_lip and not contact_volume_clear(space,_shape.shape,followed.position,tuning): return {"ok":false,"kind":"blocked_endpoint"}
 	return {"ok":true,"position":followed.position,"path":path,"deflected":deflected}
 
 ## Private to MOVE's synchronous search. No search object is stored on the

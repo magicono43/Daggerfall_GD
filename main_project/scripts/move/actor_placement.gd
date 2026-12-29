@@ -1010,18 +1010,18 @@ func _air_leg(scope: String, actor: String, start: Vector3, end: Vector3, length
 	return _dry_bounds(checked,prepared.environment.bounds,bounds)
 
 ## Only NPC's qualified dry, nonstationary ground proposals enter here.
-## One fresh admission after the failed direct step. Return a waypoint only,
+## Fresh admission after a failed step or on reaching a waypoint. Return a waypoint only,
 ## never a commitment or proof for the next (usually much shorter) step.
-func first_ground_route(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, start: Vector3, motions: Array[Vector3], tuning: Dictionary, bounds: AABB) -> Dictionary:
+func first_ground_route(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, start: Vector3, motions: Array[Vector3], tuning: Dictionary, bounds: AABB, follow_edge := false) -> Dictionary:
 	if motions.size() > 16: return failure("invalid_segment")
 	var prepared := _route_context(owner,scope,actor,ticket,start)
 	if not prepared.ok or not prepared.available: return prepared
 	var motor: Node = _bodies[actor].motor
-	var selected := _ground_search(scope,actor,ticket,start,motions,tuning,bounds,prepared,motor)
+	var selected := _ground_search(scope,actor,ticket,start,motions,tuning,bounds,prepared,motor,follow_edge)
 	motor.finish_probe()
 	return selected
 
-func _ground_search(scope: String, actor: String, ticket: Dictionary, start: Vector3, motions: Array[Vector3], tuning: Dictionary, bounds: AABB, prepared: Dictionary, motor: Node) -> Dictionary:
+func _ground_search(scope: String, actor: String, ticket: Dictionary, start: Vector3, motions: Array[Vector3], tuning: Dictionary, bounds: AABB, prepared: Dictionary, motor: Node, follow_edge: bool) -> Dictionary:
 	var loaded: Dictionary = prepared.environment
 	if measure_motion: _motion_sample(actor).searches += 1
 	var support: Dictionary = motor._ground_start(prepared.space,start,tuning,false)
@@ -1034,7 +1034,15 @@ func _ground_search(scope: String, actor: String, ticket: Dictionary, start: Vec
 	for motion: Vector3 in motions:
 		if motion.length_squared() < 1e-12: return {"ok":true,"available":false}
 		if measure_motion: _motion_sample(actor).candidates += 1
+		if follow_edge: prepared.search.check_edge = true
 		var checked := _admitted_probe(scope,actor,motion,tuning,"ground",prepared)
+		if follow_edge:
+			# The first leg is a direct test. Resume normal tactics unless
+			# the current capsule still encounters a low static edge.
+			if not prepared.search.get("low_edge",false): return {"ok":true,"available":true}
+			prepared.search.erase("check_edge")
+			follow_edge = false
+			continue
 		if checked.ok and checked.position.distance_to(start) > 0.3 and _dry_bounds(checked,loaded.bounds,bounds).ok:
 			return {"ok":true,"available":true,"route":checked.position}
 	return {"ok":true,"available":true}

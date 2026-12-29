@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('inventory','loot','loot-native','loot-archer','loot-rogue','loot-orc','loot-rat','loot-mod','loot-mod-reader','loot-clothing','loot-armor','loot-weapon','loot-equip','stronghold','nightblade','nightblade-spell','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','fall-ledge','fall-origin','fall-origin-base','fall-player','fall-run','fall-gallery','fall-gallery-player','fall-rappel','fall-death-bat','fall-death','fall-death-mod','fall-death-unknown','fall-effects','fall-changed','fall-airborne','fall-air-push','fall-level','fall-force','fall-lethal','fall-controls','fall-flight','fall-reader','fall-mod','fall-definitions','corner','corner-ready','recovery','human','rear-hit','shots','moving-shots','archer-pursuit','strafe','voices','combo','shaman','shaman-quiet','shaman-mod','shaman-independent','shaman-ranged','shaman-expanded','shaman-uniform','shaman-wounded','shaman-melee','shaman-cost','shaman-pair','shaman-pair-cost','shaman-pair-blocked','shaman-pair-custom','shaman-pair-stock','shaman-pair-classic','shaman-pair-imp','bear-stairs','first-aggro','stairs-diagnose','stairs','feedback-mod','orc-doors','door-crowd','back-rooms','back-rooms-writer','back-rooms-reader','back-rooms-stealth','back-rooms-lure','back-rooms-close','back-rooms-south','back-rooms-invalid','back-rooms-mod','back-rooms-refusal','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','rate-walk-60','rate-walk-50','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
+    [ValidateSet('inventory','loot','loot-native','loot-archer','loot-rogue','loot-orc','loot-rat','loot-mod','loot-mod-reader','loot-clothing','loot-armor','loot-weapon','loot-equip','stronghold','nightblade','nightblade-spell','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','fall-ledge','fall-origin','fall-origin-base','fall-player','fall-run','fall-gallery','fall-gallery-player','fall-rappel','fall-death-bat','fall-death','fall-death-mod','fall-death-unknown','fall-effects','fall-changed','fall-airborne','fall-air-push','fall-level','fall-force','fall-lethal','fall-controls','fall-flight','fall-reader','fall-mod','fall-definitions','corner','corner-ready','recovery','human','rear-hit','shots','moving-shots','archer-pursuit','strafe','voices','combo','shaman','shaman-quiet','shaman-mod','shaman-independent','shaman-ranged','shaman-expanded','shaman-uniform','shaman-wounded','shaman-melee','shaman-cost','shaman-pair','shaman-pair-cost','shaman-pair-blocked','shaman-pair-custom','shaman-pair-stock','shaman-pair-classic','shaman-pair-imp','bear-stairs','first-aggro','prop-pedestal','prop-center','prop-impact','prop-impact-clear','prop-return','prop-tables','prop-gap','prop-mod','prop-table-mod','prop-reader','stairs-diagnose','stairs','feedback-mod','orc-doors','door-crowd','back-rooms','back-rooms-writer','back-rooms-reader','back-rooms-stealth','back-rooms-lure','back-rooms-close','back-rooms-south','back-rooms-invalid','back-rooms-mod','back-rooms-refusal','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','rate-walk-60','rate-walk-50','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
     [string]$SourceRun='',
     [string]$BaselineRun='',
     [switch]$RenderPaced,
@@ -13,6 +13,7 @@ param(
     [switch]$CompareWorldRendering,
     [switch]$ProductionFramePacing,
     [switch]$AIDetails,
+    [switch]$PropView,
     [switch]$PlayerDoor,
     [switch]$Interactive,
     [ValidateSet('all','pursuers')][string]$CrowdAIControl='all',
@@ -37,6 +38,7 @@ $ErrorActionPreference='Stop'
 if($PlayerDoor -and ($Focus -ne 'bear-stairs' -or $Mode -ne 'rendered')){throw 'Player activation requires rendered bear-stairs.'}
 if($CapturePerformance -and $Focus -ne 'performance-combat'){throw 'Capture requires the fixed performance-combat course.'}
 if($Interactive -and ($Mode -ne 'rendered' -or $Focus -ne 'shaman')){throw 'Interactive room review requires rendered shaman.'}
+if($PropView -and ($Mode -ne 'rendered' -or $Focus -notin @('prop-tables','prop-pedestal') -or $BaselineRun)){throw 'Use -PropView for a separate rendered prop snapshot without a full baseline comparison.'}
 if($Focus -in @('shaman-cost','shaman-pair-cost') -and ($Mode -ne 'headless' -or !$AIDetails)){throw 'Paired choices require headless mode with -AIDetails.'}
 if($Focus.StartsWith('shaman-pair') -and !$AIDetails){throw 'Synchronized Shaman checks require -AIDetails.'}
 if($IndependentCadence -and ($Focus -ne 'relevance-mod' -or !$SchedulingOnly)){throw 'Independent cadence requires the scheduling mod trace.'}
@@ -49,7 +51,7 @@ $baselineHash=''
 $activityHash=''
 $playerStepsHash=''
 if($SchedulingOnly -and $Focus -notin @('performance-active','relevance-mod','relevance-writer','relevance-reader')){throw 'Scheduling isolation requires a fixed-step or relevance course.'}
-$traceName=if($Focus -eq 'bear-stairs'){'stairs-trace.json'}elseif($Focus.StartsWith('kiting-')){'kiting-behavior-trace.json'}elseif($Focus -in @('performance-combat','performance-combat-hidden')){'combat-behavior-trace.json'}else{'behavior-trace.json'}
+$traceName=if($Focus -eq 'bear-stairs'){'stairs-trace.json'}elseif($Focus.StartsWith('prop-')){'encounter-trace.json'}elseif($Focus.StartsWith('kiting-')){'kiting-behavior-trace.json'}elseif($Focus -in @('performance-combat','performance-combat-hidden')){'combat-behavior-trace.json'}else{'behavior-trace.json'}
 if($RenderPaced -and ($Mode -ne 'rendered' -or $Focus -notin @('performance-combat','performance-combat-hidden'))){throw 'Render pacing is only for the focused rendered combat comparison.'}
 if($HideEnemySprites -and $Focus -notin @('frames-one','frames-two')){throw 'Sprite isolation is only for the natural-frame rat course.'}
 if($SkipWorldDraw -and $Focus -notin @('frames-one','frames-two','frames-crowd')){throw 'World drawing isolation is only for the natural-frame rat course.'}
@@ -58,7 +60,7 @@ if(($CrowdAIControl -ne 'all' -or $SetupOnly) -and ($Focus -ne 'frames-crowd' -o
 if($DiagnosticPhysicsHz -ne 0 -and ($Focus -ne 'frames-crowd' -or $CrowdTerrain -ne 'flat' -or $CrowdAIControl -ne 'all')){throw 'Physics-rate attribution requires the ordinary flat natural crowd fixture.'}
 if($InstantTurning -and $Focus -notin @('kiting-one','kiting-two','kiting-crowd','frames-one','frames-two')){throw 'Instant turning comparison is only for the focused rat courses.'}
 if($BaselineRun){
-    if($Focus -notin @('bear-stairs','first-aggro','flight-ground','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','relevance-mod')){throw 'A behavior baseline requires a focused performance course.'}
+    if($Focus -notin @('bear-stairs','first-aggro','prop-pedestal','prop-center','prop-return','prop-tables','prop-gap','flight-ground','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','relevance-mod')){throw 'A behavior baseline requires a focused performance course.'}
     $baseline=Assert-RunArtifactPath ([IO.Path]::GetFullPath($BaselineRun))
     if([IO.Path]::GetDirectoryName($baseline) -cne [IO.Path]::GetFullPath("$project/tests/.runs") -or [IO.Path]::GetFileName($baseline) -notmatch '^ph-population-(headless|rendered)-[a-f0-9]{32}$'){throw 'Exact retained population baseline root required.'}
     $baselineTrace=Assert-RunArtifactPath (Join-Path $baseline $traceName)
@@ -75,7 +77,7 @@ if($BaselineRun){
 }
 $run=Join-Path $project ('tests/.runs/ph-population-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
-if($Focus -in @('reader','retrieve','loot-mod-reader','back-rooms-reader','relevance-reader','flight-mod-reader','fall-reader','fall-changed')){
+if($Focus -in @('reader','prop-reader','retrieve','loot-mod-reader','back-rooms-reader','relevance-reader','flight-mod-reader','fall-reader','fall-changed')){
     $source=[IO.Path]::GetFullPath($SourceRun)
     $parents=@([IO.Path]::GetFullPath("$project/tests/.checks"),[IO.Path]::GetFullPath("$project/tests/.runs"))
     if([IO.Path]::GetDirectoryName($source) -notin $parents -or [IO.Path]::GetFileName($source) -notmatch '^ph-population-(headless|rendered)-[a-f0-9]{32}$' -or !(Test-Path -LiteralPath "$source/population-expected.json")){throw 'Exact inactive population writer root required.'}
@@ -143,9 +145,12 @@ $extra += @('tests/world_atlas_reference.gd','tests/fixtures/world_atlas_before_
 $extra += @('tests/world_shader_specialization_cases.gd')
 $extra += @('tests/npc_stair_settlement_cases.gd')
 $extra += @('tests/air_current_occupancy_cases.gd','tests/enemy_slice_feedback_cases.gd','tests/ph_stairs_death_cases.gd','tests/ph_corner_cases.gd','tests/enemy_slice_feedback_mod_cases.gd','tests/ph_orc_door_cases.gd','tests/enemy_audio_schedule_cases.gd')
-if($Focus -eq 'first-aggro' -or ($Focus -eq 'relevance-mod' -and $AIDetails)){$extra+=@('tests/ph_first_aggro.gd')}
+if($Focus -in @('prop-mod','prop-table-mod','prop-reader')){$extra+='tests/ph_prop_mod.gd'}
+if($Focus.StartsWith('prop-impact')){$extra+='tests/ph_prop_impact.gd'}
+if($Focus -eq 'prop-return'){$extra+='tests/ph_prop_return.gd'}elseif($Focus.StartsWith('prop-')){$extra+='tests/ph_prop_pursuit.gd'}
+if($Focus -in @('first-aggro','prop-return') -or ($Focus -eq 'relevance-mod' -and $AIDetails)){$extra+=@('tests/ph_first_aggro.gd')}
 if($Focus -eq 'bear-stairs'){$extra+=@('tests/ph_bear_stairs.gd')}
-if($Focus -in @('bear-stairs','first-aggro') -or ($Focus -eq 'relevance-mod' -and $AIDetails)){$extra+=@('tests/ph_enemy_course.gd','tests/ph_back_room_cases.gd','tests/ph_border_slopes.gd','tests/ph_concealment_performance.gd')}
+if($Focus.StartsWith('prop-') -or $Focus -in @('bear-stairs','first-aggro') -or ($Focus -eq 'relevance-mod' -and $AIDetails)){$extra+=@('tests/ph_enemy_course.gd','tests/ph_back_room_cases.gd','tests/ph_border_slopes.gd','tests/ph_concealment_performance.gd')}
 if($Focus.StartsWith('back-rooms')){$extra+=@('tests/ph_back_room_cases.gd','tests/ph_back_room_mod.gd','tests/ph_border_slopes.gd')}
 if($Focus -eq 'recovery'){$extra+=@('tests/ph_recovery_cases.gd','tests/custody_delivery_cases.gd')}
 if($Focus -in @('human','rear-hit','shots','moving-shots','archer-pursuit','strafe','voices','combo')){$extra+='tests/ph_human_combat_cases.gd'}
@@ -201,6 +206,11 @@ try {
         if($stage -eq 'loot-equip'){$fixture.inputs.input_sequence='checked PH fixture; controlled lane; walk; stock dagger gesture; Grab Thief remains; Equip remote weapon; Remove remaining loot; close'}
         if($stage -eq 'rear-hit'){$fixture.inputs.input_sequence='Stationary rear weapon contact on an unaware Skeletal Warrior in the upper hall'}
         if($stage -eq 'door-crowd'){$fixture.inputs.input_sequence='Three orcs pursue one historical point through placement 1 door 199 at 60 Hz'}
+        if($stage -in @('prop-pedestal','prop-center','prop-impact','prop-impact-clear','prop-return','prop-tables','prop-gap')){$fixture.inputs.input_sequence='Checked S0000999 '+$stage+' approach, hold and move clear at 60 Hz'}
+        if($stage -in @('prop-mod','prop-table-mod','prop-reader')){$fixture.inputs.input_sequence='Checked S0000999 '+$stage+' managed and loose retry at 60 Hz'}
+        if($stage.StartsWith('prop-impact')){$fixture.inputs.input_sequence='Controlled table pose, steel weapon swing and withdrawal at 60 Hz'}
+        if($stage -eq 'prop-return'){$fixture.inputs.input_sequence='Cave to imp door as first-aggro, then return to loot pedestal at 60 Hz'}
+        if($PropView){$fixture.prop_view=$true; $fixture.inputs.input_sequence='Checked S0000999 '+$stage+' hold for 142 ticks then photograph pursuit'}
         if($stage -eq 'first-aggro'){$fixture.inputs.input_sequence='Checked S0000999 cave, living rat, approach bat and imp at 60 Hz'}
         if($stage -eq 'bear-stairs'){$fixture.inputs.input_sequence='Checked B0000006 arrival, walk up the slope and stairs toward door 51'}
         if($PlayerDoor){$fixture.player_door=$true; $fixture.inputs.input_sequence+=' / walk, Grab, click, recovery'}
@@ -224,7 +234,7 @@ try {
         $fixture.crowd_terrain=$CrowdTerrain
         $fixture.profile_functions=($ProfilePort -ne 0)
         $fixture.production_frame_pacing=([bool]$ProductionFramePacing -and $Mode -eq 'rendered' -and $stage.StartsWith('frames-'))
-        if($stage -in @('bear-stairs','first-aggro','rate-walk-60','rate-walk-50')){$fixture.production_frame_pacing=($Mode -eq 'rendered')}
+        if($stage -in @('bear-stairs','first-aggro','prop-pedestal','prop-center','prop-impact','prop-impact-clear','prop-return','prop-tables','prop-gap','prop-mod','prop-table-mod','prop-reader','rate-walk-60','rate-walk-50')){$fixture.production_frame_pacing=($Mode -eq 'rendered')}
 		$fixture.ai_details=[bool]$AIDetails
         $fixture.motion_stride=$MotionStride
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
@@ -267,7 +277,7 @@ try {
         if($baselineHash){
             if((Get-FileHash -LiteralPath $baselineTrace).Hash -cne $baselineHash){throw 'Behavior baseline changed during the run.'}
             $traceHash=(Get-FileHash -LiteralPath (Join-Path $run $traceName)).Hash
-            $traceScope=if($Focus -eq 'first-aggro'){'First contact, movement, attacks, casts, settlement and RNG'}elseif($Focus -eq 'bear-stairs'){'Per tick leg, player position, pursuit, scheduled actors, targets, movement results and positions'}elseif($Focus.StartsWith('kiting-')){'720 normal fixed ticks: source-room running circles, pursuit, all poses, movement, combat and RNG'}elseif($Focus -in @('performance-combat','performance-combat-hidden')){'256 normal fixed ticks: running, sensing, movement, combat contacts, actual poses/vitals and RNG'}else{'32 fixed eligible ticks: sensing, movement, combat cadence, actual poses/vitals and RNG'}
+            $traceScope=if($Focus -eq 'first-aggro' -or $Focus.StartsWith('prop-')){'First contact, movement, attacks, casts, settlement and RNG'}elseif($Focus -eq 'bear-stairs'){'Per tick leg, player position, pursuit, scheduled actors, targets, movement results and positions'}elseif($Focus.StartsWith('kiting-')){'720 normal fixed ticks: source-room running circles, pursuit, all poses, movement, combat and RNG'}elseif($Focus -in @('performance-combat','performance-combat-hidden')){'256 normal fixed ticks: running, sensing, movement, combat contacts, actual poses/vitals and RNG'}else{'32 fixed eligible ticks: sensing, movement, combat cadence, actual poses/vitals and RNG'}
             $comparison=[ordered]@{baseline=$baseline;baseline_sha256=$baselineHash;actual_sha256=$traceHash;equal=($traceHash -ceq $baselineHash);scope=$traceScope}
             $comparison | ConvertTo-Json | Set-Content -LiteralPath "$run/trace-comparison.json"
             if(!$comparison.equal){throw "Gameplay trace differs from retained baseline: $run"}
