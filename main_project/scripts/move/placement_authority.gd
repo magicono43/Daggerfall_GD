@@ -917,6 +917,9 @@ func _ground_posture_current(scope: String, desired: String, tuning: Dictionary,
 		center = _actor.position
 	return {"ok":true,"session":scope,"serial":_serial,"from":_actor.position,"from_height":_shape.shape.height,"position":center,"height":target.height,"actual":actual,"desired":desired,"pending_stand":desired == "standing" and actual == "crouched","tuning":tuning.duplicate(true)}
 
+# Optional per-step counters owned and reset by the encounter observer.
+var ground_sample: Variant = null
+
 ## A full capsule sweep establishes contact; a centre support ray additionally
 ## prevents the capsule rim from bridging a gap. Walkability is separate from support.
 func _connector(hit: Dictionary, ticket: Dictionary = {}) -> bool:
@@ -949,6 +952,7 @@ func _wall_bounded_floor(space: PhysicsDirectSpaceState3D, position: Vector3, of
 func _ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, p: Dictionary, tuning: Dictionary, depth: float, support_hint_ny := 1.0, capsule: CapsuleShape3D = null, ticket: Dictionary = {}, excluded: Array[RID] = []) -> Dictionary:
 	# Native placement supplies a detached capsule and actual LOC ticket. Queries
 	# share ordinary stair/footprint rules without creating a temporary actor.
+	if ground_sample != null: ground_sample.support += 1
 	if capsule == null: capsule = _shape.shape
 	var query := _query(capsule,position,p.margin)
 	if not excluded.is_empty(): query.exclude = excluded
@@ -1131,6 +1135,7 @@ func _cap_floor_normal(space: PhysicsDirectSpaceState3D, start: Vector3, point: 
 	return floor.normal if not floor.is_empty() and _walkable(floor.normal,tuning) else normal
 
 func _clear_route(space: PhysicsDirectSpaceState3D, start: Vector3, end: Vector3, p: Dictionary) -> bool:
+	if ground_sample != null: ground_sample.routes += 1
 	if not _volume(space,_shape.shape,start,p): return false
 	var prepared := prepared_player_queries()
 	# On a level tread the follow fragment can be exactly zero. Its endpoint
@@ -1242,6 +1247,7 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 	if not raw is Dictionary or raw.size() != 7 or typeof(raw.get("sequence")) != TYPE_INT or raw.sequence < 1 or raw.sequence > 1000000000 or raw.get("session") != _actor_scope or not raw.get("velocity") is Vector3 or not raw.velocity.is_finite() or absf(raw.velocity.y) > 0.000001 or raw.velocity.length() > 1000.000001 or not raw.get("forward") is Vector3 or not raw.forward.is_finite() or absf(raw.forward.y) > 0.000001 or absf(raw.forward.length()-1.0) > 0.000001 or not raw.get("delta") is float or not is_finite(raw.delta) or raw.delta <= 0 or raw.delta > 0.1 or typeof(raw.get("placement_serial")) != TYPE_INT or raw.placement_serial != _serial or not raw.get("posture") is Dictionary or typeof(raw.posture.get("desired")) != TYPE_STRING or not raw.posture.get("tuning") is Dictionary: return {"ok":false,"reason":"Malformed/stale ground step."}
 	if raw.sequence == _ground_sequence: return _ground_last.result.duplicate(true) if _ground_last.get("request") == raw else {"ok":false,"reason":"Changed ground step identity."}
 	if raw.sequence != _ground_sequence+1 or not core.gates.simulation(): return {"ok":false,"reason":"Out-of-order or suspended ground step."}
+	if ground_sample != null: ground_sample.start = Time.get_ticks_usec()
 	# Check live geometry again after all suppliers. The stock owner can read
 	# the mode directly here, without exporting a ticket or full pose.
 	var stock: bool = get_script().resource_path == "res://scripts/move/placement_authority.gd"
@@ -1302,6 +1308,7 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 		# Actual support is observed only after mechanism geometry commitment.
 		support = _ground_support(space,_actor.position,p,tuning,tuning.contact_gap*3)
 		if not support.ok: mechanism_support_lost = true
+	if ground_sample != null: ground_sample.travel = Time.get_ticks_usec()
 	var motion_start := _actor.position
 	var takeoff_velocity := _actor.velocity
 	var budget: float = raw.velocity.length()*raw.delta if mechanism_failure.is_empty() and not mechanism_support_lost and not checked.get("mechanism",{}).get("lethal",false) else 0.0
@@ -1374,7 +1381,13 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 			var approach: float = maxf(0.000001,-tangent.normalized().dot(contact_normal))
 			var backoff: float = minf(contact_travel.length(),p.margin*2.0/approach)
 			candidate = start+contact_travel-tangent.normalized()*backoff
-		var target_support := _ground_support(space,candidate,p,tuning,tuning.step_down+tuning.contact_gap*2,float(support.get("support_ny",1.0)))
+		# The step solver qualifies its own landing. A redirect or a stop
+		# discards this prefix entirely. Only pure queries may defer the
+		# candidate's support until we know the prefix will be considered.
+		var deferred_support := blocked and prepared_player_queries()
+		var target_support: Dictionary
+		if not deferred_support:
+			target_support = _ground_support(space,candidate,p,tuning,tuning.step_down+tuning.contact_gap*2,float(support.get("support_ny",1.0)))
 		var stepped := false
 		if blocked:
 			var route := _step_route(space,start,Vector3(tangent.x,0,tangent.z),p,tuning,contact_normal)
@@ -1417,6 +1430,8 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 				blocked_redirects += 1
 				collisions += 1
 				continue
+		if deferred_support and not stepped:
+			target_support = _ground_support(space,candidate,p,tuning,tuning.step_down+tuning.contact_gap*2,float(support.get("support_ny",1.0)))
 		if target_support.ok and support.ground_y-target_support.ground_y > tuning.step_down+0.00001:
 			handoff_pending = true
 			break
@@ -1516,6 +1531,10 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 		motion_scale = next_scale
 		support = target_support
 		if horizontal.length_squared() < 1e-12: break
+	if ground_sample != null:
+		ground_sample.end = Time.get_ticks_usec()
+		ground_sample.steps = steps
+		ground_sample.collisions = collisions
 	var travel := _actor.position-motion_start
 	_actor.velocity = travel/raw.delta
 	_actor.basis = Basis.looking_at(raw.forward,Vector3.UP)
@@ -1701,6 +1720,7 @@ func _current_actor_route(shape: CapsuleShape3D, from: Vector3, to: Vector3, mar
 	return enemies.placement.ground_route_clear(_actor_scope,_state.ticket,from,to,shape.height,shape.radius,margin)
 
 func _volume(space: PhysicsDirectSpaceState3D, shape: Shape3D, position: Vector3, p: Dictionary) -> bool:
+	if ground_sample != null: ground_sample.volumes += 1
 	var query := _query(shape,position,p.margin)
 	var enemies: Variant = core.get("enemies") if core != null else null
 	var residents: Node = enemies.placement if is_instance_valid(enemies) and is_instance_valid(enemies.get("placement")) else null

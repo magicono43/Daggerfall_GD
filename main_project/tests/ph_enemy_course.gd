@@ -90,6 +90,9 @@ func record_step(elapsed: int) -> void:
 		tick_sample.relevance = core.sensing.relevance.diagnostics.duplicate()
 		tick_sample.schedule = scheduler.sample
 		tick_sample.geometry = core.sensing.geometry_sample
+		tick_sample.stages = core.sensing.stage_sample
+		tick_sample.ground = shell.placement.ground_sample
+		if timing != null: tick_sample.start_us = timing.physics_start
 		tick_sample.map = core.automap.measurements.get("scan_rays",0) if core.automap.measurements.get("scan_physics_frame") == Engine.get_physics_frames() else 0
 		tick_sample.sweeps = {}
 		for actor: String in actor_results:
@@ -130,7 +133,10 @@ func drawn() -> void:
 	if finished: timing.collecting = false
 	if not timing.frames.is_empty():
 		timing.frames.back().tick = ticks.size()
-		if details: timing.frames.back().visuals = shell.enemy_visuals.process_costs.duplicate()
+		if details:
+			timing.frames.back().visuals = shell.enemy_visuals.process_costs.duplicate()
+			timing.frames.back().draw_us = timing.last_draw
+			timing.frames.back().process_start_us = timing.process_start
 
 func natural_frames() -> void:
 	timing = Timing.new()
@@ -188,6 +194,8 @@ func reset_counters() -> void:
 		shell.dungeon_assembly.sensory_counts.clear()
 		scheduler.sample = {"choices":[],"forced":[],"probes":[],"policy_reads":0,"cones":0}
 		core.sensing.geometry_sample = []
+		core.sensing.stage_sample = {}
+		shell.placement.ground_sample = {"support":0,"volumes":0,"routes":0}
 
 func course() -> void:
 	var start_ns: int = core.sensing._elapsed
@@ -206,7 +214,7 @@ func course() -> void:
 	if host.fixture.get("profile_functions",false):
 		check("function profiler has active debugger",true,EngineDebugger.is_active())
 		EngineDebugger.send_message("rat-profile:begin",[])
-		EngineDebugger.profiler_enable("servers",true,[512,true])
+		EngineDebugger.profiler_enable("servers",true,[2048,true])
 	if DisplayServer.get_name() == "headless": await controlled_steps()
 	else: await natural_frames()
 	if host.fixture.get("profile_functions",false):
@@ -218,6 +226,8 @@ func course() -> void:
 	core.combat.melee_missed.disconnect(missed)
 	scheduler.sample = null
 	core.sensing.geometry_sample = null
+	core.sensing.stage_sample = null
+	shell.placement.ground_sample = null
 	shell.dungeon_assembly.sensory_counts = null
 	shell.enemy_visuals.measure_process = false
 	for body: Dictionary in core.enemies.placement._bodies.values(): body.motor.measured_sweeps = -1

@@ -40,6 +40,7 @@ var _elapsed := 0
 var _last_interval := -1
 var _last_packet := {}
 var _last_result := {}
+var stage_sample: Variant = null # Optional course timestamps, one interval only.
 var geometry_sample: Variant = null # Opt-in observer, cleared each measured interval.
 var _retired_interval := {} # An actual settled interval invalidated by defeat.
 var _revision := 0
@@ -702,7 +703,9 @@ func advance(packet: Dictionary) -> Dictionary:
 	var recovered := _recover_practice()
 	if not recovered.ok: return recovered
 	var core: RefCounted = _core.get_ref()
+	if stage_sample != null: stage_sample.start = Time.get_ticks_usec()
 	var roster: Array = core.enemies.sensory_roster(_scope)
+	if stage_sample != null: stage_sample.roster = Time.get_ticks_usec()
 	# Validate each real binding before clocks/memory change. A complete replacement
 	# need not retain stock when no archetype uses the legacy stock mapping.
 	var prepared: Dictionary = relevance.prepare(roster)
@@ -725,7 +728,9 @@ func advance(packet: Dictionary) -> Dictionary:
 			track.remaining = maxi(0,int(track.remaining)-int(packet.elapsed_ns))
 			if track.has("prediction") and _elapsed-int(track.prediction.sample_ns) > int(policy.prediction_ns): track.erase("prediction")
 			if track.remaining == 0: track.destination = {}; track.erase("prediction"); track.visual_sequence = false
+	if stage_sample != null: stage_sample.memory = Time.get_ticks_usec()
 	var schedule: Dictionary = relevance.advance(packet,roster,_elapsed)
+	if stage_sample != null: stage_sample.relevance = Time.get_ticks_usec()
 	var selected: Array = relevance.scheduled(_scope,packet) if schedule.ok else []
 	var paired: Array = selected.filter(_can_pair)
 	var invalidated := _invalidate_targets(selected.filter(func(observer): return observer not in paired)) if schedule.ok else schedule
@@ -736,7 +741,9 @@ func advance(packet: Dictionary) -> Dictionary:
 		candidates.sort()
 	var result := {"ok":true,"kind":"settled","interval":packet.interval}
 	if not invalidated.ok: result = invalidated
+	if stage_sample != null: stage_sample.selection = Time.get_ticks_usec()
 	var batch := _pair_samples(paired) if result.ok else {}
+	if stage_sample != null: stage_sample.batch = Time.get_ticks_usec()
 	if result.ok and not batch.get("ok",false): result = batch
 	for observer in selected:
 		if not result.ok: break
@@ -795,7 +802,9 @@ func advance(packet: Dictionary) -> Dictionary:
 		var observed := _observe(observer,best,geometry,minute)
 		if reassess: _next_reassessment[observer] = _elapsed+int(_policy.reassessment_ns)
 		if not observed.ok: result = observed; break
+	if stage_sample != null: stage_sample.observations = Time.get_ticks_usec()
 	if result.ok: result = _recover_practice()
+	if stage_sample != null: stage_sample.delivery = Time.get_ticks_usec()
 	if result.ok: relevance.observed(selected)
 	_last_result = result.duplicate(true)
 	_operation.clear()

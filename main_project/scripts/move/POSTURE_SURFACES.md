@@ -196,6 +196,12 @@ the full swept across route retains the intended direction. Enclosing walls are
 observed above the maximum legal riser, and constraints project original input
 with at most four redirects; repeated rounded normals cannot reverse the input.
 A reachable blocked approach prefix is retained before resolving a pure wall.
+For pure prepared player queries, MOVE may defer the proposed prefix's floor
+test until step selection and wall redirects have finished. A discarded
+prefix needs no support result. A retained prefix still gets the full
+support test before use. A step checks its own landing. Custom providers
+without that capability keep the original query order. See the
+[blocked movement comparison](../../../design_docs/development/evidence/M3-PLAYTEST-01-A-2026-12-28.md#four-follow-up-checks).
 
 If an outer footprint ray lands in a tread/wall seam, a vertical wall witness
 must oppose that direction within the capsule radius plus at most a quarter

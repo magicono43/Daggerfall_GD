@@ -38,8 +38,12 @@ a positive paired check may span local slot selection before the first
 active component or an explicitly absent payload or strike before the
 next phase. Simulation permission remains separate. No result crosses
 a formula, actual effect, wear, health handoff, retry or component.
-Stock dungeon activation proves collision readiness without copying the
-layout. Stale and custom views retain the full readiness check. See the
+For both stock dungeon and shared location assemblies, current activation
+proves collision readiness without copying the layout. Stale, unactivated
+and custom views retain the full readiness check. After completion one
+private component set serves perception, the pending receipt and release.
+Events and every receipt delivery remain detached. Release drops the set,
+with no SAVE addition. See the [follow-up measurements](evidence/M3-PLAYTEST-01-A-2026-12-28.md#four-follow-up-checks) and the
 [measurements and mod cases](evidence/PH-MELEE-DETOURS-2026-12-17.md).
 
 Stock COMBAT can read its own locked model directly during natural source

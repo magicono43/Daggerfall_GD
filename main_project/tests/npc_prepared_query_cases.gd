@@ -27,7 +27,7 @@ class CurrentGeometry extends "res://scripts/loc/dungeon_assembly.gd":
 	func _view(ticket: Dictionary) -> Dictionary:
 		views += 1
 		if not valid or ticket != {"request":{"content_ticket":1}}: return {}
-		var view := {"actor_environment":{"water":"dry","bounds":{"minimum":[extent.position.x,extent.position.y,extent.position.z],"maximum":[extent.end.x,extent.end.y,extent.end.z]}}}
+		var view := {"ticket":ticket,"actor_environment":{"water":"dry","bounds":{"minimum":[extent.position.x,extent.position.y,extent.position.z],"maximum":[extent.end.x,extent.end.y,extent.end.z]}}}
 		if active: view.activation_session = "course"
 		return view
 class LegacyGeometry extends "res://scripts/loc/dungeon_assembly.gd":
@@ -59,6 +59,28 @@ func compare_paths(loc: CurrentGeometry, ticket: Dictionary, label: String, clea
 	check(label+" combined casts",expected_casts,loc.casts)
 	check(label+" participant exclusions unchanged",original,skip)
 
+func check_stock_hearing(geometry: CurrentGeometry, ticket: Dictionary, door: StaticBody3D, label: String, expected: bool, casts: int) -> void:
+	var loc := preload("res://scripts/loc/dungeon_assembly.gd").new()
+	loc._acoustic_doors = geometry._acoustic_doors.duplicate()
+	loc.sensory_counts = {}
+	var skip: Array[RID] = []
+	var space := door.get_world_3d().direct_space_state
+	var start := Vector3(0,1,0)
+	var end := Vector3(5,1,0)
+	var free_path := loc._hearing_path(space,ticket,start+Vector3.BACK*8,end+Vector3.BACK*8,skip)
+	check("clear sound ignores unrelated registrations "+label,[true,0],[free_path.clear,loc.sensory_counts.get("door_checks",0)])
+	loc.sensory_counts.clear()
+	var ordinary := loc._sensory_path(space,ticket,start,end,skip,true)
+	check("no prior visual hit "+label,expected,ordinary.clear)
+	loc.sensory_counts.clear()
+	var hit := loc._sensory_ray(space,start,end,skip,false)
+	if not loc._blocks_hearing(hit,ticket):
+		var combined := loc._hearing_path(space,ticket,start,end,skip,door.get_rid())
+		check("known first door "+label,[expected,casts,[]],[combined.clear,loc.sensory_counts.hearing,skip])
+	else:
+		check("unqualified door blocks "+label,false,expected)
+	loc.free()
+
 func run() -> void:
 	var scene := Node3D.new(); root.add_child(scene)
 	box(scene,Vector3(0,-0.5,0),Vector3(40,1,40))
@@ -69,7 +91,7 @@ func run() -> void:
 	var body := CharacterBody3D.new(); var collider := CollisionShape3D.new(); var shape := CapsuleShape3D.new(); shape.radius = 0.3; shape.height = 0.85
 	collider.shape = shape; body.add_child(collider); scene.add_child(body)
 	var motor := preload("res://scripts/move/actor_motor.gd").new(); scene.add_child(motor); motor.configure(body,collider,geometry,ticket)
-	var state := {"node":body,"motor":motor,"body":{"radius":0.3,"height":0.85},"session":"course","layout_ticket":ticket,"sequence":0,"last":{},"request":{"session":"course","operation":"resident","actor":"enemy","layout_ticket":ticket,"content":1}}
+	var state := {"node":body,"motor":motor,"body":{"radius":0.3,"height":0.85,"locomotion":"ground"},"session":"course","layout_ticket":ticket,"sequence":0,"last":{},"request":{"session":"course","operation":"resident","actor":"enemy","layout_ticket":ticket,"content":1}}
 	owner._bodies.enemy = state; reset(state)
 	var player := preload("res://scripts/move/placement_authority.gd").new(); scene.add_child(player); core.placement = player
 	var player_body := CharacterBody3D.new(); var player_shape := CollisionShape3D.new(); player_shape.shape = shape.duplicate(); player_body.add_child(player_shape); scene.add_child(player_body); player_body.position = Vector3(8,0.44,0)
@@ -133,11 +155,14 @@ func run() -> void:
 	var channels := geometry.sensory_paths(ticket,Vector3(0,1,0),Vector3(5,1,0),skip,true,true,true)
 	check("registered closed door blocks sight but passes hearing",[false,true],[channels.visual.clear,channels.acoustic.clear])
 	compare_paths(geometry,ticket,"closed door",[false,true],[1,1])
+	check_stock_hearing(geometry,ticket,door,"one door",true,1)
 	var other := box(scene,Vector3(4,1,0),Vector3(0.2,2,2))
 	await physics_frame; await physics_frame
 	compare_paths(geometry,ticket,"wall behind door",[false,false],[1,1])
+	check_stock_hearing(geometry,ticket,door,"wall behind door",false,1)
 	check("register second door",true,geometry.register_acoustic_door(ticket,other))
 	compare_paths(geometry,ticket,"two doors",[false,true],[1,1])
+	check_stock_hearing(geometry,ticket,door,"two doors",true,2)
 	other.free()
 	door.position.z = 5
 	await physics_frame; await physics_frame
@@ -151,6 +176,7 @@ func run() -> void:
 	await physics_frame; await physics_frame
 	geometry._acoustic_doors[door.get_rid()].ticket = {"old":true}
 	compare_paths(geometry,ticket,"wrong ticket",[false,false],[1,0])
+	check_stock_hearing(geometry,ticket,door,"wrong ticket",false,1)
 	check("replace registration",true,geometry.register_acoustic_door(ticket,door))
 	compare_paths(geometry,ticket,"closed again",[false,true],[1,1])
 	door.free()

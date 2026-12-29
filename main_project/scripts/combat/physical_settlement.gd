@@ -231,9 +231,9 @@ func _living(actor: String, resource_target := false, receiving := false) -> Dic
 func _geometry(layout: Dictionary) -> Dictionary:
 	var p: Node3D = _core.get_ref().enemies.placement
 	if not is_instance_valid(p) or not is_instance_valid(p.assembly): return fail("physical_geometry_unavailable")
-	# The stock dungeon view always has collision when activated. Ask for
+	# Both stock LOC owners publish collision when activated. Ask for
 	# that fact without copying its layout and ticket on every damage phase.
-	if p.assembly.get_script() == preload("res://scripts/loc/dungeon_assembly.gd") and p.assembly.activation_current(layout):
+	if p.assembly.get_script() in [preload("res://scripts/loc/dungeon_assembly.gd"),preload("res://scripts/loc/location_assembly.gd")] and p.assembly.activation_current(layout):
 		return {"ok":true,"eligible":true,"reason":"layout-replaced"}
 	var ready: Dictionary = p.assembly.readiness(layout)
 	if not ready.get("ok",false) or not ready.get("collision_ready",false): return fail("physical_geometry_unavailable")
@@ -908,7 +908,10 @@ func _complete(s: Dictionary) -> Dictionary:
 		total += int(c.D0); actual += int(c.actual_loss); restored += int(c.get("restored",0))
 		if c.kind == "positive": kind = "hit"
 		elif kind != "hit" and c.kind in ["zero","ineffective"]: kind = c.kind
-	s.receipt = {"schema":CONTRACT,"session":_scope,"operation":s.id,"attack":s.request.attack,"actor":s.request.actor,"target":s.request.target,"source":s.request.source.duplicate(true),"definitions":{"policy":_policy_origin.duplicate(true),"attacker":{"identity":s.attacker.identity,"winner":s.attacker.winner},"target":{"identity":s.defender.identity,"winner":s.defender.winner}},"kind":kind,"components":s.components.duplicate(true),"resolved_total":total,"actual_loss":actual,"restored":restored,"stop_attack":s.stop_attack,"termination":s.termination,"practice":s.get("practice_result",{}).duplicate(true)}
+	# Components are final and private until release. Perception, release
+	# and the pending receipt can read one set. Events and every outward
+	# delivery (including retries) still get detached copies.
+	s.receipt = {"schema":CONTRACT,"session":_scope,"operation":s.id,"attack":s.request.attack,"actor":s.request.actor,"target":s.request.target,"source":s.request.source.duplicate(true),"definitions":{"policy":_policy_origin.duplicate(true),"attacker":{"identity":s.attacker.identity,"winner":s.attacker.winner},"target":{"identity":s.defender.identity,"winner":s.defender.winner}},"kind":kind,"components":s.components,"resolved_total":total,"actual_loss":actual,"restored":restored,"stop_attack":s.stop_attack,"termination":s.termination,"practice":s.get("practice_result",{}).duplicate(true)}
 	s.complete = true
 	if s.hold != 0: _core.get_ref().gates.release(s.hold,"COMBAT:physical:"+s.id); s.hold = 0
 	return {"ok":true,"receipt":s.receipt.duplicate(true)}

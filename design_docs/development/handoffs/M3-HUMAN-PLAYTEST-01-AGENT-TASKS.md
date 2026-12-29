@@ -39,7 +39,7 @@ Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follo
 
 ## A Enemy frame drops
 
-[Investigation, matched results and player retests](../evidence/M3-PLAYTEST-01-A-2026-12-28.md) · Player confirmation pending.
+[Investigation, matched results and player retests](../evidence/M3-PLAYTEST-01-A-2026-12-28.md) · [Follow-up on four possible causes](../evidence/M3-PLAYTEST-01-A-2026-12-28.md#four-follow-up-checks) · Player confirmation pending.
 
 [Standalone implementation prompt for Assignment A](M3-PLAYTEST-01-A-ENEMY-PERFORMANCE-PROMPT.md)
 

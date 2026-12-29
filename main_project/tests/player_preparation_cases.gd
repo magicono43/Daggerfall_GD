@@ -2,6 +2,8 @@ extends "res://tests/npc_direct_motion_cases.gd"
 ## Production player queries and movement; controlled read-only LOC/CORE grants.
 class Gates extends RefCounted:
 	func simulation() -> bool: return true
+class GroundOwner extends RefCounted:
+	var mechanisms: Dictionary
 class CurrentCore extends RefCounted:
 	var gates := Gates.new()
 	var enemies: RefCounted
@@ -39,7 +41,10 @@ func run() -> void:
 	var a := Player.new(); scene.add_child(a); a.core = CurrentCore.new(); a.assembly = locations
 	var actor := CharacterBody3D.new(); var collider := CollisionShape3D.new(); var capsule := CapsuleShape3D.new(); capsule.radius = 0.3; capsule.height = 1.8
 	collider.shape = capsule; actor.add_child(collider); scene.add_child(actor); a._actor = actor; a._shape = collider
-	var owner := RefCounted.new(); a.bind_ground(owner); a._actor_scope = "course"
+	var owner := GroundOwner.new()
+	var provider := preload("res://scripts/move/source_mechanisms.gd").new(locations)
+	owner.mechanisms = {"provider":weakref(provider)}
+	a.bind_ground(owner); a._actor_scope = "course"
 	a._state = {"session":"course","ticket":{"id":1},"handoff_id":"entry","physical":{},"shape":{"radius":0.3,"height":1.8}}
 	var policy: Dictionary = preload("res://scripts/data/placement_policy.gd").resolved(preload("res://scripts/data/placement_policy.gd").baseline())
 	a._receipts.entry = {"policy":policy}
@@ -138,8 +143,10 @@ func run() -> void:
 	check("route actually crosses the step",true,actor.position.x > 5.5)
 	box(scene,Vector3(0.6,1,0),Vector3(0.2,3,2))
 	var contacts := []
+	var support_counts := []
 	for optimized in [false,true]:
 		a.optimized = optimized; reset_player(a,Vector3(0,0.91,0)); await physics_frame; await physics_frame
+		a.ground_sample = {"support":0,"routes":0,"volumes":0}
 		var trace := []
 		for tick in 12:
 			proposal = a.prepare_ground_posture(owner,"course","standing",tuning)
@@ -150,6 +157,9 @@ func run() -> void:
 			if not moved.ok: break
 			trace.append(moved)
 		contacts.append(trace)
+		support_counts.append(a.ground_sample.support)
+		a.ground_sample = null
+	check("blocked prefixes skip discarded support casts",true,support_counts[1] < support_counts[0])
 	check("stopped, advancing and wall-blocked results match",contacts[0],contacts[1])
 	check("both wall approaches complete",[12,12],[contacts[0].size(),contacts[1].size()])
 	if contacts[1].size() == 12:

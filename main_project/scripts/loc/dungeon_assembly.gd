@@ -73,7 +73,10 @@ func sensory_paths(ticket: Dictionary, start: Vector3, end: Vector3, excluded: A
 			acoustic = _ray_result(false,true)
 		else:
 			# A skipped ray proves nothing. A door may hide a second blocker.
-			acoustic = _sensory_path(space,ticket,start,end,excluded,true)
+			if _stock_hearing():
+				acoustic = _hearing_path(space,ticket,start,end,excluded,hit.get("rid",RID()))
+			else:
+				acoustic = _sensory_path(space,ticket,start,end,excluded,true)
 	return {"ok":true,"visual":visual,"acoustic":acoustic}
 
 func _blocks_hearing(hit: Dictionary, ticket: Dictionary) -> bool:
@@ -82,6 +85,7 @@ func _blocks_hearing(hit: Dictionary, ticket: Dictionary) -> bool:
 	return not _acoustic_doors.has(rid) or not _current_acoustic_door(rid,ticket)
 
 func _current_acoustic_door(rid: RID, ticket: Dictionary) -> bool:
+	if sensory_counts != null: sensory_counts.door_checks = sensory_counts.get("door_checks",0)+1
 	var entry: Dictionary = _acoustic_doors[rid]
 	var body: StaticBody3D = entry.body.get_ref()
 	if not is_instance_valid(body) or body.get_rid() != rid:
@@ -99,13 +103,37 @@ func _sensory_path(space: PhysicsDirectSpaceState3D, ticket: Dictionary, start: 
 	# Sensing can prove a channel irrelevant from its current published ranges.
 	# Still validate geometry/endpoints; skipped work supplies no positive clue.
 	if not opportunity: return _skipped_path(acoustic)
-	var skip := excluded
-	# Each door is excluded only for this ray; an ordinary wall behind it still blocks.
-	if acoustic:
-		skip = excluded.duplicate()
-		for rid: RID in _acoustic_doors.keys():
-			if _current_acoustic_door(rid,ticket): skip.append(rid)
-	return _ray_result(_sensory_ray(space,start,end,skip,acoustic).is_empty(),acoustic)
+	if acoustic: return _hearing_path(space,ticket,start,end,excluded)
+	return _ray_result(_sensory_ray(space,start,end,excluded,false).is_empty(),false)
+
+func _stock_hearing() -> bool:
+	return get_script().resource_path in ["res://scripts/loc/dungeon_assembly.gd","res://scripts/loc/location_assembly.gd"]
+
+func _hearing_path(space: PhysicsDirectSpaceState3D, ticket: Dictionary, start: Vector3, end: Vector3, excluded: Array[RID], visual_door := RID()) -> Dictionary:
+	var started := Time.get_ticks_usec() if sensory_counts != null else 0
+	var clear := _hearing_clear(space,ticket,start,end,excluded,visual_door)
+	if started: sensory_counts.hearing_us = sensory_counts.get("hearing_us",0)+Time.get_ticks_usec()-started
+	return _ray_result(clear,true)
+
+func _hearing_clear(space: PhysicsDirectSpaceState3D, ticket: Dictionary, start: Vector3, end: Vector3, excluded: Array[RID], visual_door: RID) -> bool:
+	# Only stock LOC owns both the cast and the hit classification. A visual
+	# door has just passed _blocks_hearing on this exact ray. Excluding that
+	# one body is sufficient unless another door intervenes. Without a visual
+	# hit, a clear path or an ordinary solid also settles the query directly.
+	if _stock_hearing():
+		var first := excluded
+		if visual_door.is_valid():
+			first = excluded.duplicate()
+			first.append(visual_door)
+		var hit := _sensory_ray(space,start,end,first,true)
+		if hit.is_empty(): return true
+		if _blocks_hearing(hit,ticket): return false
+	# Inconclusive, another registered door, or custom ray provider. Bound
+	# the retry to one original full exclusion pass, even in stacked doors.
+	var skip := excluded.duplicate()
+	for rid: RID in _acoustic_doors.keys():
+		if _current_acoustic_door(rid,ticket): skip.append(rid)
+	return _sensory_ray(space,start,end,skip,true).is_empty()
 
 # Optional development counter, reset by the short encounter observer.
 var sensory_counts: Variant = null

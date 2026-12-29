@@ -486,8 +486,14 @@ ordinary door bodies registered to this ticket. After validating the current
 space and bounded endpoints, LOC can answer requested hearing from a clear
 visual ray (including an outside-cone Stealth check) or a first hit that
 remains solid to hearing. A registered door, missing hit identity or skipped
-visual ray requires the independent acoustic cast. That cast excludes all
-qualifying doors, so a wall behind them still blocks. A skipped visual ray
+visual ray requires an independent acoustic check. Stock LOC can exclude
+the just-qualified visual door first. Without a visual hit, start with
+the original participant exclusions. An empty ray or solid blocker settles
+hearing. Another eligible door or missing identity requires one full exclusion
+pass over current registrations. A wall behind any doors still blocks.
+Custom providers keep their dispatch and full exclusions. See the
+[measured follow-up](evidence/M3-PLAYTEST-01-A-2026-12-28.md#four-follow-up-checks).
+A skipped visual ray
 never grants a clue. Successful in-cone sight still suppresses observation
 hearing. Raw geometry requests both channels.
 

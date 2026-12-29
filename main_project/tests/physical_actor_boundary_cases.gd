@@ -22,7 +22,23 @@ class Shell extends RefCounted:
 	var core: RefCounted
 class Schedule extends RefCounted:
 	func scheduled(_scope: String, _packet: Dictionary) -> Array: return ["rat"]
+class BodyRegistry extends Node3D:
+	var assembly: Node
+class Classic extends RefCounted:
+	func ready() -> bool: return true
+class LocationInputs extends RefCounted:
+	var classic := Classic.new()
+	var reads := 0
+	var ticket := 1
+	func content_ticket() -> int: return ticket
+	func layout_request_current(scope: String, _request: Dictionary) -> bool:
+		reads += 1
+		return scope == "course"
+class CustomLocation extends "res://scripts/loc/location_assembly.gd":
+	func activation_current(_ticket: Dictionary) -> bool: return true
+	func readiness(_ticket: Dictionary) -> Dictionary: return {"ok":true,"collision_ready":false}
 class Core extends RefCounted:
+	var enemies := {}
 	var provider: RefCounted = Boundary.new()
 	var player_actor := "player"
 	var physical: RefCounted
@@ -45,10 +61,34 @@ func check(label: String, expected: Variant, actual: Variant) -> void:
 	if expected != actual: failures.append({"case":label,"expected":str(expected),"actual":str(actual)})
 func request(id: String, actor := "rat", target := "player") -> Dictionary:
 	return {"session":"course","operation":id,"actor":actor,"target":target}
+func check_geometry(core: Core, stock: Physical) -> void:
+	var registry := BodyRegistry.new()
+	core.enemies = {"placement":registry}
+	var ticket := {"request":{"content_ticket":1,"core_ticket":{}}}
+	for script in [preload("res://scripts/loc/dungeon_assembly.gd"),preload("res://scripts/loc/location_assembly.gd")]:
+		var inputs := LocationInputs.new()
+		var loc: Node = script.new()
+		loc.core = inputs
+		loc.registry = inputs
+		loc.layouts = inputs
+		loc._committed = {"ticket":ticket,"activation_session":"course","layout":{},"layout_version":"1","geometry_version":"1"}
+		registry.assembly = loc
+		check("current activated geometry",true,stock._geometry(ticket).get("eligible",false))
+		check("one live view per positive validation",1,inputs.reads)
+		inputs.ticket += 1
+		check("changed publication invalidates the next check",false,stock._geometry(ticket).ok)
+		loc.free()
+	registry.assembly = CustomLocation.new()
+	check("derived location can refuse collision despite activation",false,stock._geometry(ticket).ok)
+	registry.assembly.free()
+	registry.free()
+	core.enemies.clear()
+
 func _init() -> void: call_deferred("run")
 func run() -> void:
 	var core := Core.new(); var boundary: Boundary = core.provider
 	var stock := Physical.new(core); stock._provider = weakref(boundary); stock._scope = "course"; core.physical = stock
+	check_geometry(core,stock)
 	check("stock physical owner explicitly qualifies intake boundaries",true,stock.owns_actor_boundaries())
 	var attacks := Attacks.new(core); attacks._scope = "course"; attacks._real_settlement = true
 	check("stock possible melee opportunity needs no blanket flush",false,attacks.requires_actor_boundary({"session":"course","elapsed_ns":16666667}))
@@ -76,6 +116,8 @@ func run() -> void:
 	check("native provider publishes only boundary success",{"ok":true},native.physical_actor_boundary({"session":"course","actor":"player"}))
 	var physical := Intake.new(core); physical._provider = weakref(boundary); physical._scope = "course"
 	var hit := request("hit-one")
+	hit.attack = "attack-one"
+	hit.source = {"kind":"natural"}
 	for retry in 2:
 		check("actual resolve waits for performed movement "+str(retry),false,physical.resolve(hit).ok)
 		check("rejected intake performs no numeric settlement "+str(retry),0,physical.settles)
@@ -84,7 +126,18 @@ func run() -> void:
 	boundary.allowed = true
 	check("same exact intake can proceed after settlement",true,physical.resolve(hit).ok)
 	check("one admitted intake settles once",1,physical.settles)
-	physical._targets[hit.operation].complete = true; physical._targets[hit.operation].receipt = {"result":"settled"}
+	var pending: Dictionary = physical._targets[hit.operation]
+	for model in [pending.attacker,pending.defender]:
+		model.identity = {}
+		model.winner = {}
+	pending.components.append({"id":"first","D0":3,"actual_loss":2,"kind":"positive","numeric":{"damage":3}})
+	var delivery := physical._complete(pending)
+	check("one private component set until release",true,is_same(pending.components,pending.receipt.components))
+	delivery.receipt.components[0].numeric.damage = 99
+	var retry_delivery := physical.resolve(hit)
+	check("consumer edits cannot change retry",3,retry_delivery.receipt.components[0].numeric.damage)
+	retry_delivery.receipt.components.clear()
+	check("retry edits cannot change release inputs",1,pending.components.size())
 	var previous := boundary.reads.size()
 	check("completed delivery returns its unfinished-consumer result",true,physical.resolve(hit).ok)
 	check("completed delivery does not settle movement again",previous,boundary.reads.size())
