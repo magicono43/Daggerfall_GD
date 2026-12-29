@@ -170,6 +170,23 @@ walkability. Genuine steep support remains stationary without automatic sliding;
 uphill components are removed before normalization, including diagonal attempts.
 There is no downhill propulsion, material penalty or enabled slide mechanic.
 
+At an ordinary grade change, the lower capsule can touch a different face
+from the centre ray. After the cast, centre and opposing footprint checks,
+resolve a mismatched inclined face at the contact point. Its slope can
+restrict ascent before the centre crosses the join. An already restricted
+centre retains its limit. Use the measured lower-cap radius for tangent
+motion around a convex edge when the face normal alone would run into
+the lip. The radius cannot authorize ascent. Remove a blocked uphill
+component without transferring its speed to the contour. Preserve
+source-qualified connectors separately.
+
+Include incline following in the actual three-dimensional gait budget.
+Recheck a shortened segment for full clearance and nearby support before
+commitment. Sum performed fragment distances. A tick's endpoint chord can
+be shorter when the direction changes inside it. Contact observations
+belong to the current query and fragment loop only. Native restore repeats
+live support checks. See the [outdoor checks](../../../design_docs/development/evidence/M3-PLAYTEST-01-D-2026-12-29.md).
+
 Voluntary intent is projected onto measured support and normalized to a bounded
 surface-distance budget. Ordered fragments are at most 0.05 m by default. Wall
 contact travel is backed off along its original route to preserve the volume-query

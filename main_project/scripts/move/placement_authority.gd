@@ -1102,6 +1102,32 @@ func _ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, p: Dic
 				required_y = position.y-distance
 	if distance < -p.margin or distance > depth: return {"ok":false,"reason":"support_distance_outside_bound","distance":distance,"depth":depth,"normal":support_normal,"contact":contact,"centre":centre,"connector":connector}
 	var result := {"ok":true,"normal":support_normal,"distance":maxf(0,distance),"collider":centre.collider_id,"plane_y":required_y,"ground_y":centre.position.y,"connector":connector,"support_ny":observed_support_ny}
+	# The lower cap reaches the next face before the centre at a hollow.
+	# At a crest it rolls around the shared edge. The contact tangent governs
+	# travel, while a real floor face (never the radial edge normal) governs
+	# uphill permission. Keep authored connector qualification independent.
+	if not connector and physical_contact:
+		var face: Vector3 = centre.normal
+		if contact.normal.dot(face) < 0.99999:
+			# A rounded stair lip can report the same radial normal. Require
+			# an inclined face at the witness before replacing a level tread.
+			var point: Vector3 = contact.point
+			ray.from = point+Vector3.UP*tuning.contact_gap
+			ray.to = point+Vector3.DOWN*tuning.contact_gap
+			var touched := space.intersect_ray(ray)
+			if not touched.is_empty() and touched.collider_id == contact.collider_id and touched.normal.y >= minimum_y and touched.normal.y < 0.99999:
+				if _walkable(face,tuning): result.normal = touched.normal
+				face = touched.normal
+		if face.y < 0.99999:
+			# Jolt can return the triangle normal even at a finite convex
+			# edge. Recover the radius there from the actual cast witness.
+			var radial: Vector3 = query.transform.origin-Vector3.UP*(height*0.5-radius)-contact.point
+			result.tangent_normal = face
+			if radial.y > p.margin*2 and absf(radial.length()-radius) <= p.margin*3:
+				radial = radial.normalized()
+				if radial.dot(face) < 0.99999: result.tangent_normal = radial
+	if ground_sample != null and ground_sample.has("contacts"):
+		ground_sample.contacts.append([position,depth*fractions[0],contact.get("normal"),contact.get("point"),centre.normal,footprint,result.normal,_walkable(result.normal,tuning),connector,result.get("tangent_normal",result.normal)])
 	if centre.collider.has_meta("terrain_pixel") or centre.collider.has_meta("rmb_floor"):
 		var owner: RefCounted = assembly.terrain_owner(ticket if not ticket.is_empty() else _state.ticket)
 		if owner == null and centre.collider.has_meta("rmb_floor"): return result
@@ -1203,7 +1229,7 @@ func _step_route(space: PhysicsDirectSpaceState3D, start: Vector3, horizontal: V
 	var rise: float = destination.y-start.y
 	if rise > tuning.step_up+0.00001 or rise < -tuning.step_down-0.00001: return {"ok":false,"reason":"step_height_bound"}
 	if not _clear_route(space,across,destination,p): return {"ok":false,"reason":"step_down_clearance"}
-	return {"ok":true,"position":destination,"normal":support.normal,"rise":rise,"ground_y":support.ground_y,"raised":raised,"across":across}
+	return {"ok":true,"position":destination,"normal":support.normal,"rise":rise,"ground_y":support.ground_y,"raised":raised,"across":across,"support":support}
 
 ## Shared pure capsule descent, including rounded stair-lip clearance.
 func _follow_ground_route(space: PhysicsDirectSpaceState3D, candidate: Vector3, p: Dictionary, tuning: Dictionary, support: Dictionary) -> Dictionary:
@@ -1329,11 +1355,17 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 	while budget > 0.00000001:
 		var distance: float = minf(budget,minf(tuning.probe_stride,p.radius*0.25))
 		var normal: Vector3 = support.normal
-		var tangent := _surface_tangent(horizontal,normal)
-		if not _walkable(normal,tuning) and tangent.y > 0.000001 and not support.get("connector",false):
-			# Remove uphill component, preserving contour/downhill voluntary motion.
-			var uphill := Vector3.UP.slide(normal).normalized()
-			tangent -= uphill*maxf(0,tangent.dot(uphill))
+		if not _walkable(normal,tuning) and horizontal.dot(normal) < -0.000001 and not support.get("connector",false):
+			# Do not convert the blocked component into extra contour speed.
+			var contour := horizontal.slide(Vector3(normal.x,0,normal.z).normalized())
+			var scale := contour.length()
+			contact_reason = "ordinary_uphill_restricted"
+			if scale < 0.000001: break
+			motion_scale *= scale
+			budget *= scale
+			distance = minf(budget,distance)
+			horizontal = contour/scale
+		var tangent := _surface_tangent(horizontal,support.get("tangent_normal",normal))
 		if tangent.length_squared() < 1e-12: break
 		tangent = tangent.normalized()*distance
 		var start := _actor.position
@@ -1397,7 +1429,7 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 			# reclassified cap contacts as walls and steered off narrow ramps.
 			if route.ok and _walkable(route.normal,tuning):
 				candidate = route.position
-				target_support = {"ok":true,"normal":route.normal,"ground_y":route.ground_y}
+				target_support = route.support
 				stepped = true
 		if blocked and not stepped and blocked_redirects < 4:
 			var wall_motion := _wall_direction(space,start,requested_horizontal,distance,p,tuning,contact_normal)
@@ -1462,15 +1494,16 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 			candidate = following.position
 			target_support = following.support
 		var connector_motion: bool = not stepped and (support.get("connector",false) or target_support.get("connector",false))
-		if connector_motion and candidate.distance_to(start) > distance:
-			# Lip following is voluntary corridor travel, not a free stair/drop
-			# correction. Bound the actual physical segment by the same gait budget.
+		var slope_motion: bool = not stepped and (support.has("tangent_normal") or target_support.has("tangent_normal"))
+		if (connector_motion or slope_motion) and candidate.distance_to(start) > distance+(0.0 if connector_motion else 0.00001):
+			# Following a continuous incline consumes the same gait budget
+			# as the tangent. Recheck the shortened chord independently.
 			var bounded := start+(candidate-start).limit_length(distance)
 			if not _clear_route(space,start,bounded,p): break
 			var bounded_support := _ground_support(space,bounded,p,tuning,tuning.contact_gap*3,minf(float(support.get("support_ny",1.0)),float(target_support.get("support_ny",1.0))))
 			if not bounded_support.ok:
 				handoff_pending = true
-				contact_reason = "bounded_connector_support"
+				contact_reason = "bounded_connector_support" if connector_motion else "bounded_slope_support"
 				break
 			candidate = bounded
 			target_support = bounded_support
@@ -1519,7 +1552,7 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 		var actual_horizontal := Vector2(_actor.position.x-start.x,_actor.position.z-start.z)
 		var fraction: float = clampf(actual_horizontal.dot(intended_horizontal)/maxf(1e-20,intended_horizontal.length_squared()),0,1)
 		var performed_surface := tangent*fraction
-		if connector_motion: performed_surface = _actor.position-start
+		if connector_motion or slope_motion: performed_surface = _actor.position-start
 		takeoff_velocity = performed_surface*(raw.velocity.length()*motion_scale/distance)
 		stair_correction += _actor.position.y-start.y-performed_surface.y
 		# Float32 committed positions can exceed an exact fragment by a few
@@ -1535,6 +1568,7 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 		ground_sample.end = Time.get_ticks_usec()
 		ground_sample.steps = steps
 		ground_sample.collisions = collisions
+		ground_sample.redirects = blocked_redirects
 	var travel := _actor.position-motion_start
 	_actor.velocity = travel/raw.delta
 	_actor.basis = Basis.looking_at(raw.forward,Vector3.UP)

@@ -106,7 +106,7 @@ func indoor(h) -> bool:
 	h.observations.opening = view
 	h.check("pre-exit site, no return door",true,view.ok and view.area == "dungeon" and view.pixel == [109,158] and view.doorway.is_empty() and not view.terrain.available and view.site_region == view.region)
 	if not h.result().ok: return false
-	var stock: bool = h.stage in ["origin-stock","origin-physical","origin-edge","origin-failure","origin-ground"]
+	var stock: bool = h.stage.begins_with("origin-slopes-") or h.stage in ["origin-stock","origin-physical","origin-edge","origin-failure","origin-ground"]
 	var registry: RefCounted = h.host.controller.providers.definitions
 	var policy: Dictionary = registry.query(Policy.DOMAIN,"policy","active").record
 	h.observations.policy = policy

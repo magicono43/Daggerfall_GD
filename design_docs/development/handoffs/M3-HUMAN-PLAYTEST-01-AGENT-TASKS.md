@@ -1,20 +1,20 @@
 # M3 human playtest 01 · Agent assignments
 
-December 28, 2026 · Repository reviewed at `db48f667` · **13 assignments covering 18 player observations. Assignments A and B are complete and 11 remain open.** The numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). [M3 stays open for playtesting](../MILESTONES.md#m3) and M4 is on hold.
+December 28, 2026 · Repository reviewed at `db48f667` · **13 assignments covering 18 player observations. Assignments A, B and C are complete and 10 remain open.** The numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). [M3 stays open for playtesting](../MILESTONES.md#m3) and M4 is on hold.
 
 ## How to assign the work
 
 Give one agent one letter and the shared rules below. Use the original item numbers in results. Each checkbox is independently reviewable. Copy this instruction and substitute the letter you want.
 
 ```text
-Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follow the shared rules and carry out assignment C only. Check current code and evidence first. Fix confirmed in-scope defects and implement the requested changes for that assignment. Preserve investigation-only limits. End with focused verification, a mod support review and a short manual retest.
+Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follow the shared rules and carry out assignment D only. Check current code and evidence first. Fix confirmed in-scope defects and implement the requested changes for that assignment. Preserve investigation-only limits. End with focused verification, a mod support review and a short manual retest.
 ```
 
 | Order | Assignment | Reports | First decision |
 | --- | --- | --- | --- |
 | Complete | [A · Enemy frame drops](#a-enemy-frame-drops) | 2, 17 | Matched baselines available |
 | Complete | [B · Ground pursuit](#b-ground-pursuit) | 18 | See the room and hit response traces |
-| First | [C · Melee continuity and cleave](#c-melee-continuity-and-cleave) | 1, 3 | Compare a kill and a surviving hit |
+| Complete | [C · Melee continuity and cleave](#c-melee-continuity-and-cleave) | 1, 3 | See held input and updated cleave dimensions |
 | First | [D · Outdoor slopes](#d-outdoor-slopes) | 4 | Separate walkable ground, uphill limits and falls |
 | First | [M · Two UI removals](#m-two-ui-removals) | 11, 15 | Small independent cleanup |
 | Next | [E · Stealth practice](#e-stealth-practice) | 16 | Count legitimate uses before changing balance |
@@ -26,7 +26,7 @@ Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follo
 | Then | [K · Book reader](#k-book-reader) | 10 | Restore scrolling and keep illustrated books |
 | Then | [L · Paperdoll background](#l-paperdoll-background) | 12 | Compare matching race, form and settings |
 
-**Coordination.** Use B's surviving hit as a control for C. Coordinate any shared NPC work with E. Sequence M before F in `session/session_shell.gd`, F before I for journal map links, and G before H for automap controls. Coordinate shared parchment work in G, H, I and J. Keep J's Info popup separate from K's reader. Use separate working copies or agree on file ownership. Serialize timing, desktop focus and rendered input.
+**Coordination.** Preserve A’s player movement optimizations in D. Coordinate any shared NPC work with E. Sequence M before F in `session/session_shell.gd`, F before I for journal map links, and G before H for automap controls. Coordinate shared parchment work in G, H, I and J. Keep J's Info popup separate from K's reader. Use separate working copies or agree on file ownership. Serialize timing, desktop focus and rendered input.
 
 ### Shared rules for every assignment
 
@@ -70,16 +70,20 @@ Compare matched seed, pose, population, render settings and cache state. Capture
 
 [Standalone implementation prompt for Assignment C](M3-PLAYTEST-01-C-MELEE-CONTINUITY-AND-CLEAVE-PROMPT.md)
 
-[December 29 investigation, fixes and player retests](../evidence/M3-PLAYTEST-01-C-2026-12-29.md) · Awaiting human review.
+[December 29 investigation, fixes and player retests](../evidence/M3-PLAYTEST-01-C-2026-12-29.md) · **User confirmed Assignment C complete on December 29, 2026 EST through `3899f1fd`, including the cleave follow-up.**
 
 [Cleave dimensions and mod compatibility](../evidence/M3-PLAYTEST-01-C-CLEAVE-WIDTH-2026-12-29.md) · Follow-up for the wider swing.
 
-- [ ] **1 · Investigate kill interrupting the next swing.** With identical weapon, timing and mouse motion, vary only the target's remaining health. Compare miss, surviving hit, lethal hit and a kill with another eligible enemy. Hold Attack, then repeat with release and repress during recovery. Capture animation frame, strike marker, look reservation, camera delta, input reset reason, recovery end and first fresh gesture. Check corpse creation and any frame spike alongside combat cancellation.
+- [x] **1 · Investigate kill interrupting the next swing.** With identical weapon, timing and mouse motion, vary only the target's remaining health. Compare miss, surviving hit, lethal hit and a kill with another eligible enemy. Hold Attack, then repeat with release and repress during recovery. Capture animation frame, strike marker, look reservation, camera delta, input reset reason, recovery end and first fresh gesture. Check corpse creation and any frame spike alongside combat cancellation.
 - Start at [attack capture](../evidence/PH-ATTACK-LOOK-CAPTURE-2026-12-08.md), `input/player_combat_input.gd`, `combat/player_attacks.gd` and `ph_attack_look_cases.gd`. Run `& ./main_project/tools/verify_ph_attack_look.ps1 -Mode headless -Stage stock` and its rendered counterpart as applicable. [COMBAT-003](../../design/systems/COMBAT/COMBAT-003.md) keeps gesture look reserved while held, discards early motion and accepts fresh motion after recovery. Preserve hold-to-repeat separately. A kill alone should neither cancel the swing nor release look. Do not introduce buffered attacks.
-- [ ] **3 · Verify actual cleave.** The original investigation used 2.25 m reach and 0.25 m radius. [Current stock contact](../../../main_project/content/combat/player_attacks.json) uses 0.50 m horizontal and 0.375 m vertical radii, unchanged reach and cap 0 (uncapped) under the December 29 follow-up. Stage two genuinely qualifying enemies and one just outside it. Verify both enter `combat/player_contacts.gd` acquisition and follow each through revalidation, hit roll, damage and feedback. Include first-target death, miss, a wall, a protected civilian and a modded cap of one.
+- [x] **3 · Verify actual cleave.** The original investigation used 2.25 m reach and 0.25 m radius. [Current stock contact](../../../main_project/content/combat/player_attacks.json) uses 0.50 m horizontal and 0.375 m vertical radii, unchanged reach and cap 0 (uncapped) under the December 29 follow-up. Stage two genuinely qualifying enemies and one just outside it. Verify both enter `combat/player_contacts.gd` acquisition and follow each through revalidation, hit roll, damage and feedback. Include first-target death, miss, a wall, a protected civilian and a modded cap of one.
 - Use `player_contact_cases.gd` plus a real PH encounter. Check [COMBAT-005](../../design/systems/COMBAT/COMBAT-005.md) ordering, one fatigue charge, practice per reached enemy and legitimate interruption on weapon break. If hits already work, report whether presentation hides them. The user approved widening separately under COMBAT-005-D21. HUD effects are unchanged.
 
 ## D Outdoor slopes
+
+[Standalone implementation prompt for Assignment D](M3-PLAYTEST-01-D-OUTDOOR-SLOPE-TRAVERSAL-PROMPT.md)
+
+[Report 4 investigation, checks and player retest](../evidence/M3-PLAYTEST-01-D-2026-12-29.md) · Awaiting human review.
 
 - [ ] **4 · Investigate uphill and downhill movement independently.** Start outdoors. Identify a reproducible generated bank and record pixel, local pose, slope, direction and speed. Compare straight and diagonal ascent, descent, stopping, crest, hollow and cell seam. Check both sides of the configured walkable threshold with a controlled slope.
 - Compare rendered mesh, collision triangle normal, capsule support, step and snap decisions, vertical displacement and camera motion in `world/terrain_surface.gd`, `move/placement_authority.gd` and `move/ground_coordinator.gd`. Extend `terrain_play_cases.gd`. [MOVE-007](../../design/systems/MOVE/MOVE-007.md) separates uphill permission from physical support. Require smooth legal travel, stable footing, ordinary falling on genuine support loss and no diagonal bypass. Preserve climb, water and authored stairs.

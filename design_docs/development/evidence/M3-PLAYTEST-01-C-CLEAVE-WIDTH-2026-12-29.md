@@ -1,5 +1,7 @@
 # Player melee cleave dimensions · December 29, 2026
 
+**User confirmed Assignment C complete on December 29, 2026 EST through `3899f1fd`, including the cleave follow-up.**
+
 Follow-up to [M3 playtest C](M3-PLAYTEST-01-C-2026-12-29.md) at `cefcf9be`.
 [COMBAT-005-D21](../../design/GAMEPLAY_DECISIONS.md#combat-005-interview-decisions)
 supersedes the initial player melee width and height. Stock now covers
@@ -185,7 +187,7 @@ Rendered runs had clean stderr. The launchers compacted disposable
 state and retained the receipts, archives, source identities, results,
 logs and applicable fight captures.
 
-Focused follow-up only. Human playtest review, PH-25, parent IMP-019
+Focused follow-up only. PH-25, parent IMP-019
 and M3 acceptance remain open. M4 stays on hold. Comprehensive
 qualification and Windows exports are deferred, awaiting explicit
 user instruction and authorization.

@@ -7,6 +7,9 @@ const EAST := 358.4
 const SOUTH := 352.0
 
 func install(h) -> bool:
+	if h.stage.begins_with("origin-slopes-"):
+		h.check("ground policy fixture installed",true,load("res://tests/terrain_slope_cases.gd").install(h))
+		return h.result().ok
 	if h.stage == "area-ground-mod":
 		var stone := Terrain.STOCK+"#stone"
 		var grass := Terrain.STOCK+"#grass"
@@ -128,6 +131,9 @@ func play(h) -> void:
 	if not await h._cross("exit"): return
 	h.observations.placements = []
 	if not await _settle(h): return
+	if h.stage.begins_with("origin-slopes-"):
+		await load("res://tests/terrain_slope_cases.gd").new().run(h,self)
+		return
 	var start := _position(h)
 	h.expected.arch = Context.vector(start)
 	if h.rendered: await h.capture(h.host,"settled-arch")
@@ -224,6 +230,9 @@ func _delayed(h, loss: bool) -> bool:
 func reader(h) -> bool:
 	h.observations.placements = []
 	if not _contact(h,"restored support"): return false
+	if h.stage.begins_with("area-ground-slopes"):
+		if await _settle(h): await load("res://tests/terrain_slope_cases.gd").new().run(h,self)
+		return false
 	if h.stage == "area-ground-mod":
 		if await _settle(h): await _shore(h)
 		return false

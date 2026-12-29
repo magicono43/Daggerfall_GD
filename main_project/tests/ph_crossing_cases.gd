@@ -92,6 +92,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if FileAccess.file_exists(sandbox.path_join("talk-mod")):
 			check("disposable Talk overlays",true,load("res://tests/talk_mod_cases.gd").install(self))
 		if not result().ok: return result()
+	if stage.begins_with("origin-slopes-"): case_mode = "origin-ground"
+	if stage.begins_with("area-ground-slopes"):
+		check("slope reader uses generated terrain writer","origin-ground",case_mode)
+		if not result().ok: return result()
 	if case_mode.begins_with("origin"):
 		var course := "exterior_area_cases" if case_mode.begins_with("origin-areas") else "world_origin_cases"
 		if case_mode == "origin-ground": course = "terrain_play_cases"
@@ -154,6 +158,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	if stage in ["origin-review","origin-areas-review","origin-areas-invalid"] and not origin_cases.recover(self): return result()
 	if stage == "terrain-review" and not terrain.recover(self): return result()
+	if stage == "origin-slopes-mod" and not load("res://tests/terrain_slope_cases.gd").repair(self): return result()
 	if seasonal=="invalid":
 		load("res://tests/seasonal_cases.gd").repair(self)
 		if not result().ok: return result()
