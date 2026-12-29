@@ -1,5 +1,11 @@
 # PH-29 skill advancement and level rewards
 
+**December 29, 2026.** [Playtest E](evidence/M3-PLAYTEST-01-E-2026-12-29.md)
+follows earned Stealth practice into the saved Rest mode. Compare the
+committed endpoint with the last eligible evaluation in milliseconds.
+At stock settings 21,600,000 ms is too early and 21,600,001 ms qualifies,
+including prior adventuring. Ordinary sleep adds no sensing intervals.
+
 **M3 travel.** The [current trip](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md) can authorize
 one CHAR-013 evaluation at a successful living endpoint after verified
 placement and any cautious recovery. Require the exact activity, actor,

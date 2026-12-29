@@ -1032,6 +1032,8 @@ func run_fixture() -> void:
 			if fixture.get("stage") == "bear-stairs": script = "res://tests/ph_bear_stairs.gd"
 			if fixture.get("stage") in ["back-rooms-writer","back-rooms-reader","back-rooms-lure","back-rooms-stealth","back-rooms","back-rooms-close","back-rooms-south"]: script = "res://tests/ph_back_room_cases.gd"
 			if fixture.get("stage") in ["back-rooms-mod","back-rooms-refusal","back-rooms-invalid"]: script = "res://tests/ph_back_room_mod.gd"
+			if fixture.get("stage") in ["stealth-pace","stealth-sleep","stealth-reader"]: script = "res://tests/ph_stealth_practice.gd"
+			if fixture.get("stage") in ["stealth-managed","stealth-loose","stealth-invalid","stealth-mod-reader"]: script = "res://tests/ph_stealth_mod.gd"
 			if fixture.get("stage") in ["performance","performance-active","performance-mod"]: script = "res://tests/ph_population_performance_cases.gd"
 			if fixture.get("stage") in ["performance-combat","performance-combat-hidden"]: script = "res://tests/ph_combat_performance_cases.gd"
 			if fixture.get("stage") in ["kiting-one","kiting-two"]: script = "res://tests/ph_rat_kiting_cases.gd"

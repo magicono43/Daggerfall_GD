@@ -11,7 +11,7 @@ var samples := []
 var scope := ""
 
 func install_overrides(mods: RefCounted) -> void:
-	if stage in ["back-rooms-stealth","back-rooms-lure"]:
+	if stage in ["back-rooms-stealth","back-rooms-lure","back-rooms-writer"]:
 		# The level-one Human Stronghold table no longer rolls the two orcs
 		# required by this course. Bind only their markers. Exclude the
 		# independent language peace roll so both remain hostile observers.
@@ -32,6 +32,7 @@ func install_overrides(mods: RefCounted) -> void:
 		write(mods.root.path_join("Overrides/junction-hostility.json"),JSON.stringify({
 			"domain":"npc.archetypes","path":"catalog","operation":"patch",
 			"entries":[{"id":"dungeon-orc-body","value":{"language":"none"}}]}))
+		if stage == "back-rooms-writer": return # Save before either orc can attack.
 		# Let the player survive the full observation after the south orc
 		# crosses. Keep the stock attack timings, reach and movement.
 		var physical: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/combat/physical.json"))
@@ -53,15 +54,16 @@ func arrival_marker() -> Array: return [START,Vector3.BACK]
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
 	var mods: RefCounted = host.controller.mods
-	if stage != "back-rooms-reader":
+	var reading := stage in ["back-rooms-reader","stealth-reader","stealth-mod-reader"]
+	if not reading:
 		preload("res://tests/ph_border_slopes.gd").install_markers(self,mods,{"junction":arrival_marker()})
 		install_overrides(mods)
 		mods.rescan()
 		check("isolated marker profile saved",true,mods.save_profile().ok)
-	if stage in ["back-rooms-writer","back-rooms-reader"]:
+	if stage in ["back-rooms-writer","back-rooms-reader","stealth-managed"]:
 		core.saves.terminal.connect(func(r: Dictionary): terminals.append(r.duplicate(true)))
 	host.controller.select_folder(fixture.classic_source)
-	if stage == "back-rooms-invalid":
+	if stage in ["back-rooms-invalid","stealth-invalid"]:
 		invalid()
 		return finish_population()
 	check("publishes",true,host.controller.prepared_content.ok)
@@ -70,7 +72,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
 	host.set_physics_process(false)
-	if stage == "back-rooms-reader":
+	if reading:
 		await load_stealth()
 		return finish_population()
 	start_scenario("border-0"); await wait_entry(); await frames(3)
@@ -135,6 +137,26 @@ func load_stealth() -> void:
 	check("continued same minute after load",true,core.gates.simulation() and not continued.is_empty())
 	if continued.is_empty(): return
 	check("no reroll or second award after restore",[actual.draws,actual.practice],[continued.draws,continued.practice])
+	if stage == "stealth-mod-reader":
+		check("restored managed credit and current minute",[2,actual.sensing.practice_cursor,{},{}],
+			[continued.practice,core.actors._actors[core.player_actor].record.stealth_practice_cursor,core.sensing._practice_pending,core.actors._perception_pending])
+		await return_title()
+		return
+	# Jump to the next even window without moving the covered observers.
+	# The east wall blocks hearing. Only the following ordinary tick rolls.
+	var packet: Dictionary = core.calendar_interval(shell,10000000000)
+	var jump: Dictionary = core.calendar.ordinary(shell,packet)
+	check("calendar jump alone grants nothing",[true,actual.practice],[jump.ok,stealth_state().practice])
+	await tick(1,STEP)
+	var next := stealth_state()
+	var minute := int(core.calendar.query().timestamp/60000.0)
+	var east := ""
+	for source: Dictionary in core.world.population.state.sources.values():
+		if source.identity.placement == "placement-00004" and source.identity.record == "record-00001": east = source.actor
+	check("east observer restored",true,next.get("sensing",{}).get("tracks",{}).has(east))
+	if not next.get("sensing",{}).get("tracks",{}).has(east): return
+	check("next covered window earns one use after load",[minute,actual.practice+1,minute+1,minute+1],
+		[next.sensing.tracks[east][core.player_actor].stealth.minute,next.practice,next.sensing.practice_cursor,core.actors._actors[core.player_actor].record.stealth_practice_cursor])
 	await return_title()
 
 func ready_pair() -> bool:
@@ -183,6 +205,14 @@ func verify_stealth() -> void:
 		check("odd minute stationary setup stays quiet",true,samples.slice(0,6).all(func(r): return r.pair.all(func(b): return not b.prior and b.stealth.is_empty())))
 	var practice: int = core.actors.activity_projection(scope,core.player_actor).practice.stealth
 	check("one Stealth practice credit for this minute",1,practice-observations.practice_before)
+	# The two named doors are not the whole sensing roster. Include the bat
+	# beyond the junction, even when the camera never sees that room.
+	var attempts := {}
+	for id: String in core.sensing._tracks:
+		var assigned: Dictionary = core.sensing._tracks[id].get(core.player_actor,{}).get("stealth",{})
+		if assigned.has("roll"): attempts[id] = assigned
+	observations.player_rolls = attempts
+	check("three covered attempts, one player minute",true,attempts.size() == 3 and attempts.has_all(actors) and attempts.values().all(func(r): return r.minute == samples.front().pair[0].minute))
 	check("no outstanding practice",true,core.sensing._practice_pending.is_empty() and core.actors._perception_pending.is_empty())
 	for i in 2:
 		var actor: String = actors[i]

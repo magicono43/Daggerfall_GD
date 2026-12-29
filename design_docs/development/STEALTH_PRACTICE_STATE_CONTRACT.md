@@ -1,5 +1,12 @@
 # Stealth practice — current state and temporary delivery
 
+**December 29, 2026.** [Playtest E](evidence/M3-PLAYTEST-01-E-2026-12-29.md)
+checks current population saves and Rest. Visit departure releases the old
+roster's observations but preserves both player-minute cursors. A zero
+award still closes the minute. An eligible sleep may consume the bank
+without resetting either cursor. The December 2 formats below describe
+that delivery. The current scheduler also carries relevance in sensing v3.
+
 User authorization: 2026-12-02, implement the previously deferred sensing-practice
 lifetime change and correct directly related issues. Follow the
 [state lifetime policy](STATE_LIFETIME_POLICY.md). Work started **21:48:06 EST

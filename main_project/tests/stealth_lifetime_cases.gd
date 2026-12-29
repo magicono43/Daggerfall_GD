@@ -28,20 +28,24 @@ class Clock extends RefCounted:
 	func query() -> Dictionary: return {"ok":true,"timestamp":minute*60000}
 class Roster extends RefCounted:
 	var enabled := true
+	var ambient := {"summons":{"living":{}}}
+	var _actors := {} # Empty on visit departure.
+	var observers := ["watch-a","watch-b"]
 	func encounter_language(_scope: String, _actor: String) -> Dictionary:
 		return {"ok":true,"eligible":false,"skill":"none"}
-	func sensory_roster(_scope: String) -> Array: return ["watch-a","watch-b"] if enabled else []
+	func sensory_roster(_scope: String) -> Array: return observers if enabled else []
 	func sensory_actor(_scope: String, actor: String, _readonly_ticket := false) -> Dictionary:
 		return {"ok":true,"activated":true,"actor":actor,"sensing":"stock","team":"enemy","reaction":"hostile","layout_ticket":{}}
 class Facts extends RefCounted:
 	var speed := 0.1
 	var invisible := false
+	var shadow := false
 	var batch_calls := 0
 	var pair_calls := 0
 	var prepare_fails := false
 	var on_prepare := Callable()
 	func perception_context(_r: Dictionary) -> Dictionary:
-		return {"ok":true,"active":true,"speed_fraction":speed,"invisibility":invisible,"chameleon":false,"shadow":false,"counter":false,"alternate":"none","noise":false,"dungeon":"test-dungeon","provenance":"controlled geometry and capabilities"}
+		return {"ok":true,"active":true,"speed_fraction":speed,"invisibility":invisible,"chameleon":false,"shadow":shadow,"counter":false,"alternate":"none","noise":false,"dungeon":"test-dungeon","provenance":"controlled geometry and capabilities"}
 	func perception_relation(_r: Dictionary) -> Dictionary:
 		return {"ok":true,"allowed":true,"hostile":true,"ally":false,"suppressed_observer":false,"suppressed_target":false,"protection":false,"quest_allowed":true,"provenance":"controlled relationship"}
 	func perception_outcome(_r: Dictionary) -> Dictionary: return {"ok":false}
@@ -163,10 +167,32 @@ func covered_checks() -> void:
 	sensing.distance = 25.6
 	core.actors._actors.player.derived.skills.stealth.live = 50
 	check("successful Stealth can keep both observers unaware",true,step(2).ok and draws() == 2 and not sensing._tracks["watch-a"].player.prior and not sensing._tracks["watch-b"].player.prior)
+	check("successful hiding still trains once",1,practice())
+	drop()
+
+func staggered_checks() -> void:
+	setup("staggered")
+	core.enemies.observers = ["watch-a"]
+	provider.shadow = true
+	check("blocked Shadow has its own draw",true,step(2).ok and draws() == 1 and practice() == 0)
+	provider.shadow = false
+	provider.speed = 1.0
+	check("first observer rolls after concealment ends",true,step(2).ok and draws() == 2 and practice() == 1)
+	core.enemies.observers.append("watch-b")
+	check("second arrival rolls without duplicating credit",true,step(2).ok and draws() == 3 and practice() == 1)
+	core.enemies.enabled = false
+	sensing.depart_visit(core.enemies,"staggered")
+	check("visit releases tracks but retains player minute",[{},3,3],[sensing._tracks,sensing._practice_cursor,core.actors._actors.player.record.stealth_practice_cursor])
+	core.enemies.enabled = true
+	core.enemies.observers = ["watch-b"]
+	check("new visit can roll but cannot double credit",true,step(2).ok and draws() == 4 and practice() == 1)
+	core.enemies.observers.append("watch-a")
+	check("new fast arrival can earn the adjacent odd minute",true,step(3).ok and draws() == 5 and practice() == 2 and pending_empty())
 	drop()
 
 func run() -> void:
 	covered_checks()
+	staggered_checks()
 	setup("stealth-a")
 	check("first genuine roll settles",true,step(0).ok)
 	check("two observers award only once",1,practice())

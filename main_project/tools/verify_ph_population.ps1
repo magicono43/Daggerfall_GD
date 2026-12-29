@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('inventory','loot','loot-native','loot-archer','loot-rogue','loot-orc','loot-rat','loot-mod','loot-mod-reader','loot-clothing','loot-armor','loot-weapon','loot-equip','stronghold','nightblade','nightblade-spell','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','fall-ledge','fall-origin','fall-origin-base','fall-player','fall-run','fall-gallery','fall-gallery-player','fall-rappel','fall-death-bat','fall-death','fall-death-mod','fall-death-unknown','fall-effects','fall-changed','fall-airborne','fall-air-push','fall-level','fall-force','fall-lethal','fall-controls','fall-flight','fall-reader','fall-mod','fall-definitions','corner','corner-ready','recovery','human','rear-hit','shots','moving-shots','archer-pursuit','strafe','voices','combo','shaman','shaman-quiet','shaman-mod','shaman-independent','shaman-ranged','shaman-expanded','shaman-uniform','shaman-wounded','shaman-melee','shaman-cost','shaman-pair','shaman-pair-cost','shaman-pair-blocked','shaman-pair-custom','shaman-pair-stock','shaman-pair-classic','shaman-pair-imp','bear-stairs','first-aggro','prop-pedestal','prop-center','prop-impact','prop-impact-clear','prop-melee','prop-lethal','prop-cleave','prop-stock','prop-miss','prop-cap','prop-loose','prop-melee-reader','prop-return','prop-tables','prop-gap','prop-mod','prop-table-mod','prop-reader','stairs-diagnose','stairs','feedback-mod','orc-doors','door-crowd','back-rooms','back-rooms-writer','back-rooms-reader','back-rooms-stealth','back-rooms-lure','back-rooms-close','back-rooms-south','back-rooms-invalid','back-rooms-mod','back-rooms-refusal','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','rate-walk-60','rate-walk-50','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
+    [ValidateSet('inventory','loot','loot-native','loot-archer','loot-rogue','loot-orc','loot-rat','loot-mod','loot-mod-reader','loot-clothing','loot-armor','loot-weapon','loot-equip','stronghold','nightblade','nightblade-spell','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','fall-ledge','fall-origin','fall-origin-base','fall-player','fall-run','fall-gallery','fall-gallery-player','fall-rappel','fall-death-bat','fall-death','fall-death-mod','fall-death-unknown','fall-effects','fall-changed','fall-airborne','fall-air-push','fall-level','fall-force','fall-lethal','fall-controls','fall-flight','fall-reader','fall-mod','fall-definitions','corner','corner-ready','recovery','human','rear-hit','shots','moving-shots','archer-pursuit','strafe','voices','combo','shaman','shaman-quiet','shaman-mod','shaman-independent','shaman-ranged','shaman-expanded','shaman-uniform','shaman-wounded','shaman-melee','shaman-cost','shaman-pair','shaman-pair-cost','shaman-pair-blocked','shaman-pair-custom','shaman-pair-stock','shaman-pair-classic','shaman-pair-imp','bear-stairs','first-aggro','prop-pedestal','prop-center','prop-impact','prop-impact-clear','prop-melee','prop-lethal','prop-cleave','prop-stock','prop-miss','prop-cap','prop-loose','prop-melee-reader','prop-return','prop-tables','prop-gap','prop-mod','prop-table-mod','prop-reader','stairs-diagnose','stairs','feedback-mod','orc-doors','door-crowd','back-rooms','back-rooms-writer','back-rooms-reader','back-rooms-stealth','back-rooms-lure','stealth-pace','stealth-sleep','stealth-reader','stealth-managed','stealth-loose','stealth-invalid','stealth-mod-reader','back-rooms-close','back-rooms-south','back-rooms-invalid','back-rooms-mod','back-rooms-refusal','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','rate-walk-60','rate-walk-50','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
     [string]$SourceRun='',
     [string]$BaselineRun='',
     [switch]$RenderPaced,
@@ -77,13 +77,18 @@ if($BaselineRun){
 }
 $run=Join-Path $project ('tests/.runs/ph-population-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
-if($Focus -in @('reader','prop-reader','prop-melee-reader','retrieve','loot-mod-reader','back-rooms-reader','relevance-reader','flight-mod-reader','fall-reader','fall-changed')){
+if($Focus -in @('reader','prop-reader','prop-melee-reader','retrieve','loot-mod-reader','back-rooms-reader','stealth-reader','stealth-mod-reader','relevance-reader','flight-mod-reader','fall-reader','fall-changed')){
     $source=[IO.Path]::GetFullPath($SourceRun)
     $parents=@([IO.Path]::GetFullPath("$project/tests/.checks"),[IO.Path]::GetFullPath("$project/tests/.runs"))
     if([IO.Path]::GetDirectoryName($source) -notin $parents -or [IO.Path]::GetFileName($source) -notmatch '^ph-population-(headless|rendered)-[a-f0-9]{32}$' -or !(Test-Path -LiteralPath "$source/population-expected.json")){throw 'Exact inactive population writer root required.'}
     $cursor=$source
     while($cursor){if((Get-Item -LiteralPath $cursor -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Source reparse path rejected.'}; $cursor=[IO.Path]::GetDirectoryName($cursor)}
     if(@(Get-ChildItem -LiteralPath $source -Recurse -Force | Where-Object {$_.Attributes -band [IO.FileAttributes]::ReparsePoint}).Count){throw 'Source reparse subtree rejected.'}
+    $stealthWriters=@{'stealth-reader'='stealth-sleep';'stealth-mod-reader'='stealth-managed';'back-rooms-reader'='back-rooms-writer'}
+    if($stealthWriters.ContainsKey($Focus)){
+        $writer=Get-Content -LiteralPath "$source/result.json" -Raw | ConvertFrom-Json
+        if(!$writer.ok -or $writer.stage -ne $stealthWriters[$Focus] -or [IO.Path]::GetFileName($source) -notlike "ph-population-$Mode-*"){throw 'Matching successful same-mode Stealth writer required.'}
+    }
     if(Test-Path -LiteralPath "$source/user"){Copy-Item -LiteralPath "$source/user" -Destination "$run/user" -Recurse}
     else{
         $receipt=Get-Content -LiteralPath "$source/direct-compaction.json" -Raw | ConvertFrom-Json
@@ -155,6 +160,12 @@ if($Focus -in @('first-aggro','prop-return') -or ($Focus -eq 'relevance-mod' -an
 if($Focus -eq 'bear-stairs'){$extra+=@('tests/ph_bear_stairs.gd')}
 if($Focus.StartsWith('prop-') -or $Focus -in @('bear-stairs','first-aggro') -or ($Focus -eq 'relevance-mod' -and $AIDetails)){$extra+=@('tests/ph_enemy_course.gd','tests/ph_back_room_cases.gd','tests/ph_border_slopes.gd','tests/ph_concealment_performance.gd')}
 if($Focus.StartsWith('back-rooms')){$extra+=@('tests/ph_back_room_cases.gd','tests/ph_back_room_mod.gd','tests/ph_border_slopes.gd')}
+if($Focus.StartsWith('stealth-')){
+    $extra+=@('tests/ph_back_room_cases.gd','tests/ph_border_slopes.gd')
+    if($Focus -in @('stealth-pace','stealth-sleep','stealth-reader')){
+        $extra+=@('tests/ph_stealth_practice.gd','tests/ph_enemy_course.gd','tests/ph_concealment_performance.gd')
+    }else{$extra+=@('tests/ph_stealth_mod.gd','tests/ph_back_room_mod.gd')}
+}
 if($Focus -eq 'recovery'){$extra+=@('tests/ph_recovery_cases.gd','tests/custody_delivery_cases.gd')}
 if($Focus -in @('human','rear-hit','shots','moving-shots','archer-pursuit','strafe','voices','combo')){$extra+='tests/ph_human_combat_cases.gd'}
 if($Focus.StartsWith('loot')){$extra+='tests/ph_population_loot_cases.gd'}
@@ -215,6 +226,9 @@ try {
         if($stage -eq 'prop-return'){$fixture.inputs.input_sequence='Cave to imp door as first-aggro, then return to loot pedestal at 60 Hz'}
         if($PropView){$fixture.prop_view=$true; $fixture.inputs.input_sequence='Checked S0000999 '+$stage+' hold for 142 ticks then photograph pursuit'}
         if($stage -eq 'first-aggro'){$fixture.inputs.input_sequence='Checked S0000999 cave, living rat, approach bat and imp at 60 Hz'}
+        if($stage.StartsWith('stealth-')){
+            $fixture.inputs.input_sequence="Stealth practice / $stage / checked PH arrival or same-mode native save"
+        }
         if($stage -eq 'bear-stairs'){$fixture.inputs.input_sequence='Checked B0000006 arrival, walk up the slope and stairs toward door 51'}
         if($PlayerDoor){$fixture.player_door=$true; $fixture.inputs.input_sequence+=' / walk, Grab, click, recovery'}
         $fixture.render_paced=[bool]$RenderPaced
@@ -237,6 +251,7 @@ try {
         $fixture.crowd_terrain=$CrowdTerrain
         $fixture.profile_functions=($ProfilePort -ne 0)
         $fixture.production_frame_pacing=([bool]$ProductionFramePacing -and $Mode -eq 'rendered' -and $stage.StartsWith('frames-'))
+        if($stage.StartsWith('stealth-')){$fixture.production_frame_pacing=($Mode -eq 'rendered')}
         if($melee){$fixture.inputs.input_sequence='Checked rat lane, steel weapon, viewport gesture and recovery at 60 Hz'}
         if($melee -or $stage -in @('bear-stairs','first-aggro','prop-pedestal','prop-center','prop-impact','prop-impact-clear','prop-return','prop-tables','prop-gap','prop-mod','prop-table-mod','prop-reader','rate-walk-60','rate-walk-50')){$fixture.production_frame_pacing=($Mode -eq 'rendered')}
 		$fixture.ai_details=[bool]$AIDetails

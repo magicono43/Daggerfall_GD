@@ -63,6 +63,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			if not core.rest.active() and player().skills.medical == 11:
 				await save_state("Live practice",[])
 	elif stage == "progress-rules": rule_checks()
+	elif stage == "progress-stealth": stealth_checkpoints()
 	elif stage == "progress-skills": await skill_only_route()
 	elif stage == "progress-sheet": await sheet_route()
 	elif stage in ["progress-interrupt","progress-stop","progress-safe","progress-live-interrupt"]: await interrupt_route()
@@ -110,6 +111,65 @@ func live_check() -> void:
 	reopen(); start_owned("timed","7"); drive()
 	check("no second rest award in live mode",[10,7,last],[player().skills.axe,p.practice.axe,p.last_advancement.instant])
 	shell.rest_view.close()
+
+## Separate from the unseeded cave course. Control only the initial counters
+## and a guard cutoff, as in rule_checks(), to isolate endpoint semantics.
+func stealth_checkpoints() -> void:
+	var scope: String = core.snapshot().session
+	var p: Dictionary = player().progression
+	var cost: Dictionary = core.actors.level_projection(scope,core.player_actor).view.requirements.stealth
+	var guard := Hook.new()
+	guard.core = core
+	guard.scope = scope
+	var start: int = core.calendar.query().timestamp
+	check("stock Rest character",["vanilla-ranked-v1",10,7],[p.policy.mode,player().skills.stealth,cost.raw])
+	var bound: Dictionary = core.rest.participants.bind(scope,[core.actors.advancement.service_binding(),guard.service("stealth-cutoff",["guard"])])
+	check("controlled checkpoint guard",true,bound.ok)
+	if not bound.ok or p.policy.mode != "vanilla-ranked-v1": return
+	p.last_advancement.instant = start
+	p.practice.stealth = cost.raw-1
+	guard.blocked = true
+	reopen()
+	check("refusal keeps clock and bank",["blocked",start,6],[core.rest.start("timed","7").kind,p.last_advancement.instant,p.practice.stealth])
+	guard.blocked = false
+	reopen()
+	start_owned("timed")
+	core.rest.stop(core.rest.projection().activity)
+	drive()
+	check("zero elapsed Stop cannot evaluate",[0,start,6],[core.rest.projection().elapsed_ms,p.last_advancement.instant,p.practice.stealth])
+	reopen()
+	start_owned("timed","6")
+	drive()
+	check("six hours exactly leave check untouched",[21600000,start,6],[core.calendar.query().timestamp-start,p.last_advancement.instant,p.practice.stealth])
+	guard.cutoff = start+21600001
+	reopen()
+	start_owned("timed")
+	drive()
+	check("interrupted one millisecond later evaluates one short",["interrupted",guard.cutoff,10,6],[core.rest.projection().terminal,p.last_advancement.instant,player().skills.stealth,p.practice.stealth])
+	guard.cutoff = -1
+	var last: int = p.last_advancement.instant
+	p.practice.stealth = cost.raw*3
+	reopen()
+	start_owned("loiter","1")
+	drive()
+	check("loiter preserves bank",[last,10,21],[p.last_advancement.instant,player().skills.stealth,p.practice.stealth])
+	reopen()
+	start_owned("timed","6")
+	drive()
+	check("excess earns one point and resets",[last+25200000,11,0],[p.last_advancement.instant,player().skills.stealth,p.practice.stealth])
+	last = p.last_advancement.instant
+	reopen()
+	start_owned("timed","7")
+	drive()
+	check("next empty evaluation advances only the instant",[last+25200000,11,0],[p.last_advancement.instant,player().skills.stealth,p.practice.stealth])
+	shell.rest_view.close()
+	var ctx: Dictionary = core.actors.advancement.context(player())
+	var skills: Dictionary = player().skills.duplicate()
+	for value in [95,100]:
+		skills.stealth = value
+		skills[ctx.tiers.primary[0]] = 100 if value == 95 else 10
+		var result := Rule.stage(skills,{"stealth":20000},["stealth"],1,ctx,core.actors._policy.value)
+		check("mastery or cap clears qualifying Stealth "+str(value),[{},{"stealth":0}],[result.gains,result.consumed])
 
 func rule_checks() -> void:
 	var entry: Dictionary = core.actors._actors[core.player_actor]

@@ -1,13 +1,13 @@
 # M3 human playtest 01 · Agent assignments
 
-December 28, 2026 · Repository reviewed at `db48f667` · **13 assignments covering 18 player observations. Assignments A, B and C are complete and 10 remain open.** The numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). [M3 stays open for playtesting](../MILESTONES.md#m3) and M4 is on hold.
+December 28, 2026 · Repository reviewed at `db48f667` · **13 assignments covering 18 player observations. Assignments A, B, C and D are complete and 9 remain open.** The numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). [M3 stays open for playtesting](../MILESTONES.md#m3) and M4 is on hold.
 
 ## How to assign the work
 
 Give one agent one letter and the shared rules below. Use the original item numbers in results. Each checkbox is independently reviewable. Copy this instruction and substitute the letter you want.
 
 ```text
-Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follow the shared rules and carry out assignment D only. Check current code and evidence first. Fix confirmed in-scope defects and implement the requested changes for that assignment. Preserve investigation-only limits. End with focused verification, a mod support review and a short manual retest.
+Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follow the shared rules and carry out assignment E only. Check current code and evidence first. Fix confirmed in-scope defects and implement the requested changes for that assignment. Preserve investigation-only limits. End with focused verification, a mod support review and a short manual retest.
 ```
 
 | Order | Assignment | Reports | First decision |
@@ -15,9 +15,9 @@ Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follo
 | Complete | [A · Enemy frame drops](#a-enemy-frame-drops) | 2, 17 | Matched baselines available |
 | Complete | [B · Ground pursuit](#b-ground-pursuit) | 18 | See the room and hit response traces |
 | Complete | [C · Melee continuity and cleave](#c-melee-continuity-and-cleave) | 1, 3 | See held input and updated cleave dimensions |
-| First | [D · Outdoor slopes](#d-outdoor-slopes) | 4 | Separate walkable ground, uphill limits and falls |
+| Complete | [D · Outdoor slopes](#d-outdoor-slopes) | 4 | See walking, descent and terrain grip checks |
 | First | [M · Two UI removals](#m-two-ui-removals) | 11, 15 | Small independent cleanup |
-| Next | [E · Stealth practice](#e-stealth-practice) | 16 | Count legitimate uses before changing balance |
+| For review | [E · Stealth practice](#e-stealth-practice) | 16 | Seven uses earned, one point on qualifying sleep |
 | Next | [F · Indoor World Map](#f-indoor-world-map) | 13 | Block ordinary indoor entry |
 | Next | [G · Pointer focus](#g-pointer-focus) | 5, 14b | Fix both affected windows |
 | Then | [H · Dungeon automap](#h-dungeon-automap) | 14a, c, d, e | Check anchor, camera and notes separately |
@@ -26,7 +26,7 @@ Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follo
 | Then | [K · Book reader](#k-book-reader) | 10 | Restore scrolling and keep illustrated books |
 | Then | [L · Paperdoll background](#l-paperdoll-background) | 12 | Compare matching race, form and settings |
 
-**Coordination.** Preserve A’s player movement optimizations in D. Coordinate any shared NPC work with E. Sequence M before F in `session/session_shell.gd`, F before I for journal map links, and G before H for automap controls. Coordinate shared parchment work in G, H, I and J. Keep J's Info popup separate from K's reader. Use separate working copies or agree on file ownership. Serialize timing, desktop focus and rendered input.
+**Coordination.** Preserve A’s sensing optimizations and D’s movement behavior in E. Sequence M before F in `session/session_shell.gd`, F before I for journal map links, and G before H for automap controls. Coordinate shared parchment work in G, H, I and J. Keep J's Info popup separate from K's reader. Use separate working copies or agree on file ownership. Serialize timing, desktop focus and rendered input.
 
 ### Shared rules for every assignment
 
@@ -83,14 +83,18 @@ Compare matched seed, pose, population, render settings and cache state. Capture
 
 [Standalone implementation prompt for Assignment D](M3-PLAYTEST-01-D-OUTDOOR-SLOPE-TRAVERSAL-PROMPT.md)
 
-[Report 4 investigation, checks and player retest](../evidence/M3-PLAYTEST-01-D-2026-12-29.md) · Awaiting human review.
+[Report 4 investigation, checks and player retest](../evidence/M3-PLAYTEST-01-D-2026-12-29.md) · **User confirmed Assignment D complete on December 29, 2026 EST through `13888ba8`.**
 
-- [ ] **4 · Investigate uphill and downhill movement independently.** Start outdoors. Identify a reproducible generated bank and record pixel, local pose, slope, direction and speed. Compare straight and diagonal ascent, descent, stopping, crest, hollow and cell seam. Check both sides of the configured walkable threshold with a controlled slope.
+- [x] **4 · Investigate uphill and downhill movement independently.** Start outdoors. Identify a reproducible generated bank and record pixel, local pose, slope, direction and speed. Compare straight and diagonal ascent, descent, stopping, crest, hollow and cell seam. Check both sides of the configured walkable threshold with a controlled slope.
 - Compare rendered mesh, collision triangle normal, capsule support, step and snap decisions, vertical displacement and camera motion in `world/terrain_surface.gd`, `move/placement_authority.gd` and `move/ground_coordinator.gd`. Extend `terrain_play_cases.gd`. [MOVE-007](../../design/systems/MOVE/MOVE-007.md) separates uphill permission from physical support. Require smooth legal travel, stable footing, ordinary falling on genuine support loss and no diagonal bypass. Preserve climb, water and authored stairs.
 
 ## E Stealth practice
 
-- [ ] **16 · Investigate fast Sneak gains.** Measure elapsed real seconds, game minutes, actual Stealth rolls, accepted practice uses and displayed skill increases separately. Trace `npc/sensing.gd` → `char/skill_advancement.gd` and DFU `Game/EnemySenses.cs` → `StealthCheck`. Compare [previous evidence](../evidence/PH-STEALTH-2026-12-17.md), `stealth_lifetime_cases.gd` and `m2_stealth_cases.gd`.
+[Measured pace, Rest and reload checks](../evidence/M3-PLAYTEST-01-E-2026-12-29.md) · **Ready for user review.** No excess stock credit found. Gameplay and balance unchanged.
+
+[Standalone implementation prompt for Assignment E](M3-PLAYTEST-01-E-STEALTH-PRACTICE-PROMPT.md)
+
+- [ ] **16 · Investigate possibly fast Stealth gains.** The player used advancement on rest. Test that mode only. A measured finding of normal progression is a valid result. Measure elapsed real seconds, game minutes, actual Stealth rolls, accepted practice uses and displayed skill increases separately. Trace `npc/sensing.gd` → `char/skill_advancement.gd` and DFU `Game/EnemySenses.cs` → `StealthCheck`. Compare [previous evidence](../evidence/PH-STEALTH-2026-12-17.md), `stealth_lifetime_cases.gd` and `m2_stealth_cases.gd`.
 - [NPC-010](../../design/systems/NPC/NPC-010.md) grants one stock use per eligible game minute across observers after a genuine roll, including failure. Compare no observer, one and several, slow even/odd minutes, prior detection, reused checks, bypasses and same-minute reload. Sneak input alone grants nothing. Check the clock rate and advancement threshold before proposing any balance change.
 
 ## F Indoor World Map

@@ -203,6 +203,15 @@ reference other valid profiles. The owner prepares each observer's resolved
 binding, without an extra global stock query. Empty-roster updates and alert
 queries use the captured decay and need no additional sensing policy read. The legacy omitted-field mapping still requires `stock`.
 
+**Practice controls verified December 29, 2026.** On the resolved observer
+profile, `stealth_minutes` (integer 1–60) groups absolute game minutes into
+aligned per-pair windows. `practice_amount` (integer 0–100) supplies the
+first qualifying report for a player minute. Even zero consumes that
+minute's opportunity. A different observer may earn the next minute within
+the same multi-minute window. There is no separate setting for the
+player-wide award interval. Independent cadence under NPC-010-D03 remains
+open. See [Playtest E](evidence/M3-PLAYTEST-01-E-2026-12-29.md).
+
 Supported fields are listed by the strict validator and shipped
 `content/npc/sensing.json`: ranges/cone, uncertainty, noise/alternate policy,
 reassessment/illusion/Stealth cadence, Chameleon/Shadow percentiles, scale, slow threshold/even-minute rule,
