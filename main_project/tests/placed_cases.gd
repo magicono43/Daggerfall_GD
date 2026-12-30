@@ -510,7 +510,9 @@ func outside(h) -> void:
 			if FileAccess.file_exists(h.sandbox.path_join("work-issuer")):
 				# Start the issuing-shop course on the arrival day. The separate
 				# standing course advances weeks and triggers a campaign courier.
-				var facts := preload("res://tests/quest_fact_cases.gd")
+				# Quest facts already preload this fixture via quest time and
+				# fast travel. Resolve the return edge only for this course.
+				var facts: Script = load("res://tests/quest_fact_cases.gd")
 				h.check("issuing shop affiliations",true,room.rows[CLERK].affiliation.id==facts.ISSUER and room.rows[EXTRA_PERSON].affiliation.id==facts.OTHER and h.core.quests._instances.is_empty())
 				if not h.result().ok: return
 			elif not await load("res://tests/quest_fact_cases.gd").new().writer(h,self): return

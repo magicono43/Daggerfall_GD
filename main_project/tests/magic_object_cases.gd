@@ -1566,7 +1566,13 @@ func authoring_checks() -> void:
 	for id in ["open","lock","identify","create-item","soul-trap","dispel-undead","dispel-daedra"]:
 		var spell: Dictionary = selection(actor,"starter-"+id).settings
 		var copy: Dictionary = Text.describe(definitions,"en",spell.effects[0],spell.target)
-		check("stock prose for "+id,true,copy.description.contains("\n\n"))
+		# Door descriptions keep a paragraph break. Other shipped English
+		# effects put their quoted prose directly below the settings.
+		var prose := Text.text(definitions,"en","effects."+id+".description","")
+		var door: bool = id in ["open","lock"]
+		var separator := "\n\n" if door else "\n"
+		check("stock prose for "+id,true,not prose.is_empty() and copy.description.ends_with(separator+prose)
+			and (door or (prose.begins_with("\"") and prose.ends_with("\"") and not copy.description.contains("\n\n"))))
 	var mixed: Dictionary = selection(actor,"starter-recall").settings.duplicate(true)
 	mixed.effects.append(selection(actor,"starter-identify").settings.effects[0])
 	var adapter: RefCounted = host.controller.providers.magic_data

@@ -61,14 +61,22 @@ func overrides(registry: RefCounted, audit: RefCounted) -> Dictionary:
 	audit.check("late errors preserve previous values and provenance",before,digest(current))
 	return {"missing":missing,"invalid":invalid,"winner":before}
 
-func estimate_cache(registry: RefCounted) -> Dictionary:
-	# In-memory floor only. No deserialization of files. Use exact checked values
-	# plus the large layout profile needed to rebuild physical mapping indexes.
+func estimate_cache(registry: RefCounted, audit: RefCounted) -> Dictionary:
+	# Compare the fresh encoder input before subsequent shipped patches.
+	# The final catalog (compared separately) is not the packet on disk.
+	const Cache = preload("res://scripts/data/shipped_cache.gd")
 	var result := {}
 	for key: String in KEYS:
 		var resource: Dictionary = registry._candidate.resources[key]
 		var rows := {}
-		for id: String in resource.records: rows[id] = resource.records[id].value
+		var original := ""
+		if Cache.PINS.has(resource.domain):
+			var source: PackedByteArray = registry._adapters[resource.domain].adapter._baseline
+			original = source.hex_encode().sha256_text()
+			var body: Dictionary = JSON.parse_string(source.get_string_from_utf8())
+			for entry: Dictionary in body.entries: rows[entry.id] = entry.value
+		else:
+			for id: String in resource.records: rows[id] = resource.records[id].value
 		var payload := {"rows":rows}
 		if resource.domain == "layout.inputs": payload.profile = registry._adapters[resource.domain].adapter._profile
 		var start := Time.get_ticks_usec()
@@ -82,6 +90,12 @@ func estimate_cache(registry: RefCounted) -> Dictionary:
 		var decoded: Dictionary = bytes_to_var(encoded)
 		var end := Time.get_ticks_usec()
 		result[key] = {"bytes":encoded.size(),"sha256":identity,"encode":built-start,"hash":verified-built,"decode":end-verified,"equal":decoded == payload}
+		if Cache.PINS.has(resource.domain):
+			var pin: Dictionary = Cache.PINS[resource.domain]
+			result[key].original = original
+			result[key].rows = rows.size()
+			audit.check(key+" fresh encoder identity",pin.original,original)
+			audit.check(key+" packet matches pin",[pin.bytes,pin.hash,true],[encoded.size(),identity,decoded == payload])
 	return result
 
 func selected_references(registry: RefCounted, audit: RefCounted) -> void:
@@ -138,7 +152,7 @@ func compare(c: RefCounted, audit: RefCounted) -> void:
 	var direct: Array = registry.timings.contributions.filter(func(item: Dictionary): return item.direct)
 	audit.check("only three typed shipped inputs",3,direct.size())
 	audit.check("both scenario contributions retained",2,registry.timings.contributions.filter(func(item: Dictionary): return item.file in ["m2_layout.json","ph_geometry_layout.json"] and not item.direct).size())
-	audit.observations.cache_probe = estimate_cache(registry)
+	audit.observations.cache_probe = estimate_cache(registry,audit)
 	var signature := publication_signature(registry)
 	if OS.get_processor_count() >= 4:
 		for local in ["faction-quest.inputs","item.construction"]:

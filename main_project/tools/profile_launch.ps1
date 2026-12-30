@@ -166,6 +166,12 @@ if($Stage.StartsWith('quest-fact')){
     $identity.files['tests/controlled_regional_market.gd']=(Get-FileHash -LiteralPath "$project/tests/controlled_regional_market.gd").Hash
     $identity.files['tests/controlled_actor_source.gd']=(Get-FileHash -LiteralPath "$project/tests/controlled_actor_source.gd").Hash
 }
+if($Stage -eq 'quest-repair'){
+    # Quest facts also load the travel and occupied-shop fixtures.
+    foreach($path in @('tests/fast_travel_cases.gd','tests/placed_cases.gd')){
+        $identity.files[$path]=(Get-FileHash -LiteralPath "$project/$path").Hash
+    }
+}
 if($Stage -eq 'quest-messages'){
     foreach($name in @('text_cases','structured_text_cases','locale_font_cases')){
         $identity.files["tests/$name.gd"]=(Get-FileHash -LiteralPath "$project/tests/$name.gd").Hash
