@@ -119,6 +119,8 @@ Compare matched seed, pose, population, render settings and cache state. Capture
 
 ## H Dungeon automap
 
+[Screenshot follow-up for 14b/c](../evidence/M3-PLAYTEST-01-H-2026-12-29.md#screenshot-follow-up) · Confirm inline notes with Enter. Recheck mouse hover and clicks over Exit, compass and arrows. The separate hover outline is now opt-in. Preserve G’s accepted navigation behavior.
+
 [Evidence, captures and short retest](../evidence/M3-PLAYTEST-01-H-2026-12-29.md) · **December 29, 2026 EST.** 14a, 14c and 14d implemented for review. 14e investigation only. The player’s choice on door display remains open. Checkboxes await human acceptance.
 
 [Standalone implementation prompt for Assignment H](M3-PLAYTEST-01-H-DUNGEON-AUTOMAP-PROMPT.md)

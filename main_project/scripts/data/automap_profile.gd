@@ -32,6 +32,8 @@ static func resolved(value: Dictionary) -> Dictionary:
 	result.colors = EXTRA_COLORS.merged(PORTAL_COLORS).merged(value.colors,true)
 	result.colors.camera_clear = value.colors.get("camera_clear","314d79")
 	result.note_style = value.get("note_style",NOTE_STYLE)
+	result.note_editor = value.get("note_editor","inline")
+	result.hover_outline = value.get("hover_outline",false)
 	result.dungeon_reopen = value.get("dungeon_reopen","refocus")
 	result.entrance_source = value.get("entrance_source","start")
 	result.tooltip = value.get("tooltip",TOOLTIP)
@@ -53,12 +55,14 @@ func validate_record(id: String, v: Dictionary) -> String:
 		var problem := preload("res://scripts/data/place_map_profile.gd").validate(v.places)
 		if not problem.is_empty(): return problem
 		fields.append("places")
-	for field in ["optional_controls","navigation","micromap","text","tooltip","shortcut_labels","discovery","entrance_source","dungeon_reopen","note_style"]:
+	for field in ["optional_controls","navigation","micromap","text","tooltip","shortcut_labels","discovery","entrance_source","dungeon_reopen","note_style","note_editor","hover_outline"]:
 		if v.has(field): fields.append(field)
 	if v.get("discovery","triangles") not in ["classic-pieces","triangles"]: return "Unknown dungeon discovery granularity."
 	if id != "default" or not D.keys(v,fields) or v.schema != VERSION or not D.IDs.valid_id(v.view) or v.background not in ["stone","solid"]: return "Complete automap profile required."
 	if v.get("entrance_source","start") not in ["start","arrival"]: return "Invalid micromap entrance source."
 	if v.get("dungeon_reopen","refocus") not in ["refocus","reset"]: return "Invalid dungeon reopen policy."
+	if v.get("note_editor","inline") not in ["inline","buttons"]: return "Invalid note editor."
+	if not v.get("hover_outline",false) is bool: return "Boolean hover outline required."
 	var note: Variant = v.get("note_style",NOTE_STYLE)
 	if not D.keys(note,NOTE_STYLE.keys()) or not _hex(note.input,6) or not _hex(note.caret,8): return "Invalid note input RGB or caret RGBA."
 	var tip: Variant = v.get("tooltip",TOOLTIP)

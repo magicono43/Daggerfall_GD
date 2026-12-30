@@ -239,39 +239,58 @@ func automap_controls() -> void:
 	map.edit_selection(); check("note editor is a child layer","automap-child",shell.windows.top().get("window"))
 	write(sandbox.path_join("progress.json"),JSON.stringify({"phase":"note-child"}))
 	if not is_instance_valid(map._editor): return
-	check("Save and Cancel fit their panel",true,map._child_buttons.all(func(b): return Rect2(Vector2.ZERO,map._popup.size).encloses(b.get_rect())))
+	var inline: bool = stage == "controls"
+	check("stock prompt or published button row",0 if inline else 2,map._child_buttons.size())
 	map._editor.text = "   "
 	observations.note_window_focused = map.get_window().has_focus()
-	map.submit_note()
+	if inline: await press(KEY_ENTER)
+	else: map.submit_note()
 	check("LOC rejection preserves the draft, focus and explanation",true,is_instance_valid(map._editor) and map._editor.text == "   " and not map._notice.text.is_empty() and map._editor.has_focus())
 	if not is_instance_valid(map._editor): return
 	map._editor.clear()
 	map._editor.insert_text_at_caret("À".repeat(int(map.profile.notes.max_chars)+1))
-	map._child_buttons[0].pressed.emit()
+	if inline: await press(KEY_KP_ENTER)
+	else: map._child_buttons[0].pressed.emit()
 	check("oversize insertion remains editable",true,is_instance_valid(map._editor) and map._editor.has_focus() and map._editor.text.length()==int(map.profile.notes.max_chars)+1)
 	if not is_instance_valid(map._editor): return
 	await present_frames()
 	if stage=="controls":
 		var bounds: Control = map._notice.get_parent()
 		observations.long_editor = [map._popup.get_rect(),map._editor.get_rect(),map._editor.scroll_vertical,map._editor.get_total_visible_line_count(),bounds.get_rect(),map._notice.get_rect()]
-		check("long rejection wraps, scrolls and keeps readable notice above actions",true,map._editor.scroll_vertical>0 and map._notice.is_visible_in_tree() and map._notice.size.y>=7 and bounds.size.y>=map._notice.size.y and bounds.get_rect().end.y<=map._child_buttons[0].position.y)
+		check("long rejection wraps, scrolls and keeps readable notice within panel",true,map._editor.scroll_vertical>0 and map._notice.is_visible_in_tree() and map._notice.size.y>=7 and bounds.size.y>=map._notice.size.y and bounds.get_rect().end.y<=map._popup.size.y-16)
 		if DisplayServer.get_name() != "headless": await capture(host,"automap-long-rejection")
 	map._editor.text = "Stairs and the way back"
 	map._editor.set_caret_column(map._editor.text.length())
-	await press(KEY_ENTER)
-	check("Enter inserts a newline without saving",true,is_instance_valid(map._editor) and map._editor.text.contains("\n") and owner.memory.current().notes.is_empty())
+	if inline: await map_chord(KEY_ENTER | KEY_MASK_SHIFT,1)
+	else: await press(KEY_ENTER)
+	check("Shift+Enter or legacy Enter adds a line without saving",true,is_instance_valid(map._editor) and map._editor.text.contains("\n") and owner.memory.current().notes.is_empty())
 	if not is_instance_valid(map._editor): return
 	map._editor.insert_text_at_caret("Through the cave door")
 	var draft: String = map._editor.text
+	if inline:
+		await press(KEY_TAB)
+		await map_chord(KEY_TAB | KEY_MASK_SHIFT,1)
+	check("Save and Cancel fit their panel",true,map._child_buttons.size()==2 and map._child_buttons.all(func(b): return Rect2(Vector2.ZERO,map._popup.size).encloses(b.get_rect())))
 	var stale_button: Button = map._child_buttons[0]
 	if DisplayServer.get_name() != "headless": await capture(host,"automap-note")
-	map._child_buttons[0].pressed.emit()
-	check("explicit Save preserves both lines",draft,owner.memory.current().notes.values()[0].text if not owner.memory.current().notes.is_empty() else "")
+	if inline: key(KEY_ENTER,true)
+	else: map._child_buttons[0].pressed.emit()
+	check("submission preserves both lines",draft,owner.memory.current().notes.values()[0].text if not owner.memory.current().notes.is_empty() else "")
 	map.edit_selection()
+	if inline:
+		var held := InputEventKey.new()
+		held.physical_keycode = KEY_ENTER
+		held.keycode = KEY_ENTER
+		held.pressed = true
+		held.echo = true
+		host.get_viewport().push_input(held)
+		check("held Return cannot submit or edit the next draft",true,is_instance_valid(map._editor) and map._editor.text.is_empty())
+		key(KEY_ENTER,false)
 	map._editor.text = "not for the previous button"
 	stale_button.pressed.emit()
 	check("a stale Save callback cannot commit the next draft",true,is_instance_valid(map._editor) and owner.memory.current().notes.size()==1)
-	map._child_buttons[1].pressed.emit()
+	if inline: await press(KEY_ESCAPE)
+	else: map._child_buttons[1].pressed.emit()
 	await present_frames()
 	check("return preserves camera and selection",camera_state,[map.center,map.pivot,map.distance,map.yaw,map.pitch,map.slice_y,map.selected])
 	check("note is committed through LOC",1,owner.memory.current().notes.size())
@@ -288,13 +307,18 @@ func automap_controls() -> void:
 		await present_frames()
 		var notice: Control = map._notice.get_parent()
 		observations.tall_editor = [map._popup.get_rect(),map._editor.get_rect(),map._editor.get_line_height(),notice.get_rect()]
-		check("tall fallback and scrollable translations fit together",true,Rect2(0,0,320,200).encloses(map._popup.get_rect()) and notice.get_rect().end.y<=map._child_buttons[0].position.y and map._editor.scroll_vertical>0 and map._editor.text.length()==502)
+		check("tall fallback and scrollable translations fit together",true,map._canvas.get_global_rect().encloses(map._popup.get_global_rect()) and notice.get_rect().end.y<=map._popup.size.y-16 and map._editor.scroll_vertical>0 and map._editor.text.length()==502)
 		if DisplayServer.get_name() != "headless": await capture(host,"automap-tall-note")
 		map.back()
 		map.profile.text = original
 	var saved: Dictionary = owner.memory.current().notes.values()[0]
 	map.selected = {"segment":saved.segment,"compatibility":saved.compatibility,"anchor":preload("res://scripts/save/native_context.gd").unpack(saved.anchor),"position":map._entries[saved.segment].transform*preload("res://scripts/save/native_context.gd").unpack(saved.anchor),"note":saved.id,"text":saved.text}
-	map.edit_selection(); map._editor.text = "Remember the entrance stairs"; map.submit_note(); await present_frames()
+	map.edit_selection(); map._editor.text = "Remember the entrance stairs"
+	var before_mode: int = map.mode
+	if inline: await press(KEY_KP_ENTER)
+	else: map.submit_note()
+	await present_frames()
+	check("edit commits once without parent Enter",true,map._child.is_empty() and map.mode==before_mode and owner.memory.current().notes[saved.id].text=="Remember the entrance stairs")
 	check("edit keeps stable typed identity",[saved.id],owner.memory.current().notes.keys())
 	map.selected = {}; map.archive(); check("text archive child opens",false,map._child.is_empty()); map.dismiss()
 	map.help_popup()
@@ -404,6 +428,9 @@ func automap_controller_checks() -> void:
 	await map_joy(JOY_BUTTON_A)
 	check("controller Confirm opens note on selected geometry",true,is_instance_valid(map._editor))
 	if is_instance_valid(map._editor):
+		if stage=="controls":
+			await map_joy(JOY_BUTTON_A)
+			check("direct Confirm rejects a blank inline draft without navigation",true,is_instance_valid(map._editor) and not map._notice.text.is_empty() and map._child_buttons.is_empty())
 		map._editor.text = "Controller-authored note"
 		await map_joy(JOY_BUTTON_DPAD_DOWN); await map_joy(JOY_BUTTON_DPAD_LEFT)
 		var other := InputEventJoypadButton.new()
@@ -554,6 +581,8 @@ func install_automap_mod(invalid: bool) -> void:
 		check("trusted whole automap view stages through publication",true,host.controller.providers.stage_automap_view("automap.fixture","1.0.0",_map_factory.create).ok)
 	if stage in ["mod","mod-preview"]:
 		p.art.grid = "asset.automap.fixture.grid"
+		p.note_editor = "buttons"
+		p.help.note = "Garder pour enregistrer. Entrée ajoute une ligne."
 		var raster := Image.create(54,38,false,Image.FORMAT_RGBA8)
 		raster.fill(Color("205461"))
 		for column in range(2,54,10): raster.fill_rect(Rect2i(column,0,2,38),Color("72cfbc"))
@@ -577,6 +606,7 @@ func install_automap_mod(invalid: bool) -> void:
 	var loose := {"scan":scan}
 	if stage in ["mod","mod-preview"]:
 		loose.dungeon_reopen = "reset"
+		loose.hover_outline = true
 		loose.note_style = {"input":"ffb73b","caret":"c7fdeaff"}
 		loose.colors = p.colors.duplicate()
 		loose.colors.ink = "57f0c9"
@@ -634,12 +664,14 @@ func automap_mod_checks() -> void:
 	var validator = preload("res://scripts/data/automap_profile.gd").new()
 	check("policy winners and identity",true,read.record.fields.entrance_source.provider=="automap.fixture" and read.record.fields.dungeon_reopen.provider=="@loose" and read.record.identity.local=="profiles#default" and map.profile.dungeon_reopen=="reset" and map.profile.entrance_source=="arrival")
 	var legacy: Dictionary = read.record.value.duplicate(true)
-	for field in ["entrance_source","dungeon_reopen","note_style"]: legacy.erase(field)
+	check("installed button mode and loose hover style",true,read.record.fields.note_editor.provider=="automap.fixture" and map.profile.note_editor=="buttons" and read.record.fields.hover_outline.provider=="@loose" and map.buttons.exit.get_theme_stylebox("hover").get_border_width(SIDE_TOP)==1)
+	for field in ["entrance_source","dungeon_reopen","note_style","note_editor","hover_outline"]: legacy.erase(field)
 	var resolved := preload("res://scripts/data/automap_profile.gd").resolved(legacy)
+	check("older v1 inputs resolve new defaults",true,resolved.note_editor=="inline" and not resolved.hover_outline)
 	check("omitted optional fields retain valid stock defaults",true,validator.validate_record("default",legacy)=="" and resolved.dungeon_reopen=="refocus" and resolved.entrance_source=="start" and resolved.note_style.input=="e3df00")
 	var source := {"provider":"test.style","file":"style.json","version":"1.0.0","root":sandbox}
 	var patch: Dictionary = bad_patch.duplicate(true)
-	for fields: Dictionary in [{"entrance_source":"exit"},{"dungeon_reopen":true},{"note_style":{"input":"ffffff"}},{"note_style":{"input":"00ff00","caret":"xx000000"}},{"micromap":false},{"navigation":null},{"notes":{"max_chars":23,"unknown":1}},{"text":{"save":"Save"}}]:
+	for fields: Dictionary in [{"note_editor":"exit"},{"hover_outline":1},{"entrance_source":"exit"},{"dungeon_reopen":true},{"note_style":{"input":"ffffff"}},{"note_style":{"input":"00ff00","caret":"xx000000"}},{"micromap":false},{"navigation":null},{"notes":{"max_chars":23,"unknown":1}},{"text":{"save":"Save"}}]:
 		patch.entries[0].value = fields
 		var invalid: Dictionary = registry.apply_contribution(base,JSON.stringify(patch).to_utf8_buffer(),source)
 		check("reject without partial publication "+str(fields),true,not invalid.ok and invalid.kind=="invalid" and registry.content_ticket()==ticket and registry.query("loc.automap","profiles","default").record==read.record)
@@ -694,6 +726,13 @@ func automap_mod_checks() -> void:
 			if not is_instance_valid(map._editor): return
 			map.composing = true
 			check("composing draft begins focused",true,map._editor.has_focus())
+			# Exercise the default inline handler on the same controlled IME.
+			var published: String = map.profile.note_editor
+			map.profile.note_editor = "inline"
+			await press(KEY_ENTER)
+			await press(KEY_KP_ENTER)
+			map.profile.note_editor = published
+			check("preedit consumes both Returns without submission or newline",true,is_instance_valid(map._editor) and map._editor.text=="À bientôt\n東" and core.automap.memory.current().notes==prior_notes)
 			await press(KEY_ESCAPE)
 			check("composition survives shell Back",true,is_instance_valid(map._editor))
 			if is_instance_valid(map._editor): map._child_buttons[0].pressed.emit()

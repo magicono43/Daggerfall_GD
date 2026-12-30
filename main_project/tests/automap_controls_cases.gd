@@ -15,6 +15,7 @@ func run(h: RefCounted) -> void:
 	if not ready: return
 	var art: RefCounted = h.host.controller.providers.creation_art
 	var clicks: int = art.click_submissions
+	await _pointer_art()
 	await _targets()
 	await _tooltip()
 	h.check("only Help's Back button submitted a cue",clicks+1,art.click_submissions)
@@ -255,12 +256,21 @@ func _gestures() -> void:
 	_h.check("double left opens a draft on the same leaf",true,editor and _map._edit_hit.get("segment") == picked.hit.segment)
 	if editor:
 		var ink := Color(_map.profile.colors.ink)
+		_h.check("inline draft opens without an action row",true,_map._child_buttons.is_empty() and _map._popup.get_global_rect().size.is_equal_approx(Vector2(308,44)*_map._canvas.scale.x))
 		await Pointer.inspect(_h,_map._editor,"child-editor",false,ink)
+		if DisplayServer.get_name()!="headless":
+			var window: Window = _h.host.get_window()
+			var original := window.size
+			window.size = Vector2i(1262,800)
+			await _h.present_frames(4)
+			await Pointer.frame(_h,"note-reference")
+			window.size = original
+			await _h.present_frames(4)
 		_map._editor.text = "Cancel this draft"
 		_map._editor.set_caret_column(4)
 		await _h.press(KEY_RIGHT)
 		_h.observations.short_editor = [_map._popup.get_rect(),_map._editor.get_rect(),_map._editor.get_caret_draw_pos()]
-		_h.check("centered inline 308 by 44 SPOP and blinking caret",true,_map._popup.get_rect()==Rect2(6,78,308,44) and _map._editor.caret_blink and _map._editor.get_caret_draw_pos().x > 0)
+		_h.check("centered inline 308 by 44 SPOP and blinking caret",true,_map._popup.size==Vector2(308,44) and _map._popup.get_global_rect().get_center().is_equal_approx(_map._canvas.get_global_rect().get_center()) and _map._editor.caret_blink and _map._editor.get_caret_draw_pos().x > 0)
 		if DisplayServer.get_name() != "headless": await _h.capture(_h.host,"automap-short-note")
 		await _gesture(_map._editor.get_global_rect().end-Vector2(8,8),MOUSE_BUTTON_LEFT)
 		_h.check("inline click puts caret at end",_map._editor.text.length(),_map._editor.get_caret_column())
@@ -351,6 +361,28 @@ func _move(point: Vector2) -> void:
 	motion.global_position = motion.position
 	_viewport.push_input(motion,true)
 	await _h.present_frames(1)
+
+func _pointer_art() -> void:
+	# Compare the entire hit rectangle. The old 40% hover stroke passed
+	# the solid navigation-ink probe even while visibly outlining Exit.
+	await _move(Vector2(160,80))
+	var resting := await Pointer.frame(_h,"frame-resting")
+	for id: String in ["exit","compass","grid","forward"]:
+		var button: Button = _map.buttons[id]
+		var bounds := button.get_global_rect()
+		Pointer.move(_h,bounds.get_center())
+		await _h.present_frames(2)
+		var hovered := await Pointer.frame(_h,"frame-hover-"+id)
+		_h.check(id+" keeps its hover target",true,_viewport.gui_get_hovered_control()==button and _map._controls._hover==id)
+		_h.check(id+" hover is borderless",0,button.get_theme_stylebox("hover").get_border_width(SIDE_TOP))
+		if hovered==null: continue
+		var rect := Rect2i(bounds.grow(-0.5))
+		var changed := 0
+		for y in range(rect.position.y,rect.end.y):
+			for x in range(rect.position.x,rect.end.x):
+				if resting.get_pixel(x,y)!=hovered.get_pixel(x,y): changed += 1
+		_h.observations["hover_"+id] = changed
+		_h.check(id+" hover preserves frame pixels",0,changed)
 
 func _targets() -> void:
 	_h.check("fresh 3D starts on the original square grid",true,_map._grid.texture == _map._controls._grid_flat)

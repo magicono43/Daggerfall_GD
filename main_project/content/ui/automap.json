@@ -7,6 +7,7 @@
     "discovery":"classic-pieces",
     "retention":{"cap":5,"unlimited":false,"discovery_carryover":true,"highlight_carryover":false},
     "notes":{"max_chars":500},
+    "note_editor":"inline","hover_outline":false,
     "note_style":{"input":"e3df00","caret":"9a8600c8"},
     "entrance_source":"start","dungeon_reopen":"refocus",
     "camera":{"distance_m":21.540659,"minimum_m":1,"maximum_m":300,"pitch_deg":21.801409,"pan_mps":50,"rotate_dps":150,"height_mps":25,"slice_bias_m":0.2},
@@ -31,7 +32,7 @@
       "down":"left click: decrease viewpoint (hotkey: {down})\nright click: decrease slice level (hotkey: {slice_down})\nslice level can also be adjusted by holding down middle mouse btn\n\nhint: different render modes may show geometry above the slice:\nhotkey {cutout}: cutout mode\nhotkey {wireframe}: wireframe mode\nhotkey {transparent}: transparent mode\nswitch between modes with {mode} key",
       "exit":"Left click to close. Escape or {automap} goes back. Middle click to browse notes.",
       "mode":"Cycle {mode_cutout}, {mode_wireframe} and {mode_transparent} with {mode}. Only discovered surfaces appear. Hatching marks earlier visits.",
-      "note":"Use {note} to add or edit a note on a selected surface, or browse notes with nothing selected. Save keeps your text. Cancel discards the draft. Use {focus} to cycle beacons, portals and notes. Double-click a portal or press {note} on it to follow the connection.",
+      "note":"Use {note} to add or edit a note on a selected surface, or browse notes with nothing selected. In the inline editor, Enter saves and Shift+Enter adds a line. Tab reaches actions. Escape cancels. Use {focus} to cycle beacons, portals and notes. Double-click a portal or press {note} on it to follow the connection.",
       "inspect":"Ctrl-click or press {inspect} to inspect. Shift-Tab moves control focus. Keypad Enter operates a focused control. Hold Shift with Keypad Enter for the secondary action.",
       "help":"Mouse wheel zooms. Drag with left, right or middle mouse to pan, rotate or change slice level. Controller X switches map and control focus. D-pad pans or navigates. Shoulders select a surface or use a control's secondary action. Confirm edits a note or uses a control. Y inspects. Triggers zoom. Press the left stick for help or the right stick to change mode."
     },

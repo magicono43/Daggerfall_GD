@@ -46,8 +46,10 @@ Only independent simulation advances in live mode.
 ## Indoor notes and connections
 
 In an occupied building or dungeon, explore first and press V. Double-click
-a known surface, type a note and choose Save. Enter inserts a line break.
-Cancel or Escape discards the draft. Hover over an orange diamond for its
+a known surface, type a note and press Enter or keypad Enter to save.
+Shift+Enter adds a line. Escape cancels. Tab or D-pad up/down reveals
+Save, Cancel and, on existing notes, Delete. Controller Confirm saves
+from the inline field. Hover over an orange diamond for its
 first line. Ctrl-click to inspect or double-click to edit the full text.
 Delete in the editor or double right-click the pin to remove it. Middle-click
 Exit for all notes here, including text whose surface is forgotten. T from
@@ -81,6 +83,12 @@ In the following package or a loose patch, add `"entrance_source":"arrival"`
 and/or `"dungeon_reopen":"reset"` inside `value` for the earlier behavior.
 Defaults are `"start"` and `"refocus"`. Set `"note_style":{"input":"e3df00","caret":"9a8600c8"}`
 for editable RGB and caret RGBA. Each of these fields is optional.
+The stock `"note_editor":"inline"` shows a prompt and caret. Choose
+`"note_editor":"buttons"` to show actions immediately and use Enter for
+new lines with explicit Save. The stock `"hover_outline":false` leaves
+the compass and button artwork clear under the mouse. Set it to `true`
+for the earlier translucent outline. Keyboard and controller navigation
+still show focus. The prompt and action names come from `text`.
 Supply complete groups when replacing `micromap` (including `enabled`
 and `entrance`), `navigation`, `text` or `note_style`. See the
 [shipped values](../ui/automap.json). Keep `profiles` and `default` stable.

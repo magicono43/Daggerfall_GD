@@ -198,8 +198,9 @@ func style(button: Button, transparent = false) -> void:
 		var box := StyleBoxFlat.new()
 		box.bg_color = Color(0,0,0,0) if transparent or state == "focus" else Color("372918" if state == "normal" else "533719")
 		box.border_color = Color(profile.colors.ink)
-		if state == "hover" and transparent: box.border_color.a = 0.4
-		box.set_border_width_all(1 if state == "focus" or (transparent and state == "hover") else 0)
+		var outline: bool = transparent and state == "hover" and profile.hover_outline
+		if outline: box.border_color.a = 0.4
+		box.set_border_width_all(1 if state == "focus" or outline else 0)
 		box.set_content_margin_all(0)
 		button.add_theme_stylebox_override(state,box)
 	_frame.styled(button)
@@ -779,6 +780,10 @@ func child(title: String, editing := false) -> bool:
 	if parchment != null: _popup.add_theme_stylebox_override("panel",parchment)
 	_shield.add_child(_popup)
 	if editing:
+		# The input box uses square pixels. Undo the map's 320x200 aspect
+		# correction once on the full-screen shield, before centering it.
+		_shield.size.y = 240
+		_shield.scale.y = 200.0/240.0
 		_notice = _draft_label("")
 		return true
 	ink(_popup,title,Rect2(15,12,274,10))
@@ -894,9 +899,7 @@ func edit_selection() -> void:
 	_editor.set_caret_column(_editor.get_line(_editor.get_caret_line()).length())
 	_editor.text_changed.connect(_draft_changed)
 	_editor.text_set.connect(_draft_changed)
-	child_button(profile.text.save,15,submit_note)
-	child_button(profile.text.cancel,208,dismiss)
-	if not _edit_note.is_empty(): child_button(profile.text.remove,112,delete_draft)
+	if profile.note_editor == "buttons": _draft_actions()
 	# SPOP has ten-pixel margins. The native prompt adds (5,8).
 	# Give long translations their own row without narrowing the draft.
 	var prompt := _draft_label(profile.text.you_note)
@@ -905,7 +908,7 @@ func edit_selection() -> void:
 	if width <= 120 and not prompt.text.contains("\n"):
 		bounds.position.y = 18
 		bounds.size = Vector2(ceilf(width)+1,10)
-		_editor.position = Vector2(17+bounds.size.x,17)
+		_editor.position = Vector2(18+bounds.size.x,17)
 	else:
 		bounds.position.y = 8
 		bounds.size.y = _label_height(prompt)
@@ -913,6 +916,11 @@ func edit_selection() -> void:
 	_editor.size.x = 294-_editor.position.x
 	_layout_draft()
 	_editor.grab_focus()
+
+func _draft_actions() -> void:
+	child_button(profile.text.save,15,submit_note)
+	child_button(profile.text.cancel,208,dismiss)
+	if not _edit_note.is_empty(): child_button(profile.text.remove,112,delete_draft)
 
 func _draft_label(value: String) -> Label:
 	var scroll := ScrollContainer.new()
@@ -949,7 +957,7 @@ func _layout_draft() -> void:
 	var bottom := bounds.position.y+notice_height
 	var height := maxf(44,ceilf((bottom+15)/22)*22)
 	_popup.size = Vector2(308,height)
-	_popup.position = (Vector2(320,200)-_popup.size)*0.5
+	_popup.position = (_shield.size-_popup.size)*0.5
 	for button: Button in _child_buttons:
 		button.position.y = height-16
 		button.size.y = 12
@@ -1038,6 +1046,16 @@ func cycle_selection(direction: int) -> void:
 	selected = {"segment":id,"compatibility":e.compatibility,"anchor":anchor,"position":e.transform*anchor}
 	center = selected.position; update_camera()
 func _child_route(event: InputEvent, action: String, focused: Control) -> bool:
+	if _editor != null and focused == _editor and profile.note_editor == "inline":
+		if action == "ui_confirm" and (event is InputEventJoypadButton or event is InputEventJoypadMotion):
+			submit_note()
+			return true
+		# Keep explicit actions accessible without adding a permanent row.
+		var navigate: bool = (event is InputEventKey and event.physical_keycode == KEY_TAB) or (
+			event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN])
+		if navigate and _child_buttons.is_empty():
+			_draft_actions()
+			_layout_draft()
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and action=="ui_confirm") or (event is InputEventKey and event.physical_keycode in [
 		KEY_TAB,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_PAGEUP,KEY_PAGEDOWN,KEY_HOME,KEY_END]):
 		_frame.use_navigation(true)
@@ -1097,7 +1115,14 @@ func route(event: InputEvent) -> bool:
 		return true
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	if is_instance_valid(_editor) and focused == _editor and event is InputEventKey:
-		# TextEdit owns text, repeat and IME. Enter never submits a draft.
+		# Keep Return local even though the parent uses it to change modes.
+		if event.physical_keycode in [KEY_ENTER,KEY_KP_ENTER] and profile.note_editor == "inline":
+			if event.echo or _down.has(identity): return true
+			_down[identity] = true
+			if _composing(): return true
+			if event.shift_pressed: _editor.insert_text_at_caret("\n")
+			else: submit_note()
+			return true
 		if event.physical_keycode == KEY_ESCAPE:
 			if not event.echo:
 				_frame.use_navigation(true)

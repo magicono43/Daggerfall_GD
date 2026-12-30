@@ -5475,6 +5475,7 @@ The [CORE-021 specification](systems/CORE/CORE-021.md) is approved and finalized
 | UI-004-D01 | 2026-11-16 | Confirmed | Adapt layout to available space, preserve retro artwork proportions and offer independent UI sizing. User replied “1. Yes”. |
 | UI-004-D02 | 2026-11-16 | Confirmed | Use visible direct keyboard/controller focus, mouse hover without focus theft, deliberate click focus, and a controller cursor on screens suited to pointing. User replied “2. Yes”. |
 | UI-004-D02 | 2026-12-29 | User clarification, [playtest G, reports 5 and 14b](../development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md#g-pointer-focus) | Hide the navigation outline during mouse use on authored quest answers including the tutorial and on dungeon automap controls and children. Preserve logical focus and restore visible keyboard and controller navigation. |
+| UI-004-D02 | 2026-12-29 | User screenshot follow-up, [playtest H, report 14b](../development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md#h-dungeon-automap) | Also remove the translucent mouse hover stroke on the automap artwork by default, including Exit and the compass. Retain it as a profile option. |
 
 - **UI-004-A01 — 2026-11-16 — Approved.** The user replied “I approve” to the request to finalize Draft v1. The [UI-004 specification](systems/UI/UI-004.md) is finalized v1, including layout, focus fallback and controller pointing rules.
 
@@ -5484,6 +5485,7 @@ The [CORE-021 specification](systems/CORE/CORE-021.md) is approved and finalized
 | --- | --- | --- | --- |
 | UI-005-D01 | 2026-11-16 | Confirmed | Fresh Confirm or Back dismisses informational prompts, with per-message click-anywhere behavior. Consequential choices start on a safe option when available, and required choices without one demand deliberate selection. Back cancels only if permitted. User replied “1. Yes”. |
 | UI-005-D02 | 2026-11-16 | Confirmed | Enter accepts active IME composition before a separate text submission. Rejection preserves typed text and explains the problem. Cancellation is distinct from submitted blank text. User replied “2. Yes”. |
+| UI-005-D02 | 2026-12-29 | User screenshot follow-up, [playtest H, report 14c](../development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md#h-dungeon-automap) | Use a button-free inline prompt by default for indoor automap notes. Return confirms. Keep composition protection, multiline text via Shift+Enter, explicit actions on navigation and the earlier button-based editor as an option. |
 
 - **UI-005-A01 — 2026-11-16 — Approved.** The user replied “I approve” to the request to finalize Draft v1. The [UI-005 specification](systems/UI/UI-005.md) is finalized v1, including multiline input, paged information, pending validation and owner completion rules.
 

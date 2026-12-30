@@ -289,6 +289,8 @@ legacy seven-color group and original command set also work in patches.
 | --- | --- |
 | `entrance_source` | LOC uses `start` by default. Select `arrival` for the physical arrival pixel. |
 | `dungeon_reopen` | Built-in dungeon view uses `refocus` by default. Select `reset` for fresh cameras every opening. |
+| `note_editor` | Default `inline` confirms on Return. Select `buttons` for an immediate action row, explicit Save and Return for newline. |
+| `hover_outline` | Boolean, default false. True restores the translucent pointer edge over the frame artwork. |
 | `note_style` | Editable `input` RGB and `caret` RGBA. Defaults E3DF00 and 9A8600C8. Supply both together. The existing ink controls prompts, actions and focus. |
 | `discovery` | LOC uses `classic-pieces` in the stock profile. Select `triangles` for individual three-metre leaves. Older complete profiles without this field retain individual leaves. A patch to `scan` does not replace this choice. |
 | `optional_controls` | Array drawn from mode, note, inspect and help. Stock supplies an empty list. A complete older record without the field shows all four. Only displayed controls receive hits, focus and overlap checks. Grid wins the one-column DFU compass overlap. |
@@ -324,8 +326,9 @@ through existing bounded IMG and media adapters. Required assets do not silently
 substitute another image. Stock fresh open/recenter centers on actual player pose;
 active reset preserves the other camera, render mode and 3D FOV.
 Child return preserves valid camera/selection and
-focus. Multiline notes require explicit Save; Enter is text, Cancel discards the
-draft, owner rejection keeps it. Text composition remains with TextEdit.
+focus. In the stock note field, Enter or keypad Enter submits, Shift+Enter
+adds a line and Escape discards the draft. Composition consumes confirmation
+without submission. LOC rejection preserves the draft. TextEdit owns the text.
 Stock Tab cycles disclosed beacons then eligible pins and pairs in key order.
 N edits a selection, follows a portal or opens the archive without a selection. Shift-Tab reaches frame controls and
 keypad Enter operates them, with Shift for the secondary action. Controller X switches map/control focus,
@@ -351,15 +354,17 @@ update the remembered pair. Native load starts fresh. Whole replacement
 views own their presentation and receive no scene state from a previous
 provider.
 
-The shared indoor editor starts at 308×44 logical pixels. It reflows
-on edits and rejection, with scrollable long text. Save, Cancel and
-Delete act on release. A queued paste notification for the rejected
+The shared indoor editor starts at 308×44 square logical pixels on a
+320×240 shield. It reflows on edits and rejection, with scrollable long
+text. The inline field also accepts selected-controller Confirm. Tab or
+D-pad up/down exposes explicit actions for the draft. Save, Cancel and
+Delete buttons act on release. A queued paste notification for the rejected
 text cannot erase the reason. Changing the draft clears that reason.
 Inspection, archive and help retain their own reader.
 
 The built-in view and its children share [navigation frame visibility](../ui/navigation_frame.gd)
 for one opening. Mouse presses and nonzero motion suppress the focus
-stroke. Hover, logical focus, selection, the editor caret and the faint
+stroke. Hover, logical focus, selection, the editor caret and the optional
 transparent-button hover edge remain independent. Keyboard and selected
 controller navigation restore each control's resolved style. Child return
 uses the current input mode. Editing text alone does not switch modes.

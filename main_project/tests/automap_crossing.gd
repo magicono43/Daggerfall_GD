@@ -78,9 +78,9 @@ func reader(h) -> void:
 		if not pin.is_finite(): return
 		await point(h,v,pin,MOUSE_BUTTON_LEFT)
 		if not is_instance_valid(v._editor): h.check("edit retained pin",true,false); return
-		await Maps.new().click(h,v._child_buttons[0])
+		await Maps.new().press(h,KEY_ENTER)
 		h.check("short limit rejects without truncation",true,v._editor.has_focus() and v._notice.text=="Note de 12 signes maximum." and memory.current().notes==original)
-		await Maps.new().click(h,v._child_buttons[1])
+		await Maps.new().press(h,KEY_ESCAPE)
 	if h.stage == "rdb-markers" and h.result().ok: await add_pin(h,v)
 	if not h.result().ok: return
 	await Interact.new()._press(h,KEY_ESCAPE)
@@ -282,11 +282,11 @@ func add_pin(h,v: Control) -> void:
 	await point(h,v,target,MOUSE_BUTTON_LEFT)
 	h.check("editor focus",true,is_instance_valid(v._editor) and v._editor.has_focus())
 	if not h.result().ok: return
-	h.check("shared compact editor",Rect2(6,78,308,44),v._popup.get_rect())
+	h.check("shared compact editor",true,v._popup.size==Vector2(308,44) and v._child_buttons.is_empty())
 	v._editor.insert_text_at_caret(TEXT if v.buttons.has("town") else "Castle gate • 北\nUpper landing")
 	await Maps.new().capture(h,"editor")
 	var entries: Array = v.model.entries
-	await Maps.new().click(h,v._child_buttons[0])
+	await Maps.new().press(h,KEY_ENTER)
 	h.check("Save updates one pin without geometry refresh",true,v._child.is_empty() and v.model.notes.size()==1 and is_same(entries,v.model.entries))
 	if not h.result().ok: return
 	await Maps.new().capture(h,"pin")
@@ -330,6 +330,7 @@ func shop(h, loaded: bool) -> void:
 	if not h.result().ok: return
 	var old_hit: Dictionary = v._edit_hit.duplicate(true)
 	if loaded:
+		await maps.press(h,KEY_TAB)
 		await maps.click(h,v._child_buttons[2])
 		h.check("Delete releases visible and archived text",true,v.model.notes.is_empty() and owner.memory.current().notes.is_empty())
 		if not h.result().ok: return
@@ -342,12 +343,12 @@ func shop(h, loaded: bool) -> void:
 		if h.result().ok: await burgley(h,first)
 		return
 	v._editor.text = "discard"
-	await maps.click(h,v._child_buttons[1])
+	await maps.press(h,KEY_ESCAPE)
 	h.check("Cancel discards",true,v.model.notes[0].text==TEXT)
 	await point(h,v,p,MOUSE_BUTTON_LEFT)
 	if not is_instance_valid(v._editor): h.check("reopen editor",true,false); return
 	v._editor.text = EDIT
-	await maps.click(h,v._child_buttons[0])
+	await maps.press(h,KEY_KP_ENTER)
 	h.check("edit retains identity and anchor",true,v.model.notes[0].id==n.id and v.model.notes[0].anchor==n.anchor and v.model.notes[0].text==EDIT)
 	h.check("stale delete refused",false,owner.remove_note(v.scope,n.id,v.model.visit,old_hit).ok)
 	await maps.click(h,v.buttons.exit,Vector2.INF,MOUSE_BUTTON_MIDDLE)
@@ -488,7 +489,7 @@ func burgley(h, first: String) -> void:
 	h.check("remappable note editor",true,is_instance_valid(v._editor))
 	if not h.result().ok: return
 	v._editor.insert_text_at_caret("Burgley")
-	await Maps.new().click(h,v._child_buttons[0])
+	await Maps.new().press(h,KEY_ENTER)
 	h.check("Burgley has its own note",true,v.model.notes.size()==1 and v.model.notes[0].text=="Burgley")
 	var original: Dictionary = memory.state.maps[JSON.stringify([Shop.SITE,Shop.SITE,"general-store"])]
 	h.check("independent shop identities",true,original.notes.has(first) and not memory.current().notes.has(first) and memory.state.recency.size()==1)
