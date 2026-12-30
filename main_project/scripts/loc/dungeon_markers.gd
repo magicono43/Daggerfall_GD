@@ -60,6 +60,16 @@ func prepare(definition: Dictionary, input: Dictionary, bindings: Dictionary, bl
 	version = Hash.digest({"definition":definition,"layout":input.identity,"records":landings,"returns":routes})
 	return {"ok":true,"version":version}
 
+# Only validated, placed starts qualify. Ambiguous declarations must not
+# depend on record order. This read never selects a route or a MOVE target.
+func automap_start() -> Variant:
+	var cell: Variant = null
+	for landing: Dictionary in landings.values():
+		if not landing.ok or landing.purpose != "dungeon-start": continue
+		if cell != null: return null
+		cell = preload("res://scripts/loc/automap_index.gd").half_block(landing.position)
+	return cell
+
 func candidate(route_id: String, index: int) -> Dictionary:
 	if not routes.has(route_id): return failed("missing_route","No declared route; no fallback.",route_id)
 	var route: Dictionary = routes[route_id]

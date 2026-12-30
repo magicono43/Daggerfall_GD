@@ -12,6 +12,26 @@ func run(harness: RefCounted) -> void:
 		await pillar_room()
 		return
 	var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()
+	if h.stage == "panel":
+		var control: Dictionary = mechanisms._states["placement-00001/record-00231"]
+		var panel: Dictionary = mechanisms._states["placement-00001/record-00230"]
+		var target_point: Vector3 = control.node.global_transform*control.centre
+		var approach: Array = walking.plan(Vector3(target_point.x,32.92,target_point.z))
+		var reached_control: bool = not approach.is_empty() and await walking.walk_path(approach)
+		h.check("survey reaches actual bookcase",true,reached_control)
+		if not reached_control: return
+		walking.aim_at(panel.node.global_transform*panel.centre)
+		await h.frames(74)
+		walking.aim_at(target_point)
+		await h.frames(65)
+		h.check("control selected",control.id,core.interactions.target().get("target",{}).get("id"))
+		if not h.result().ok: return
+		await show_map("panel-closed")
+		await walking.activate_door()
+		await h.frames(130)
+		h.check("concealed panel opens",true,panel.open)
+		await show_map("panel-open")
+		return
 	var required := ["placement-00001/record-00091"]
 	if h.stage == "exploration":
 		required.append_array(["placement-00001/record-00231","placement-00001/record-00230","placement-00001/record-00301","placement-00001/record-00304"])
@@ -291,12 +311,19 @@ func show_map(capture_name: String) -> void:
 	if not map.active(): return
 	h.check("opening never grants route knowledge "+capture_name,true,preload("res://scripts/data/actor_input_formats.gd").equal_input(facts,h.core.automap.memory.state))
 	if h.stage == "cave":
-		if capture_name == "automap-closed-cave": preload("res://tests/automap_micro_cases.gd").cave(h)
+		if capture_name == "automap-closed-cave":
+			preload("res://tests/automap_micro_cases.gd").cave(h)
+			var prior: Vector3 = map._visit_camera.point+map.model.origin
+			h.check("closed walk refocuses from the previous camera position",true,map.center==map.model.position and map.pivot==map.center and is_equal_approx(map.distance,prior.distance_to(map.center)) and not is_equal_approx(map.distance,map.profile.camera.distance_m))
 		var known: Dictionary = h.core.automap.memory.current().discovery
 		var shown := {}
 		for entry: Dictionary in map.model.entries: shown[entry.id] = true
 		h.check("reopening presents the currently discovered segments "+capture_name,true,not known.is_empty() and shown.size() == known.size() and shown.has_all(known.keys()))
+	if map.top_view: map.command("grid")
 	if h.timing != null and capture_name == "automap-open-cave": await h.timing.sample(h,"explored")
+	if h.stage in ["cave","live-door","panel"]:
+		for suffix: String in (["00230","00231"] if h.stage=="panel" else ["00091"]):
+			preload("res://tests/automap_marker_input.gd").surface(h,map,suffix,capture_name)
 	if DisplayServer.get_name() != "headless": await h.capture(h.host,capture_name+"-3d")
 	map.command("grid")
 	if DisplayServer.get_name() != "headless": await h.capture(h.host,capture_name)

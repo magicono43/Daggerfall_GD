@@ -1,6 +1,8 @@
 extends RefCounted
 ## LOC is the only disclosure/annotation authority. Scan results are committed
 ## synchronously behind current scope, visit and geometry fences, then released.
+signal view_invalidated
+
 const Memory = preload("res://scripts/loc/automap_memory.gd")
 const Index = preload("res://scripts/loc/automap_index.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
@@ -47,6 +49,7 @@ func ensure() -> Dictionary:
 		_cancel_scan()
 		var visited = memory.visit(c.player_actor,context.context,_policy.retention)
 		if not visited.ok: return visited
+		view_invalidated.emit()
 		revision += 1
 	if _index == null or not c.world.layout_ticket_matches(context.context.layout,_ticket):
 		var ticket: Dictionary = c.world.native_layout_ticket(context.context.layout)
@@ -118,6 +121,7 @@ func prepare_index(ticket: Dictionary) -> Dictionary:
 	if not result.ok:
 		_failed_ticket = ticket.duplicate(true); _index_failure = result.duplicate(true); return result
 	_failed_ticket.clear(); _index_failure.clear()
+	if _index != null: view_invalidated.emit()
 	_ticket = ticket.duplicate(true); _index = candidate
 	_cancel_scan()
 	memory.reconcile(_index); revision += 1
@@ -148,6 +152,7 @@ func depart(owner: RefCounted, scope: String) -> void:
 	if scope != _scope or owner not in [c.world.visit,c.world.crossing] or c.world._state.area.kind != "exterior": return
 	_cancel_scan()
 	memory.depart(_policy.retention)
+	view_invalidated.emit()
 	_index = null
 	_ticket.clear()
 	_failed_ticket.clear()
@@ -470,6 +475,7 @@ func projection(scope: String, geometry = true, previous: Dictionary = {}, incre
 	var assembly := _assembly()
 	var mechanisms: int = assembly.automap_pose_revision(_ticket) if assembly.has_method("automap_pose_revision") else -1
 	var read := {"ok":true,"session":scope,"visit":memory.state.active.visit,"layout":memory.state.active.layout,
+		"origin":c.world.spatial.translation,"dungeon":not memory.state.active.has("interior"),
 		"revision":revision,"mechanisms":mechanisms,"selection":selection_context(),
 		"position":pose.position,"forward":view.forward,"eye":view.get("eye",pose.position)}
 	if not geometry and not previous.is_empty():
@@ -513,7 +519,12 @@ func projection(scope: String, geometry = true, previous: Dictionary = {}, incre
 		var source: String = _index.segments[e.segment].source
 		if _index.segments[e.segment].compatibility == e.compatibility and transforms.get(source,{}).get("ok",false):
 			entrance = {"position":transforms[source].transform*C.unpack(e.anchor)}
-			micro.entrance = Index.half_block(entrance.position-c.world.spatial.translation)
+			# Keep the physical arrival's disclosure gate and beacon. The
+			# validated start already uses layout coordinates, before rebasing.
+			if read.dungeon and _policy.get("entrance_source","start") == "start" and _index.start_cell != null:
+				micro.entrance = _index.start_cell
+			else:
+				micro.entrance = Index.half_block(entrance.position-read.origin)
 	read.entries = entries
 	read.notes = _pins(transforms)
 	read.entrance = entrance
@@ -635,6 +646,7 @@ func retire(scope: String) -> void:
 	if _fresh.get("scope") == scope: _discard_fresh_index()
 	if scope != _scope: return
 	_cancel_scan()
+	view_invalidated.emit()
 	_scope = ""; _ticket.clear(); _index = null; _policy.clear(); _content = -1; revision = 0; _annotations = 0; measurements.clear(); memory = Memory.new()
 	_failed_ticket.clear(); _index_failure.clear()
 func save_revision(_scope_: String) -> String: return Hash.digest(memory.state)

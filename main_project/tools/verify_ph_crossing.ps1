@@ -41,6 +41,7 @@ param(
     [switch]$QuestRecovery,
     [ValidateSet('summer','edge','desert','shift','snow','art','room','return','incompatible','repair','fault','mixed','invalid','boundary')][string]$Seasonal,
     [switch]$SlopeProbe,
+    [switch]$AutomapArch,
     [switch]$VerboseEngine
 )
 if($Commerce -eq 'guild'){
@@ -93,6 +94,10 @@ if($Focus -in @('reader','outside','returned','remains-read')){
     if(!$run.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath (Join-Path $run 'crossing.json'))){throw 'Reader requires an existing owned PH crossing run with committed expected facts.'}
 }
 if(!(Test-Path -LiteralPath $run)){New-Item -ItemType Directory -Path $run | Out-Null}
+if($AutomapArch){
+    if($Focus -ne 'smoke'){throw 'Select smoke for the PH automap arch return.'}
+    New-Item -ItemType File -Path "$run/automap-arch" | Out-Null
+}
 if($GuidePrompt){New-Item -ItemType File -Path "$run/guide-prompt" | Out-Null}
 if($Focus -like 'area-*' -or $Focus -in @('town-world-expire','town-world-away','town-world-read','town-world-grab','town-world-guard','town-world-many','town-world-picked','rdb-markers','rdb-markers-read','rdb-markers-mod','rdb-markers-repair','town-notes-read','rdb-read','rdb-actions','rdb-strike','rdb-continue','rdb-outside','rdb-changed','town-auto-read','town-map-read','town-map-mod-read','town-fast-reader','town-fast-mod-read','town-crowd-reader','town-crowd-inside','town-placed-recovery','town-placed-drain','town-placed-empty','town-placed-read','town-placed-quest-read','town-crowd-mod-read','town-street','town-room','town-changed','town-failure','town-effect','town-loss','incompatible','missing-items','high-changed','poison-changed','quick-changed','lights-changed','expiry-changed','origin-changed','origin-view','origin-reload')){
     $sourceRun=[IO.Path]::GetFullPath($ReadRun)

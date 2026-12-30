@@ -87,12 +87,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			if checkpoint: await route.bookshelf_at_door(self)
 			else: await route.bookshelf_from_save(self)
 		await return_title(); return result()
-	start_scenario("border-0" if stage == "room" else ""); await wait_entry()
+	start_scenario({"room":"border-0","panel":"survey-1"}.get(stage,"")); await wait_entry()
 	# Unattended windows may start unfocused. Deliver normal focus return
 	# before the counted scan intervals, leaving every other hold intact.
 	if not fixture.get("interactive",false) and shell._focus_hold != 0: shell.focus_changed(true)
 	await frames(35)
-	check("review landing ready" if stage == "room" else "ordinary PH entry ready",true,core.snapshot().ready)
+	check("review landing ready" if stage in ["room","panel"] else "ordinary PH entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.entry = core.snapshot(); return result()
 	var owner: RefCounted = core.automap
 	var setup: Dictionary = owner.ensure(); check("real map index ready",true,setup.ok)
@@ -104,7 +104,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		observations.scan_setup = {"state":core.snapshot(),"holds":core.gates._holds.duplicate(true),"ground":shell.ground.reason,"intervals":shell.ground._sequence,"simulation":core.gates.simulation(),"view":shell.view.automap_context(core.snapshot().session),"elapsed":owner._elapsed,"window":shell.windows.top()}
 		await return_title()
 		return result()
-	if stage == "room":
+	if stage in ["room","panel"]:
 		await automap_exploration()
 		if core.snapshot().ready: await return_title()
 		return result()
@@ -194,7 +194,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "incompatible": await incompatible_checks()
 	if shell.automap_view.active(): shell.automap_view.close()
 	await return_title()
-	check("retirement releases map geometry and callbacks",true,core.automap._index == null and shell.automap_view.layer.is_empty())
+	check("retirement releases map geometry and callbacks",true,core.automap._index == null and shell.automap_view.layer.is_empty() and shell.automap_view._visit_camera.is_empty())
 	return result()
 func selected_disclosed() -> Dictionary:
 	var map: Control = shell.automap_view
@@ -250,6 +250,12 @@ func automap_controls() -> void:
 	map._child_buttons[0].pressed.emit()
 	check("oversize insertion remains editable",true,is_instance_valid(map._editor) and map._editor.has_focus() and map._editor.text.length()==int(map.profile.notes.max_chars)+1)
 	if not is_instance_valid(map._editor): return
+	await present_frames()
+	if stage=="controls":
+		var bounds: Control = map._notice.get_parent()
+		observations.long_editor = [map._popup.get_rect(),map._editor.get_rect(),map._editor.scroll_vertical,map._editor.get_total_visible_line_count(),bounds.get_rect(),map._notice.get_rect()]
+		check("long rejection wraps, scrolls and keeps readable notice above actions",true,map._editor.scroll_vertical>0 and map._notice.is_visible_in_tree() and map._notice.size.y>=7 and bounds.size.y>=map._notice.size.y and bounds.get_rect().end.y<=map._child_buttons[0].position.y)
+		if DisplayServer.get_name() != "headless": await capture(host,"automap-long-rejection")
 	map._editor.text = "Stairs and the way back"
 	map._editor.set_caret_column(map._editor.text.length())
 	await press(KEY_ENTER)
@@ -271,6 +277,21 @@ func automap_controls() -> void:
 	check("note is committed through LOC",1,owner.memory.current().notes.size())
 	map.selected = selected_disclosed(); map.edit_selection(); map._editor.text = "discard this draft"; map.back()
 	check("cancel discards transient draft",1,owner.memory.current().notes.size())
+	if stage == "controls":
+		# Detached presentation stress case. The installed localization and
+		# loose style are exercised separately by the mod stage.
+		var original: Dictionary = map.profile.text
+		map.profile.text = original.merged({"you_note":"Note de voyage\n".repeat(7),"rejected":"Texte trop long\n".repeat(7)},true)
+		map.edit_selection()
+		map._editor.insert_text_at_caret("北\n".repeat(251))
+		map.submit_note()
+		await present_frames()
+		var notice: Control = map._notice.get_parent()
+		observations.tall_editor = [map._popup.get_rect(),map._editor.get_rect(),map._editor.get_line_height(),notice.get_rect()]
+		check("tall fallback and scrollable translations fit together",true,Rect2(0,0,320,200).encloses(map._popup.get_rect()) and notice.get_rect().end.y<=map._child_buttons[0].position.y and map._editor.scroll_vertical>0 and map._editor.text.length()==502)
+		if DisplayServer.get_name() != "headless": await capture(host,"automap-tall-note")
+		map.back()
+		map.profile.text = original
 	var saved: Dictionary = owner.memory.current().notes.values()[0]
 	map.selected = {"segment":saved.segment,"compatibility":saved.compatibility,"anchor":preload("res://scripts/save/native_context.gd").unpack(saved.anchor),"position":map._entries[saved.segment].transform*preload("res://scripts/save/native_context.gd").unpack(saved.anchor),"note":saved.id,"text":saved.text}
 	map.edit_selection(); map._editor.text = "Remember the entrance stairs"; map.submit_note(); await present_frames()
@@ -285,6 +306,7 @@ func automap_controls() -> void:
 	var clicks: int = host.controller.providers.creation_art.click_submissions
 	var retired: Button = map.buttons.grid
 	var old_frame: WeakRef = weakref(map._frame)
+	var previous_pose: Transform3D = map.camera.transform
 	map.close(); check("map close preserves independent hold",false,core.gates.simulation()); core.gates.release(token,"automap-independent")
 	retired.pressed.emit()
 	shell.windows.no_ui_pause = true; await press(KEY_V)
@@ -292,12 +314,19 @@ func automap_controls() -> void:
 	map = shell.automap_view
 	check("reopen drops old frame, cue, hold and callbacks",true,old_frame.get_ref()==null and map._map.has_focus() and not map.top_view and map._held.is_empty() and host.controller.providers.creation_art.click_submissions==clicks)
 	check("live map owns UI input",true,map.active() and not core.gates.gameplay_input())
+	if stage == "controls":
+		check("panned 3D refocuses at the previous camera range",true,map.center.is_equal_approx(map.model.position) and map.camera.basis.is_equal_approx(previous_pose.basis) and is_equal_approx(map.distance,previous_pose.origin.distance_to(map.model.position)))
 	check("no-UI-pause profile keeps simulation",true,core.gates.simulation())
 	map.command("rotate_right",false,0.1); check("live orbit never becomes player look",facing,shell.view.facing)
+	var angle: float = map.yaw
 	map.close(); shell.windows.no_ui_pause = false; await press(KEY_V)
 	write(sandbox.path_join("progress.json"),JSON.stringify({"phase":"fresh-opened"}))
 	map = shell.automap_view
-	check("full reopen resets view",true,map.center.is_equal_approx(map.model.eye) and is_zero_approx(map.yaw) and map.selected.is_empty())
+	if stage == "controls":
+		check("reopen remembers yaw without selection",true,map.center.is_equal_approx(map.model.position) and map.yaw==angle and map.selected.is_empty())
+		await preload("res://tests/automap_controls_cases.gd").new().reopen(self,map)
+	else:
+		check("opt-in full reset",true,map.center.is_equal_approx(map.model.eye) and is_zero_approx(map.yaw) and map.selected.is_empty() and map._visit_camera.is_empty())
 	check("full reopen preserves viewport fitting",true,map._canvas.scale.x > 1.0 or host.get_viewport_rect().size.x <= 320)
 	micro_id = map._overlay.micromap.texture.get_instance_id()
 	var window: Window = host.get_window(); var original: Vector2i = window.size
@@ -428,6 +457,7 @@ func automap_writer() -> void:
 	map.selected = selected_disclosed(); check("native note setup has disclosed selection",false,map.selected.is_empty())
 	if map.selected.is_empty(): return
 	map.edit_selection(); map._editor.text = "Remember the entrance stairs"; map.submit_note(); map.close()
+	check("ordinary close before native load retains visit only",true,not map._visit_camera.is_empty())
 	# Fence before an eligible post-load scan, so this compares restored facts.
 	core.saves.terminal.connect(_record_save_terminal)
 	var expected: Dictionary = core.automap.memory.state.duplicate(true)
@@ -441,6 +471,7 @@ func automap_writer() -> void:
 	await load_slot(identity)
 	var hold = core.gates.acquire("automap-reader",core.snapshot().session,["simulation","input"])
 	check("native load replaced scope",true,core.snapshot().ready and core.snapshot().session != outgoing)
+	check("native replacement releases closed map camera",true,shell.automap_view._visit_camera.is_empty())
 	check("load restores exact discovery/highlights/recency/notes",true,preload("res://scripts/data/actor_input_formats.gd").equal_input(expected,core.automap.memory.state))
 	check("old-scope map callbacks rejected",false,core.automap.edit_note(outgoing,{"segment":"none","compatibility":"none","anchor":Vector3.ZERO},"stale").ok)
 	core.gates.release(hold,"automap-reader")
@@ -496,6 +527,8 @@ func install_automap_mod(invalid: bool) -> void:
 	var p: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/automap.json")).entries[0].value
 	p.scan.range_m = -1 if invalid else 12; p.retention.cap = 7; p.colors.background = "192b36"; p.background = "solid"; p.labels.note = "My notes"; p.labels.exit = "Leave"; p.mode_labels.cutout = "Stone view"; p.keys.rotate_left = KEY_Z
 	p.notes.max_chars = 96
+	p.entrance_source = "arrival"
+	p.micromap.entrance = "ee7733ff"
 	p.text.teleporter_in = "portail (entrée)"
 	p.text.teleporter_out = "portail (sortie)"
 	p.colors.teleporter_in = "37ffd9"
@@ -511,7 +544,7 @@ func install_automap_mod(invalid: bool) -> void:
 	p.tooltip = {"delay_s":0.1,"ink":"eeaa33","background":"101039fa"}
 	p.help.rotate_left = "Tourner ({rotate_left})"
 	p.shortcut_labels.zoom_out = "Vue large"
-	p.text.you_note = "Ma note"
+	p.text.you_note = "Ma note pour retrouver la sortie du donjon"
 	p.text.save = "Garder"
 	p.text.cancel = "Retour"
 	p.text.rejected = "Note de {limit} signes maximum."
@@ -532,16 +565,19 @@ func install_automap_mod(invalid: bool) -> void:
 		write(directory.path_join("grid-export.json"),JSON.stringify({"domain":"media.assets","path":"exports","operation":"add","entries":[{"id":"grid","value":grid_export}]}))
 		write(directory.path_join("grid-target.json"),JSON.stringify({"domain":"media.assets","path":"targets","operation":"add","entries":[{"id":p.art.grid,"value":grid_target}]}))
 	if stage == "rdb-markers-mod":
+		p.micromap.enabled = false
 		p.retention.cap = 1
 		p.notes.max_chars = 12
 		p.keys.note = KEY_J
 		p = {"view":p.view,"notes":p.notes,"retention":p.retention,"keys":p.keys,
-			"text":p.text,"colors":p.colors,"scan":p.scan}
+			"text":p.text,"colors":p.colors,"scan":p.scan,"micromap":p.micromap}
 	if stage == "invalid-assets": p.art.frame = "missing.automap-image"
 	write(root.path_join("Mods/Automap/automap.json"),JSON.stringify({"domain":"loc.automap","path":"profiles","operation":"patch","entries":[{"id":"default","value":p}]}))
 	var scan: Dictionary = p.scan.duplicate(); scan.range_m = -1 if invalid else 10
 	var loose := {"scan":scan}
 	if stage in ["mod","mod-preview"]:
+		loose.dungeon_reopen = "reset"
+		loose.note_style = {"input":"ffb73b","caret":"c7fdeaff"}
 		loose.colors = p.colors.duplicate()
 		loose.colors.ink = "57f0c9"
 	write(root.path_join("Overrides/automap.json"),JSON.stringify({"domain":"loc.automap","path":"profiles","operation":"patch","entries":[{"id":"default","value":loose}]}))
@@ -596,6 +632,20 @@ func automap_mod_checks() -> void:
 	check("trusted whole view is probed and instantiated",true,_map_factory.calls >= 2)
 	check("modded grid art and hit region move together",true,shell.automap_view._grid.position == Vector2(8,145) and shell.automap_view.buttons.grid.position == Vector2(8,145))
 	var validator = preload("res://scripts/data/automap_profile.gd").new()
+	check("policy winners and identity",true,read.record.fields.entrance_source.provider=="automap.fixture" and read.record.fields.dungeon_reopen.provider=="@loose" and read.record.identity.local=="profiles#default" and map.profile.dungeon_reopen=="reset" and map.profile.entrance_source=="arrival")
+	var legacy: Dictionary = read.record.value.duplicate(true)
+	for field in ["entrance_source","dungeon_reopen","note_style"]: legacy.erase(field)
+	var resolved := preload("res://scripts/data/automap_profile.gd").resolved(legacy)
+	check("omitted optional fields retain valid stock defaults",true,validator.validate_record("default",legacy)=="" and resolved.dungeon_reopen=="refocus" and resolved.entrance_source=="start" and resolved.note_style.input=="e3df00")
+	var source := {"provider":"test.style","file":"style.json","version":"1.0.0","root":sandbox}
+	var patch: Dictionary = bad_patch.duplicate(true)
+	for fields: Dictionary in [{"entrance_source":"exit"},{"dungeon_reopen":true},{"note_style":{"input":"ffffff"}},{"note_style":{"input":"00ff00","caret":"xx000000"}},{"micromap":false},{"navigation":null},{"notes":{"max_chars":23,"unknown":1}},{"text":{"save":"Save"}}]:
+		patch.entries[0].value = fields
+		var invalid: Dictionary = registry.apply_contribution(base,JSON.stringify(patch).to_utf8_buffer(),source)
+		check("reject without partial publication "+str(fields),true,not invalid.ok and invalid.kind=="invalid" and registry.content_ticket()==ticket and registry.query("loc.automap","profiles","default").record==read.record)
+	patch.entries[0].value = {"note_style":map.profile.note_style,"dungeon_reopen":"refocus"}
+	var retry: Dictionary = registry.apply_contribution(base,JSON.stringify(patch).to_utf8_buffer(),source)
+	check("corrected candidate retains stable ID, lock and unrelated winner",true,retry.ok and retry.resources["loc.automap:profiles"].records.default.identity==read.record.identity and retry.resources["loc.automap:profiles"].records.default.fields.scan.provider=="@loose" and registry.content_ticket()==ticket)
 	check("overridden opening camera and mode",true,map.mode == 0 and is_equal_approx(map.distance,19.0) and is_equal_approx(map.camera.fov,49.0))
 	check("mod micromap is relocated and recolored",true,map._overlay.micromap.get_rect() == Rect2(32,55,35,35) and map.profile.micromap.inner == "14d79aff")
 	check("resolved alternate clear reaches shader",true,map._materials.values().all(func(m): return m.get_meta("automap_upper").get_shader_parameter("camera_clear") == Color("336688")))
@@ -635,6 +685,7 @@ func automap_mod_checks() -> void:
 	map.selected = selected_disclosed()
 	await map_mouse_button(map.buttons.note,MOUSE_BUTTON_LEFT,1)
 	check("optional note control uses published child text",true,is_instance_valid(map._editor) and map._child_buttons[0].text == "Garder" and map._child_buttons[1].text == "Retour")
+	check("loose style and long localized prompt reach editor",true,is_instance_valid(map._editor) and map._editor.get_theme_color("font_color")==Color("ffb73b") and map._editor.get_theme_color("caret_color")==Color("c7fdeaff") and map._editor.get_meta("accessible_label")=="Ma note pour retrouver la sortie du donjon" and map._editor.position.x==14)
 	if is_instance_valid(map._editor):
 		if map is ComposingView:
 			var prior_notes: Dictionary = core.automap.memory.current().notes.duplicate(true)
@@ -652,6 +703,7 @@ func automap_mod_checks() -> void:
 		map._editor.text = "  "
 		map.submit_note()
 		check("localized rejection keeps original text",true,map._editor.text == "  " and map._notice.text == "Note de 96 signes maximum.")
+		if DisplayServer.get_name() != "headless": await capture(host,"automap-mod-editor")
 		await map_mouse_button(map._child_buttons[1],MOUSE_BUTTON_LEFT,1)
 		await Pointer.inspect(self,map.buttons.note,"mod-note-return",false,Color(map.profile.colors.ink))
 	var stale: Button = map.buttons.grid

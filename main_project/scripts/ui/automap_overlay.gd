@@ -34,7 +34,7 @@ func sync() -> void:
 
 # DFU Automap.UpdateMicroMapTexture uses a lower-left origin, one block of
 # padding before the minimum and a square at least seven blocks across.
-# Cells cover the whole layout. Only the player and valid arrival are pinned.
+# Cells cover the whole layout. Only the player and permitted entrance are pinned.
 static func micro_image(micro: Dictionary, style: Dictionary) -> Image:
 	var low := Vector2i((Vector2(micro.player) * 0.5).floor())
 	var high := low

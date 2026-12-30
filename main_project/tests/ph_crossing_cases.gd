@@ -690,6 +690,9 @@ func _play() -> void:
 	if not await _aim_door(): check("actual arch at approach",true,false); return
 	if stage in ["trip","growth"]: await _observe_frames("approach")
 	if rendered: await capture(host,"approach")
+	if stage=="smoke" and FileAccess.file_exists(sandbox.path_join("automap-arch")):
+		await load("res://tests/automap_crossing.gd").new().arch(self)
+		return
 	if stage in ["smoke","bend","upper","corridor"]: return
 	if origin_cases != null:
 		await origin_cases.play(self)

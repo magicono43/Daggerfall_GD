@@ -1397,7 +1397,9 @@ func automap_sources(ticket: Dictionary) -> Dictionary:
 		var prototype: Dictionary = runtime.sources[key].prototype
 		sources[key] = {"identity":b.identity.duplicate(true),"transform":b.transform,"prototype":prototype,"material":material,
 			"discovery_unit":_discovery_unit(b,prototype)}
-	return {"ok":true,"sources":sources,"cells":runtime.cells,"version":current.layout_version,"classic_grid":current.get("classic_grid",false)}
+	var markers: RefCounted = _prepared_markers if _prepared.get("ticket") == ticket else _markers
+	return {"ok":true,"sources":sources,"cells":runtime.cells,"start_cell":markers.automap_start() if markers != null else null,
+		"version":current.layout_version,"classic_grid":current.get("classic_grid",false)}
 
 # DFU builds separate renderers for uncombined dungeon models. A classic
 # room kit can span multiple storeys, so its original planes stay distinct.

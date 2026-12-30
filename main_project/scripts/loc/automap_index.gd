@@ -12,6 +12,7 @@ const BLOCK_METRES := Frame.GRID_SIDE * Frame.CLASSIC_METRES
 const C = preload("res://scripts/save/native_context.gd")
 var segments = {}
 var sources = {}
+var start_cell: Variant # Layout-local half-block or null. Never a 3D target.
 var cells := {} # Layout footprint only. No segment IDs, transforms or discovery.
 var faces = {}
 var face_trees = {} # Immutable per-prototype leaf lookup; current index lifetime.
@@ -124,6 +125,7 @@ func attach_sources(input: Dictionary) -> bool:
 		row.material = input.sources[key].get("material")
 		row.collision_index = input.sources[key].prototype.get("climb_mesh")
 	cells = input.get("cells",{}).duplicate()
+	start_cell = input.get("start_cell")
 	return true
 
 func prepare(input: Dictionary) -> Dictionary:

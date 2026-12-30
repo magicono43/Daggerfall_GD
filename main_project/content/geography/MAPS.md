@@ -61,6 +61,30 @@ controller shoulders to select, Y to inspect and Confirm to act. Forgetting
 a dungeon removes its connections. Explore to find old pins and use a
 gate again to relearn its direction.
 
+The parchment grows and scrolls for longer notes. Stock accepts up to
+500 characters. Correct a rejected draft in place. An existing longer
+note stays intact if a mod lowers the limit.
+
+The little dungeon outline points north. Green marks the ordinary start
+once the arrival is disclosed. Red shows you and wins on overlap. In
+Privateer's Hold the New Game landing differs from that start. The 3D
+green beacon still leads to the actual arrival.
+
+Close and reopen V during the same dungeon visit to face the same
+direction and refocus on your current position. Top keeps its height.
+3D uses the old camera's distance to you, so panning or walking can
+change the zoom. Space switches cameras. Right-click the compass to
+reset the active view or the grid to reset just its pivot. Leaving or
+loading clears both remembered views.
+
+In the following package or a loose patch, add `"entrance_source":"arrival"`
+and/or `"dungeon_reopen":"reset"` inside `value` for the earlier behavior.
+Defaults are `"start"` and `"refocus"`. Set `"note_style":{"input":"e3df00","caret":"9a8600c8"}`
+for editable RGB and caret RGBA. Each of these fields is optional.
+Supply complete groups when replacing `micromap` (including `enabled`
+and `entrance`), `navigation`, `text` or `note_style`. See the
+[shipped values](../ui/automap.json). Keep `profiles` and `default` stable.
+
 ### Automap package example
 
 In a disposable profile, put this in `Mods/Waymarks/mod.json`.

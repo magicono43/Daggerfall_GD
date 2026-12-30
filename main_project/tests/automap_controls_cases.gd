@@ -259,6 +259,12 @@ func _gestures() -> void:
 		_map._editor.text = "Cancel this draft"
 		_map._editor.set_caret_column(4)
 		await _h.press(KEY_RIGHT)
+		_h.observations.short_editor = [_map._popup.get_rect(),_map._editor.get_rect(),_map._editor.get_caret_draw_pos()]
+		_h.check("centered inline 308 by 44 SPOP and blinking caret",true,_map._popup.get_rect()==Rect2(6,78,308,44) and _map._editor.caret_blink and _map._editor.get_caret_draw_pos().x > 0)
+		if DisplayServer.get_name() != "headless": await _h.capture(_h.host,"automap-short-note")
+		await _gesture(_map._editor.get_global_rect().end-Vector2(8,8),MOUSE_BUTTON_LEFT)
+		_h.check("inline click puts caret at end",_map._editor.text.length(),_map._editor.get_caret_column())
+		_map._editor.set_caret_column(5)
 		_h.check("editing preserves the pointer style and caret",true,_map._editor.get_caret_column()==5 and _map._editor.get_theme_stylebox("focus") is StyleBoxEmpty)
 		await _h.map_chord(KEY_TAB | KEY_MASK_SHIFT,1)
 		var cancel: Button = _map._child_buttons[1]
@@ -275,6 +281,69 @@ func _gestures() -> void:
 	if not _map._child.is_empty(): _map.back()
 	await _gesture(picked.pixel,MOUSE_BUTTON_MIDDLE,Vector2.ZERO,true)
 	_h.check("double middle centers the picked leaf",true,_map.center.distance_to(picked.hit.position) < 0.001)
+
+func reopen(h: RefCounted, map: Control) -> void:
+	map.command("tilt_down",false,0.2)
+	map.command("zoom_out",false,0.1)
+	map.command("left",false,0.1)
+	map.command("fov_up",false,0.1)
+	map.command("wireframe")
+	var previous: Transform3D = map.camera.transform
+	var fov: float = map.camera.fov
+	map.command("grid")
+	map.command("zoom_in",false,0.04)
+	map.command("rotate_right",false,0.15)
+	map.command("up",false,0.1)
+	map.command("right",false,0.3)
+	map.command("left",true,0.3)
+	map.command("slice_up",false,0.1)
+	var overhead: Transform3D = map.camera.transform
+	var viewport: WeakRef = weakref(map._viewport)
+	map.close()
+	await h.present_frames(3)
+	h.check("closed releases render resources",true,viewport.get_ref()==null and map._nodes.is_empty() and map._frame==null and map._portal_pan.is_empty())
+	h.key(KEY_V,true)
+	for i in 12:
+		if DisplayServer.get_name()=="headless": await h.frames(1)
+		else: await RenderingServer.frame_post_draw
+		if map.active(): break
+	h.key(KEY_V,false)
+	if not map.active(): h.check("reopened top mode",true,false); return
+	var player: Vector3 = map.model.position
+	var bearing := floori(fposmod(-rad_to_deg(map.yaw),360.0)*258.0/360.0)
+	overhead.origin.x = player.x
+	overhead.origin.z = player.z
+	for phase in ["first","settled"]:
+		h.check(phase+" bearing and overhead picking ray",true,map._compass.scroll==bearing and map.screen_point(player).distance_to(map._map.size/2)<0.01)
+		h.check(phase+" top refocus and correct grid, pivot, mode and slice",true,map.top_view and map.mode==1 and map._grid.texture==map._controls._grid_flat and map.pivot==player and map.camera.transform.is_equal_approx(overhead) and is_equal_approx(map.slice_y,map.model.eye.y+0.2))
+		await h.present_frames(3)
+	map.command("recenter")
+	h.check("active top reset",true,map.top_view and is_zero_approx(map.yaw) and map.distance==map.profile.navigation.top_m)
+	map.command("grid")
+	h.check("3D pitch yaw range and FOV survive independent reset",true,map.camera.basis.is_equal_approx(previous.basis) and is_equal_approx(map.distance,previous.origin.distance_to(player)) and map.camera.fov==fov and map.center==player and map.pivot==player and map._grid.texture==map._controls._grid_3d)
+	map.command("compass",true)
+	h.check("active reset keeps render mode and FOV",true,map.mode==1 and map.camera.fov==fov and map.center==map.model.eye and is_zero_approx(map.yaw))
+	var snapshot: Dictionary = map._visit_camera.duplicate()
+	var shifted := preload("res://scripts/ui/automap_view.gd").new()
+	var offset := Vector3(-512,64,256)
+	shifted.scope = map.scope
+	shifted.model = map.model.duplicate()
+	shifted.model.origin += offset
+	shifted.model.position += offset
+	shifted.profile = map.profile
+	shifted._visit_camera = snapshot.duplicate()
+	shifted._refocus()
+	h.check("layout-relative cameras survive origin shift",true,shifted.pivot==player+offset and is_equal_approx(shifted.center.y+shifted.distance,overhead.origin.y+offset.y) and is_equal_approx(shifted._saved_camera[false].distance,previous.origin.distance_to(player)))
+	shifted.model.layout = "replaced"
+	shifted._refocus()
+	h.check("incompatible layout discards camera",true,shifted._visit_camera.is_empty())
+	shifted.free()
+	h.check("refused duplicate open preserves last close",true,not h.shell.open_automap().ok and snapshot==map._visit_camera)
+	map.model.visit = "obsolete"
+	map.poll()
+	h.check("stale projection cannot replace the good camera",true,not map.active() and snapshot==map._visit_camera)
+	await h.press(KEY_V)
+	h.check("same valid view retries",true,map.active() and map.top_view and map.camera.transform.is_equal_approx(overhead))
 
 func _move(point: Vector2) -> void:
 	var motion := InputEventMouseMotion.new()

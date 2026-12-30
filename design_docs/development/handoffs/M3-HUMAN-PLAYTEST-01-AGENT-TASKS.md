@@ -1,13 +1,13 @@
 # M3 human playtest 01 · Agent assignments
 
-December 28, 2026 · Repository reviewed at `db48f667` · **13 assignments covering 18 player observations. Assignments A through F are complete and 7 remain open.** The numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). [M3 stays open for playtesting](../MILESTONES.md#m3) and M4 is on hold.
+December 28, 2026 · Repository reviewed at `db48f667` · **13 assignments covering 18 player observations. Assignments A through G are complete and 6 remain open.** The numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). [M3 stays open for playtesting](../MILESTONES.md#m3) and M4 is on hold.
 
 ## How to assign the work
 
 Give one agent one letter and the shared rules below. Use the original item numbers in results. Each checkbox is independently reviewable. Copy this instruction and substitute the letter you want.
 
 ```text
-Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follow the shared rules and carry out assignment G only. Check current code and evidence first. Fix confirmed in-scope defects and implement the requested changes for that assignment. Preserve investigation-only limits. End with focused verification, a mod support review and a short manual retest.
+Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follow the shared rules and carry out assignment H only. Check current code and evidence first. Fix confirmed in-scope defects and implement the requested changes for that assignment. Preserve investigation-only limits. End with focused verification, a mod support review and a short manual retest.
 ```
 
 | Order | Assignment | Reports | First decision |
@@ -18,15 +18,15 @@ Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follo
 | Complete | [D · Outdoor slopes](#d-outdoor-slopes) | 4 | See walking, descent and terrain grip checks |
 | Complete | [E · Stealth practice](#e-stealth-practice) | 16 | Seven uses earned, one point on qualifying sleep |
 | Complete | [F · Indoor World Map](#f-indoor-world-map) | 13 | Stock indoor refusal and optional browsing |
-| Review | [G · Pointer focus](#g-pointer-focus) | 5, 14b | Retest tutorial answers and automap navigation |
+| Complete | [G · Pointer focus](#g-pointer-focus) | 5, 14b | Mouse, keyboard and controller feedback |
+| Human review | [H · Dungeon automap](#h-dungeon-automap) | 14a, c, d, e | Check start, editor and camera separately. Door display unchanged. |
 | Next | [M · Two UI removals](#m-two-ui-removals) | 11, 15 | Small independent cleanup |
-| Then | [H · Dungeon automap](#h-dungeon-automap) | 14a, c, d, e | Check anchor, camera and notes separately |
 | Then | [I · Journal and notebook](#i-journal-and-notebook) | 8, 9 | Restore four views and real note metadata |
 | Then | [J · Parchment and skill text](#j-parchment-and-skill-text) | 6, 7 | Measure layout and glyphs |
 | Then | [K · Book reader](#k-book-reader) | 10 | Restore scrolling and keep illustrated books |
 | Then | [L · Paperdoll background](#l-paperdoll-background) | 12 | Compare matching race, form and settings |
 
-**Coordination.** The user selected G next. Keep G before H for automap controls. Preserve F’s journal map links in I and its shortcut handling in M. Coordinate shared parchment work in G, H, I and J. Keep J's Info popup separate from K's reader. Use separate working copies or agree on file ownership. Serialize timing, desktop focus and rendered input.
+**Coordination.** The user selected H next. Preserve G’s pointer and navigation behavior in the automap and note editor. Preserve F’s journal map links in I and its shortcut handling in M. Coordinate shared parchment work in H, I and J. Keep J's Info popup separate from K's reader. Use separate working copies or agree on file ownership. Serialize timing, desktop focus and rendered input.
 
 ### Shared rules for every assignment
 
@@ -111,15 +111,19 @@ Compare matched seed, pose, population, render settings and cache state. Capture
 
 [Standalone implementation prompt for Assignment G](M3-PLAYTEST-01-G-POINTER-FOCUS-PROMPT.md)
 
-[Implementation, targeted checks and retest](../evidence/M3-PLAYTEST-01-G-2026-12-29.md) · **Implemented for human review. Acceptance pending.**
+[Implementation, targeted checks and retest](../evidence/M3-PLAYTEST-01-G-2026-12-29.md) · **User confirmed Assignment G complete on December 29, 2026 EST through `647098e5`.**
 
-- [ ] **5 · Remove yellow keyboard focus frames after mouse use on tutorial and quest choices.** Check opening and restored prompts, Yes/No and a multi-choice case. Follow `quest/message_delivery.gd` → `ui/dungeon_message.gd`, including deferred focus and sprite styles. Cover `opening_cases.gd`.
-- [ ] **14b · Apply the same rule to dungeon map controls** in `ui/automap_view.gd` and its child dialogs. Include the explicit mouse `grab_focus()` in `ui/automap_controls.gd`. Extend `automap_controls_cases.gd`.
+- [x] **5 · Remove yellow keyboard focus frames after mouse use on tutorial and quest choices.** Check opening and restored prompts, Yes/No and a multi-choice case. Follow `quest/message_delivery.gd` → `ui/dungeon_message.gd`, including deferred focus and sprite styles. Cover `opening_cases.gd`.
+- [x] **14b · Apply the same rule to dungeon map controls** in `ui/automap_view.gd` and its child dialogs. Include the explicit mouse `grab_focus()` in `ui/automap_controls.gd`. Extend `automap_controls_cases.gd`.
 - Reuse the [pointer versus navigation precedent](../evidence/PH-14-STARTING-GOLD-FOCUS-2026-12-06.md). Inspect the first settled frame after a click **without moving the mouse**. Keyboard or controller navigation must restore visible focus, then mouse use hides it again. Preserve hover, pressed state, focus order, caret, keyboard confirmation, cancellation and exactly one choice. Avoid disabling focus globally.
 
 ## H Dungeon automap
 
-Use [prior comparison](../evidence/PH-DUNGEON-AUTOMAP-DFU-2026-12-19.md), [notes evidence](../evidence/IMP-026-3-NOTES-2026-12-24.md), `automap_micro_cases.gd` and `automap_marker_input.gd`. Coordinate focus with G.
+[Evidence, captures and short retest](../evidence/M3-PLAYTEST-01-H-2026-12-29.md) · **December 29, 2026 EST.** 14a, 14c and 14d implemented for review. 14e investigation only. The player’s choice on door display remains open. Checkboxes await human acceptance.
+
+[Standalone implementation prompt for Assignment H](M3-PLAYTEST-01-H-DUNGEON-AUTOMAP-PROMPT.md)
+
+Use [prior comparison](../evidence/PH-DUNGEON-AUTOMAP-DFU-2026-12-19.md), [notes evidence](../evidence/IMP-026-3-NOTES-2026-12-24.md), `automap_micro_cases.gd` and `automap_marker_input.gd`. Preserve [G’s accepted focus behavior](../evidence/M3-PLAYTEST-01-G-2026-12-29.md).
 
 - [ ] **14a · Correct the entrance pixel.** In PH the player reports green at upper left versus lower right within the corresponding DFU block. Move the red player marker clear first. DFU `Game/Automap.cs` → `UpdateMicroMapTexture` uses `dungeon.StartMarker`. Our `loc/automap.gd` records a ray below the arrival pose. Compare those coordinates before changing `loc/automap_index.gd` half-block flooring or the Y flip in `ui/automap_overlay.gd`. Fix the first mismatch. Keep [LOC-018](../../design/systems/LOC/LOC-018.md) discovery and the full outline. Correct only the displayed anchor or projection. Preserve the actual entry, player overlay and return routing. Test a second layout and negative coordinates. No PH-specific offset or global flip based on one example.
 - [ ] **14c · Match the map note editor.** Compare DFU's input box to `ui/automap_view.gd` and `ui/parchment_entry.gd`. Match frame, text, caret, actions and dismissal. Preserve multiline text, map anchors, edit/delete, cancellation, teleporter notes and native reload.

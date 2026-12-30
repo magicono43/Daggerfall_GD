@@ -66,6 +66,7 @@ func reader(h) -> void:
 	await portals(h,v)
 	if h.stage == "rdb-markers-read" and h.result().ok: await overview(h,v)
 	if h.stage == "rdb-markers-mod" and h.result().ok:
+		h.check("mod hides only the raster",true,not v.profile.micromap.enabled and v._overlay.micromap==null and not v.model.entries.is_empty())
 		h.check("trusted view, translated package and loose scan",true,h.map_factory.calls>=2 and v.profile.text.teleporter_in=="portail (entrée)" and v.profile.colors.connection=="33f1ac" and owner._policy.notes.max_chars==12 and owner._policy.scan.range_m==10 and owner._policy.retention.cap==1)
 		var original: Dictionary = memory.current().notes.duplicate(true)
 		await Maps.new().press(h,KEY_J)
@@ -90,6 +91,39 @@ func reader(h) -> void:
 
 const Mouse = preload("res://tests/automap_marker_input.gd")
 const Maps = preload("res://tests/map_cases.gd")
+
+func arch(h) -> void:
+	var maps := Maps.new()
+	await h.frames(75)
+	await maps.press(h,KEY_V)
+	var v: Control = h.shell.automap_view
+	h.check("actual exit opens dungeon map",true,v.active())
+	if not v.active(): return
+	Mouse.surface(h,v,"00172","arch")
+	await maps.capture(h,"arch")
+	v.command("rotate_right",false,135.0/v.profile.camera.rotate_dps)
+	Mouse.surface(h,v,"00172","arch-facing")
+	await maps.capture(h,"arch-facing")
+	v.command("right",false,0.12)
+	await maps.press(h,KEY_ESCAPE)
+	var saved: Dictionary = v._visit_camera.duplicate()
+	h.core.world.visit.faults.exit = true
+	var refused: bool = await h._cross("exit",false)
+	h.core.world.visit.faults.clear()
+	h.check("rejected departure retains closed camera",true,refused and not saved.is_empty() and v._visit_camera==saved)
+	if not h.result().ok or not await h._cross("exit"): return
+	h.check("committed departure releases closed camera",true,v._visit_camera.is_empty())
+	if not await h._walk_outside() or not await h._cross("enter"): return
+	await h.frames(42)
+	await maps.press(h,KEY_V)
+	h.check("ordinary return opens fresh perspective",true,v.active() and v.center==v.model.eye and is_zero_approx(v.yaw) and not v.top_view)
+	if not v.active(): return
+	var micro: Dictionary = v.model.micromap
+	h.check("PH ordinary return shares the lower right start",true,micro.player==Vector2i(1,0) and micro.get("entrance")==Vector2i(1,0))
+	var image := preload("res://scripts/ui/automap_overlay.gd").micro_image(micro,v.profile.micromap)
+	h.check("red covers green at correct arch texel","ff0000ff",image.get_pixel(5,9).to_html())
+	await maps.capture(h,"return-overlap")
+	await maps.press(h,KEY_ESCAPE)
 
 func point(h, v: Control, p: Vector2, button := 0) -> void:
 	var at: Vector2 = (v._map.get_global_transform_with_canvas()*p).round()
@@ -248,6 +282,7 @@ func add_pin(h,v: Control) -> void:
 	await point(h,v,target,MOUSE_BUTTON_LEFT)
 	h.check("editor focus",true,is_instance_valid(v._editor) and v._editor.has_focus())
 	if not h.result().ok: return
+	h.check("shared compact editor",Rect2(6,78,308,44),v._popup.get_rect())
 	v._editor.insert_text_at_caret(TEXT if v.buttons.has("town") else "Castle gate • 北\nUpper landing")
 	await Maps.new().capture(h,"editor")
 	var entries: Array = v.model.entries
@@ -348,6 +383,7 @@ func revisit(h, evict: bool) -> void:
 	var entry := preload("res://scripts/save/native_context.gd").unpack(h.expected["rdb-read"].state.point)
 	h.check("exit approach",true,await h._approach(false,entry))
 	if not h.result().ok or not await course._leave(h): return
+	h.check("Castle departure clears closed view",true,h.shell.automap_view._visit_camera.is_empty())
 	if not await terrain._settle(h): return
 	if evict:
 		# Force one more genuine dungeon visit under the published cap of one.
@@ -377,6 +413,16 @@ func revisit(h, evict: bool) -> void:
 	if not h.result().ok: return
 	if not evict:
 		h.check("remembered pair and note",true,read.routes.size()==1 and read.notes.size()==1 and memory.current().routes==before.routes and not memory.current().highlights.has(read.notes[0].segment))
+		await h.frames(40)
+		await Maps.new().press(h,KEY_V)
+		var v: Control = h.shell.automap_view
+		h.check("Castle return resets view",true,v.active() and v.center==v.model.eye and not v.top_view and v.mode==2)
+		if not v.active(): return
+		var point: Vector3 = h.shell.placement.snapshot().position-w.spatial.translation
+		var expected := Vector2i(floori(point.x/25.6),floori(-point.z/25.6))
+		h.observations.castle_start = [point,expected,v.model.micromap.get("entrance"),owner._index.start_cell]
+		h.check("generated layout start and ordinary return agree",true,v.model.micromap.get("entrance")==expected and owner._index.start_cell==expected)
+		await Maps.new().press(h,KEY_ESCAPE)
 		return
 	h.check("archive without coordinates or pins",true,read.routes.is_empty() and read.notes.is_empty() and owner.notes_archive(w._scope,read.visit).notes==[before.notes.values()[0].text])
 	h.doorway = w._state.traversal.doorway
@@ -398,8 +444,11 @@ func burgley(h, first: String) -> void:
 	var w: RefCounted = h.core.world
 	h.observations.placements = []
 	if not await terrain._settle(h): return
-	if not await stage_at(h,Vector3(1490,118.32,810)): return
-	if not await terrain._settle(h): return
+	# As in Settlement._auto_street, sample current ground for the short
+	# Burgley setup. A fixed Y here can miss the streamed terrain.
+	for marker in [Vector2(270,405),Vector2(686,544),Vector2(1070,744),Vector2(1490,810)]:
+		if not await terrain._place(h,marker.x,marker.y,90): return
+		if not await terrain._settle(h): return
 	var room := Shop.new()
 	room.site = Shop.AUTO
 	if not await room._settle_streets(h,"generated"): return

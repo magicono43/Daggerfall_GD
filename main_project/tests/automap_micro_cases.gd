@@ -12,7 +12,9 @@ static func opening(h: RefCounted) -> void:
 	var style: Dictionary = map.profile.micromap
 	var panel: TextureRect = map._overlay.micromap
 	h.check("opening MOVE position maps to the northwest half-block",Vector2i(0,1),data.player)
-	h.check("actual disclosed arrival coincides at the opening",data.player,data.get("entrance"))
+	var physical: bool = h.stage in ["mod","mod-preview"]
+	h.check("physical arrival stays below the opening player",true,not map.model.entrance.is_empty() and Index.half_block(map.model.entrance.position-map.model.origin)==Vector2i(0,1))
+	h.check("independent PH start 1135/496 or explicit physical override",Vector2i(0,1) if physical else Vector2i(1,0),data.get("entrance"))
 	h.check("initial micromap shows all five PH blocks before exploring the borders",PH_CELLS,data.cells)
 	var discovery: Dictionary = h.core.automap.memory.current().discovery
 	var earned_only: bool = map._entries.size() == discovery.size()
@@ -25,9 +27,19 @@ static func opening(h: RefCounted) -> void:
 		h.check("micromap uses the selected logical rectangle",Rect2(style.rect[0],style.rect[1],style.rect[2],style.rect[3]),panel.get_rect())
 		h.check("micromap point sampling ignores hit testing",true,panel.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST and panel.mouse_filter == Control.MOUSE_FILTER_IGNORE)
 		var image := Overlay.micro_image(data,style)
-		h.check("overlap places the player above the entrance",Color(style.player).to_html(),image.get_pixel(4,8).to_html())
+		h.check("opening player at 510/1672 wins any overlap",Color(style.player).to_html(),image.get_pixel(4,8).to_html())
+		h.check("ordinary start pixel at lower right",Color(style.inner if physical else style.entrance).to_html(),image.get_pixel(5,9).to_html())
+		if physical:
+			var separated := data.duplicate()
+			separated.player = Vector2i.ZERO
+			h.check("published arrival color with player clear on detached raster","ee7733ff",Overlay.micro_image(separated,style).get_pixel(4,8).to_html())
 		if DisplayServer.get_name() != "headless" and h.timing == null:
 			h.check("rendered opening texture matches the full footprint",true,panel.texture.get_image().get_data() == image.get_data())
+			var frame: Image = map.get_viewport().get_texture().get_image()
+			var rect := panel.get_global_rect()
+			for pixel: Vector2 in [Vector2(4,8),Vector2(5,9)]:
+				var sample := Vector2i(rect.position+rect.size*(pixel+Vector2.ONE*0.5)/14)
+				h.check("final client pixel "+str(sample),image.get_pixelv(Vector2i(pixel)).to_html(false),frame.get_pixelv(sample).to_html(false))
 	if h.stage in ["smoke","controls","mod-preview"]:
 		_live_reads(h,map)
 		_pixels(h,style)
@@ -46,10 +58,10 @@ static func cave(h: RefCounted) -> void:
 	var style: Dictionary = map.profile.micromap
 	h.check("cave exploration preserves the same footprint",PH_CELLS,data.cells)
 	h.check("ordinary walk crosses the half-block toward the cave door",Vector2i.ZERO,data.player)
-	h.check("arrival stays at the opening on cave reopen",Vector2i(0,1),data.get("entrance"))
+	h.check("start stays at the arch on cave reopen",Vector2i(1,0),data.get("entrance"))
 	var image := Overlay.micro_image(data,style)
-	h.check("arrival remains north of player after the cave walk",true,
-		image.get_pixel(4,8).to_html() == Color(style.entrance).to_html() and image.get_pixel(4,9).to_html() == Color(style.player).to_html())
+	h.check("start stays east of player after the cave walk",true,
+		image.get_pixel(5,9).to_html() == Color(style.entrance).to_html() and image.get_pixel(4,9).to_html() == Color(style.player).to_html())
 
 static func _live_reads(h: RefCounted, map: Control) -> void:
 	var owner: RefCounted = h.core.automap
@@ -73,6 +85,30 @@ static func _live_reads(h: RefCounted, map: Control) -> void:
 	h.check("stale live poll fails",false,owner.projection(map.scope,false,prior).ok)
 
 static func _pixels(h: RefCounted, style: Dictionary) -> void:
+	var markers := preload("res://scripts/loc/dungeon_markers.gd").new()
+	# Translate a copy of the real placed binding one block west. Keep the
+	# identity and source guard intact, with no route or gameplay commitment.
+	var assembly: Node = h.shell.dungeon_assembly
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry_layout.json")).entries[0].value.data.arrivals
+	layout.routes = []
+	layout.landings = layout.landings.filter(func(entry): return entry.id == "ordinary-start")
+	var landing: Dictionary = layout.landings[0]
+	var key: String = landing.placement+"/"+landing.record
+	var binding: Dictionary = assembly._committed.bindings[key].duplicate(true)
+	binding.transform = binding.transform.translated(Vector3(-51.2,0,0))
+	var source: Dictionary = assembly._markers.landings[landing.id].source
+	var blocks := {landing.guard.block:{"identity":binding.definition,"definition":{"environment_observation":{"source_input":source}}}}
+	var input := {"identity":assembly._committed.layout}
+	var prepared := markers.prepare(layout,input,{key:binding},blocks,Callable(),Callable())
+	h.check("same guarded ID follows changed layout transform",true,prepared.ok and markers.automap_start()==Vector2i(-1,0) and assembly._markers.automap_start()==Vector2i(1,0))
+	landing.guard.transform.position[0] += 1
+	h.check("mismatched source guard cannot publish a cell","incompatible_marker",markers.prepare(layout,input,{key:binding},blocks,Callable(),Callable()).get("kind"))
+	h.check("missing start falls back",null,markers.automap_start())
+	markers.landings.a = {"ok":true,"purpose":"dungeon-start","position":Vector3(-25.6,0,-25.6)}
+	markers.landings.b = {"ok":false}
+	h.check("validated placed start on boundary",Vector2i(-1,1),markers.automap_start())
+	markers.landings.b = markers.landings.a.duplicate()
+	h.check("ambiguous starts fall back",null,markers.automap_start())
 	h.check("half-block floor at negative coordinates",Vector2i(-1,-1),Index.half_block(Vector3(-25.6,0,0.001)))
 	h.check("half-block floor beyond negative boundary",Vector2i(-2,1),Index.half_block(Vector3(-25.601,0,-25.6)))
 	var placements := {}

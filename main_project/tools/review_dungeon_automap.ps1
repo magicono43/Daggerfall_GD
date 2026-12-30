@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('smoke','markers','controls','reopen','modes','styles','child-reopen','cave','live-door','room','exploration','bookshelf','writer','reader','mod','mod-preview','invalid','invalid-assets','incompatible','preview')][string]$Stage='preview',
+    [ValidateSet('smoke','markers','controls','reopen','modes','styles','child-reopen','cave','live-door','room','panel','exploration','bookshelf','writer','reader','mod','mod-preview','invalid','invalid-assets','incompatible','preview')][string]$Stage='preview',
     [switch]$Interactive,
     [switch]$CapturePerformance,
     [switch]$ThroughCave,
@@ -38,6 +38,7 @@ try {
     foreach($course in $stages){
         $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-automap-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title / checked PH fixture / focused automap'}}
         if($Stage -eq 'room'){$fixture.inputs.input_sequence='PH fixture border-0 / lower pillar room / V'}
+        if($Stage -eq 'panel'){$fixture.inputs.input_sequence='PH survey-1 / bookshelf control / V'}
         $fixture.capture_performance=[bool]$CapturePerformance
         if($ThroughCave){$fixture.through_cave=$true}
         $fixturePath=Join-Path $run ($course+'-fixture.json')

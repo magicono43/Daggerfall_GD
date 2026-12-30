@@ -9,6 +9,7 @@ const SHORTCUTS = ["pivot_reset","focus","cutout","wireframe","transparent","bac
 const MODIFIERS = KEY_MASK_SHIFT | KEY_MASK_CTRL | KEY_MASK_ALT
 const D = preload("res://scripts/magic/definitions.gd")
 # Compatibility only. Full v1 replacements can predate these optional groups.
+const NOTE_STYLE = {"input":"e3df00","caret":"9a8600c8"}
 const TOOLTIP = {"delay_s":1,"background":"404040d2","ink":"e6e6c8"}
 const SHORTCUT_LABELS = {"slice_up":"Raise slice","slice_down":"Lower slice","zoom_in":"Zoom in","zoom_out":"Zoom out","recenter":"Reset view","pivot_reset":"Reset axis","focus":"Toggle focus","cutout":"Cutout","wireframe":"Wireframe","transparent":"Transparent","background_original":"Original background","background_black":"Black background","background_red":"Red background","background_purple":"Purple background","pivot_left":"Axis left","pivot_right":"Axis right","pivot_forward":"Axis forward","pivot_backward":"Axis back","turn_left":"Turn left","turn_right":"Turn right","tilt_up":"Tilt up","tilt_down":"Tilt down","fov_up":"Increase perspective","fov_down":"Decrease perspective"}
 const MICROMAP = {"enabled":true,"qol":true,"rect":[32,60,28,28],"border":"fab403ff","inner":"d487d0ff","yellow":"ffeb04ff","entrance":"00ff00ff","player":"ff0000ff"}
@@ -30,6 +31,9 @@ static func resolved(value: Dictionary) -> Dictionary:
 	var result := value.duplicate()
 	result.colors = EXTRA_COLORS.merged(PORTAL_COLORS).merged(value.colors,true)
 	result.colors.camera_clear = value.colors.get("camera_clear","314d79")
+	result.note_style = value.get("note_style",NOTE_STYLE)
+	result.dungeon_reopen = value.get("dungeon_reopen","refocus")
+	result.entrance_source = value.get("entrance_source","start")
 	result.tooltip = value.get("tooltip",TOOLTIP)
 	result.shortcut_labels = value.get("shortcut_labels",SHORTCUT_LABELS)
 	result.navigation = value.get("navigation",NAVIGATION)
@@ -49,10 +53,14 @@ func validate_record(id: String, v: Dictionary) -> String:
 		var problem := preload("res://scripts/data/place_map_profile.gd").validate(v.places)
 		if not problem.is_empty(): return problem
 		fields.append("places")
-	for field in ["optional_controls","navigation","micromap","text","tooltip","shortcut_labels","discovery"]:
+	for field in ["optional_controls","navigation","micromap","text","tooltip","shortcut_labels","discovery","entrance_source","dungeon_reopen","note_style"]:
 		if v.has(field): fields.append(field)
 	if v.get("discovery","triangles") not in ["classic-pieces","triangles"]: return "Unknown dungeon discovery granularity."
 	if id != "default" or not D.keys(v,fields) or v.schema != VERSION or not D.IDs.valid_id(v.view) or v.background not in ["stone","solid"]: return "Complete automap profile required."
+	if v.get("entrance_source","start") not in ["start","arrival"]: return "Invalid micromap entrance source."
+	if v.get("dungeon_reopen","refocus") not in ["refocus","reset"]: return "Invalid dungeon reopen policy."
+	var note: Variant = v.get("note_style",NOTE_STYLE)
+	if not D.keys(note,NOTE_STYLE.keys()) or not _hex(note.input,6) or not _hex(note.caret,8): return "Invalid note input RGB or caret RGBA."
 	var tip: Variant = v.get("tooltip",TOOLTIP)
 	if not D.keys(tip,TOOLTIP.keys()) or not _hex(tip.background,8) or not _hex(tip.ink,6) or not preload("res://scripts/data/casting_rules.gd").number(tip.delay_s,0,10):
 		return "Invalid automap tooltip style or delay."

@@ -55,6 +55,7 @@ func build(view: Control, frame: Texture2D, grid: Texture2D, compass: Texture2D,
 	# ActionChangeAutomapGridMode selects AMAP01 only on a return from top.
 	_grid_flat = _region(frame,STOCK.grid)
 	_grid_3d = grid
+	_switched = view._visit_camera.get("switched",false)
 	view._grid = _picture(_grid_flat,_rect("grid"))
 	var box := preload("res://scripts/ui/automap_compass.gd").new()
 	var area := _rect("compass")

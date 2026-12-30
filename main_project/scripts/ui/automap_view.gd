@@ -11,12 +11,15 @@ var _markers: Node3D
 var _hover_point := Vector2.INF
 var _background: ColorRect
 var _saved_camera := {}
+var _visit_camera := {}
+var _remember := false
 var _focus_beacon := 0
 var _portal_pan := {}
 var _fov := 45.0
 var _closing := ""
 var _reader: TextEdit
 var _notice: Label
+var _rejected_text := ""
 var shell: RefCounted
 var layer = ""
 var scope = ""
@@ -70,6 +73,7 @@ func _ready() -> void:
 	name = "DungeonAutomap"; z_index = 26; mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); hide(); shell.core.retiring.connect(retire)
 	shell.action_input.controller_changed.connect(_release_controller)
+	shell.core.automap.view_invalidated.connect(_forget_visit)
 func active() -> bool:
 	return not layer.is_empty() and shell.windows.top().get("id") in [layer,_child]
 func open() -> Dictionary:
@@ -95,6 +99,9 @@ func open() -> Dictionary:
 	_saved_camera.clear()
 	_focus_beacon = 0
 	_reset_camera()
+	_remember = read.dungeon and profile.dungeon_reopen == "refocus"
+	if _remember and not _visit_camera.is_empty():
+		_refocus()
 	_frame = preload("res://scripts/ui/navigation_frame.gd").new()
 	build(frame.texture,grid.texture,compass.texture,strip.texture)
 	show()
@@ -102,7 +109,12 @@ func open() -> Dictionary:
 	_map.grab_focus()
 	return {"ok":true}
 func retire(session: String) -> void:
+	if _visit_camera.get("session") == session: _forget_visit()
 	if scope == session: clear()
+func _forget_visit() -> void:
+	_visit_camera.clear()
+	_remember = false
+
 func clear() -> void:
 	_portal_pan.clear()
 	_epoch += 1; hide(); layer = ""; scope = ""; _child = ""; selected.clear(); model.clear(); profile.clear(); _held.clear(); _down.clear(); _entries.clear(); _nodes.clear(); _materials.clear(); _shaders.clear(); _child_buttons.clear(); _edit_hit.clear(); _edit_note = ""; _drag = 0
@@ -114,6 +126,8 @@ func clear() -> void:
 	_canvas = null; _viewport = null; camera = null; _popup = null; _editor = null; _return_focus = null; buttons.clear()
 	_size = Vector2.ZERO; _ui_scale = -1.0
 	_saved_camera.clear()
+	_motion = Vector2.ZERO
+	_remember = false
 	_closing = ""
 	if _controls != null: _controls.clear()
 	_controls = null
@@ -122,6 +136,7 @@ func clear() -> void:
 	_markers = null
 	_hover_point = Vector2.INF
 	_reader = null
+	_rejected_text = ""
 	_notice = null
 	_shield = null
 	_background = null
@@ -133,8 +148,13 @@ func clear() -> void:
 	_compass = null
 	_entry_groups.clear(); _group_members.clear()
 func close() -> void:
+	_close(true)
+
+func _close(remember: bool) -> void:
 	if not active(): return
 	if not _child.is_empty(): dismiss(false)
+	if remember and _remember and shell.core.automap.current(scope):
+		_store_view()
 	shell.windows.close(layer,true); clear(); shell.action_input.native_handoff(); shell.schedule_render()
 func back() -> void:
 	if not _child.is_empty(): dismiss()
@@ -288,6 +308,7 @@ func refresh() -> void:
 		_viewport.size = Vector2i(maxi(318,int(318*factor)),maxi(169,int(169*factor*1.2)))
 		update_camera()
 func recenter() -> void:
+	_visit_camera.clear()
 	_saved_camera.clear()
 	_focus_beacon = 0
 	top_view = false
@@ -306,17 +327,64 @@ func _reset_camera() -> void:
 	pitch = 90.0 if top_view else float(profile.camera.pitch_deg)
 	slice_y = model.eye.y+float(profile.camera.slice_bias_m)
 
+func _camera_state() -> Dictionary:
+	return {"center":center,"pivot":pivot,"distance":distance,"yaw":yaw,"pitch":pitch}
+
+func _apply_camera(state: Dictionary) -> void:
+	center = state.center
+	pivot = state.pivot
+	distance = state.distance
+	yaw = state.yaw
+	pitch = state.pitch
+
+# Only an ordinary close writes this snapshot. Keep positions in the layout
+# frame so a floating-origin shift while closed cannot look like player travel.
+func _store_view() -> void:
+	var active_camera := _camera_state()
+	var other: Dictionary = _saved_camera.get(not top_view,{})
+	var overhead := active_camera if top_view else other
+	var perspective := other if top_view else active_camera
+	var eye: Vector3 = model.eye-model.origin
+	var height: float = profile.navigation.top_m
+	var top_yaw := 0.0
+	if not overhead.is_empty():
+		height = overhead.center.y-model.origin.y+overhead.distance
+		top_yaw = overhead.yaw
+	else:
+		height += eye.y
+	var angle: float = perspective.get("pitch",profile.camera.pitch_deg)
+	var bearing: float = perspective.get("yaw",0.0)
+	var back := Basis.from_euler(Vector3(-deg_to_rad(angle),bearing,0)).z
+	var point: Vector3 = perspective.get("center",model.eye)-model.origin
+	point += back*float(perspective.get("distance",profile.camera.distance_m))
+	_visit_camera = {"session":scope,"visit":model.visit,"layout":model.layout,"address":model.selection.address,
+		"top":top_view,"mode":mode,"fov":_fov,"switched":_controls._switched,
+		"height":height,"top_yaw":top_yaw,"point":point,"yaw":bearing,"pitch":angle}
+
+func _refocus() -> void:
+	var saved := _visit_camera
+	if saved.session != scope or saved.visit != model.visit or saved.layout != model.layout or saved.address != model.selection.address:
+		_visit_camera.clear()
+		return
+	top_view = saved.top
+	mode = saved.mode
+	_fov = saved.fov
+	var player: Vector3 = model.position
+	var above: float = saved.height+model.origin.y-player.y
+	var top_distance := clampf(above,100.5,maxf(profile.navigation.top_m,profile.camera.maximum_m))
+	var overhead := {"center":player+Vector3.UP*(above-top_distance),"pivot":player,
+		"distance":top_distance,"yaw":saved.top_yaw,"pitch":90.0}
+	var range_m: float = saved.point.distance_to(player-model.origin)
+	var perspective := {"center":player,"pivot":player,"distance":range_m,"yaw":saved.yaw,"pitch":saved.pitch}
+	_apply_camera(overhead if top_view else perspective)
+	_saved_camera[not top_view] = perspective if top_view else overhead
+
 func _switch_grid() -> void:
 	# DFU keeps two independent cameras and rotation axes, but one slice.
-	var previous := [center,pivot,distance,yaw,pitch]
+	var previous := _camera_state()
 	top_view = not top_view
 	if _saved_camera.has(top_view):
-		var restore: Array = _saved_camera[top_view]
-		center = restore[0]
-		pivot = restore[1]
-		distance = restore[2]
-		yaw = restore[3]
-		pitch = restore[4]
+		_apply_camera(_saved_camera[top_view])
 	else:
 		var ceiling: float = slice_y
 		_reset_camera()
@@ -583,11 +651,18 @@ func poll() -> void:
 	var read: Dictionary = shell.core.automap.projection(scope,false,model,true)
 	if not read.ok or read.visit != model.visit or read.layout != model.layout:
 		shell.message = profile.text.context_changed
-		close()
+		_close(false)
 		return
 	if read.get("unchanged",false): return
 	_clear_hover()
 	_portal_pan.clear()
+	var shift: Vector3 = read.origin-model.origin
+	if shift != Vector3.ZERO:
+		center += shift
+		pivot += shift
+		for other: Dictionary in _saved_camera.values():
+			other.center += shift
+			other.pivot += shift
 	var height_delta: float = read.eye.y-model.eye.y
 	slice_y += height_delta
 	if read.revision != model.revision:
@@ -604,7 +679,7 @@ func poll() -> void:
 		elif read.entries.size() != _entries.size() or read.entries.any(func(e): return not _entries.has(e.id)):
 			# A provider can retire a transform without changing disclosure.
 			var full: Dictionary = shell.core.automap.projection(scope)
-			if not full.ok: close(); return
+			if not full.ok: _close(false); return
 			model = full
 			rebuild_geometry()
 		else:
@@ -624,6 +699,7 @@ func poll() -> void:
 			_markers.sync(model,_entries,profile.colors,slice_y)
 			_draw_world()
 		if not is_zero_approx(height_delta): update_materials()
+	if shift != Vector3.ZERO: update_camera()
 	if _beacons.sync(model,pivot,profile.colors,yaw): _draw_world()
 	_overlay.sync()
 	if not selected.is_empty():
@@ -684,7 +760,7 @@ func _cancel_input() -> void:
 	_motion = Vector2.ZERO
 	_closing = ""
 
-func child(title: String) -> bool:
+func child(title: String, editing := false) -> bool:
 	if not active() or not _child.is_empty(): return false
 	var opened: Dictionary = shell.windows.open("automap-child",scope,{"hide_hud":true})
 	if opened.kind != "applied": return false
@@ -702,6 +778,9 @@ func child(title: String) -> bool:
 	var parchment: StyleBox = shell.host.controller.providers.creation_art.parchment_style()
 	if parchment != null: _popup.add_theme_stylebox_override("panel",parchment)
 	_shield.add_child(_popup)
+	if editing:
+		_notice = _draft_label("")
+		return true
 	ink(_popup,title,Rect2(15,12,274,10))
 	_notice = ink(_popup,"",Rect2(15,109,274,18),true)
 	return true
@@ -731,6 +810,7 @@ func dismiss(revalidate := true) -> void:
 	_shield = null
 	_popup = null
 	_notice = null
+	_rejected_text = ""
 	_reader = null
 	_editor = null
 	_child_buttons.clear()
@@ -763,19 +843,24 @@ func _text_area(value: String, editable: bool) -> TextEdit:
 	area.editable = editable
 	area.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	area.context_menu_enabled = false
-	area.add_theme_constant_override("line_spacing",2)
+	area.add_theme_constant_override("line_spacing",0 if editable else 2)
 	area.add_theme_font_size_override("font_size",7)
 	var display := _display(value)
 	area.add_theme_font_override("font",display.font)
-	area.add_theme_color_override("font_color",Color(profile.colors.ink))
+	area.add_theme_color_override("font_color",Color(profile.note_style.input if editable else profile.colors.ink))
 	area.add_theme_color_override("font_readonly_color",Color(profile.colors.ink))
-	area.add_theme_color_override("caret_color",Color(profile.colors.ink))
+	area.add_theme_color_override("caret_color",Color(profile.note_style.caret if editable else profile.colors.ink))
+	if editable:
+		area.caret_blink = true
+		area.caret_blink_interval = 0.3
+		area.add_theme_color_override("selection_color",Color("715329"))
+		area.add_theme_color_override("font_selected_color",Color(profile.note_style.input))
 	for state in ["normal","read_only","focus"]:
 		var style_box := StyleBoxFlat.new()
-		style_box.bg_color = Color("251d12") if state != "focus" else Color.TRANSPARENT
+		style_box.bg_color = Color.TRANSPARENT if editable or state == "focus" else Color("251d12")
 		style_box.border_color = Color(profile.colors.ink)
 		style_box.set_border_width_all(1 if state == "focus" else 0)
-		style_box.set_content_margin_all(4)
+		style_box.set_content_margin_all(1 if editable else 4)
 		area.add_theme_stylebox_override(state,style_box)
 	_frame.styled(area)
 	area.text = value if editable else display.text
@@ -799,29 +884,97 @@ func inspect() -> void:
 func edit_selection() -> void:
 	if selected.has("portal"): _follow(selected); return
 	if selected.is_empty(): archive(); return
-	if not child(profile.text.you_note): return
+	if not child(profile.text.you_note,true): return
 	_edit_hit = selected.duplicate(true)
 	_edit_note = selected.get("note","")
 	_edit_hit.merge(model.selection,true)
 	_editor = _text_area(selected.get("text",""),true)
+	_editor.set_meta("accessible_label",profile.text.you_note)
+	_editor.set_caret_line(_editor.get_line_count()-1)
+	_editor.set_caret_column(_editor.get_line(_editor.get_caret_line()).length())
 	_editor.text_changed.connect(_draft_changed)
+	_editor.text_set.connect(_draft_changed)
 	child_button(profile.text.save,15,submit_note)
-	child_button(profile.text.cancel,204,dismiss)
-	if not _edit_note.is_empty(): child_button(profile.text.remove,110,delete_draft)
+	child_button(profile.text.cancel,208,dismiss)
+	if not _edit_note.is_empty(): child_button(profile.text.remove,112,delete_draft)
+	# SPOP has ten-pixel margins. The native prompt adds (5,8).
+	# Give long translations their own row without narrowing the draft.
+	var prompt := _draft_label(profile.text.you_note)
+	var bounds := prompt.get_parent() as ScrollContainer
+	var width := prompt.get_theme_font("font").get_string_size(prompt.text,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x
+	if width <= 120 and not prompt.text.contains("\n"):
+		bounds.position.y = 18
+		bounds.size = Vector2(ceilf(width)+1,10)
+		_editor.position = Vector2(17+bounds.size.x,17)
+	else:
+		bounds.position.y = 8
+		bounds.size.y = _label_height(prompt)
+		_editor.position = Vector2(14,bounds.position.y+bounds.size.y+2)
+	_editor.size.x = 294-_editor.position.x
+	_layout_draft()
 	_editor.grab_focus()
+
+func _draft_label(value: String) -> Label:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.position.x = 15
+	scroll.size.x = 278
+	_popup.add_child(scroll)
+	var label := ink(scroll,value,Rect2(0,0,278,10),true)
+	label.clip_text = false
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return label
+
+func _label_height(label: Label) -> float:
+	var font := label.get_theme_font("font")
+	var breaks := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	return clampf(ceilf(font.get_multiline_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,278,7,-1,breaks).y)+2,10,40)
+
+func _layout_draft() -> void:
+	# One inline row for a short note. TextEdit owns wrapping, scrolling,
+	# native selection, IME and hit testing even when the draft is rejected.
+	var rows := clampi(_editor.get_total_visible_line_count(),1,7)
+	var old_height := _editor.size.y
+	var bounds := _notice.get_parent() as ScrollContainer
+	bounds.visible = not _notice.text.is_empty()
+	if bounds.visible: bounds.size.y = _label_height(_notice)
+	# Nine parchment tiles fit vertically. Reserve space for both translated
+	# labels and the buttons even when a fallback glyph raises the line box.
+	var notice_height := bounds.size.y+2 if bounds.visible else 0.0
+	var available := 198-_editor.position.y-2-notice_height-15
+	var line_height := maxi(1,_editor.get_line_height())
+	rows = mini(rows,maxi(1,floori((available-3)/line_height)))
+	_editor.size.y = clampf(line_height*rows+3,10,available)
+	bounds.position.y = _editor.position.y+_editor.size.y+2
+	var bottom := bounds.position.y+notice_height
+	var height := maxf(44,ceilf((bottom+15)/22)*22)
+	_popup.size = Vector2(308,height)
+	_popup.position = (Vector2(320,200)-_popup.size)*0.5
+	for button: Button in _child_buttons:
+		button.position.y = height-16
+		button.size.y = 12
+	if old_height != _editor.size.y:
+		_editor.scroll_vertical = 0
+		_editor.adjust_viewport_to_caret()
 
 func _draft_changed() -> void:
 	if _editor == null: return
 	var font: Font = _display(_editor.text).font
 	if _editor.get_theme_font("font") != font: _editor.add_theme_font_override("font",font)
-	_notice.text = ""
+	# A queued change from the submitted paste may arrive after rejection.
+	if not _notice.text.is_empty() and _editor.text != _rejected_text:
+		_notice.text = ""
+		_rejected_text = ""
+	_layout_draft()
 
 func _rejection(result: Dictionary) -> String:
 	if result.has("reason"): shell.core.diagnostic.emit(result.reason)
 	return profile.text.rejected.format({"limit":int(profile.notes.max_chars)})
 
 func _rejected(result: Dictionary) -> void:
+	_rejected_text = _editor.text
 	_notice.text = _lettering(_notice,_rejection(result))
+	_layout_draft()
 	_editor.grab_focus()
 
 func _composing() -> bool:

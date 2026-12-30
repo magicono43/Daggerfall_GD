@@ -7,6 +7,8 @@
     "discovery":"classic-pieces",
     "retention":{"cap":5,"unlimited":false,"discovery_carryover":true,"highlight_carryover":false},
     "notes":{"max_chars":500},
+    "note_style":{"input":"e3df00","caret":"9a8600c8"},
+    "entrance_source":"start","dungeon_reopen":"refocus",
     "camera":{"distance_m":21.540659,"minimum_m":1,"maximum_m":300,"pitch_deg":21.801409,"pan_mps":50,"rotate_dps":150,"height_mps":25,"slice_bias_m":0.2},
     "navigation":{"mode":"transparent","fov":45,"top_fov":15,"top_m":150,"turn_dps":50,"pivot_mps":10,"fov_dps":50,"zoom_speed":3,"wheel_step":0.06},
     "micromap":{"enabled":true,"qol":true,"rect":[32,60,28,28],"border":"fab403ff","inner":"d487d0ff","yellow":"ffeb04ff","entrance":"00ff00ff","player":"ff0000ff"},

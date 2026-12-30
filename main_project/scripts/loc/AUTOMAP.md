@@ -6,8 +6,9 @@ for the generated classic gate and [maps](../../content/geography/MAPS.md)
 for outdoor and travel interfaces. Live QUEST marks remain open.
 Execution evidence and remaining gates belong in
 [original delivery](../../../design_docs/development/evidence/IMP-026-DUNGEON-AUTOMAP-2026-12-10.md),
-[DFU fidelity follow-up](../../../design_docs/development/evidence/PH-DUNGEON-AUTOMAP-DFU-2026-12-19.md)
-and [placed geometry discovery](../../../design_docs/development/evidence/PH-AUTOMAP-PIECES-2026-12-19.md).
+[DFU fidelity follow-up](../../../design_docs/development/evidence/PH-DUNGEON-AUTOMAP-DFU-2026-12-19.md),
+[placed geometry discovery](../../../design_docs/development/evidence/PH-AUTOMAP-PIECES-2026-12-19.md)
+and [playtest H](../../../design_docs/development/evidence/M3-PLAYTEST-01-H-2026-12-29.md).
 
 ## Ownership, disclosure and lifetime
 
@@ -39,6 +40,7 @@ name, reused segment, table index or similar geometry is permitted.
 | Unfinished fan | LOC uses the next bearing and current source keys to select a survey | Selection, failure, interruption, visit or layout change, retirement |
 | Unfinished survey | LOC tests up to eight more candidates from the current player view | Completion, stale view, changed mechanism, interruption or scope loss |
 | UI camera, selection, focus and draft | Current opening and child return / UI only | Full close or scope retirement; Cancel discards the draft |
+| Last closed dungeon camera pair | Built-in UI refocus on compatible reopen, no SAVE | Replaced on ordinary close. Released on departure, load, incompatible view or layout, or retirement. |
 | Map meshes/materials and independent render world | Present authorized geometry / UI/AV only | View close/retirement; immutable subdivision arrays end with index |
 | Coarse cells and live pose projection | LOC derives the complete block footprint and permitted markers for stock and replacement views | Cells expire with their assembly and index. Replace the detached projection on changes and drop it with the view. |
 
@@ -246,9 +248,17 @@ on full reads. Idle and pose-only reads skip the copy.
 Only compatible discovered triangles feed 3D meshes, selection and notes.
 Each marker is the floor of (X, −Z) divided by 25.6 m. A point-filtered
 square at least 14×14 texels paints the footprint, then the permitted
-arrival and player. The player takes priority on overlap. Raw start and
+entrance and player. The player takes priority on overlap. Raw start and
 exit markers stay private. Footprint, raster, live pose cursors, edge flags
 and anchors used only for drawing stay out of SAVE.
+
+For dungeons the index attaches the half-block of the unique successful
+`dungeon-start` landing from the selected assembly's validated marker set.
+Its placed pose precedes WORLD translation. Never ask for a different route.
+Only publish that cell where a current, compatible, disclosed physical
+arrival already qualifies. Missing or multiple qualified starts use that
+arrival, as do buildings. Subtract WORLD translation from live points
+before flooring. Preserve the arrival for the 3D beacon and focus cycle.
 
 ## Publication and customization
 
@@ -277,6 +287,9 @@ legacy seven-color group and original command set also work in patches.
 
 | Optional v1 field | Consumer and compatibility |
 | --- | --- |
+| `entrance_source` | LOC uses `start` by default. Select `arrival` for the physical arrival pixel. |
+| `dungeon_reopen` | Built-in dungeon view uses `refocus` by default. Select `reset` for fresh cameras every opening. |
+| `note_style` | Editable `input` RGB and `caret` RGBA. Defaults E3DF00 and 9A8600C8. Supply both together. The existing ink controls prompts, actions and focus. |
 | `discovery` | LOC uses `classic-pieces` in the stock profile. Select `triangles` for individual three-metre leaves. Older complete profiles without this field retain individual leaves. A patch to `scan` does not replace this choice. |
 | `optional_controls` | Array drawn from mode, note, inspect and help. Stock supplies an empty list. A complete older record without the field shows all four. Only displayed controls receive hits, focus and overlap checks. Grid wins the one-column DFU compass overlap. |
 | `navigation` | Opening mode, perspective angles, top height, pivot/turn rates, zoom, wheel fraction and FOV step rate. Values use metres, degrees and seconds. |
@@ -309,7 +322,8 @@ different image.
 Stock art uses `automap.frame` / AMAP00I0.IMG and `automap.grid` / AMAP01I0.IMG
 through existing bounded IMG and media adapters. Required assets do not silently
 substitute another image. Stock fresh open/recenter centers on actual player pose;
-full close resets camera state. Child return preserves valid camera/selection and
+active reset preserves the other camera, render mode and 3D FOV.
+Child return preserves valid camera/selection and
 focus. Multiline notes require explicit Save; Enter is text, Cancel discards the
 draft, owner rejection keeps it. Text composition remains with TextEdit.
 Stock Tab cycles disclosed beacons then eligible pins and pairs in key order.
@@ -323,6 +337,25 @@ grid or Exit opens help, changes mode or browses notes respectively. Ctrl-click
 inspects. Left/right/middle double clicks edit, delete or position the axis,
 and center. The map's main action and Back dismiss on a fresh release.
 Escape in a draft cancels unless text composition is active.
+
+On ordinary close the built-in dungeon view retains one pair of camera
+values for its current instance, locked profile, session, address, layout
+and visit. Reopen replaces top X/Z and aims the saved 3D direction at
+the player using the old camera's distance to that player. Use layout
+coordinates for both. Reset both pivots and eye-relative slice, keeping
+active mode, FOV, bearing and grid presentation. No camera motion,
+viewport, render resources, selection or draft survives close.
+LOC signals `view_invalidated` on visit change, replacement index,
+committed departure and retirement. Failed opens and stale polls cannot
+update the remembered pair. Native load starts fresh. Whole replacement
+views own their presentation and receive no scene state from a previous
+provider.
+
+The shared indoor editor starts at 308×44 logical pixels. It reflows
+on edits and rejection, with scrollable long text. Save, Cancel and
+Delete act on release. A queued paste notification for the rejected
+text cannot erase the reason. Changing the draft clears that reason.
+Inspection, archive and help retain their own reader.
 
 The built-in view and its children share [navigation frame visibility](../ui/navigation_frame.gd)
 for one opening. Mouse presses and nonzero motion suppress the focus
