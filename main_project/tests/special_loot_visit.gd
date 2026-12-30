@@ -21,13 +21,20 @@ static func _stage(id: String, count := 1) -> Dictionary:
 	return {"id":id,"pool":id,"mode":"guaranteed","count":count,"chance":100,"provenance":PROVENANCE}
 
 func install(mods: RefCounted, mode: String) -> bool:
-	if mode != "special-items" and not load("res://tests/enchanted_inventory_cases.gd").install(mods): return false
+	if mode != "special-items" and not mode.begins_with("book-info") and not load("res://tests/enchanted_inventory_cases.gd").install(mods): return false
 	var root: String = mods.root.path_join("Mods/SpecialLoot")
 	var manifest := {"manifest_version":1,"id":KEY,"name":"Special loot course","version":"1.0.0",
 		"capabilities":["data.loot-v1"],"content":["add.json","profiles.json"]}
 	var pools := []
 	var stages := []
+	if mode == "book-info-mod" and not Reading.install_info(mods): return false
+	if mode.begins_with("book-info"):
+		forced.clear()
+		for profile in Reading.INFO_BOOKS:
+			pools.append(_pool("sample-"+profile,profile))
+			stages.append(_stage("sample-"+profile))
 	for name: String in BASES:
+		if mode.begins_with("book-info") and name not in ["recipe","dose","candle"]: continue
 		pools.append(_pool("sample-"+name,BASES[name]))
 		if name != "dose": stages.append(_stage("sample-"+name,3 if name == "candle" else 1))
 	if mode == "quick-loose":
@@ -288,6 +295,16 @@ func setup(h) -> bool:
 		h.check("real archer opt-out",true,archers > 0)
 	var pile: Dictionary = treasure.values()[0]
 	var rows: Array = c.items.collections._records(pile.container)
+	if h.stage == "book-info-entry":
+		for row: Dictionary in rows:
+			if row.profile == "book-84" and await _take(h,pile.id,row):
+				return await _reading.entry(h,row)
+		return false
+	if h.stage.begins_with("book-info"):
+		for row: Dictionary in rows:
+			if row.profile in Reading.INFO_BOOKS or row.profile in [BASES.recipe,BASES.candle]:
+				if not await _take(h,pile.id,row): return false
+		return await _reading.info(h)
 	var selected := {}
 	var candles := []
 	for r: Dictionary in rows:

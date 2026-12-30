@@ -1,13 +1,13 @@
 # M3 human playtest 01 · Agent assignments
 
-December 28, 2026 · Repository reviewed at `db48f667` · **13 assignments covering 18 player observations. Assignments A through H are complete and 5 remain open.** The numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). [M3 stays open for playtesting](../MILESTONES.md#m3) and M4 is on hold.
+December 28, 2026 · Repository reviewed at `db48f667` · **13 assignments covering 18 player observations. Assignments A through I are complete and 4 remain open.** The numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). [M3 stays open for playtesting](../MILESTONES.md#m3) and M4 is on hold.
 
 ## How to assign the work
 
 Give one agent one letter and the shared rules below. Use the original item numbers in results. Each checkbox is independently reviewable. Copy this instruction and substitute the letter you want.
 
 ```text
-Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follow the shared rules and carry out assignment I only. Check current code and evidence first. Fix confirmed in-scope defects and implement the requested changes for that assignment. Preserve investigation-only limits. End with focused verification, a mod support review and a short manual retest.
+Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follow the shared rules and carry out assignment J only. Check current code and evidence first. Fix confirmed in-scope defects and implement the requested changes for that assignment. Preserve investigation-only limits. End with focused verification, a mod support review and a short manual retest.
 ```
 
 | Order | Assignment | Reports | First decision |
@@ -20,13 +20,13 @@ Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follo
 | Complete | [F · Indoor World Map](#f-indoor-world-map) | 13 | Stock indoor refusal and optional browsing |
 | Complete | [G · Pointer focus](#g-pointer-focus) | 5, 14b | Mouse, keyboard and controller feedback |
 | Complete | [H · Dungeon automap](#h-dungeon-automap) | 14a, c, d, e | Start, note editor and camera accepted. Door display unchanged. |
-| Review | [I · Journal and notebook](#i-journal-and-notebook) | 8, 9 | [Four views, dated notes and HUD messages](../evidence/M3-PLAYTEST-01-I-2026-12-29.md) |
+| Complete | [I · Journal and notebook](#i-journal-and-notebook) | 8, 9 | [Four views, dated notes and HUD messages](../evidence/M3-PLAYTEST-01-I-2026-12-29.md) |
+| Review | [J · Parchment and skill text](#j-parchment-and-skill-text) | 6, 7 | [Fitting Info and seven-pixel skill rows](../evidence/M3-PLAYTEST-01-J-2026-12-30.md) |
 | Next | [M · Two UI removals](#m-two-ui-removals) | 11, 15 | Small independent cleanup |
-| Then | [J · Parchment and skill text](#j-parchment-and-skill-text) | 6, 7 | Measure layout and glyphs |
 | Then | [K · Book reader](#k-book-reader) | 10 | Restore scrolling and keep illustrated books |
 | Then | [L · Paperdoll background](#l-paperdoll-background) | 12 | Compare matching race, form and settings |
 
-**Coordination.** The user selected I next. Preserve F’s journal map links, G’s pointer and keyboard focus and H’s automap editor. Keep F’s shortcut handling in M. Coordinate shared parchment work with J. Keep J's Info popup separate from K's reader. Use separate working copies or agree on file ownership. Serialize timing, desktop focus and rendered input.
+**Coordination.** The user selected J next. Keep J’s Inventory Info popup separate from K’s book reader. Preserve G’s pointer and navigation behavior, H’s automap editor and I’s journal parchment. Keep F’s shortcut handling in M. Use separate working copies or agree on file ownership. Serialize timing, desktop focus and rendered input.
 
 ### Shared rules for every assignment
 
@@ -134,21 +134,24 @@ Use [prior comparison](../evidence/PH-DUNGEON-AUTOMAP-DFU-2026-12-19.md), [notes
 
 ## I Journal and notebook
 
-**Implemented for review, 2026-12-29.** [Checks, screenshots and retest](../evidence/M3-PLAYTEST-01-I-2026-12-29.md).
-The boxes below remain open for human acceptance. The user supplied nine
-DFU screenshots with this assignment. The new native notebook rejects
-declared text-only v1 saves.
+[Checks, screenshots and retest](../evidence/M3-PLAYTEST-01-I-2026-12-29.md) · **User confirmed Assignment I complete on December 30, 2026 EST through `6d258a69`.**
+The user supplied nine DFU screenshots with this assignment. The new native
+notebook rejects declared text-only v1 saves.
 
 [Standalone implementation prompt for Assignment I](M3-PLAYTEST-01-I-JOURNAL-AND-NOTEBOOK-PROMPT.md)
 
 **Change the stock defaults together.** Use [UI-016](../../design/systems/UI/UI-016.md), [IMP-030 journal evidence](../evidence/IMP-030-4-JOURNAL-2026-12-26.md) and DFU `DaggerfallQuestJournalWindow.cs`, `Game/Player/PlayerNotebook.cs`, `PopupText.cs` and `DaggerfallHUD.cs`. Record the user's change to UI-016-D01. Preserve quest recovery, earned disclosures, read-only quest records, map links and stable identities.
 
-- [ ] **8 · Active Quests.** Show normal body text in classic yellow even when the first record is selected. `ui/journal_view.gd` currently forces selected lines white. Keep intentional highlights distinct. Disable Search and related controls, slash shortcut, result entry and focus targets by default. Retain working search as a mod option covering only disclosed text.
-- [ ] **9 · Four actual views.** The Dialog Notes button must cycle **Active Quests → Finished Quests → Notebook → Messages → Active Quests**. Replace the three-entry cycle and hardcoded modulus. Present existing completed outcomes under the localized Finished Quests label without renaming durable keys. Keep alternative navigation configurable.
-- [ ] **9 · Notes.** Remove the stock Add button. Existing blank-area input in `_point` already starts an entry. Ensure empty and populated pages work, including a full page and accessible non-pointer input. Preserve an opt-in Add control. Match DFU's list, dated headers and input parchment. Capture creation date, time and applicable place from committed owners when adding the note. Never invent a creation date on reopen. Preserve stable IDs, literal text, edit/cancel/delete and duplicate notes. `char/notebook.gd` currently stores text per ID. Update validation and [SAVE contract](../SAVE_NATIVE_OWNER_CONTRACT.md#personal-notebook) together. Verify in a fresh process and disclose compatibility limits.
-- [ ] **9 · Messages.** Trace actual HUD publications through `ui/hud_notices.gd` into the recent, player-readable list. DFU keeps up to 50 recent messages. Define the session boundary and release on replacement or retirement. Keep only text needed by this view, with no processing receipts, hidden quest data, replay or automatic journal writes. Verify real notices, order, empty state, rollover, no duplicate redraw or load delivery and no leakage between characters. Update stock and opt-in tests in `quest_play_cases.gd` and affected journal callers.
+- [x] **8 · Active Quests.** Show normal body text in classic yellow even when the first record is selected. The previous `ui/journal_view.gd` forced selected lines white. Keep intentional highlights distinct. Disable Search and related controls, slash shortcut, result entry and focus targets by default. Retain working search as a mod option covering only disclosed text.
+- [x] **9 · Four actual views.** The Dialog Notes button must cycle **Active Quests → Finished Quests → Notebook → Messages → Active Quests**. Replace the three-entry cycle and hardcoded modulus. Present existing completed outcomes under the localized Finished Quests label without renaming durable keys. Keep alternative navigation configurable.
+- [x] **9 · Notes.** Remove the stock Add button. Existing blank-area input in `_point` already starts an entry. Ensure empty and populated pages work, including a full page and accessible non-pointer input. Preserve an opt-in Add control. Match DFU's list, dated headers and input parchment. Capture creation date, time and applicable place from committed owners when adding the note. Never invent a creation date on reopen. Preserve stable IDs, literal text, edit/cancel/delete and duplicate notes. The previous `char/notebook.gd` stored only text per ID. Update validation and [SAVE contract](../SAVE_NATIVE_OWNER_CONTRACT.md#personal-notebook) together. Verify in a fresh process and disclose compatibility limits.
+- [x] **9 · Messages.** Trace actual HUD publications through `ui/hud_notices.gd` into the recent, player-readable list. DFU keeps up to 50 recent messages. Define the session boundary and release on replacement or retirement. Keep only text needed by this view, with no processing receipts, hidden quest data, replay or automatic journal writes. Verify real notices, order, empty state, rollover, no duplicate redraw or load delivery and no leakage between characters. Update stock and opt-in tests in `quest_play_cases.gd` and affected journal callers.
 
 ## J Parchment and skill text
+
+[Standalone implementation prompt for Assignment J](M3-PLAYTEST-01-J-PARCHMENT-AND-SKILL-TEXT-PROMPT.md)
+
+**December 30 · Awaiting human review.** See the [measurements, captures and retests](../evidence/M3-PLAYTEST-01-J-2026-12-30.md). Both changes are implemented. The original observations and acceptance boxes remain below.
 
 - [ ] **6 · Fit book Info to its text.** Exercise Inventory → Info on a short book, a long title/author and a long localized case. Trace `ui/inventory_info.gd` → `ui/inventory_feedback.gd` → `ui/creation_popup.gd`. Compare measured paragraph, actual wrapped label, padding, scale and scrollbar width after layout. Resize parchment in the supported increments, use its available area and scroll only on real overflow. Preserve the full text. Check an ordinary item and a creation popup sharing that helper. Use `reading_inventory_cases.gd`.
 - [ ] **7 · Improve skill-row legibility.** In `ui/character_sheet_view.gd`, `skills()` currently subtracts two from line height. Inspect FONT0003 percent glyphs, shadow, baseline, row pitch and clipping at native scale and a noninteger display scale. Compare Primary, Major and Minor with DFU. Correct spacing or glyph rendering where measured. Preserve aligned columns, three-digit values, recent/modified colors, Miscellaneous scrolling and hit targets. Check `verify_ph_character_sheet.ps1 -Mode rendered -Stage popup` under `main_project/tools/`.

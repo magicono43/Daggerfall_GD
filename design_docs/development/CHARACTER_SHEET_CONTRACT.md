@@ -75,7 +75,7 @@ does not create a separate gold balance or infer unavailable bank accounts.
 | Health | The same checked conditions/unknown projection as Status, including current pools when conditions are unknown. Full HP does not assert freedom from disease/poison. |
 | Affiliations | Explicitly unavailable until a qualified FACT/guild projection exists; unknown is not an assertion of no memberships. |
 | Primary / Major / Minor | Current career's stable skill groups; custom careers use their captured tiers. Rows show effective percentage and a DATA-governed display attribute abbreviation. An ordinary row dismisses the popup; a modified row retains access to permanent/current detail under UI-012-D02. |
-| Miscellaneous | Current skills excluded from all three named groups, by stable identity, in two columns with the same row fields. Raw practice is never shown. |
+| Miscellaneous | Current skills excluded from all three named groups, by stable identity, in two columns with the same row fields. Use the HUD's classic index order across New Game and Load, followed by any additional IDs in sorted order. Raw practice is never shown. |
 | Eight attributes | Centered title, left-aligned flavor description, effective-value rating and actual CHAR modifiers/pools. A difference also shows permanent/current values. Overview drained/increased color remains. Individual effect disclosure is not invented from arithmetic differences. |
 | Inventory | Opens the actual admitted Inventory context above the sheet. Equipment editing stays with ITEM/Inventory; close returns to the sheet. |
 | Spellbook / Log | Spellbook opens the [ordinary selector](MAGIC_DEFINITIONS_SELECTION_CONTRACT.md). Log remains explicitly unavailable pending its owner. |
@@ -187,11 +187,16 @@ source/license provenance. Patches replace complete top-level members. Validatio
 rejects unknown skills/attributes, incomplete rating arrays, unsupported template
 placeholders, nonfinite/unsupported geometry and a dialog width too narrow for the
 name editor. These mappings/descriptions do not change gameplay skill mechanics.
-Skill tables use two logical pixels less than the configured line height
-and four less than the configured vertical padding (minimum eight). This
-gives stock rows a six-pixel pitch with ten pixels above and below. Taller
-locale fallback fonts can expand individual rows. Horizontal padding,
-column widths and the other dialogs keep their existing layout rules.
+[Playtest J, December 30](evidence/M3-PLAYTEST-01-J-2026-12-30.md) supersedes
+the December 17 six-pixel pitch. Skill rows use the greater of the measured
+cell heights and `layout.line_height` minus one. Stock FONT0003 advances
+seven logical pixels including the percent shadow. Stock tab stops are
+0, 85 and 112 with the second column starting at 136. Translated names and
+attributes can shift the shared tabs and wrap inside the row's hit target.
+The minimum skill margin is `max(8, padding - 4)` on each side. Center the
+table and optional COMBAT footer within 22-pixel parchment tiles, capped
+by the configured maxima. Allow space for the scrollbar on overflow.
+Other dialogs retain their own sizing. Existing profiles need no new keys.
 Rating bands are presentation-only deciles, clamped safely at the ends rather than
 DFU's upper sentinel overflow. Catalog `detail.<attribute>.title/description`,
 `detail.<attribute>.rating.<0..9>` and `detail.<template>` override the resolved

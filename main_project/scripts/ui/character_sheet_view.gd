@@ -1,6 +1,7 @@
 extends Control
 ## Full-screen inspection. Owner projections are the only source of actor facts.
 const Sheet = preload("res://scripts/ui/character_sheet_model.gd")
+const SkillOrder = preload("res://scripts/data/actor_baseline.gd")
 const TARGETS = preload("res://scripts/ui/character_sheet_views.gd").TARGETS
 
 # Ink ignores the mouse. Check for overflow on the actual hit target, using
@@ -352,30 +353,29 @@ func skills(tier: String) -> void:
 	model.facts = facts
 	var selected: Array = model.facts.groups.get(tier,[]).duplicate()
 	if tier == "miscellaneous":
-		for id in model.facts.skills:
-			if model.facts.groups.values().all(func(group): return id not in group): selected.append(id)
+		# Native restore can change dictionary insertion order. Use DFU skill
+		# indices just like the HUD, preserving any additional identities.
+		var remaining: Dictionary = facts.skills.duplicate()
+		for group: Array in facts.groups.values():
+			for id in group: remaining.erase(id)
+		for id in SkillOrder.SKILLS:
+			if remaining.erase(id): selected.append(id)
+		var extra := remaining.keys()
+		extra.sort()
+		selected.append_array(extra)
 	popup("","skills")
 	var table := GridContainer.new(); table.columns = 2 if tier == "miscellaneous" else 1
 	table.add_theme_constant_override("h_separation",8); table.add_theme_constant_override("v_separation",0)
 	_scroll.get_child(0).add_child(table)
-	var cell_width := 128.0
-	for id: String in selected:
-		var title: String = model.skill_labels.get(id,{}).get("label",id.capitalize())
-		var measure := ink(table,title,Rect2(0,0,1,8))
-		cell_width = maxf(cell_width,measure.get_theme_font("font").get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x+48)
-		table.remove_child(measure); measure.queue_free()
-	cell_width = minf(cell_width,(model.details.layout.maximum_width-2*model.details.layout.padding-8)/table.columns)
 	var recent_color := Color.html(model.profile.get("recent_skill_color","#b2cfff"))
-	# FONT0003 uses six ink rows in a seven-pixel cell. Keep the full
-	# glyphs and shadow, but drop the extra leading between skill entries.
-	var row_height: float = model.details.layout.line_height-2
-	var classic_font: Font = shell.host.controller.providers.creation_art.popup_font(ThemeDB.fallback_font)
+	var name_width := 85.0
+	var stat_width := 16.0
 	for id: String in selected:
 		var title: String = model.skill_labels.get(id,{}).get("label",id.capitalize())
 		var amount := str(model.facts.skills[id].live)+"%"
 		var attribute: String = text("attribute."+model.details.skill_attributes[id]) if model.details.skill_attributes.has(id) else "-"
 		var caption: String = title+" "+amount+" "+attribute
-		var button := SheetButton.new(); button.custom_minimum_size = Vector2(cell_width,row_height)
+		var button := SheetButton.new()
 		button.add_theme_font_size_override("font_size",5); button.set_meta("accessible_label",caption)
 		for state in ["normal","hover","pressed","focus"]:
 			var style := StyleBoxFlat.new(); style.bg_color = Color.TRANSPARENT
@@ -383,21 +383,37 @@ func skills(tier: String) -> void:
 			button.add_theme_stylebox_override(state,style)
 		table.add_child(button)
 		_popup_buttons.append(button)
-		var name_label := ink(button,title,Rect2(0,0,cell_width-48,8))
-		var percent_label := ink(button,amount,Rect2(cell_width-46,0,24,8))
-		var stat_label := ink(button,attribute,Rect2(cell_width-21,0,21,8))
-		for label: Label in [name_label,percent_label,stat_label]:
-			if label.get_theme_font("font") != classic_font:
-				button.custom_minimum_size.y = maxf(button.custom_minimum_size.y,label.get_line_height())
-			if facts.recent_skills.has(id): label.add_theme_color_override("font_color",recent_color)
+		# Measure the actual localized labels once. DFU's tab stops are
+		# 0/85/112 with an eight-pixel gutter after the 128px column.
+		var name_label := ink(button,title,Rect2(),true)
+		var percent_label := ink(button,amount,Rect2(),true)
+		var stat_label := ink(button,attribute,Rect2(),true)
+		name_width = maxf(name_width,_skill_width(name_label)+2)
+		stat_width = maxf(stat_width,_skill_width(stat_label))
+		if facts.recent_skills.has(id):
+			for label: Label in [name_label,percent_label,stat_label]:
+				label.add_theme_color_override("font_color",recent_color)
 		var generation := _popup_generation
 		var modified: bool = model.facts.skills[id].live != model.facts.skills[id].permanent
 		button.pressed.connect(func():
 			if active() and generation == _popup_generation and _popup_kind == "skills":
 				dismiss()
 				if modified: click(); stat("skills",id))
+	var layout: Dictionary = model.details.layout
+	var available: float = layout.maximum_width-2*_skill_margin()-_scroll.get_v_scroll_bar().get_combined_minimum_size().x
+	var limit := floorf((available-8*(table.columns-1))/table.columns)
+	stat_width = minf(stat_width,floorf(limit/3))
+	name_width = minf(name_width,limit-27-stat_width)
+	var cell_width := name_width+27+stat_width
 	for i in selected.size():
 		var button: Button = _popup_buttons[i]
+		# The seven-pixel FONT0003 cell includes the percent sign's shadow.
+		# Longer translations wrap inside the same tabs and enlarge the target.
+		var row_height: float = layout.line_height-1
+		row_height = maxf(row_height,_fit_skill_cell(button.get_child(0),0,name_width-2))
+		row_height = maxf(row_height,_fit_skill_cell(button.get_child(1),name_width,25))
+		row_height = maxf(row_height,_fit_skill_cell(button.get_child(2),name_width+27,stat_width))
+		button.custom_minimum_size = Vector2(cell_width,row_height)
 		button.focus_next = _popup_buttons[(i+1)%selected.size()].get_path()
 		button.focus_previous = _popup_buttons[(i+selected.size()-1)%selected.size()].get_path()
 		button.focus_neighbor_top = button.focus_previous; button.focus_neighbor_bottom = button.focus_next
@@ -408,6 +424,19 @@ func skills(tier: String) -> void:
 			ink(_scroll.get_child(0),detail_text("hand",{"skill":title,"minimum":str(damage.range[0]),"maximum":str(damage.range[1])}),Rect2(0,0,cell_width,8),true)
 	fit_popup(cell_width*table.columns+8*(table.columns-1))
 	if not selected.is_empty(): _popup_buttons[0].call_deferred("grab_focus")
+func _skill_margin() -> float:
+	return maxf(8,model.details.layout.padding-4)
+
+func _skill_width(label: Label) -> float:
+	return ceilf(label.get_theme_font("font").get_multiline_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x)
+
+func _fit_skill_cell(label: Label, x: float, width: float) -> float:
+	label.position.x = x
+	label.size.x = width
+	var height := maxi(1,label.get_line_count())*label.get_line_height()
+	label.size.y = height
+	return height
+
 func popup(value: String, kind := "info") -> void:
 	if shell.core.actors.rewards.owns(layer) and kind not in ["allocation","reward-notice"]: return
 	if is_instance_valid(_popup): _remove_popup()
@@ -430,7 +459,10 @@ func fit_popup(content_width := 0.0) -> void:
 		if child is Label:
 			content_width = maxf(content_width,child.get_theme_font("font").get_multiline_string_size(child.text,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x)
 		else: content_width = maxf(content_width,child.get_combined_minimum_size().x)
-	var width := clampf(content_width,84,layout.maximum_width-2*layout.padding)
+	var skills_open := _popup_kind == "skills"
+	var margin: float = _skill_margin() if skills_open else layout.padding
+	var bar_width := _scroll.get_v_scroll_bar().get_combined_minimum_size().x if skills_open else 0.0
+	var width := clampf(content_width,84,layout.maximum_width-2*margin-bar_width)
 	var height := 0.0
 	for child: Control in list.get_children():
 		if not child.visible: continue
@@ -438,12 +470,23 @@ func fit_popup(content_width := 0.0) -> void:
 			child.custom_minimum_size.x = 0; child.size.x = width
 			child.custom_minimum_size.y = maxi(1,child.get_line_count())*maxf(child.get_line_height(),layout.line_height)
 		height += child.get_combined_minimum_size().y
-	var inset := Vector2(layout.padding,layout.padding)
-	if _popup_kind == "skills": inset.y = maxf(8,inset.y-4)
-	_popup.size = Vector2(width+2*inset.x,minf(height+2*inset.y,layout.maximum_height))
+	var extent := Vector2(width,height)
+	var maximum := Vector2(layout.maximum_width,layout.maximum_height)
+	var panel_size := extent+Vector2.ONE*2*margin
+	if skills_open:
+		if panel_size.y > maximum.y:
+			extent.x += bar_width
+			panel_size.x += bar_width
+		# Center the complete table inside whole SPOP tiles, subject to the
+		# profile bounds. Only overflowing tables need a scrollbar lane.
+		panel_size = (panel_size/22).ceil()*22
+	_popup.size = panel_size.min(maximum)
 	_popup.position = (Vector2(320,200)-_popup.size)/2
-	_scroll.position = inset; _scroll.size = _popup.size-2*inset
-	if _popup_kind == "skills": _scroll.size.y += 1 # Last descender's shadow.
+	_scroll.size = _popup.size-Vector2.ONE*2*margin
+	_scroll.position = Vector2.ONE*margin
+	if skills_open:
+		_scroll.size = extent.min(_scroll.size)
+		_scroll.position = ((_popup.size-_scroll.size)/2).floor()
 	list.size = Vector2(width,height)
 func rename_prompt() -> void:
 	popup("","rename"); _name_revision = model.revision

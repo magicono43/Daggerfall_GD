@@ -102,6 +102,18 @@ fields from replaceable `item-info` TEXT.RSC selectors into the shared parchment
 notice; unsupported gameplay macro lines are omitted. See
 [action evidence](evidence/IMP-018-INVENTORY-ACTIONS-2026-11-28.md).
 
+**[Playtest J, December 30](evidence/M3-PLAYTEST-01-J-2026-12-30.md).**
+Info measures the resolved smart-wrapped Label at full interior width before
+the first container sort. Center the parchment in 22-pixel tiles from 132×44
+through 308×176 with ten logical pixels per edge and space for the shadow.
+Only vertical overflow reserves the native bar and reflows at the narrower
+width. The thumb, wheel, keyboard and unassigned D-pad up/down scroll within
+the message. Confirm, Back and click-away retain the current dismissal or
+recipe sequence. The alternate frame keeps the full inspection in the
+popup so the inline status cannot push it off screen. Dismissal restores
+the item, mode and pane position. The view owns all temporary controls.
+No inspection state enters SAVE. Compact hover and Read remain separate.
+
 **2026-11-28 inventory refinements:** Stock view adds replaceable inventory options for equipped visibility, All availability and default category; legacy complete v1 replacements retain their former defaults. Published equip-sounds mappings feed post-commit replacement-aware audio. Nonmaterial armor categories require explicit materials.none bindings before publication. See [refinement evidence](evidence/IMP-018-INVENTORY-REFINEMENTS-2026-11-28.md).
 
 **2026-11-28 paper-doll extension:** The stock native body/head/background and

@@ -137,6 +137,322 @@ func _wheel(button: MouseButton) -> void:
 	event.pressed = false
 	_h.host.get_viewport().push_input(event)
 
+const INFO_BOOKS := ["book-84","book-65","book-85","book-108"]
+
+static func _credits(id: String, title: String, author: String) -> Dictionary:
+	var edition := {"title":title,"author":author,"sections":[{"anchor":"start","text":"Texte."}]}
+	return {"id":id,"value":{"editions":{"fr":edition}}}
+
+static func _binding(root: String, record: int) -> bool:
+	var records: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/inventory_info.json")).entries[0].value.records
+	records.book = record
+	return Mods._put(root.path_join("Mods/Reading/info.json"),Mods.envelope("item.equipment","profiles","patch",[
+		{"id":"item-info","value":{"records":records}},{"id":"stock-view","value":{"accent":"99bbcc"}}]))
+
+static func install_info(mods: RefCounted) -> bool:
+	var root: String = mods.root.path_join("Mods/Reading")
+	var manifest := {"manifest_version":1,"id":PACKAGE,"name":"Info review","version":"1.0.0",
+		"capabilities":["data.readable-v1","data.item-equipment-v1","data.media-v1","locale-fonts-v1","text-catalog-v1"],
+		"content":["credits.json","info.json","media.json","font.json","text.csv"]}
+	if not Mods._put(root.path_join("mod.json"),manifest): return false
+	var installed := [_credits("book-84","Les îles %ba {nom}\nSeconde partie","Mira"),
+		_credits("book-65","Le livre sans auteur",""),_credits("book-85","Le phare","Mira"),
+		_credits("book-108","Premier tome","Mira")]
+	if not Mods._put(root.path_join("credits.json"),Mods.envelope(Data.DOMAIN,"catalog","patch",installed)): return false
+	var loose := [_credits("book-85","Les chroniques du port ".repeat(6),"Élodie"),
+		_credits("book-108","Début\n"+"W".repeat(850),"Les navigateurs de la côte ".repeat(22)+"Fin")]
+	if not Mods._put(mods.root.path_join("Overrides/credits.json"),Mods.envelope(Data.DOMAIN,"catalog","patch",loose)): return false
+	var paper := Image.create(66,66,false,Image.FORMAT_RGBA8)
+	paper.fill(Color("483e50"))
+	paper.fill_rect(Rect2i(3,3,60,60),Color("6b5060"))
+	if paper.save_png(root.path_join("ink.png")) != OK: return false
+	if not Mods._put(root.path_join("media.json"),Media.envelope("exports","add",[Media.export_entry("ink","ink.png")])): return false
+	if not Mods._put(mods.root.path_join("Overrides/paper.json"),Media.envelope("targets","replace",[Media.target("creation.parchment",PACKAGE,"ink")])): return false
+	var font := {"schema":"locale-fonts-v1","kind":"font","bundled":"sample-mono","license":"SIL OFL 1.1","version":"3.000",
+		"sha256":preload("res://scripts/data/locale_fonts.gd").HASHES["sample-mono"],"fallbacks":["recovery-sans"]}
+	var french := {"schema":"locale-fonts-v1","kind":"locale","locale":"fr","roles":{"body":"recovery-sans","title":"recovery-sans","small-ui":"recovery-sans"},"coverage":"Info fixture","offer":false}
+	if not Mods._put(root.path_join("font.json"),Mods.envelope("text.fonts","installed","add",[{"id":"creation-popup","value":font},{"id":"info-fr","value":french}])): return false
+	var texts := preload("res://tests/text_cases.gd").new()
+	var file := FileAccess.open(root.path_join("text.csv"),FileAccess.WRITE)
+	if file == null: return false
+	file.store_string(texts.csv([texts.row("label.gold","fr","Or","add","en","",false,false,false,"character")]))
+	file.close()
+	return _binding(mods.root,65535) and Mods._enable(mods,PACKAGE)
+
+static func repair_info(h: RefCounted) -> bool:
+	var app: RefCounted = h.host.controller
+	h.check("bad book binding rejects atomically",true,not app.prepared_content.ok and app.providers.definitions.content_ticket() < 0)
+	h.observations.rejected = str(app.prepared_content.get("issues",[])).left(600)
+	h.check("rejection identifies broken package binding",true,h.observations.rejected.contains(PACKAGE) and h.observations.rejected.contains("item-info"))
+	if not _binding(app.mods.root,1009): return false
+	app.mods.rescan()
+	app.check_content()
+	h.check("correct binding republishes",true,app.prepared_content.ok)
+	if not app.prepared_content.ok: h.observations.failure = app.prepared_content
+	return app.prepared_content.ok
+
+func _point(point: Vector2, button := MOUSE_BUTTON_LEFT) -> int:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.position = point
+	var elapsed := 0
+	for down in [true,false]:
+		event.pressed = down
+		var start := Time.get_ticks_usec()
+		_h.host.get_viewport().push_input(event,true)
+		elapsed += Time.get_ticks_usec()-start
+		await _h.host.get_tree().process_frame
+	await _frames()
+	return elapsed
+
+func _hit(id: String) -> int:
+	var button: Button = _inv.buttons.get(id)
+	if not is_instance_valid(button) or button.disabled:
+		_h.check("available "+id,true,false)
+		return -1
+	return await _point(button.get_global_rect().get_center())
+
+func _drag(bar: VScrollBar) -> void:
+	var rect := bar.get_global_rect()
+	var start := Vector2(rect.get_center().x,rect.position.y+rect.size.y*0.22)
+	var finish := Vector2(start.x,rect.end.y-3)
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = start
+	event.pressed = true
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT
+	_h.host.get_viewport().push_input(event,true)
+	await _frames()
+	var motion := InputEventMouseMotion.new()
+	motion.position = finish
+	motion.relative = finish-start
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	_h.host.get_viewport().push_input(motion,true)
+	await _frames()
+	event.position = finish
+	event.pressed = false
+	event.button_mask = 0
+	_h.host.get_viewport().push_input(event,true)
+	await _frames()
+
+func _overflow(scroll: ScrollContainer) -> void:
+	var bar := scroll.get_v_scroll_bar()
+	var pane: ScrollContainer = _inv._scrollers.carried
+	var origin := pane.scroll_vertical
+	_h.check("overflow starts on first line",0,scroll.scroll_vertical)
+	await _point(scroll.get_global_rect().get_center(),MOUSE_BUTTON_WHEEL_DOWN)
+	_h.check("wheel scrolls only popup",true,scroll.scroll_vertical > 0 and pane.scroll_vertical == origin)
+	await _press(KEY_HOME)
+	await _drag(bar)
+	_h.check("drag scrolls only popup",true,scroll.scroll_vertical > 0 and pane.scroll_vertical == origin)
+	await _press(KEY_HOME)
+	var input: RefCounted = _h.shell.action_input
+	var previous: int = input.selected_controller
+	input._connected[77] = true
+	input._connected[78] = true
+	input.selected_controller = 77
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_DPAD_DOWN
+	for device in [78,77]:
+		pad.device = device
+		for down in [true,false]:
+			pad.pressed = down
+			_h.host.get_viewport().push_input(pad,true)
+			await _frames()
+		if device == 78: _h.check("other pad cannot scroll",0,scroll.scroll_vertical)
+	input._connected.erase(77)
+	input._connected.erase(78)
+	input.selected_controller = previous
+	_h.check("selected pad scrolls",true,scroll.scroll_vertical > 0)
+	await _press(KEY_HOME)
+	await _press(KEY_PAGEDOWN)
+	_h.check("page scrolls",true,scroll.scroll_vertical > 0)
+	await _press(KEY_END)
+	_h.check("last line reachable",bar.max_value,bar.page+bar.value)
+	_h.check("dismiss retains focus",true,_inv.buttons["notice/dismiss"].has_focus())
+	if _h.rendered: await _h.capture(_h.host,"info-last")
+	await _press(KEY_HOME)
+	_h.check("returns to first line",0,scroll.scroll_vertical)
+	await _press(KEY_END)
+
+# Same focused actions on a created Mage and a stock Load of that character.
+func entry(h: RefCounted, book: Dictionary) -> bool:
+	_host = weakref(h)
+	var original := {}
+	for phase in ["new","load"]:
+		if phase == "load":
+			var previous: String = h.core.snapshot().session
+			var slot: Dictionary = await h.save_named("Parchment")
+			if slot.is_empty(): return false
+			await h.load_slot(slot)
+			await _frames()
+			h.check("new session after Load",true,h.core.snapshot().ready and h.core.snapshot().session != previous)
+		await _press(KEY_B)
+		if not _inv.active() or await _hit("filter-misc") < 0 or await _hit("mode-info") < 0: return false
+		var key := _key(book)
+		if not _inv.buttons.has(key): return false
+		_inv.buttons[key].grab_focus()
+		await _frames()
+		if await _hit(key)<0 or _inv.feedback.is_empty(): return false
+		var scroll: ScrollContainer = _inv._pane_nodes["notice-scroll"]
+		h.check(phase+" carried book",true,_inv.feedback.contains("Vulper Newgate") and not scroll.get_v_scroll_bar().visible)
+		if h.rendered: await h.capture(h.host,phase+"-betony")
+		await _press(KEY_ESCAPE)
+		await _press(KEY_ESCAPE)
+		await _press(KEY_N)
+		var sheet: Control = h.shell.character_view
+		if not sheet.active(): return false
+		for group in ["primary","miscellaneous"]:
+			await _point(sheet.buttons[group].get_global_rect().get_center())
+			if sheet._popup_kind != "skills": return false
+			var rows: Array = sheet._popup_buttons.map(func(b): return b.get_meta("accessible_label"))
+			if phase == "new": original[group] = rows
+			else: h.check("same skill order and values after Load "+group,original[group],rows)
+			if group == "miscellaneous":
+				h.check("DFU first and final Mage rows",true,rows.front().begins_with("Etiquette ") and rows.back().begins_with("Critical Strike "))
+			h.check(phase+" Mage "+group,[44.0 if group=="primary" else 132.0,false],[sheet._popup.size.y,sheet._scroll.get_v_scroll_bar().visible])
+			if h.rendered: await h.capture(h.host,phase+"-"+group)
+			await _press(KEY_ESCAPE)
+		await _press(KEY_ESCAPE)
+	return true
+
+func info(h: RefCounted) -> bool:
+	_host = weakref(h)
+	var mod: bool = h.stage == "book-info-mod"
+	var app: RefCounted = h.host.controller
+	if mod:
+		h.check("switch to installed locale",true,app.providers.presentation.switch_locale("fr"))
+		var defs: RefCounted = h.core.items.definitions
+		h.check("installed and loose edition provenance",[PACKAGE,"@loose"],[
+			defs.query(Data.DOMAIN,"catalog","book-84").record.fields["editions.fr"].provider,
+			defs.query(Data.DOMAIN,"catalog","book-108").record.fields["editions.fr"].provider])
+		h.check("book binding published",1009,int(defs.query("item.equipment","profiles","item-info").record.value.records.book))
+	if not h.shell.open_inventory().ok: return false
+	await _frames()
+	var items := {}
+	for row: Dictionary in h.core.items.collections._records(_inv.context.inventory):
+		items[row.profile] = row
+	if await _hit("filter-misc") < 0 or await _hit("mode-info") < 0: return false
+	h.check("real misc Info mode",["misc","info"],[_inv.category,_inv.mode])
+	h.check("expected Inventory frame",not mod,_inv._classic)
+	var knowledge: Dictionary = h.core.world._state.knowledge.duplicate(true)
+	var before: Array = h.core.items.collections._records(_inv.context.inventory).duplicate(true)
+	var old_press := Callable()
+	for profile in INFO_BOOKS+["book-84"]:
+		if not items.has(profile): return false
+		var id := _key(items[profile])
+		var tag: String = profile if not h.observations.has(profile) else "reopen"
+		if mod:
+			_inv.buttons[id].grab_focus()
+			await _frames()
+		var top: int = _inv._scrollers.carried.scroll_vertical
+		var clicks: int = app.providers.creation_art.click_submissions
+		var elapsed := await _hit(id)
+		h.check("one Info cue "+tag,clicks+1,app.providers.creation_art.click_submissions)
+		if elapsed < 0 or _inv.feedback.is_empty(): return false
+		var dismiss: Button = _inv.buttons["notice/dismiss"]
+		var panel: Panel = dismiss.get_parent().get_child(1)
+		var scroll: ScrollContainer = panel.get_child(0)
+		var label: Label = scroll.get_child(0)
+		var font := label.get_theme_font("font")
+		var paragraph := TextParagraph.new()
+		paragraph.add_string(label.text,font,7)
+		paragraph.width = scroll.size.x
+		var bar := scroll.get_v_scroll_bar()
+		h.observations[tag] = {"dispatch_us":elapsed,"locale":h.host.controller.providers.presentation.locale,
+			"viewport":str(h.host.get_window().size),"transform":str(panel.get_screen_transform()),
+			"bounds":str(panel.get_screen_transform()*Rect2(Vector2.ZERO,panel.size)),
+			"text":label.text,"font":font.get_font_name(),"natural":str(font.get_multiline_string_size(label.text,HORIZONTAL_ALIGNMENT_CENTER,-1,7)),
+			"paragraph":[paragraph.get_line_count(),paragraph.get_size().y],"panel":str(panel.size),"inner":str(scroll.size),
+			"label":str(label.size),"minimum":str(label.get_combined_minimum_size()),"lines":label.get_line_count(),
+			"bar":[bar.visible,bar.size.x,bar.max_value,bar.page]}
+		h.check("full disclosed text "+tag,true,_inv.feedback == label.text)
+		var overflow: bool = mod and profile == "book-108"
+		h.check("bar only for overflow "+tag,[overflow,scroll.size.x-(bar.size.x if overflow else 0)],[bar.visible,label.size.x])
+		h.check("actual lines fit content "+tag,true,label.get_minimum_size().y <= label.size.y)
+		h.check("bounded parchment "+tag,true,h.host.get_viewport_rect().encloses(panel.get_global_rect()) and panel.size.x<=308 and panel.size.y<=176)
+		if mod:
+			var paper: StyleBoxTexture = panel.get_theme_stylebox("panel")
+			h.check("selected replacement "+tag,true,paper.texture.get_image().get_pixel(32,32).is_equal_approx(Color("6b5060")))
+			h.check("installed popup font "+tag,true,font == app.providers.presentation.creation_popup_font(null))
+			match profile:
+				"book-84": h.check("literal edition credits",true,label.text.begins_with("Les îles %ba {nom}\nSeconde partie by Mira"))
+				"book-65": h.check("uncredited edition retains summary",true,label.text.begins_with("Le livre sans auteur\n") and not label.text.contains(" by "))
+				"book-85": h.check("loose wrapping credits",true,label.text.contains("Élodie") and label.get_line_count()>3 and panel.size.y>44)
+				"book-108": h.check("long word and author preserved",true,label.text.contains("W".repeat(850)) and label.text.contains("Fin") and label.text.ends_with("2 kilograms"))
+		else:
+			h.check("three fitting lines "+tag,3,label.get_line_count())
+			if tag == "book-84": h.check("selected edition credits, worth and mass","The War of Betony by Vulper Newgate\nWorth: 580 gold\nWeight: 2 kilograms",label.text)
+		if tag == "book-84": old_press = dismiss.pressed.get_connections()[0].callable
+		if tag == "reopen":
+			if old_press.is_valid(): old_press.call()
+			h.check("retired dismissal ignored",true,not _inv.feedback.is_empty())
+		var generation: int = _inv._generation
+		await _frames()
+		h.check("idle stable "+tag,generation,_inv._generation)
+		if h.rendered: await h.capture(h.host,"info-"+tag)
+		if overflow and bar.visible: await _overflow(scroll)
+		if tag == "book-65": await _press(KEY_ENTER)
+		elif tag == "book-85": await _press(KEY_ESCAPE)
+		elif tag == "book-108": await _point(dismiss.get_global_rect().position+Vector2(8,8))
+		else: await _point(panel.get_global_rect().get_center())
+		h.check("dismiss "+tag,"",_inv.feedback)
+		h.check("focus "+tag,true,_inv.buttons[id].has_focus())
+		h.check("mode and pane preserved "+tag,["info","misc",top],[_inv.mode,_inv.category,_inv._scrollers.carried.scroll_vertical])
+		if not _inv.feedback.is_empty(): return false
+		if overflow:
+			if await _hit(id)<0 or _inv.feedback.is_empty(): return false
+			var reopened: ScrollContainer = _inv._pane_nodes["notice-scroll"]
+			h.check("long notice reopens at first line",true,reopened.scroll_vertical==0 and reopened.get_v_scroll_bar().visible)
+			await _press(KEY_ESCAPE)
+			h.check("Back from overflow restores book",true,_inv.feedback.is_empty() and _inv.buttons[id].has_focus())
+	h.check("inspection preserves item copies",true,before == h.core.items.collections._records(_inv.context.inventory))
+	h.check("inspection preserves knowledge",true,knowledge == h.core.world._state.knowledge)
+	if mod:
+		_inv.close()
+		await _frames()
+		return true
+	# Exact maximum of whole FONT0003 rows, followed by one extra row.
+	for lines in [22,23]:
+		_inv.feedback_message("First\n"+"Middle\n".repeat(lines-2)+"Last")
+		await _frames()
+		var area: ScrollContainer = _inv._pane_nodes["notice-scroll"]
+		h.check("maximum whole rows "+str(lines),[176.0,lines>22],[area.get_parent().size.y,area.get_v_scroll_bar().visible])
+		await _press(KEY_ENTER)
+	# Trade resizes the titled helper directly after construction.
+	var adapter := preload("res://scripts/ui/inventory_feedback.gd").new(_inv,h.host)
+	var titled := preload("res://scripts/ui/creation_popup.gd").choices(adapter,"Summary",[],"trade","Review")
+	var review: ScrollContainer = titled.get_child(1)
+	titled.size = Vector2(308,110)
+	review.size = Vector2(288,50)
+	await _frames()
+	h.check("trade-shaped resize keeps title and second child",true,titled.get_child(0).get_meta("creation_popup_title",false) and not review.get_v_scroll_bar().visible)
+	adapter._page.queue_free()
+	await _frames()
+	var recipe: Dictionary = items["recipe-221871"]
+	var detail := preload("res://scripts/data/alchemy.gd").recipe_text(recipe.state.contents,h.core.items.definitions)
+	if await _hit(_key(recipe)) < 0 or _inv.feedback.is_empty(): return false
+	h.check("recipe summary first",false,_inv.feedback.contains(detail))
+	await _press(KEY_ENTER)
+	h.check("recipe second page",true,not detail.is_empty() and _inv.feedback.contains(detail))
+	await _press(KEY_ESCAPE)
+	if await _hit(_key(items["dfu-item-269"])) < 0 or _inv.feedback.is_empty(): return false
+	var button: Button = _inv.buttons["notice/dismiss"]
+	h.check("portable retains pointer gate",true,button.has_meta("accept_pointer_after"))
+	# Hold the timing gate across a simulated early click even on slow hosts.
+	button.set_meta("accept_pointer_after",Time.get_ticks_usec()+1000000)
+	await _point(button.get_global_rect().get_center())
+	h.check("early press ignored",false,_inv.feedback.is_empty())
+	if _inv.feedback.is_empty(): return false
+	button.set_meta("accept_pointer_after",0)
+	await _point(button.get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
+	h.check("ordinary item dismissed","",_inv.feedback)
+	h.check("recipe and light preserve copies",true,before == h.core.items.collections._records(_inv.context.inventory))
+	h.check("recipe and light preserve knowledge",true,knowledge == h.core.world._state.knowledge)
+	_inv.close()
+	await _frames()
+	return true
+
 func run(h: RefCounted) -> bool:
 	_host = weakref(h)
 	var shell: RefCounted = h.shell

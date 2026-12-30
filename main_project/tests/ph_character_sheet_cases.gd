@@ -36,9 +36,11 @@ func install_sheet() -> void:
 	var candidate := sheet_profile.duplicate(true)
 	if stage == "invalid": candidate.doll = [250,0,120,184]
 	write(sheet_path,JSON.stringify({"domain":"ui.character","path":"profiles","operation":"patch","entries":[{"id":"default","value":candidate}]}))
-	if stage == "mod":
+	if stage in ["mod","skill-mod"]:
 		var catalog := [row("label.gold","en","Coins","replace","en","",false,false,false,"character"),
 			row("hint.gold","en","Inspect your bank accounts.","add","en","",false,false,false,"character")]
+		if stage == "skill-mod":
+			catalog.append(row("label.attribute.luck","en","Destinée","replace","en","",false,false,false,"character"))
 		write(root.path_join("Mods/Sheet/text.csv"),csv(catalog))
 		package.content.append("text.csv"); package.capabilities.append("text-catalog-v1")
 		var details: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/character_details.json")).entries[0].value
@@ -46,6 +48,10 @@ func install_sheet() -> void:
 		for id in details.skill_attributes: details.skill_attributes[id] = "luck"
 		write(root.path_join("Mods/Sheet/details.json"),JSON.stringify({"domain":"ui.character","path":"profiles","operation":"patch","entries":[{"id":"details","value":details}]}))
 		package.content.append("details.json"); write(root.path_join("Mods/Sheet/mod.json"),JSON.stringify(package))
+		if stage == "skill-mod":
+			var layout := {"maximum_width":224,"maximum_height":80,"line_height":12,"padding":16}
+			write(root.path_join("Overrides/skills.json"),JSON.stringify({"domain":"ui.character","path":"profiles","operation":"patch","entries":[
+				{"id":"details","value":{"layout":layout}},{"id":"default","value":{"recent_skill_color":"#77eeaa"}}]}))
 	if stage != "invalid":
 		var controls: Dictionary = sheet_profile.controls.duplicate(true); controls.history = [70,165,64,12]
 		write(root.path_join("Overrides/sheet.json"),JSON.stringify({"domain":"ui.character","path":"profiles","operation":"patch","entries":[{"id":"default","value":{"controls":controls}}]}))
@@ -56,23 +62,28 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	var review: RefCounted
 	if stage.begins_with("review"):
 		review = preload("res://tests/character_sheet_mod_review.gd").new(); review.install(self)
-	if stage in ["mod","invalid","factory"]: install_sheet()
+	if stage in ["mod","invalid","factory","skill-mod"]: install_sheet()
 	host.controller.select_folder(fixture.classic_source)
 	if review != null: return await review.run(fixture)
 	if stage == "invalid":
 		check("invalid sheet geometry rejects before publication",false,host.controller.prepared_content.ok)
 		check("invalid sheet has no DATA ticket",true,host.controller.providers.definitions.content_ticket() < 0)
+		var invalid := {"padding":14,"line_height":7,"maximum_height":180,"maximum_width":304}
+		write(sheet_path,JSON.stringify({"domain":"ui.character","path":"profiles","operation":"patch","entries":[
+			{"id":"default","value":sheet_profile},{"id":"details","value":{"layout":invalid}}]}))
+		host.controller.mods.rescan(); host.controller.check_content()
+		check("invalid skill geometry also rejects atomically",true,not host.controller.prepared_content.ok and host.controller.providers.definitions.content_ticket()<0)
 		write(sheet_path,JSON.stringify({"domain":"ui.character","path":"profiles","operation":"patch","entries":[{"id":"default","value":sheet_profile}]}))
 		host.controller.mods.rescan(); host.controller.check_content()
 		check("corrected profile publishes atomically",true,host.controller.prepared_content.ok); return result()
 	check("real composition publishes",true,host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok: observations.failure = host.controller.prepared_content; return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
-	if stage == "popup" and not fixture.interactive: shell.focus_changed(true)
+	if stage in ["popup","skill-mod"] and not fixture.interactive: shell.focus_changed(true)
 	start_scenario(); await wait_entry(); await frames(5)
 	check("actual PH entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return result()
-	if stage == "popup" and not fixture.interactive: shell.focus_changed(true)
+	if stage in ["popup","skill-mod"] and not fixture.interactive: shell.focus_changed(true)
 	var scope: String = core.snapshot().session
 	var hold: int = core.gates.acquire("sheet-review",scope,["simulation"])
 	var before := facts()
@@ -118,6 +129,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("real encumbrance available",false,view.model.values.encumbrance.contains("?"))
 	check("mouse mode starts without focus border",0,view.buttons.history.get_theme_stylebox("focus").border_width_left)
 	check("canvas covers fitted viewport",true,view._canvas.get_global_rect().get_center().distance_to(host.get_viewport_rect().get_center()) < 1 and view._canvas.scale.x > 1)
+	if stage == "skill-mod":
+		await skill_override(view)
+		view.close()
+		check("normal close acknowledges tint",true,core.actors.sheet_projection(scope,core.player_actor).recent_skills.is_empty())
+		core.gates.release(hold,"sheet-review")
+		await return_title()
+		return result()
 	if stage == "popup":
 		if fixture.interactive:
 			core.gates.release(hold,"sheet-review")
@@ -250,7 +268,133 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	await return_title()
 	check("retirement releases Character Sheet",true,view.model.is_empty() and view.scope.is_empty())
 	return result()
+func skill_override(view: Control) -> void:
+	var definitions: RefCounted = core.actors.definitions
+	var fields: Dictionary = definitions.query("ui.character","profiles","details").record.fields
+	check("installed mapping, loose layout, locked session",["sheet.fixture","@loose","locked"],
+		[fields.skill_attributes.provider,fields.layout.provider,definitions.preparation_gate().kind])
+	var gains := {"axe":true}
+	core.actors._actors[core.player_actor].record.progression.recent_skills = gains
+	await pointer(view.buttons.primary.get_global_rect().get_center())
+	await frames(4)
+	if view._popup_buttons.is_empty(): check("package skill controls",true,false); return
+	var first: Button = view._popup_buttons.front()
+	var stat: Label = first.get_child(2)
+	check("localized mapped attribute uses small-ui",["Destinée",true],[stat.text,stat.get_theme_font("font") == host.controller.providers.presentation.font("small-ui")])
+	check("loose recent color across all cells",true,first.get_children().all(func(cell): return cell.get_theme_color("font_color")==Color("77eeaa")))
+	check("configured row pitch",11.0,first.size.y)
+	await shot("override-primary")
+	await press(KEY_ESCAPE)
+	check("popup Back preserves recent mark",true,gains.has("axe"))
+	await pointer(view.buttons.miscellaneous.get_global_rect().get_center())
+	await frames(4)
+	if view._popup_buttons.is_empty(): check("package Miscellaneous",true,false); return
+	var last: Button = view._popup_buttons.back()
+	var bar: VScrollBar = view._scroll.get_v_scroll_bar()
+	check("alternate two-column limit and scroll",true,bar.visible and view._popup.size.x <= 224 and view._popup.size.y == 80)
+	check("localized rows wrap within hit targets",true,view._popup_buttons.all(func(b):
+		return b.get_children().all(func(cell): return Rect2(Vector2.ZERO,b.size).encloses(cell.get_rect()))))
+	await shot("override-misc")
+	await pointer(view._scroll.get_global_rect().get_center(),MOUSE_BUTTON_WHEEL_DOWN)
+	check("wheel keeps skill list",true,view._popup_kind=="skills" and view._scroll.scroll_vertical>0)
+	last.grab_focus()
+	await frames(4)
+	check("focused last target visible",true,view._scroll.get_global_rect().grow(0.1).encloses(last.get_global_rect()))
+	await shot("override-last")
+	await pointer(last.get_global_rect().get_center())
+	check("last target closes list","",view._popup_kind)
+	check("recent survives child dismissal",true,gains.has("axe"))
+
+func skill_panels(view: Control) -> void:
+	for group in ["primary","major","minor","miscellaneous","primary"]:
+		var id: String = group if not observations.has("rows-"+group) else "reopen"
+		var start := Time.get_ticks_usec()
+		await pointer(view.buttons[group].get_global_rect().get_center())
+		var elapsed := Time.get_ticks_usec()-start
+		await frames(4)
+		check("viewport opens "+id,"skills",view._popup_kind)
+		if view._popup_buttons.is_empty(): return
+		var first: Button = view._popup_buttons.front()
+		var last: Button = view._popup_buttons.back()
+		var percent: Label = first.get_child(1)
+		var pitch: float = view._popup_buttons[2 if group == "miscellaneous" else 1].position.y-first.position.y
+		var bar: VScrollBar = view._scroll.get_v_scroll_bar()
+		observations["rows-"+id] = {"two_frame_us":elapsed,"font":percent.get_theme_font("font").get_font_name(),
+			"locale":host.controller.providers.presentation.locale,"ui_scale":view._scale,"viewport":str(host.get_window().size),
+			"transform":str(view._canvas.get_screen_transform()),"panel":str(view._popup.size),
+			"bounds":str(view._popup.get_screen_transform()*Rect2(Vector2.ZERO,view._popup.size)),
+			"first":str(first.get_rect()),"last":str(last.get_rect()),"pitch":pitch,"label":str(percent.get_rect()),
+			"rows":view._popup_buttons.map(func(b): return b.get_meta("accessible_label")),"bar":bar.visible}
+		var expected := Vector2(286,110) if group == "miscellaneous" else Vector2(154,44 if group == "primary" else 66)
+		check("DFU tile fit "+id,[expected,7.0,false],[view._popup.size,pitch,bar.visible])
+		check("tab stops "+id,[0.0,85.0,112.0],first.get_children().map(func(cell): return cell.position.x))
+		check("last target fully visible "+id,true,view._scroll.get_global_rect().grow(0.01).encloses(last.get_global_rect()))
+		check("all hit rows contain ink "+id,true,view._popup_buttons.all(func(b):
+			return b.get_children().all(func(cell): return Rect2(Vector2.ZERO,b.size).encloses(cell.get_rect()) and cell.get_line_count()==1)))
+		if group == "miscellaneous": check("odd second column",[23,136.0,0.0],[view._popup_buttons.size(),view._popup_buttons[1].position.x,last.position.x])
+		if group == "major":
+			var damage: Dictionary = core.physical.hand_damage_projection(view.scope,view.model.actor)
+			check("hand footer reads COMBAT",true,damage.ok and all_text(view._popup).contains("%d-%d"%damage.range))
+		await shot("rows-"+id)
+		await pointer(last.get_global_rect().get_center())
+		check("last row dismisses "+id,"",view._popup_kind)
+		if is_instance_valid(view._popup): view.dismiss()
+
+	# Controlled display inputs only. Restore before any further gameplay.
+	var actor: Dictionary = core.actors._actors[core.player_actor]
+	var axe: Dictionary = actor.derived.skills.axe
+	var prior: int = axe.live
+	axe.live = 100
+	await pointer(view.buttons.primary.get_global_rect().get_center())
+	await frames(3)
+	if view._popup_buttons.is_empty():
+		axe.live = prior
+		check("modified list opens",true,false)
+		return
+	var target: Button = view._popup_buttons.front()
+	var value: Label = target.get_child(1)
+	check("three-digit live skill fits",["100%",1],[value.text,value.get_line_count()])
+	await shot("rows-100")
+	await pointer(target.get_global_rect().get_center())
+	check("modified row opens permanent detail","info",view._popup_kind)
+	axe.live = prior
+	await press(KEY_ESCAPE)
+	var previous: int = shell.action_input.selected_controller
+	shell.action_input._connected[77] = true
+	shell.action_input.selected_controller = 77
+	view.buttons.primary.grab_focus()
+	for expected_kind in ["skills",""]:
+		var pad := InputEventJoypadButton.new()
+		pad.device = 77
+		pad.button_index = JOY_BUTTON_A
+		for down in [true,false]:
+			pad.pressed = down
+			host.get_viewport().push_input(pad,true)
+			await frames(3)
+		check("controller confirms focused group or row",expected_kind,view._popup_kind)
+	shell.action_input._connected.erase(77)
+	shell.action_input.selected_controller = previous
+	if DisplayServer.get_name() != "headless":
+		# Draw actual isolated and stacked FONT0003 labels at 1:1 and
+		# the fitted display scale, separate from the stock captures.
+		var sample := Control.new()
+		view.add_child(sample)
+		sample.z_index = 100
+		for factor: Vector2 in [Vector2.ONE,view._canvas.scale]:
+			var strip := ColorRect.new()
+			strip.color = Color("957044")
+			strip.size = Vector2(160,44)
+			strip.scale = factor
+			strip.position.y = 10 if factor == Vector2.ONE else 64
+			sample.add_child(strip)
+			for pitch in [0,6,7,8]:
+				for row in (1 if pitch == 0 else 3):
+					view.ink(strip,"100%",Rect2(5 if pitch == 0 else (pitch-5)*38,8+pitch*row,26,8))
+		await shot("pitch-comparison")
+		sample.queue_free()
+
 func popup_clicks(view: Control) -> void:
+	await skill_panels(view)
 	# Use viewport input at the actual scaled bounds, including the space
 	# between the parchment and the clipped list of interactive rows.
 	for id in ["primary","level","attribute/strength"]:

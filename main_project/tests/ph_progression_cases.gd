@@ -475,7 +475,7 @@ func skill_rows(v: Control, title: String, color: Color) -> void:
 		check("three Primary skills open",true,false)
 		return
 	var first: Button = v._popup_buttons[0]
-	check("compact Primary parchment and row pitch",[38.0,6.0,false],[v._popup.size.y,v._popup_buttons[1].position.y-first.position.y,v._scroll.get_v_scroll_bar().visible])
+	check("tiled Primary parchment and row pitch",[44.0,7.0,false],[v._popup.size.y,v._popup_buttons[1].position.y-first.position.y,v._scroll.get_v_scroll_bar().visible])
 	check("resolved skill name and live value",[title,"11%"],[first.get_child(0).text,first.get_child(1).text])
 	for i in 3:
 		var expected := color if i == 0 else Color("f3ef2c")
@@ -539,7 +539,7 @@ func skill_only_route() -> void:
 		return
 	var first: Button = v._popup_buttons.front()
 	var last: Button = v._popup_buttons.back()
-	check("compact two-column parchment and row pitch",[92.0,6.0,false],[v._popup.size.y,v._popup_buttons[2].position.y-first.position.y,v._scroll.get_v_scroll_bar().visible])
+	check("tiled two-column parchment and row pitch",[110.0,7.0,false],[v._popup.size.y,v._popup_buttons[2].position.y-first.position.y,v._scroll.get_v_scroll_bar().visible])
 	check("last skill fully visible",true,v._scroll.get_global_rect().encloses(last.get_global_rect()))
 	if DisplayServer.get_name() != "headless": await capture(host,"recent-miscellaneous")
 	var tinted := []

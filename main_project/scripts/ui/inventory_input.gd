@@ -36,6 +36,11 @@ func _input(event: InputEvent) -> void:
 		if is_instance_valid(dismiss) and Time.get_ticks_usec() < dismiss.get_meta("accept_pointer_after",0):
 			get_viewport().set_input_as_handled()
 			return
+	if not view.feedback.is_empty() and view.active():
+		var scroll: ScrollContainer = view._pane_nodes.get("notice-scroll")
+		if is_instance_valid(scroll) and _scroll_notice(view,scroll,event):
+			get_viewport().set_input_as_handled()
+			return
 	# LineEdit consumes ui_cancel before the shell's unhandled recovery route.
 	# Give the active quantity modal its Back action before GUI text handling.
 	if view.shell.windows.top().get("window") == "inventory-quantity" and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
@@ -53,3 +58,33 @@ func _input(event: InputEvent) -> void:
 	# Editing/confirming a mouse-opened amount is still mouse modality. Tab is
 	# an explicit navigation change; prompts opened by keyboard/pad retain theirs.
 	elif event is InputEventKey and event.pressed and event.keycode in [KEY_TAB,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_HOME,KEY_END,KEY_PAGEUP,KEY_PAGEDOWN,KEY_ENTER,KEY_SPACE] and (view.shell.windows.top().get("window") != "inventory-quantity" or event.keycode == KEY_TAB): view.set_navigation(true)
+
+# Leave clicks to the dismiss button and native thumb. Keep navigation
+# inside the notice even at the ends of its range or when all text fits.
+func _scroll_notice(view: RefCounted, scroll: ScrollContainer, event: InputEvent) -> bool:
+	var page := maxi(1,int(scroll.size.y))
+	var step := maxi(1,page/4)
+	var delta := 0
+	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		if event.pressed: delta = step if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -step
+	elif event is InputEventKey:
+		match event.keycode:
+			KEY_UP: delta = -step
+			KEY_DOWN: delta = step
+			KEY_PAGEUP: delta = -page
+			KEY_PAGEDOWN: delta = page
+			KEY_HOME: delta = -scroll.scroll_vertical
+			KEY_END: delta = int(scroll.get_v_scroll_bar().max_value)
+			KEY_TAB,KEY_LEFT,KEY_RIGHT: delta = 0
+			_: return false
+		if not event.pressed: return true
+		view.set_navigation(true)
+	elif event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN]:
+		if not view.shell.host.controller.controls.resolve_ui("button",event.button_index).is_empty(): return false
+		if view.shell.action_input.physical_binding(event).is_empty(): return true
+		if not event.pressed: return true
+		delta = step if event.button_index == JOY_BUTTON_DPAD_DOWN else -step
+		view.set_navigation(true)
+	else: return false
+	scroll.scroll_vertical += delta
+	return true

@@ -12,7 +12,7 @@ func _init(view: RefCounted, parent: Control) -> void:
 	parent.add_child(_page)
 # Give a replacement layout's PanelContainer an unscaled child to
 # arrange. It must never resize or reset the scaled parchment itself.
-func fit_inside_frame() -> void:
+func fit_inside_frame(dismiss: Button = null) -> void:
 	var holder := Control.new()
 	var page := _page
 	var parent := page.get_parent()
@@ -25,6 +25,9 @@ func fit_inside_frame() -> void:
 		var factor := minf(holder.size.x/640.0,holder.size.y/400.0)
 		page.scale = Vector2.ONE*factor
 		page.position = ((holder.size-Vector2(640,400)*factor)/2).floor()
+		if dismiss != null and factor > 0:
+			dismiss.position = -page.position/factor
+			dismiss.size = holder.size/factor
 	holder.resized.connect(resize)
 	if holder.size.x>0 and holder.size.y>0: resize.call()
 
@@ -44,4 +47,4 @@ func _bind_button(button: Button, key: String, callback: Callable) -> void:
 		if not inventory._item_message: inventory.click()
 		callback.call())
 func show() -> void:
-	preload("res://scripts/ui/creation_popup.gd").notice(self,inventory.feedback,inventory.dismiss_feedback,"inventory-feedback")
+	inventory._pane_nodes["notice-scroll"] = preload("res://scripts/ui/creation_popup.gd").notice(self,inventory.feedback,inventory.dismiss_feedback,"inventory-feedback")

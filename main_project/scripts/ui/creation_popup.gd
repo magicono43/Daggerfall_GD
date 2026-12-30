@@ -32,22 +32,12 @@ static func choices(view: RefCounted, text: String, options: Array, field: Strin
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	label.set_meta("creation_popup_text",true)
-	var natural := font.get_multiline_string_size(label.text,HORIZONTAL_ALIGNMENT_CENTER,-1,7)
-	if not header_text.is_empty(): natural.x = maxf(natural.x,font.get_string_size(header_text,HORIZONTAL_ALIGNMENT_CENTER,-1,7).x)
-	var width := clampf(ceilf((natural.x+20)/22)*22,132,308)
-	if not header_text.is_empty(): width = 308
-	var paragraph := TextParagraph.new()
-	paragraph.add_string(label.text,font,7)
-	paragraph.width = width-20
-	# Label reserves the font's fallback-aware line height even for all-ASCII text.
-	# Account for that too; TextParagraph alone can undercount a bitmap font row.
-	var text_height := maxf(font.get_height(7)*paragraph.get_line_count(),paragraph.get_size().y)
-	var header_height := 10 if not header_text.is_empty() else 0
-	var height := minf(176,ceilf((text_height+header_height+20+(0 if options.is_empty() else 20))/22)*22)
+	var width := 308.0
+	if header_text.is_empty():
+		var natural := font.get_multiline_string_size(label.text,HORIZONTAL_ALIGNMENT_CENTER,-1,7)
+		width = clampf(ceilf((natural.x+20)/22)*22,132,308)
 	var root := Panel.new()
 	root.set_meta("creation_popup",true)
-	root.position = ((Vector2(640,400)-Vector2(width,height)*2)/2).floor()
-	root.size = Vector2(width,height)
 	root.scale = Vector2(2,2)
 	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var parchment: StyleBox = art.parchment_style() if art != null else null
@@ -55,25 +45,44 @@ static func choices(view: RefCounted, text: String, options: Array, field: Strin
 		var plain := StyleBoxFlat.new(); plain.bg_color = Color("957044"); parchment = plain
 	root.add_theme_stylebox_override("panel",parchment)
 	view._page.add_child(root)
+	# Measure the actual themed Label before the first container sort. Starting
+	# at zero width can make AUTO add a bar that then sustains its own wrap.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	var header_height := 0.0
 	if not header_text.is_empty():
 		var header := label.duplicate() as Label
 		header.text = header_text; header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		header.autowrap_mode = TextServer.AUTOWRAP_OFF
-		header.position = Vector2(10,10); header.size = Vector2(width-20,7)
-		header.set_meta("creation_popup_text",false); header.set_meta("creation_popup_title",true)
+		header.position = Vector2(10,10)
+		header.set_meta("creation_popup_text",false)
+		header.set_meta("creation_popup_title",true)
 		root.add_child(header)
-	var scroll := ScrollContainer.new()
+		header.size = Vector2(width-20,header.get_line_height())
+		header_height = maxf(10,header.size.y+2)
+	root.add_child(scroll)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(label)
+	var interior := width-20
+	var reserved := header_height+20+(0 if options.is_empty() else 20)
+	var text_height := _wrapped_height(label,interior)
+	var height := clampf(ceilf((text_height+reserved)/22)*22,44,176)
+	# A titled trade review resizes this same scroll after construction.
+	if text_height > height-reserved:
+		var bar_width := scroll.get_v_scroll_bar().get_combined_minimum_size().x
+		text_height = _wrapped_height(label,interior-bar_width)
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	elif header_text.is_empty():
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.position = ((Vector2(640,400)-Vector2(width,height)*2)/2).floor()
+	root.size = Vector2(width,height)
 	scroll.position = Vector2(10,10+header_height)
-	scroll.size = Vector2(width-20,height-(20 if options.is_empty() else 40)-header_height)
+	scroll.size = Vector2(interior,height-reserved)
 	if field == "gender-confirmation":
 		# Center the short prompt/button group, as in the classic gender popup.
 		scroll.size.y = minf(scroll.size.y,text_height+2)
 		scroll.position.y = ceilf((height-scroll.size.y-20)/2)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.follow_focus = true
-	root.add_child(scroll)
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(label)
 	if options.is_empty():
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP if header_height > 0 else VERTICAL_ALIGNMENT_CENTER
 		label.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -98,7 +107,13 @@ static func choices(view: RefCounted, text: String, options: Array, field: Strin
 		style_choice(button,art,item[3],fallback)
 	return root
 
-static func notice(view: RefCounted, text: String, dismiss: Callable, field := "message", title := "") -> void:
+static func _wrapped_height(label: Label, width: float) -> float:
+	label.size.x = width
+	# Leave room for the shadow below the last baseline, including fallbacks.
+	label.custom_minimum_size.y = label.get_minimum_size().y+1
+	return label.custom_minimum_size.y
+
+static func notice(view: RefCounted, text: String, dismiss: Callable, field := "message", title := "") -> ScrollContainer:
 	var catch_click := Button.new()
 	view._page.add_child(catch_click)
 	view._bind_button(catch_click,"notice/dismiss",dismiss)
@@ -109,6 +124,9 @@ static func notice(view: RefCounted, text: String, dismiss: Callable, field := "
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for child: Control in root.find_children("*","Control",true,false): child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view._focus = "notice/dismiss"
+	var scroll: ScrollContainer = root.get_child(0 if title.is_empty() else 1)
+	scroll.get_v_scroll_bar().mouse_filter = Control.MOUSE_FILTER_STOP
+	return scroll
 
 static func style_choice(button: Button, art: RefCounted, key: String, fallback: Font) -> void:
 	var sprite: Dictionary = art.resolve("creation.dialog."+key) if art != null else {"ok":false}

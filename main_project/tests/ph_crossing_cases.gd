@@ -114,7 +114,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if stage == "quick-review":
 			disposition.mods.review(self,fixture.classic_source)
 			return result()
-	if case_mode in ["special","special-mod","special-items","special-powers"]:
+	if case_mode.begins_with("book-info") or case_mode in ["special","special-mod","special-items","special-powers"]:
 		disposition = load("res://tests/special_loot_visit.gd").new()
 		var installed: bool = disposition.install(host.controller.mods,case_mode)
 		check("installed special source assignments",true,installed)
@@ -163,6 +163,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		observations.failure = selected
 		return result()
 	if stage in ["origin-review","origin-areas-review","origin-areas-invalid"] and not origin_cases.recover(self): return result()
+	if stage == "book-info-mod" and not preload("res://tests/reading_inventory_cases.gd").repair_info(self): return result()
 	if stage == "terrain-review" and not terrain.recover(self): return result()
 	if stage == "origin-slopes-mod" and not load("res://tests/terrain_slope_cases.gd").repair(self): return result()
 	if seasonal=="invalid":
@@ -186,7 +187,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	shell.synchronize_startup()
 	# These non-interactive courses send viewport input. A background launch
 	# can start unfocused. Simulate one focus return before the session starts.
-	if rendered and (stage in ["discovery-stock","area-map","town-map","town-map-read","town-crowd-walk"] or FileAccess.file_exists(sandbox.path_join("quest-knowledge")) or FileAccess.file_exists(sandbox.path_join("work"))):
+	if rendered and (stage.begins_with("book-info") or stage in ["discovery-stock","area-map","town-map","town-map-read","town-crowd-walk"] or FileAccess.file_exists(sandbox.path_join("quest-knowledge")) or FileAccess.file_exists(sandbox.path_join("work"))):
 		observations.focus_return = shell._focus_hold!=0
 		if shell._focus_hold!=0: shell.focus_changed(true)
 	if stage.begins_with("town-"):
@@ -290,7 +291,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if FileAccess.file_exists(sandbox.path_join("work-issuer")) or FileAccess.file_exists(sandbox.path_join("guide-prompt")):
 			# Same disposable arrival as Clue, without a new campaign.
 			opened = start_scenario()
-		elif seasonal=="room" or FileAccess.file_exists(sandbox.path_join("commerce")) or stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer","applicant"]):
+		elif stage == "book-info-entry" or seasonal=="room" or FileAccess.file_exists(sandbox.path_join("commerce")) or stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer","applicant"]):
 			var course = load("res://tests/created_entry_cases.gd").new()
 			course.host = host
 			course.core = core
@@ -309,7 +310,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			course.creator.sandbox = sandbox
 			host.controller.settings.effective["media/creation_videos"] = false
 			await course.settle()
-			opened = await course.build("list",("class-03" if FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["sorcerer","applicant"] else "class-00") if FileAccess.file_exists(sandbox.path_join("membership")) else "class-16") and await course.submit_game()
+			if stage == "book-info-entry":
+				opened = await course.build("list","class-00") and await course.submit_game()
+			else:
+				opened = await course.build("list",("class-03" if FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["sorcerer","applicant"] else "class-00") if FileAccess.file_exists(sandbox.path_join("membership")) else "class-16") and await course.submit_game()
 			check("created applicant",true,opened)
 		else: opened = start_scenario("","ph-portable-lights" if lights else "")
 		if opened:
@@ -666,6 +670,9 @@ func _play() -> void:
 	if not _door().ok: return
 	if elevated != null:
 		await elevated.play(self)
+		return
+	if stage.begins_with("book-info"):
+		check("carried Info course",true,await disposition.setup(self))
 		return
 	if stage == "special-stock":
 		var stock := preload("res://tests/special_loot_visit.gd").new()

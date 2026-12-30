@@ -5,6 +5,9 @@ const Info = preload("res://scripts/ui/inventory_info.gd")
 func exercise(audit: RefCounted) -> void:
 	if not await prepare_title(audit): return
 	if not await popups(): return
+	if stage == "created-popup":
+		observations.created_complete = true
+		return
 	if not await build("list") or not await submit_game(): return
 	if not await inventory_check(): return
 	await tap(KEY_J)
@@ -39,6 +42,9 @@ func popups() -> bool:
 			var no: Button = view._buttons["confirm/no"]
 			observations.no = [no.has_focus(),no.get_theme_stylebox("focus").get_class(),no.tooltip_text]
 			check("mouse reopened without stale No focus or tooltip",true,not no.has_focus() and no.tooltip_text.is_empty() and not view.navigation_focus)
+			var panel: Panel = no.get_parent()
+			var body: ScrollContainer = panel.get_child(0)
+			check("race response fits above buttons",true,not body.get_v_scroll_bar().visible and body.position.y+body.get_child(0).get_minimum_size().y <= no.position.y)
 			await capture_page("reopened")
 			await tap(KEY_TAB)
 			var focused: Control = host.get_viewport().gui_get_focus_owner()
@@ -54,6 +60,7 @@ func popups() -> bool:
 	for id in ["gender/male","gender/female"]:
 		check("no repeated caption "+id,"",view._buttons[id].tooltip_text)
 	await capture_page("gender")
+	if stage == "created-popup": return true
 	if not await hit("gender/female"): return false
 	for id in ["choice/list","choice/questionnaire"]:
 		check("class method "+id,"",view._buttons[id].tooltip_text)

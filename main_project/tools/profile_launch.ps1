@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','quest-messages','quest-owner','quest-rewards','quest-execute','quest-fact','quest-fact-growth','quest-membership','quest-membership-growth','quest-membership-repair','quest-time','quest-pack','quest-repair','title','title-write','title-read','title-mod','created-outside','created-first','created-return','created-travel','created-market','created-failure','created-changed','created-smoke','created-polish','created-fit','created-write','created-read','created-repeat','created-mod','startup-clip','startup-disabled','death-clip','media-marker','startup-missing','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
+    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','quest-messages','quest-owner','quest-rewards','quest-execute','quest-fact','quest-fact-growth','quest-membership','quest-membership-growth','quest-membership-repair','quest-time','quest-pack','quest-repair','title','title-write','title-read','title-mod','created-outside','created-first','created-return','created-travel','created-market','created-failure','created-changed','created-smoke','created-polish','created-popup','created-fit','created-write','created-read','created-repeat','created-mod','startup-clip','startup-disabled','death-clip','media-marker','startup-missing','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300,
@@ -58,10 +58,10 @@ if($Stage.StartsWith('created') -or $Stage.StartsWith('traits-')){
     foreach($path in @('tests/ph_crossing_mods.gd','tests/ph_crossing_cases.gd','tests/ph_movement_cases.gd','tests/ph_lift_cases.gd','tests/fast_travel_cases.gd','tests/placed_cases.gd','tests/map_cases.gd','tests/settlement_cases.gd')){
         $identity.files[$path]=(Get-FileHash -LiteralPath "$project/$path").Hash
     }
-    if($Stage -eq 'created-polish'){
+    if($Stage -in @('created-polish','created-popup')){
         $identity.files['tests/presentation_polish_cases.gd']=(Get-FileHash -LiteralPath "$project/tests/presentation_polish_cases.gd").Hash
     }
-    if($Stage -in @('created-fit','created-polish')){
+    if($Stage -in @('created-fit','created-polish','created-popup')){
         $identity.files['tests/creation_fit_cases.gd']=(Get-FileHash -LiteralPath "$project/tests/creation_fit_cases.gd").Hash
     }
     if($Stage.StartsWith('traits-')){

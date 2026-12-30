@@ -332,7 +332,10 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 			if read.record.kind == "recipe":
 				instructions = preload("res://scripts/data/alchemy.gd").recipe_text(read.record.state.contents,shell.core.items.definitions)
 			feedback_message(notice,instructions,target.has("portable") or read.record.kind == "map")
-			result = {"ok":true,"kind":"inspected"}
+			# The popup already owns this text. Duplicating a long edition in
+			# the alternate frame's inline status expands its entire VBox.
+			if not _classic: notice = ""
+			return {"ok":true,"kind":"inspected"}
 	elif action == "equip":
 		var world_pickup: bool = context.has("world_access") and target.remote
 		var sound_read: Dictionary = shell.core.items.inspect(context.session,target.id)
@@ -934,9 +937,9 @@ func render_legacy() -> void:
 	elif not feedback.is_empty():
 		for control: Button in buttons.values(): control.disabled = true
 		var popup := preload("res://scripts/ui/inventory_feedback.gd").new(self,frame)
-		popup.fit_inside_frame()
 		popup.show()
 		focused = buttons["notice/dismiss"]
+		popup.fit_inside_frame(focused)
 	if focused != null: call_deferred("_focus_if_current",_generation,weakref(focused),layer)
 
 func _focus_if_current(generation: int, reference: WeakRef, window: String) -> void:
