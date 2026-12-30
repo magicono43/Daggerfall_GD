@@ -1,4 +1,5 @@
 extends "res://tests/ph_hud_cases.gd"
+const Pointer = preload("res://tests/pointer_focus_cases.gd")
 var through_cave := false
 ## Selectable small stages share ordinary PH setup, owner checks and stock input.
 class FailedOpening:
@@ -41,7 +42,7 @@ func result() -> Dictionary:
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	through_cave = fixture.get("through_cave",false)
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
-	_map_factory.ime_fixture = stage == "mod-preview"
+	_map_factory.ime_fixture = stage in ["mod","mod-preview"]
 	if stage in ["mod","mod-preview","invalid","invalid-assets"]: install_automap_mod(stage == "invalid")
 	if stage == "room":
 		var mods: RefCounted = host.controller.mods
@@ -132,7 +133,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("dungeon opens in Transparent 3D",[false,2],[map.top_view,map.mode])
 		check("fresh camera looks north at gameplay eye",true,map.camera.position.is_equal_approx(map.model.eye+Vector3(0,8,20)) and is_equal_approx(map.camera.fov,45.0))
 		check("fresh slice follows the gameplay eye",true,is_equal_approx(map.slice_y,map.model.eye.y+0.2))
-		check("no extra stock buttons or focus targets",11,map.buttons.size())
+		check("no extra stock buttons or focus targets",map.Profile.CONTROLS.filter(func(id): return id not in map.Profile.OPTIONAL_CONTROLS),map.buttons.keys())
 	if DisplayServer.get_name() != "headless": await capture(host,"automap-opening")
 	if timing != null:
 		await timing.sample(self,"opening")
@@ -240,6 +241,7 @@ func automap_controls() -> void:
 	if not is_instance_valid(map._editor): return
 	check("Save and Cancel fit their panel",true,map._child_buttons.all(func(b): return Rect2(Vector2.ZERO,map._popup.size).encloses(b.get_rect())))
 	map._editor.text = "   "
+	observations.note_window_focused = map.get_window().has_focus()
 	map.submit_note()
 	check("LOC rejection preserves the draft, focus and explanation",true,is_instance_valid(map._editor) and map._editor.text == "   " and not map._notice.text.is_empty() and map._editor.has_focus())
 	if not is_instance_valid(map._editor): return
@@ -280,10 +282,15 @@ func automap_controls() -> void:
 	map.dismiss()
 	var token = core.gates.acquire("automap-independent",core.snapshot().session,["simulation","input"])
 	write(sandbox.path_join("progress.json"),JSON.stringify({"phase":"close-independent"}))
+	var clicks: int = host.controller.providers.creation_art.click_submissions
+	var retired: Button = map.buttons.grid
+	var old_frame: WeakRef = weakref(map._frame)
 	map.close(); check("map close preserves independent hold",false,core.gates.simulation()); core.gates.release(token,"automap-independent")
+	retired.pressed.emit()
 	shell.windows.no_ui_pause = true; await press(KEY_V)
 	write(sandbox.path_join("progress.json"),JSON.stringify({"phase":"live-opened"}))
 	map = shell.automap_view
+	check("reopen drops old frame, cue, hold and callbacks",true,old_frame.get_ref()==null and map._map.has_focus() and not map.top_view and map._held.is_empty() and host.controller.providers.creation_art.click_submissions==clicks)
 	check("live map owns UI input",true,map.active() and not core.gates.gameplay_input())
 	check("no-UI-pause profile keeps simulation",true,core.gates.simulation())
 	map.command("rotate_right",false,0.1); check("live orbit never becomes player look",facing,shell.view.facing)
@@ -337,19 +344,30 @@ func automap_controls() -> void:
 func automap_controller_checks() -> void:
 	var input: RefCounted = shell.action_input; var old: int = input.selected_controller
 	input.connection_changed(88,true); input.select_controller(88)
-	var map: Control = shell.automap_view; map._map.grab_focus(); map.selected.clear()
+	var map: Control = shell.automap_view
+	map.selected.clear()
+	if host.get_viewport().gui_get_focus_owner() in map.buttons.values(): await map_joy(JOY_BUTTON_X)
 	await map_joy(JOY_BUTTON_X)
 	check("controller can leave map for controls",true,host.get_viewport().gui_get_focus_owner() == map.buttons.grid)
-	map.buttons.rotate_left.grab_focus(); var yaw_before: float = map.yaw
+	await Pointer.inspect(self,map.buttons.grid,"grid-controller",true,Color(map.profile.colors.ink))
+	for i in map.buttons.size():
+		if map.buttons.rotate_left.has_focus(): break
+		await map_joy(JOY_BUTTON_DPAD_RIGHT)
+	check("D-pad reaches rotate",true,map.buttons.rotate_left.has_focus())
+	var yaw_before: float = map.yaw
 	await map_joy(JOY_BUTTON_A)
 	check("controller Confirm operates focused continuous control",true,map.yaw != yaw_before)
-	map.buttons.up.grab_focus(); var slice_before: float = map.slice_y
+	for i in map.buttons.size():
+		if map.buttons.up.has_focus(): break
+		await map_joy(JOY_BUTTON_DPAD_RIGHT)
+	check("D-pad reaches stairs",true,map.buttons.up.has_focus())
+	var slice_before: float = map.slice_y
 	await map_joy(JOY_BUTTON_LEFT_SHOULDER)
 	check("controller shoulder operates secondary slice control",true,map.slice_y > slice_before)
 	await map_joy(JOY_BUTTON_X)
 	var distance_before: float = map.distance
 	for value: float in [1.0,0.0]:
-		var trigger = InputEventJoypadMotion.new(); trigger.device = 88; trigger.axis = JOY_AXIS_TRIGGER_RIGHT; trigger.axis_value = value; host.get_viewport().push_input(trigger); await frames(3)
+		var trigger = InputEventJoypadMotion.new(); trigger.device = 88; trigger.axis = JOY_AXIS_TRIGGER_RIGHT; trigger.axis_value = value; host.get_viewport().push_input(trigger); await present_frames(3)
 	check("controller trigger zoom reaches map camera",true,map.distance < distance_before)
 	await map_joy(JOY_BUTTON_RIGHT_SHOULDER)
 	check("simulated controller cycles only disclosed geometry",true,not map.selected.is_empty() and map._entries.has(map.selected.segment))
@@ -394,15 +412,17 @@ func map_chord(chord: int, count: int) -> void:
 		await present_frames(count if down else 1)
 
 func map_joy(code: JoyButton) -> void:
+	# Continuous controls advance in _process. Two physics ticks can occur
+	# before the first presentation update, especially after a capture.
 	for down in [true,false]:
 		var event = InputEventJoypadButton.new(); event.device = 88; event.button_index = code; event.pressed = down
-		host.get_viewport().push_input(event); await frames(2)
+		host.get_viewport().push_input(event); await present_frames(2)
 func map_mouse_button(button: Button, mouse: MouseButton, held_frames: int) -> void:
 	var point: Vector2 = button.get_global_rect().get_center()
 	var motion = InputEventMouseMotion.new(); motion.position = point; motion.global_position = point; host.get_viewport().push_input(motion,true); await present_frames(1)
 	for down in [true,false]:
 		var event = InputEventMouseButton.new(); event.button_index = mouse; event.pressed = down; event.position = point; event.global_position = point
-		host.get_viewport().push_input(event,true); await frames(held_frames if down else 1)
+		host.get_viewport().push_input(event,true); await present_frames(held_frames if down else 1)
 func automap_writer() -> void:
 	var map: Control = shell.automap_view
 	map.selected = selected_disclosed(); check("native note setup has disclosed selection",false,map.selected.is_empty())
@@ -520,7 +540,11 @@ func install_automap_mod(invalid: bool) -> void:
 	if stage == "invalid-assets": p.art.frame = "missing.automap-image"
 	write(root.path_join("Mods/Automap/automap.json"),JSON.stringify({"domain":"loc.automap","path":"profiles","operation":"patch","entries":[{"id":"default","value":p}]}))
 	var scan: Dictionary = p.scan.duplicate(); scan.range_m = -1 if invalid else 10
-	write(root.path_join("Overrides/automap.json"),JSON.stringify({"domain":"loc.automap","path":"profiles","operation":"patch","entries":[{"id":"default","value":{"scan":scan}}]}))
+	var loose := {"scan":scan}
+	if stage in ["mod","mod-preview"]:
+		loose.colors = p.colors.duplicate()
+		loose.colors.ink = "57f0c9"
+	write(root.path_join("Overrides/automap.json"),JSON.stringify({"domain":"loc.automap","path":"profiles","operation":"patch","entries":[{"id":"default","value":loose}]}))
 	host.controller.mods.rescan()
 	if not host.controller.mods.rows().any(func(r): return r.id == "automap.fixture" and r.enabled): host.controller.mods.edit("automap.fixture","toggle")
 func _repair_missing_art() -> void:
@@ -558,7 +582,8 @@ func automap_mod_checks() -> void:
 	check("installed field attribution","automap.fixture",read.record.fields.retention.provider)
 	check("loose field attribution","@loose",read.record.fields.scan.provider)
 	var map: Control = shell.automap_view
-	check("opt-in controls retain all supported targets",15,map.buttons.size())
+	check("opt-in controls retain all supported targets",map.Profile.CONTROLS,map.buttons.keys())
+	check("installed layout and loose navigation ink at locked ticket",true,read.record.fields.controls.provider=="automap.fixture" and read.record.fields.colors.provider=="@loose" and map.profile.colors.ink=="57f0c9" and registry.content_ticket()==ticket)
 	if not map.buttons.has_all(["note","mode","help","inspect"]): return
 	for target: String in map.buttons:
 		var r: Array = map.profile.controls[target]
@@ -595,6 +620,7 @@ func automap_mod_checks() -> void:
 	var art: Dictionary = host.controller.providers.automap_art.resolve("asset.automap.fixture.grid")
 	check("resolved package grid reaches the moved 3D control",true,art.ok and not map.top_view and map._grid.texture == art.texture and art.pixel_size == Vector2i(54,38) and map._grid.size == Vector2(27,19))
 	if DisplayServer.get_name() != "headless": await capture(host,"automap-mod-grid")
+	await _mod_focus(map)
 	map.recenter()
 	var motion := InputEventMouseMotion.new()
 	motion.position = map.buttons.rotate_left.get_global_rect().get_center()
@@ -611,6 +637,7 @@ func automap_mod_checks() -> void:
 	check("optional note control uses published child text",true,is_instance_valid(map._editor) and map._child_buttons[0].text == "Garder" and map._child_buttons[1].text == "Retour")
 	if is_instance_valid(map._editor):
 		if map is ComposingView:
+			var prior_notes: Dictionary = core.automap.memory.current().notes.duplicate(true)
 			await map_chord(KEY_V | KEY_MASK_CTRL,1)
 			check("TextEdit accepts multiline paste without closing the map",true,is_instance_valid(map._editor) and map._editor.text=="À bientôt\n東")
 			if not is_instance_valid(map._editor): return
@@ -619,13 +646,14 @@ func automap_mod_checks() -> void:
 			await press(KEY_ESCAPE)
 			check("composition survives shell Back",true,is_instance_valid(map._editor))
 			if is_instance_valid(map._editor): map._child_buttons[0].pressed.emit()
-			check("active composition blocks Escape and Save",true,is_instance_valid(map._editor) and map._editor.text=="À bientôt\n東" and core.automap.memory.current().notes.is_empty())
+			check("active composition blocks Escape and Save",true,is_instance_valid(map._editor) and map._editor.text=="À bientôt\n東" and core.automap.memory.current().notes==prior_notes)
 			map.composing = false
 			if not is_instance_valid(map._editor): return
 		map._editor.text = "  "
 		map.submit_note()
 		check("localized rejection keeps original text",true,map._editor.text == "  " and map._notice.text == "Note de 96 signes maximum.")
-		map.back()
+		await map_mouse_button(map._child_buttons[1],MOUSE_BUTTON_LEFT,1)
+		await Pointer.inspect(self,map.buttons.note,"mod-note-return",false,Color(map.profile.colors.ink))
 	var stale: Button = map.buttons.grid
 	var facts: Dictionary = core.automap.memory.state.duplicate(true)
 	map.close()
@@ -653,6 +681,33 @@ func automap_mod_checks() -> void:
 	_map_factory.refuse = false
 	var retried: Dictionary = shell.open_automap()
 	check("next opening retries installed replacement",true,retried.ok and shell.automap_view.get_meta("provider") == "automap.fixture")
+func _mod_focus(map: Control) -> void:
+	var ink := Color(map.profile.colors.ink)
+	var grid: Button = map.buttons.grid
+	await Pointer.inspect(self,grid,"mod-grid-pointer",false,ink)
+	var input: RefCounted = shell.action_input
+	var old: int = input.selected_controller
+	input.connection_changed(88,true)
+	input.select_controller(88)
+	await map_joy(JOY_BUTTON_DPAD_LEFT)
+	await map_joy(JOY_BUTTON_DPAD_RIGHT)
+	await Pointer.inspect(self,grid,"mod-grid-controller",true,ink)
+	input.select_controller(old)
+	input.connection_changed(88,false)
+	var mode: Button = map.buttons.mode
+	await map_mouse_button(mode,MOUSE_BUTTON_LEFT,1)
+	await Pointer.inspect(self,mode,"mod-mode-pointer",false,ink)
+	check("restyled mode retains the published caption",true,mode.text==map.profile.mode_labels[map.MODES[map.mode]] and mode.text==mode.get_meta("accessible_label"))
+	await press(KEY_F2)
+	await Pointer.inspect(self,mode,"mod-mode-keyboard",true,ink)
+	check("restored caption remains localized",map.profile.mode_labels.cutout,mode.text)
+	await map_mouse_button(map.buttons.help,MOUSE_BUTTON_LEFT,1)
+	await Pointer.inspect(self,map._reader,"mod-help-reader",false,ink)
+	await press(KEY_TAB)
+	await Pointer.inspect(self,map._child_buttons.back(),"mod-help-keyboard",true,ink)
+	await press(KEY_ESCAPE)
+	await Pointer.inspect(self,map.buttons.help,"mod-help-return",true,ink)
+
 func incompatible_checks() -> void:
 	if shell.automap_view.active(): shell.automap_view.close()
 	check("incompatible stage requires supplied saved input",true,FileAccess.file_exists(sandbox.path_join("automap-native.json")))

@@ -14,9 +14,11 @@ var _delivery: RefCounted
 var _plan := {}
 var _selected := ""
 var _armed := ""
+var _armed_pad := -1
 var _shown := false
 var _ack_on_display := false
 var _epoch := 0
+var _frame: RefCounted
 
 func _canvas(shell: RefCounted, ticket: Dictionary, callback: Callable) -> Control:
 	_shell = weakref(shell)
@@ -147,8 +149,7 @@ func commit_locale(plan: Dictionary) -> void:
 
 func _rebuild(anchor: int) -> void:
 	_epoch += 1
-	_pressed = ""
-	_armed = ""
+	_disarm()
 	_shown = false
 	answers.clear()
 	if is_instance_valid(_scroll):
@@ -178,6 +179,9 @@ func _settled(epoch: int) -> void:
 		submit("ok")
 
 func _buttons() -> void:
+	if _frame==null:
+		_frame = preload("res://scripts/ui/navigation_frame.gd").new()
+		_shell.get_ref().action_input.controller_changed.connect(_controller_changed)
 	var panel: Panel = _scroll.get_parent()
 	var providers: RefCounted = _shell.get_ref().host.controller.providers
 	var count: int = _plan.labels.size()
@@ -215,6 +219,7 @@ func _buttons() -> void:
 		height = maxi(height,ceili(button.size.y))
 		total += ceili(button.size.x)+spacing
 		answers[id] = button
+		_frame.styled(button)
 		button.focus_entered.connect(_highlight.bind(id))
 	var width := maxf(panel.size.x,ceilf((total+20.0)/22.0)*22.0)
 	panel.size = Vector2(width,minf(176,panel.size.y+height+4))
@@ -228,9 +233,20 @@ func _buttons() -> void:
 
 func _highlight(id: String) -> void:
 	if not answers.has(id) or not _delivery.current(layer.id): return
-	if _selected!=id: _armed = ""
+	if _selected!=id: _disarm()
 	_selected = id
 	windows.remember_focus(layer.id,id)
+
+func _disarm() -> void:
+	_pressed = ""
+	_armed = ""
+	_armed_pad = -1
+
+func _controller_changed() -> void:
+	if _armed_pad<0: return
+	var input: RefCounted = _shell.get_ref().action_input
+	if input.selected_controller!=_armed_pad or _armed_pad not in input.controllers():
+		_disarm()
 
 func back() -> void:
 	if _delivery==null: return
@@ -255,6 +271,7 @@ func _authored_input(event: InputEvent, value: Dictionary) -> bool:
 		return true
 	if not answers.is_empty() and (key in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_TAB] or pad in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN]):
 		if value.pressed:
+			_frame.use_navigation(true)
 			var ids := answers.keys()
 			var backwards := key in [KEY_LEFT,KEY_UP] or pad in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP]
 			var index := ids.find(_selected)
@@ -275,17 +292,19 @@ func _authored_input(event: InputEvent, value: Dictionary) -> bool:
 		response = "ok" if answers.is_empty() else _selected
 	else: return true
 	if value.pressed:
-		_armed = ""
+		if value.kind=="trigger" and _pressed==edge: return true
+		_disarm()
 		if response=="" or not _shown: return true
 		if answers.has(response):
+			if value.kind!="mouse": _frame.use_navigation(true)
 			focus_current(answers[response])
 			_cue()
 		_pressed = edge
 		_armed = response
-	elif _pressed==edge:
+		_armed_pad = value.device
+	elif _pressed==edge and value.device==_armed_pad:
 		var armed := _armed
-		_armed = ""
-		_pressed = ""
+		_disarm()
 		if response!="" and response==armed and _shown: submit(response)
 	return true
 
@@ -438,8 +457,11 @@ func _process(delta: float) -> void:
 func route(event: InputEvent) -> bool:
 	var shell: RefCounted = _shell.get_ref()
 	if not visible or not shell.quit_phase.is_empty() or windows.top().get("id") != layer.id: return false
+	if _frame!=null: _frame.pointer(event)
 	var value: Dictionary = shell.action_input.physical_binding(event)
-	if value.is_empty(): return false
+	if value.is_empty():
+		# Unselected pads and stick noise must not reach implicit GUI navigation.
+		return _frame!=null and (event is InputEventJoypadButton or event is InputEventJoypadMotion)
 	if _delivery!=null: return _authored_input(event,value)
 	if layer.data.get("merchant",false):
 		if value.kind!="key" or value.code not in [KEY_T,KEY_S,KEY_E,KEY_ESCAPE]: return false

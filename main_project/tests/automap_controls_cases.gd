@@ -4,6 +4,7 @@ extends RefCounted
 var _h: RefCounted
 var _map: Control
 var _viewport: Viewport
+const Pointer = preload("res://tests/pointer_focus_cases.gd")
 
 func run(h: RefCounted) -> void:
 	_h = h
@@ -16,6 +17,8 @@ func run(h: RefCounted) -> void:
 	var clicks: int = art.click_submissions
 	await _targets()
 	await _tooltip()
+	h.check("only Help's Back button submitted a cue",clicks+1,art.click_submissions)
+	clicks = art.click_submissions
 	await h.press(KEY_F2)
 	h.check("F2 selects Cutout",0,_map.mode)
 	await h.press(KEY_F3)
@@ -73,10 +76,11 @@ func run(h: RefCounted) -> void:
 	await h.map_mouse_button(_map.buttons.grid,MOUSE_BUTTON_LEFT,2)
 	h.check("grid returns to the previous 3D camera and active 3D sprite",true,not _map.top_view and is_equal_approx(_map.camera.fov,fov) and _map._grid.texture == _map._controls._grid_3d)
 	h.check("grid click submits only once",clicks+5,art.click_submissions)
-	_map._map.grab_focus()
-	await h.map_chord(KEY_TAB | KEY_MASK_SHIFT,3)
-	h.check("keyboard focus reaches only a visible control",true,_viewport.gui_get_focus_owner() in _map.buttons.values())
-	_map.buttons.rotate_left.grab_focus()
+	await _focus()
+	for i in _map.buttons.size()+1:
+		if _map.buttons.rotate_left.has_focus(): break
+		await h.map_chord(KEY_TAB | KEY_MASK_SHIFT,1)
+	h.check("keyboard focus reaches only a visible control",true,_map.buttons.rotate_left.has_focus())
 	var yaw: float = _map.yaw
 	await h.press(KEY_KP_ENTER)
 	h.check("keypad Enter operates a focused arrow",true,_map.yaw != yaw and _map._held.is_empty())
@@ -86,6 +90,99 @@ func run(h: RefCounted) -> void:
 	await _gestures()
 	_map.recenter()
 	_map._map.grab_focus()
+
+func _focus() -> void:
+	var grid: Button = _map.buttons.grid
+	var arrow: Button = _map.buttons.forward
+	var point := grid.get_global_rect().get_center()
+	var ink := Color(_map.profile.colors.ink)
+	var art: RefCounted = _h.host.controller.providers.creation_art
+	var clicks: int = art.click_submissions
+	var changes := [0]
+	var changed := func(): changes[0] += 1
+	for b: Button in _map.buttons.values(): b.theme_changed.connect(changed)
+	Pointer.move(_h,point)
+	await Pointer.inspect(_h,grid,"grid-hover",false,ink)
+	var cost := {"hover":changes[0]}
+	changes[0] = 0
+	await _h.present_frames(6)
+	cost.idle = changes[0]
+	var styles := grid.get_theme_stylebox("focus")
+	var resources := Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)
+	var start := Time.get_ticks_usec()
+	for i in 32:
+		Pointer.move(_h,point+Vector2.RIGHT*(i%2),Vector2.RIGHT if i%2 else Vector2.LEFT)
+	cost.motion_us = Time.get_ticks_usec()-start
+	cost.motion_resources = Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)-resources
+	cost.motion = changes[0]-cost.idle
+	_h.check("idle and steady motion reuse styles",true,changes[0]==0 and grid.get_theme_stylebox("focus")==styles)
+	await _h.map_chord(KEY_TAB | KEY_MASK_SHIFT,1)
+	cost.navigation = changes[0]
+	await _h.map_chord(KEY_TAB | KEY_MASK_SHIFT,1)
+	_h.check("traversal returns to map",true,_map._map.has_focus())
+	# Navigate back to the grid with the pointer still parked there.
+	for i in _map.buttons.size()+1:
+		if grid.has_focus(): break
+		await _h.map_chord(KEY_TAB | KEY_MASK_SHIFT,1)
+	Pointer.move(_h,point,Vector2.ZERO)
+	await Pointer.inspect(_h,grid,"grid-keyboard",true,ink)
+	_h.check("traversal never clicks",clicks,art.click_submissions)
+	changes[0] = 0
+	Pointer.edge(_h,point,true)
+	cost.press = changes[0]
+	_h.check("only old and new focus need style updates",true,cost.press==1 and cost.navigation in [1,2])
+	await Pointer.inspect(_h,grid,"grid-held",false,ink)
+	_h.check("grid switches and cues on down",true,_map.top_view and art.click_submissions==clicks+1)
+	Pointer.edge(_h,point,false)
+	await Pointer.inspect(_h,grid,"grid-release",false,ink)
+	_h.check("release leaves the top view",true,_map.top_view and art.click_submissions==clicks+1)
+	_h.observations.focus_cost = cost
+	for b: Button in _map.buttons.values(): b.theme_changed.disconnect(changed)
+	await _h.press(KEY_SPACE)
+	var input: RefCounted = _h.shell.action_input
+	var old: int = input.selected_controller
+	input.connection_changed(88,true)
+	input.select_controller(88)
+	await _h.map_joy(JOY_BUTTON_DPAD_RIGHT)
+	await Pointer.inspect(_h,arrow,"arrow-pad",true,ink)
+	_h.check("pad navigation is silent",clicks+1,art.click_submissions)
+	var at := arrow.get_global_rect().get_center()
+	Pointer.move(_h,at)
+	await Pointer.inspect(_h,arrow,"arrow-hover",false,ink)
+	var noise := InputEventJoypadMotion.new()
+	noise.device = 88
+	noise.axis = JOY_AXIS_LEFT_X
+	noise.axis_value = 0.1
+	_viewport.push_input(noise)
+	var other := InputEventJoypadButton.new()
+	other.device = 87
+	other.button_index = JOY_BUTTON_DPAD_RIGHT
+	other.pressed = true
+	_viewport.push_input(other)
+	other.pressed = false
+	_viewport.push_input(other)
+	_h.key(KEY_TAB,false)
+	_h.check("drift, foreign pad and stale up leave mouse style",true,arrow.has_focus() and arrow.get_theme_stylebox("focus") is StyleBoxEmpty)
+	var initial: Vector3 = _map.center
+	Pointer.edge(_h,at,true)
+	await _h.present_frames(3)
+	await Pointer.inspect(_h,arrow,"arrow-held",false,ink)
+	Pointer.edge(_h,point,false)
+	var stop: Vector3 = _map.center
+	await _h.present_frames(3)
+	_h.check("outside release stops one primary hold",true,stop!=initial and stop==_map.center and _map._held.is_empty() and art.click_submissions==clicks+2)
+	input.connection_changed(88,false)
+	input.select_controller(old)
+	_pointer(at,MOUSE_BUTTON_RIGHT,true)
+	await _h.present_frames(2)
+	_h.check("secondary hold active",true,_map._held.has("mouse:2"))
+	_h.shell.focus_changed(false)
+	await _h.present_frames(2)
+	var pivot: Vector3 = _map.pivot
+	_h.shell.focus_changed(true)
+	await _h.present_frames(2)
+	_pointer(at,MOUSE_BUTTON_RIGHT,false)
+	_h.check("focus loss clears hold before late release",true,_map._held.is_empty() and pivot==_map.pivot and art.click_submissions==clicks+3)
 
 func _pointer(pixel: Vector2, button: MouseButton, down: bool, twice := false, ctrl := false) -> void:
 	var event := InputEventMouseButton.new()
@@ -150,13 +247,30 @@ func _gestures() -> void:
 	_map.command("grid",true)
 	await _gesture(picked.pixel,MOUSE_BUTTON_LEFT,Vector2.ZERO,false,true)
 	_h.check("Ctrl-click inspects the same earned leaf",true,is_instance_valid(_map._reader) and _map.selected.get("segment") == picked.hit.segment)
-	if not _map._child.is_empty(): _map.back()
+	if not _map._child.is_empty():
+		await Pointer.inspect(_h,_map._child_buttons.back(),"child-inspect",false,Color(_map.profile.colors.ink))
+		await _h.press(KEY_ESCAPE)
 	await _gesture(picked.pixel,MOUSE_BUTTON_LEFT,Vector2.ZERO,true)
 	var editor: bool = is_instance_valid(_map._editor)
 	_h.check("double left opens a draft on the same leaf",true,editor and _map._edit_hit.get("segment") == picked.hit.segment)
 	if editor:
+		var ink := Color(_map.profile.colors.ink)
+		await Pointer.inspect(_h,_map._editor,"child-editor",false,ink)
 		_map._editor.text = "Cancel this draft"
-		await _h.map_mouse_button(_map._child_buttons[1],MOUSE_BUTTON_LEFT,2)
+		_map._editor.set_caret_column(4)
+		await _h.press(KEY_RIGHT)
+		_h.check("editing preserves the pointer style and caret",true,_map._editor.get_caret_column()==5 and _map._editor.get_theme_stylebox("focus") is StyleBoxEmpty)
+		await _h.map_chord(KEY_TAB | KEY_MASK_SHIFT,1)
+		var cancel: Button = _map._child_buttons[1]
+		await Pointer.inspect(_h,cancel,"child-keyboard",true,ink)
+		var at := cancel.get_global_rect().get_center()
+		var clicks: int = _h.host.controller.providers.creation_art.click_submissions
+		Pointer.edge(_h,at,true)
+		await Pointer.inspect(_h,cancel,"child-down",false,ink)
+		_h.check("child press waits for release",true,cancel.button_pressed and clicks==_h.host.controller.providers.creation_art.click_submissions)
+		Pointer.edge(_h,at,false)
+		await Pointer.frame(_h,"child-return")
+		_h.check("child restores map focus and cues once",true,_map._map.has_focus() and clicks+1==_h.host.controller.providers.creation_art.click_submissions)
 		_h.check("clicking Cancel returns without creating a note",true,_map._child.is_empty() and _h.core.automap.memory.current().notes.is_empty())
 	if not _map._child.is_empty(): _map.back()
 	await _gesture(picked.pixel,MOUSE_BUTTON_MIDDLE,Vector2.ZERO,true)
@@ -207,5 +321,9 @@ func _tooltip() -> void:
 	_h.check("motion within the same button clears tooltip",true,controls._tip == null)
 	await _h.map_mouse_button(_map.buttons.compass,MOUSE_BUTTON_MIDDLE,1)
 	_h.check("mouse can open control help without an extra button",true,not _map._child.is_empty() and is_instance_valid(_map._reader))
-	if not _map._child.is_empty(): _map.back()
+	if not _map._child.is_empty():
+		await Pointer.inspect(_h,_map._reader,"child-reader",false,Color(_map.profile.colors.ink))
+		await _h.press(KEY_TAB)
+		await Pointer.inspect(_h,_map._child_buttons.back(),"child-help-back",true,Color(_map.profile.colors.ink))
+		await _h.map_mouse_button(_map._child_buttons.back(),MOUSE_BUTTON_LEFT,1)
 	await _move(Vector2(160,80))

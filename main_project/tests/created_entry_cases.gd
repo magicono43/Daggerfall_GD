@@ -266,7 +266,13 @@ func created_course() -> void:
 		if not await build("list"): return
 		if not await submit_game(): return
 		if stage == "created-clips" and not await quit_during_intro(): return
-		if stage == "created-smoke" and not await history_keys(): return
+		if opening_case=="pointer":
+			var lessons := OpeningCases.new()
+			lessons.setup(self)
+			if not lessons.expire(1,"page1") or not await lessons.page("1013",KEY_N): return
+			await frames(14)
+			check("tutorial decline settled",true,core.quests.view(1).is_empty() and core.quests._flags.get("dfu:await-quest-255",false))
+		elif stage == "created-smoke" and not await history_keys(): return
 	observations.created_complete = true
 
 func arkay() -> void:
@@ -532,8 +538,8 @@ func opening_dialogs() -> void:
 			code = KEY_Y if accept else KEY_N
 		last = Time.get_ticks_usec()
 		var clicks: int = host.controller.providers.creation_art.click_submissions
-		if not ui.answers.is_empty() and stage=="created-outside":
-			await mouse_click(ui.answers["yes" if accept else "no"])
+		if not ui.answers.is_empty() and (stage=="created-outside" or opening_case=="pointer"):
+			await OpeningCases.pointer_answer(self,ui,"yes" if accept else "no")
 		elif ui.answers.is_empty() and stage=="created-outside":
 			# Click well outside the frame. Information accepts this while
 			# a question still requires a specific button.

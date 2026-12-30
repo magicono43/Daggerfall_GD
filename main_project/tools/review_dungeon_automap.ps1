@@ -20,7 +20,7 @@ $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=
 foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png')})+@(Get-Item "$project/tests/ph_automap_cases.gd","$project/tests/automap_owner_cases.gd","$project/tests/automap_ph_route.gd","$project/tests/automap_disclosure_cases.gd","$project/tests/ph_hud_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/ph_lift_cases.gd","$project/tests/ph_border_slopes.gd","$project/tests/ph_movement_cases.gd","$PSCommandPath","$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
-foreach($entry in Get-ChildItem "$project/tests/automap_*.gd"){
+foreach($entry in Get-ChildItem "$project/tests/automap_*.gd","$project/tests/pointer_focus_cases.gd"){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
 if($CapturePerformance -and ($Stage -ne 'cave' -or $Mode -ne 'rendered' -or $Interactive)){throw 'Automap timings require the rendered cave course.'}

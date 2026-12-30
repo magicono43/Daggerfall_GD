@@ -322,9 +322,11 @@ func key_input(event: InputEventKey, identity: String) -> bool:
 	var legacy: bool = not _view.profile.keys.has("focus")
 	var fallback: String = _shortcuts.get(key,"")
 	if key == (KEY_TAB | KEY_MASK_SHIFT) or (legacy and key == KEY_TAB) or fallback == "_step":
+		_view._frame.use_navigation(true)
 		_step_focus(-1 if event.shift_pressed else 1)
 		return true
 	if code == KEY_KP_ENTER or (legacy and code in [KEY_ENTER,KEY_SPACE]) or fallback in ["_activate","_secondary"]:
+		_view._frame.use_navigation(true)
 		var focused: Control = _view.get_viewport().gui_get_focus_owner()
 		if focused in _view.buttons.values():
 			_click()
@@ -335,6 +337,7 @@ func key_input(event: InputEventKey, identity: String) -> bool:
 	if event.meta_pressed: return false
 	var id: String = _shortcuts.get(code if legacy else key,"")
 	if id.is_empty(): return false
+	_view._frame.use_navigation(true)
 	var alternate: bool = SECONDARY.has(id) or (legacy and event.shift_pressed)
 	_dispatch(SECONDARY.get(id,"compass" if id == "focus" else id),alternate,identity)
 	return true
@@ -371,6 +374,7 @@ func _bind_controller(actions: Dictionary) -> void:
 			break
 
 func controller_input(_event: InputEvent, identity: String, focused: Control, action: String) -> bool:
+	if action == "ui_confirm" or _pad.has(identity): _view._frame.use_navigation(true)
 	var at_button: bool = focused != null and focused in _view.buttons.values()
 	if action == "ui_confirm":
 		if at_button:

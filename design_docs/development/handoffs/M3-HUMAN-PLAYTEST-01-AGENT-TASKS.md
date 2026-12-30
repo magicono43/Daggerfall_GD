@@ -1,13 +1,13 @@
 # M3 human playtest 01 · Agent assignments
 
-December 28, 2026 · Repository reviewed at `db48f667` · **13 assignments covering 18 player observations. Assignments A through E are complete and 8 remain open.** The numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). [M3 stays open for playtesting](../MILESTONES.md#m3) and M4 is on hold.
+December 28, 2026 · Repository reviewed at `db48f667` · **13 assignments covering 18 player observations. Assignments A through F are complete and 7 remain open.** The numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). [M3 stays open for playtesting](../MILESTONES.md#m3) and M4 is on hold.
 
 ## How to assign the work
 
 Give one agent one letter and the shared rules below. Use the original item numbers in results. Each checkbox is independently reviewable. Copy this instruction and substitute the letter you want.
 
 ```text
-Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follow the shared rules and carry out assignment F only. Check current code and evidence first. Fix confirmed in-scope defects and implement the requested changes for that assignment. Preserve investigation-only limits. End with focused verification, a mod support review and a short manual retest.
+Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follow the shared rules and carry out assignment G only. Check current code and evidence first. Fix confirmed in-scope defects and implement the requested changes for that assignment. Preserve investigation-only limits. End with focused verification, a mod support review and a short manual retest.
 ```
 
 | Order | Assignment | Reports | First decision |
@@ -17,16 +17,16 @@ Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follo
 | Complete | [C · Melee continuity and cleave](#c-melee-continuity-and-cleave) | 1, 3 | See held input and updated cleave dimensions |
 | Complete | [D · Outdoor slopes](#d-outdoor-slopes) | 4 | See walking, descent and terrain grip checks |
 | Complete | [E · Stealth practice](#e-stealth-practice) | 16 | Seven uses earned, one point on qualifying sleep |
-| Review | [F · Indoor World Map](#f-indoor-world-map) | 13 | Implemented, awaiting player review |
+| Complete | [F · Indoor World Map](#f-indoor-world-map) | 13 | Stock indoor refusal and optional browsing |
+| Review | [G · Pointer focus](#g-pointer-focus) | 5, 14b | Retest tutorial answers and automap navigation |
 | Next | [M · Two UI removals](#m-two-ui-removals) | 11, 15 | Small independent cleanup |
-| Next | [G · Pointer focus](#g-pointer-focus) | 5, 14b | Fix both affected windows |
 | Then | [H · Dungeon automap](#h-dungeon-automap) | 14a, c, d, e | Check anchor, camera and notes separately |
 | Then | [I · Journal and notebook](#i-journal-and-notebook) | 8, 9 | Restore four views and real note metadata |
 | Then | [J · Parchment and skill text](#j-parchment-and-skill-text) | 6, 7 | Measure layout and glyphs |
 | Then | [K · Book reader](#k-book-reader) | 10 | Restore scrolling and keep illustrated books |
 | Then | [L · Paperdoll background](#l-paperdoll-background) | 12 | Compare matching race, form and settings |
 
-**Coordination.** The user selected F next. Coordinate F and M in `session/session_shell.gd` and keep their edits separate. Sequence F before I for journal map links and G before H for automap controls. Coordinate shared parchment work in G, H, I and J. Keep J's Info popup separate from K's reader. Use separate working copies or agree on file ownership. Serialize timing, desktop focus and rendered input.
+**Coordination.** The user selected G next. Keep G before H for automap controls. Preserve F’s journal map links in I and its shortcut handling in M. Coordinate shared parchment work in G, H, I and J. Keep J's Info popup separate from K's reader. Use separate working copies or agree on file ownership. Serialize timing, desktop focus and rendered input.
 
 ### Shared rules for every assignment
 
@@ -101,13 +101,17 @@ Compare matched seed, pose, population, render settings and cache state. Capture
 
 [Standalone implementation prompt for Assignment F](M3-PLAYTEST-01-F-INDOOR-WORLD-MAP-PROMPT.md)
 
-[Implementation, targeted checks and retest](../evidence/M3-PLAYTEST-01-F-2026-12-29.md) · December 29, 2026. Pending user acceptance.
+[Implementation, targeted checks and retest](../evidence/M3-PLAYTEST-01-F-2026-12-29.md) · **User confirmed Assignment F complete on December 29, 2026 EST through `79991aca`.**
 
 - [x] **13 · Change the default entry rule.** From a dungeon or building, ordinary World Map requests keep the current view and issue **“You cannot travel while indoors.”** once through localized feedback. Cover the Travel binding, map navigation and journal links that target the world view. Check that returning to the journal preserves the selection. Keep valid local, town and dungeon maps available.
 - Trace `session/session_shell.gd` → `ui/place_map_view.gd` → `ui/travel_popup.gd`. The string already exists in `data/place_map_profile.gd`. Gate before creating the window or changing focus. Retain travel authorization independently. Expose indoor browsing as a validated mod option. Test dungeon, shop, outdoors, denied link, modded access and no incidental travel or discovery in `map_cases.gd` and `fast_travel_cases.gd`.
 - DFU `Game/DaggerfallUI.cs` checks ordinary map entry. The guild service in `DaggerfallGuildServicePopupWindow.cs` activates teleport mode directly. Preserve a verified service-owned exception where supported. No generic indoor bypass, free Fast Travel or implementation of later guild services.
 
 ## G Pointer focus
+
+[Standalone implementation prompt for Assignment G](M3-PLAYTEST-01-G-POINTER-FOCUS-PROMPT.md)
+
+[Implementation, targeted checks and retest](../evidence/M3-PLAYTEST-01-G-2026-12-29.md) · **Implemented for human review. Acceptance pending.**
 
 - [ ] **5 · Remove yellow keyboard focus frames after mouse use on tutorial and quest choices.** Check opening and restored prompts, Yes/No and a multi-choice case. Follow `quest/message_delivery.gd` → `ui/dungeon_message.gd`, including deferred focus and sprite styles. Cover `opening_cases.gd`.
 - [ ] **14b · Apply the same rule to dungeon map controls** in `ui/automap_view.gd` and its child dialogs. Include the explicit mouse `grab_focus()` in `ui/automap_controls.gd`. Extend `automap_controls_cases.gd`.

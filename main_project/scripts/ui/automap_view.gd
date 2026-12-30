@@ -63,6 +63,7 @@ var _edit_note = ""
 var _epoch = 0
 var _size = Vector2.ZERO
 var _ui_scale = -1.0
+var _frame: RefCounted
 func bind(value: RefCounted) -> void: shell = value
 func capabilities() -> Dictionary: return {"contract":"automap-view-v1","targets":TARGETS}
 func _ready() -> void:
@@ -94,6 +95,7 @@ func open() -> Dictionary:
 	_saved_camera.clear()
 	_focus_beacon = 0
 	_reset_camera()
+	_frame = preload("res://scripts/ui/navigation_frame.gd").new()
 	build(frame.texture,grid.texture,compass.texture,strip.texture)
 	show()
 	refresh()
@@ -115,6 +117,7 @@ func clear() -> void:
 	_closing = ""
 	if _controls != null: _controls.clear()
 	_controls = null
+	_frame = null
 	_beacons = null
 	_markers = null
 	_hover_point = Vector2.INF
@@ -179,6 +182,7 @@ func style(button: Button, transparent = false) -> void:
 		box.set_border_width_all(1 if state == "focus" or (transparent and state == "hover") else 0)
 		box.set_content_margin_all(0)
 		button.add_theme_stylebox_override(state,box)
+	_frame.styled(button)
 
 func build(frame: Texture2D, grid: Texture2D, compass: Texture2D, strip: Texture2D) -> void:
 	_canvas = Control.new(); _canvas.size = Vector2(320,200); _canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; add_child(_canvas)
@@ -773,6 +777,7 @@ func _text_area(value: String, editable: bool) -> TextEdit:
 		style_box.set_border_width_all(1 if state == "focus" else 0)
 		style_box.set_content_margin_all(4)
 		area.add_theme_stylebox_override(state,style_box)
+	_frame.styled(area)
 	area.text = value if editable else display.text
 	_popup.add_child(area)
 	return area
@@ -820,7 +825,9 @@ func _rejected(result: Dictionary) -> void:
 	_editor.grab_focus()
 
 func _composing() -> bool:
-	return _editor.has_ime_text() or (DisplayServer.has_feature(DisplayServer.FEATURE_IME) and not DisplayServer.ime_get_text().is_empty())
+	# The editor retains its preedit across a window handoff. Windows cannot
+	# query the global IME safely without a focused native window.
+	return _editor.has_ime_text() or (get_window().has_focus() and DisplayServer.has_feature(DisplayServer.FEATURE_IME) and not DisplayServer.ime_get_text().is_empty())
 
 func submit_note() -> void:
 	if _editor == null or shell.windows.top().get("id") != _child or _composing(): return
@@ -878,6 +885,9 @@ func cycle_selection(direction: int) -> void:
 	selected = {"segment":id,"compatibility":e.compatibility,"anchor":anchor,"position":e.transform*anchor}
 	center = selected.position; update_camera()
 func _child_route(event: InputEvent, action: String, focused: Control) -> bool:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and action=="ui_confirm") or (event is InputEventKey and event.physical_keycode in [
+		KEY_TAB,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_PAGEUP,KEY_PAGEDOWN,KEY_HOME,KEY_END]):
+		_frame.use_navigation(true)
 	if action == "ui_confirm" and focused in _child_buttons:
 		focused.pressed.emit()
 		return true
@@ -904,6 +914,7 @@ func _child_route(event: InputEvent, action: String, focused: Control) -> bool:
 
 func route(event: InputEvent) -> bool:
 	if not active() or shell.core.busy(): return false
+	_frame.pointer(event)
 	if event is InputEventMouseButton and not event.pressed:
 		_held.erase("mouse:"+str(event.button_index))
 		if _drag == event.button_index:
@@ -935,7 +946,9 @@ func route(event: InputEvent) -> bool:
 	if is_instance_valid(_editor) and focused == _editor and event is InputEventKey:
 		# TextEdit owns text, repeat and IME. Enter never submits a draft.
 		if event.physical_keycode == KEY_ESCAPE:
-			if not event.echo: back()
+			if not event.echo:
+				_frame.use_navigation(true)
+				back()
 			return true
 		if event.physical_keycode == KEY_TAB: return _child_route(event,"",focused)
 		return false
@@ -946,6 +959,7 @@ func route(event: InputEvent) -> bool:
 		var ui: String = shell.host.controller.controls.resolve_ui(physical.kind,physical.code)
 		if not ui.is_empty(): action = ui
 	if action in ["automap","ui_back"] or (event is InputEventKey and event.physical_keycode == KEY_ESCAPE):
+		if physical.kind!="mouse": _frame.use_navigation(true)
 		if physical.kind == "mouse" and physical.code in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_LEFT,MOUSE_BUTTON_WHEEL_RIGHT]:
 			back() # Wheel inputs have no platform release.
 		else: _closing = identity
@@ -955,6 +969,7 @@ func route(event: InputEvent) -> bool:
 		return _controls.controller_input(event,identity,focused,action)
 	if event is InputEventKey:
 		if buttons.has("town") and event.physical_keycode==int(profile.get("places",{}).get("keys",{}).get("town",KEY_T)) and event.get_modifiers_mask()==0 and not event.physical_keycode in profile.keys.values():
+			_frame.use_navigation(true)
 			command("town")
 			return true
 		_controls.key_input(event,identity)

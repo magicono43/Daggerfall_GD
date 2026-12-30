@@ -287,7 +287,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	else:
 		var lights := case_mode.begins_with("lights-") or case_mode.begins_with("expiry-")
 		var opened: bool
-		if FileAccess.file_exists(sandbox.path_join("work-issuer")):
+		if FileAccess.file_exists(sandbox.path_join("work-issuer")) or FileAccess.file_exists(sandbox.path_join("guide-prompt")):
 			# Same disposable arrival as Clue, without a new campaign.
 			opened = start_scenario()
 		elif seasonal=="room" or FileAccess.file_exists(sandbox.path_join("commerce")) or stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer","applicant"]):

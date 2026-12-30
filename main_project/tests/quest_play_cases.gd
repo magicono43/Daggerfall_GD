@@ -853,6 +853,7 @@ func _authored(h,room_case,row: Dictionary) -> void:
 	if h.rendered: await h.capture(h.host,"watch-second")
 	await _key(h,KEY_ENTER)
 	await _mouse(h,Vector2(8,8))
+	h.check("no implicit answer",true,owner.current(view.layer.id) and view._selected=="" and view._armed=="")
 	var at := Time.get_ticks_usec()
 	h.check("refresh page two",true,p.switch_locale("fr"))
 	h.observations.choice_us = Time.get_ticks_usec()-at
@@ -860,6 +861,29 @@ func _authored(h,room_case,row: Dictionary) -> void:
 	h.check("localized second page",true,view._page_index==1 and view._scroll.get_child(0).text.contains("Avec Éloi") and view.answers.west.text==view.answers.east.text)
 	await _controller(h)
 	h.check("pad first","east",view._selected)
+	const Pointer = preload("res://tests/pointer_focus_cases.gd")
+	var ink: Color = view.answers.east.get_theme_stylebox("focus").border_color
+	await Pointer.inspect(h,view.answers.east,"watch-pad",true,ink)
+	var input: RefCounted = h.shell.action_input
+	var prior: int = input.selected_controller
+	input.connection_changed(77,true)
+	input.connection_changed(78,true)
+	input.select_controller(77)
+	var pad := InputEventJoypadButton.new()
+	pad.device = 77
+	pad.button_index = JOY_BUTTON_A
+	pad.pressed = true
+	h.host.get_viewport().push_input(pad)
+	h.check("selected pad arms", "east",view._armed)
+	input.select_controller(78)
+	pad.pressed = false
+	h.host.get_viewport().push_input(pad)
+	pad.device = 78
+	h.host.get_viewport().push_input(pad)
+	h.check("controller handoff cannot answer",true,view._armed=="" and owner.current(view.layer.id) and view._selected=="east")
+	input.select_controller(prior)
+	input.connection_changed(77,false)
+	input.connection_changed(78,false)
 	await _key(h,KEY_RIGHT)
 	h.key(KEY_ENTER,true)
 	h.check("held key refresh",true,p.switch_locale("en"))
@@ -870,6 +894,23 @@ func _authored(h,room_case,row: Dictionary) -> void:
 	h.check("identical captions hold ID",true,view._selected=="west" and view.answers.west.has_focus() and runtime.view(second).clues==facts and runtime.view(second).tasks.ask==state.tasks.ask and _counters()==before)
 	if not h.result().ok: return
 	if h.rendered: await h.capture(h.host,"watch-selected")
+	var art: RefCounted = h.host.controller.providers.creation_art
+	var cues: int = art.click_submissions
+	var west: Vector2 = view.answers.west.get_global_rect().get_center()
+	Pointer.edge(h,west,true)
+	await Pointer.inspect(h,view.answers.west,"watch-down",false,ink)
+	h.check("mouse held through translation",true,view._armed=="west" and p.switch_locale("en"))
+	await h.frames(4)
+	Pointer.edge(h,view.answers.west.get_global_rect().get_center(),false)
+	await Pointer.inspect(h,view.answers.west,"watch-reflow",false,ink)
+	h.check("reflow discards the old edge",true,view._armed=="" and owner.current(view.layer.id) and view._selected=="west" and p.switch_locale("fr"))
+	await h.frames(4)
+	for missed in [Vector2(8,8),view.answers.east.get_global_rect().get_center()]:
+		Pointer.edge(h,view.answers.west.get_global_rect().get_center(),true)
+		Pointer.edge(h,missed,false)
+		h.check("mismatched release ignored "+str(missed),true,owner.current(view.layer.id) and view._selected=="west" and view._armed=="" and not runtime.view(second).locals.chosen)
+	h.check("one cue per valid press only",cues+3,art.click_submissions)
+	if not h.result().ok: return
 	var terms: Dictionary = owner.pending[second].message.duplicate(true)
 	await _key(h,KEY_ESCAPE)
 	var frozen: Dictionary = runtime.snapshot()

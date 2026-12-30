@@ -9,6 +9,7 @@ param(
     [ValidateSet('stock','mod','guild','invalid','empty','many','fault','seller')][string]$Commerce,
     [switch]$QuestPayload,
     [switch]$PlayQuest,
+    [switch]$GuidePrompt,
     [switch]$Cutoffs,
     [ValidateSet('committed','blue','released','mixed','claimed','prompt','answer','road','signal','gate','tower','deferred','expired','waiting','interrupted','completed','retry','knowledge','handin','cleanup','inactive','item','many')][string]$ResumeQuest='',
     [string[]]$PayloadRun=@(),
@@ -79,6 +80,11 @@ if($IndoorMap -and $Focus -ne 'area-map' -and !($Focus -eq 'town-placed-quest-re
     throw 'Select the saved notebook or occupied Clue reader for indoor browsing overrides.'
 }
 $ErrorActionPreference='Stop'
+if($GuidePrompt){
+    $applicant=$Focus -eq 'town-placed-quest' -and $Membership -eq 'applicant' -and !$PlayQuest
+    $guideWriter=$Focus -eq 'town-placed-quest-read' -and $Membership -eq 'sky-road' -and $PlayQuest
+    if($ResumeQuest -or !($applicant -or $guideWriter)){throw 'Use GuidePrompt for an isolated applicant or the sky-road PlayQuest writer.'}
+}
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.checks/ph-crossing-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 if($Focus -in @('reader','outside','returned','remains-read')){
@@ -87,6 +93,7 @@ if($Focus -in @('reader','outside','returned','remains-read')){
     if(!$run.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath (Join-Path $run 'crossing.json'))){throw 'Reader requires an existing owned PH crossing run with committed expected facts.'}
 }
 if(!(Test-Path -LiteralPath $run)){New-Item -ItemType Directory -Path $run | Out-Null}
+if($GuidePrompt){New-Item -ItemType File -Path "$run/guide-prompt" | Out-Null}
 if($Focus -like 'area-*' -or $Focus -in @('town-world-expire','town-world-away','town-world-read','town-world-grab','town-world-guard','town-world-many','town-world-picked','rdb-markers','rdb-markers-read','rdb-markers-mod','rdb-markers-repair','town-notes-read','rdb-read','rdb-actions','rdb-strike','rdb-continue','rdb-outside','rdb-changed','town-auto-read','town-map-read','town-map-mod-read','town-fast-reader','town-fast-mod-read','town-crowd-reader','town-crowd-inside','town-placed-recovery','town-placed-drain','town-placed-empty','town-placed-read','town-placed-quest-read','town-crowd-mod-read','town-street','town-room','town-changed','town-failure','town-effect','town-loss','incompatible','missing-items','high-changed','poison-changed','quick-changed','lights-changed','expiry-changed','origin-changed','origin-view','origin-reload')){
     $sourceRun=[IO.Path]::GetFullPath($ReadRun)
     $allowed=[IO.Path]::GetFullPath((Join-Path $project 'tests/.checks'))+[IO.Path]::DirectorySeparatorChar
@@ -126,6 +133,7 @@ if($PlayQuest -or $ResumeQuest){
             Copy-Item -LiteralPath "$from/user/saves" -Destination "$run/user/saves" -Recurse
         }
         Copy-Item -LiteralPath "$from/quest-$ResumeQuest.json" -Destination "$run/resume-quest.json"
+        if($ResumeQuest -eq 'prompt' -and (Test-Path -LiteralPath "$from/guide-prompt")){Copy-Item -LiteralPath "$from/guide-prompt" -Destination "$run/guide-prompt"}
     }
 }
 if($QuestPayload -or $PayloadRun){
@@ -282,7 +290,7 @@ if($Focus -like 'quick-*' -or $Focus -eq 'reader'){
     $extra+=@('tests/fixtures/IdentifyFirst/mod.json','tests/fixtures/IdentifyFirst/powers.json')
     if($Focus -ne 'reader'){$extra+='tests/enchanted_inventory_cases.gd'}
 }
-if($PlayQuest -or $ResumeQuest){$extra+=@('tests/quest_entry_cases.gd','tests/quest_payload_cases.gd','tests/quest_reference_cases.gd')}
+if($PlayQuest -or $ResumeQuest){$extra+=@('tests/quest_entry_cases.gd','tests/quest_payload_cases.gd','tests/quest_reference_cases.gd','tests/pointer_focus_cases.gd')}
 if($GatedQuest){$extra+=@('tests/quest_reference_cases.gd','tests/quest_reference_units.gd')}
 if($Focus -eq 'high-inputs'){$extra+=@('tests/layout_cases.gd','tests/text_cases.gd','tests/mod_cases.gd')}
 if($Focus -in @('inventory','special-items')){$extra+='tests/inventory_refresh_cases.gd'}

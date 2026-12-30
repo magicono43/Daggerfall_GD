@@ -323,6 +323,15 @@ grid or Exit opens help, changes mode or browses notes respectively. Ctrl-click
 inspects. Left/right/middle double clicks edit, delete or position the axis,
 and center. The map's main action and Back dismiss on a fresh release.
 Escape in a draft cancels unless text composition is active.
+
+The built-in view and its children share [navigation frame visibility](../ui/navigation_frame.gd)
+for one opening. Mouse presses and nonzero motion suppress the focus
+stroke. Hover, logical focus, selection, the editor caret and the faint
+transparent-button hover edge remain independent. Keyboard and selected
+controller navigation restore each control's resolved style. Child return
+uses the current input mode. Editing text alone does not switch modes.
+Full close or retirement drops the mode. No profile or SAVE field is needed.
+Replacement views keep their existing accessible navigation obligations.
 ### Interior selection and writes
 
 Keep the detached `projection.selection` from the originating read. Merge it

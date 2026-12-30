@@ -13,7 +13,7 @@ param(
     [ValidateSet('bear-stairs','first-aggro','prop-tables')][string]$EnemyCourse,
     [switch]$MarkHitch,
     [switch]$WriterOnly,
-    [ValidateSet('timeout','overdue','meeting','city','active','terminal','warning','early','decline','pack','changed')][string]$Opening,
+    [ValidateSet('timeout','overdue','meeting','city','active','terminal','warning','early','decline','pack','changed','pointer')][string]$Opening,
     [ValidateSet('installed','loose')][string]$Gate,
     [ValidateSet('arkay','direct','split')][string]$Biography,
     [ValidateSet('Summary','Detailed','Full')][string]$OutputLevel='Summary'
@@ -25,6 +25,7 @@ if($WriterOnly -and $Stage -ne 'created-write'){throw 'Use -WriterOnly with crea
 if($EnemyCourse -and ($Mode -ne 'rendered' -or $Stage -ne 'created-read')){throw 'Use -EnemyCourse with rendered created-read.'}
 if($MarkHitch -and !$EnemyCourse){throw 'Choose -EnemyCourse for -MarkHitch.'}
 if($Gate -and $Stage -ne 'created-outside'){throw 'Use -Gate with created-outside.'}
+if($Opening -eq 'pointer' -and $Stage -ne 'created-smoke'){throw 'Use pointer with created-smoke.'}
 if($Biography -and $Stage -ne 'created-write'){throw 'Use -Biography with -Stage created-write.'}
 if($ExtraRegions -and ($Stage -ne 'created-write' -or $Biography)){throw 'Use -ExtraRegions with the ordinary created-write course.'}
 if($CountInputs -and $Stage -ne 'stock'){throw 'Use -CountInputs with -Stage stock for a separate diagnostic run.'}
@@ -51,6 +52,7 @@ if($EnemyCourse){
     }
 }
 if($Stage.StartsWith('created') -or $Stage.StartsWith('traits-')){
+    $identity.files['tests/pointer_focus_cases.gd']=(Get-FileHash -LiteralPath "$project/tests/pointer_focus_cases.gd").Hash
     $identity.files['tests/opening_cases.gd']=(Get-FileHash -LiteralPath "$project/tests/opening_cases.gd").Hash
     $identity.files['tests/opening_pack.gd']=(Get-FileHash -LiteralPath "$project/tests/opening_pack.gd").Hash
     foreach($path in @('tests/ph_crossing_mods.gd','tests/ph_crossing_cases.gd','tests/ph_movement_cases.gd','tests/ph_lift_cases.gd','tests/fast_travel_cases.gd','tests/placed_cases.gd','tests/map_cases.gd','tests/settlement_cases.gd')){

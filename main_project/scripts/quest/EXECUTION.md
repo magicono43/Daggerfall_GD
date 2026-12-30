@@ -239,6 +239,12 @@ and the next eligible pass resumes its suffix before the next task.
   down/up on the same answer can decide a question. Keyboard and pad move
   focus by ID. A language change discards a held press. Escape follows
   the authored policy. Defer sleeps this attempt until Journal (K).
+* [Answer focus](../ui/dungeon_message.gd) follows UI-004-D02. A mouse
+  press or nonzero motion hides the navigation frame without clearing
+  selection. Keyboard and selected-controller navigation restore it.
+  Restyling and deferred focus inherit this presentation's mode. Changing
+  or disconnecting the armed pad cancels its press. Neither the frame
+  mode nor an armed input survives the question or enters SAVE.
 * QUEST verifies the prompt token, session, character, operation, actor,
   resources, task eligibility and time conditions. Recheck before assigning
   a branch on the next eligible tick. Stale terms and cancellation skip the

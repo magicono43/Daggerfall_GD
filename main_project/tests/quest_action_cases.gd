@@ -287,6 +287,7 @@ func play(h,caller) -> void:
 	if Payload.enabled(h) and caller.mode=="sky-road":
 		await Payload.stage(h,"prompt")
 		if not h.result().ok: return
+		h.check("guide question saved before response",true,runtime.messages.active==2 and runtime.messages.pending[2].answers.policy=="locked" and possessions()==before)
 	if h.rendered: await h.capture(h.host,"ledger-question")
 	var art: RefCounted = h.host.controller.providers.creation_art
 	var clicks: int = art.click_submissions
@@ -415,6 +416,9 @@ func play(h,caller) -> void:
 			await h.capture(h.host,"ledger-alternative")
 			await _key(h,KEY_ESCAPE)
 		if not road or not h.result().ok: return
+		# Close the live prompt through No before retiring this writer.
+		# The reader takes the earlier open-question slot.
+		if FileAccess.file_exists(h.sandbox.path_join("guide-prompt")): return
 		gold = await ordinary(h,before.gold,caller.mode)
 		if not h.result().ok or caller.mode=="sky-stop": return
 	else:

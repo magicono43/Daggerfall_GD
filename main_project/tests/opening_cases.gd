@@ -112,6 +112,31 @@ static func loaded(a,saved: Dictionary) -> void:
 		if runtime._instances.has(1): handoffs.pop_front()
 		a.check("only outstanding stable targets",handoffs,runtime.campaign_handoffs())
 
+static func pointer_answer(a, ui: Control, id: String) -> void:
+	const Pointer = preload("res://tests/pointer_focus_cases.gd")
+	var button: Button = ui.answers[id]
+	var point := button.get_global_rect().get_center()
+	var ink: Color = preload("res://scripts/ui/creation_popup.gd").TEXT_COLOR
+	var art: RefCounted = a.host.controller.providers.creation_art
+	var before: int = art.click_submissions
+	var token: String = ui.layer.id
+	var label := "tutorial-"+id
+	a.check(label+" starts unselected",true,ui._selected=="" and button.size==Vector2(32,16))
+	a.key(KEY_ENTER,true)
+	a.key(KEY_ENTER,false)
+	Pointer.move(a,point)
+	await Pointer.inspect(a,button,label+"-hover",false,ink,false)
+	a.key(KEY_RIGHT if id=="yes" else KEY_LEFT,true)
+	a.key(KEY_RIGHT if id=="yes" else KEY_LEFT,false)
+	await Pointer.inspect(a,button,label+"-keyboard",true,ink)
+	a.check(label+" silent navigation",true,art.click_submissions==before and ui._armed=="" and ui._selected==id)
+	Pointer.edge(a,point,true)
+	await Pointer.inspect(a,button,label+"-held",false,ink)
+	a.check(label+" armed once",true,ui._armed==id and ui._selected==id and ui.layer.id==token and art.click_submissions==before+1)
+	Pointer.edge(a,point,false)
+	await Pointer.frame(a,label+"-release")
+	a.check(label+" released once",true,a.shell.windows.top().get("id")!=token and art.click_submissions==before+1)
+
 func page(number: String, code := KEY_Y) -> bool:
 	for i in 180:
 		var ui: Control = h.shell.dungeon_message
@@ -121,7 +146,9 @@ func page(number: String, code := KEY_Y) -> bool:
 			h.check("page "+number,number,msg.message)
 			if msg.message!=number: return false
 			var token: String = ui.layer.id
-			await h.tap(code)
+			if h.opening_case=="pointer" and code==KEY_N:
+				await pointer_answer(h,ui,"no")
+			else: await h.tap(code)
 			h.check("closed "+number,true,h.shell.windows.top().get("id")!=token)
 			return h.result().ok
 		await h.frames(1)

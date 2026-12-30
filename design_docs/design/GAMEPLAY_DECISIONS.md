@@ -5474,6 +5474,7 @@ The [CORE-021 specification](systems/CORE/CORE-021.md) is approved and finalized
 | --- | --- | --- | --- |
 | UI-004-D01 | 2026-11-16 | Confirmed | Adapt layout to available space, preserve retro artwork proportions and offer independent UI sizing. User replied “1. Yes”. |
 | UI-004-D02 | 2026-11-16 | Confirmed | Use visible direct keyboard/controller focus, mouse hover without focus theft, deliberate click focus, and a controller cursor on screens suited to pointing. User replied “2. Yes”. |
+| UI-004-D02 | 2026-12-29 | User clarification, [playtest G, reports 5 and 14b](../development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md#g-pointer-focus) | Hide the navigation outline during mouse use on authored quest answers including the tutorial and on dungeon automap controls and children. Preserve logical focus and restore visible keyboard and controller navigation. |
 
 - **UI-004-A01 — 2026-11-16 — Approved.** The user replied “I approve” to the request to finalize Draft v1. The [UI-004 specification](systems/UI/UI-004.md) is finalized v1, including layout, focus fallback and controller pointing rules.
 

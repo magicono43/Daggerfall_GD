@@ -2,6 +2,7 @@ extends "res://tests/quest_action_cases.gd"
 ## Public slot publications only. The reader takes an identity and digest,
 ## then compares the live replacement to the actual selected owner records.
 const Reference = preload("res://tests/quest_reference_cases.gd")
+const Pointer = preload("res://tests/pointer_focus_cases.gd")
 
 static func write(h,tag: String,request := {}) -> void:
 	var core = h.core
@@ -266,12 +267,19 @@ func read_player(h) -> void:
 				return
 			if not await _wait(h,"quest-response"): return
 			if h.rendered: await h.capture(h.host,"restored-guide")
+			var initial_gold: int = possessions().gold
+			if not FileAccess.file_exists(h.sandbox.path_join("guide-prompt")):
+				h.check("created applicant's original purse",450,initial_gold)
 			var prompt: Control = h.shell.dungeon_message
 			var callback: Callable = prompt.resolve
 			var token: String = prompt.layer.id
 			await _key(h,KEY_ESCAPE)
 			await _key(h,KEY_RIGHT)
-			if h.rendered: await _mouse(h,Vector2(12,12))
+			var button: Button = prompt.answers[prompt._selected]
+			var ink: Color = button.get_theme_stylebox("focus").border_color
+			await Pointer.inspect(h,button,"guide-keyboard",true,ink)
+			await _mouse(h,Vector2(12,12))
+			await Pointer.inspect(h,button,"guide-pointer",false,ink)
 			h.check("locked and focused",true,prompt.answers[prompt._selected].has_focus() and not c.gates.gameplay_input())
 			if h.rendered and FileAccess.file_exists(h.sandbox.path_join("guide-review")):
 				# Give the reviewer the actual controls after the automatic
@@ -292,7 +300,7 @@ func read_player(h) -> void:
 			h.check("obsolete answer",false,callback.call({"prompt":token,"response":"no"}).ok)
 			await h.frames(48)
 			if h.rendered: await h.capture(h.host,"guide-arrived")
-			h.check("one guide arrival",true,possessions().gold==458 and runtime.outcome(2).get("status")=="success" and c.world.spatial.point().pixel==[111,159] and runtime.messages.pending.is_empty() and c.world.crossing._quest_answers.is_empty())
+			h.check("one guide arrival",true,possessions().gold==initial_gold+8 and runtime.outcome(2).get("status")=="success" and c.world.spatial.point().pixel==[111,159] and runtime.messages.pending.is_empty() and c.world.crossing._quest_answers.is_empty())
 		"many":
 			h.check("all watches indexed",true,runtime.book.recurring.size()==48 and runtime.book.exact.size()==31)
 			await _key(h,KEY_K)
@@ -331,13 +339,34 @@ func read_player(h) -> void:
 			h.check("same second page without another clue",true,ui._page_index==1 and ui.answers.keys()==["east","west","wait"] and runtime.view(id).clues==before)
 			var token: String = ui.layer.id
 			var reply: Callable = ui.resolve
-			await _mouse(h,ui.answers.west.get_global_rect().get_center())
+			var presentation: RefCounted = h.host.controller.providers.presentation
+			if presentation.locale!="fr":
+				h.check("restore translation",true,presentation.switch_locale("fr"))
+				await h.frames(4)
+			h.check("same translated captions",true,ui.answers.west.text==ui.answers.east.text and ui._selected=="")
+			await _key(h,KEY_RIGHT)
+			var ink: Color = ui.answers.east.get_theme_stylebox("focus").border_color
+			await Pointer.inspect(h,ui.answers.east,"watch-keyboard",true,ink)
+			var point: Vector2 = ui.answers.west.get_global_rect().get_center()
+			Pointer.move(h,point)
+			await Pointer.inspect(h,ui.answers.east,"watch-hover",false,ink)
+			var art: RefCounted = h.host.controller.providers.creation_art
+			var cues: int = art.click_submissions
+			Pointer.edge(h,point,true)
+			await Pointer.inspect(h,ui.answers.west,"watch-held",false,ink)
+			h.check("arm by ID once",true,ui._armed=="west" and ui._selected=="west" and runtime.messages.current(token) and art.click_submissions==cues+1)
+			Pointer.edge(h,point,false)
+			await Pointer.frame(h,"watch-release")
 			h.observations.answered = [runtime.view(id),runtime.messages.active,runtime.recovery(id)]
 			if not await _wait(h,"information"): return
+			await Pointer.frame(h,"watch-successor")
+			h.check("no duplicate cue or carried focus",true,art.click_submissions==cues+1 and h.shell.dungeon_message.answers.is_empty())
 			h.check("renewed reach and exactly one answer",true,not reply.call({"prompt":token,"response":"east"}).ok and runtime.view(id).locals.chosen and runtime.view(id).journal==["43"] and runtime.view(id).shown=={"43":true})
 			await _key(h,KEY_ENTER)
 			await h.frames(12)
 			h.check("earned topic survives",true,not runtime.talk_topics(session).is_empty() and runtime.view(id).clues==before)
+			var state: Dictionary = runtime.view(id)
+			h.check("one matching branch",true,state.tasks.listen.run==1 and state.locals.refused and not state.locals.accepted and not state.locals.waited)
 			if h.result().ok: await _topic_and_deadline(h,id,claim.actor)
 		"expired":
 			var id: int = runtime.messages.pending.keys()[0]
