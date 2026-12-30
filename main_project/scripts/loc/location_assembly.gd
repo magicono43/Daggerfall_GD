@@ -102,7 +102,12 @@ func _stage_block(block: Dictionary, p: Dictionary) -> Dictionary:
 		var grid: Dictionary = assembly.get("streets",{})
 		var shipped: bool = str(_stage.input.winner.provider).begins_with("@shipped/") and _stage.ticket.request.layout in ["packs/ph#exterior","packs/classic#place-04328"]
 		if area.kind == "exterior" and presentation != null and core != null and assembly.get("seasonal_art",shipped or _stage.input.get("derived_art",false)):
-			var date: Dictionary = core.calendar.query()
+			var request: Dictionary = _stage.ticket.request
+			var date: Dictionary
+			if request.preparation == "fresh-exterior-v1":
+				date = core.calendar.opening_context(request.core_ticket,registry,request.content_ticket)
+			else:
+				date = core.calendar.query()
 			if not date.ok: return date
 			var art := preload("res://scripts/av/exterior_view.gd").new()
 			var selected := art.configure(presentation,core.gates,_stage.input.data.location,date.calendar.season)

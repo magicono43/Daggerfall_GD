@@ -47,26 +47,40 @@ func _init(core: RefCounted) -> void:
 func _failure(reason: String, kind := "rejected") -> Dictionary:
 	return {"ok":false,"kind":kind,"reason":reason,"scheduler_ready":false}
 
-func preflight(mode: String, restored: Variant) -> Dictionary:
+func _resolved_policy() -> Dictionary:
 	if definitions == null: return _failure("Resolved DATA unavailable.")
 	var resolved: Dictionary = definitions.query(Policy.DOMAIN,"policy","world")
 	if not resolved.ok: return resolved
 	var error := Policy.reason(resolved.record.value)
 	if not error.is_empty(): return _failure(error)
-	var candidate := Policy.normalized(resolved.record.value)
-	var compatible := compatibility(candidate)
+	return {"ok":true,"policy":Policy.normalized(resolved.record.value)}
+
+## LOC prepares fresh exterior art before replacement. Read the candidate's
+## date without publishing a clock or consulting a departing character.
+func opening_context(ticket: Dictionary, registry: RefCounted, content: int) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if core == null or ticket.is_empty() or core.ticket() != ticket or core.snapshot().phase != "preflight" or core.last_intent.get("mode") != "new":
+		return _failure("Current New Game preflight required.")
+	if registry == null or registry != definitions or registry.content_ticket() != content:
+		return _failure("Opening calendar publication changed.")
+	var resolved := _resolved_policy()
+	if not resolved.ok: return resolved
+	var policy: Dictionary = resolved.policy
+	return {"ok":true,"calendar":Calendar.context(Calendar.encode(policy.opening).timestamp,policy)}
+
+func preflight(mode: String, restored: Variant) -> Dictionary:
+	var resolved := _resolved_policy()
+	if not resolved.ok: return resolved
+	var compatible := compatibility(resolved.policy)
 	return validate_snapshot(restored,compatible) if mode == "load" else {"ok":mode == "new"}
 
 func initialize(ticket: Dictionary, mode: String, restored: Variant = null) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if _busy or core == null or core.ticket() != ticket or core.snapshot().phase != "baseline" or core.gates.simulation(): return _failure("Current gated baseline ticket required.")
 	if definitions == null: return _failure("Resolved DATA calendar unavailable.")
-	var resolved: Dictionary = definitions.query(Policy.DOMAIN,"policy","world")
+	var resolved := _resolved_policy()
 	if not resolved.ok: return resolved
-	var value: Dictionary = resolved.record.value
-	var error := Policy.reason(value)
-	if not error.is_empty(): return _failure(error)
-	var candidate := Policy.normalized(value)
+	var candidate: Dictionary = resolved.policy
 	var compatible := compatibility(candidate)
 	var timestamp: int = Calendar.encode(candidate.opening).timestamp
 	var fraction := 0

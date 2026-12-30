@@ -197,6 +197,13 @@ resolution, initialization and restoration consume no gameplay RNG.
 
 ## Initialization and owner snapshots
 
+During New Game preflight, LOC can read the resolved opening date through
+`opening_context` for [seasonal exterior art](../av/WORLD_PRESENTATION.md#seasonal-exterior-art).
+TIME checks the current operation, registry and content ticket, then uses
+the same validated policy and date conversion as initialization. The read
+publishes no session, advances no time and retains no candidate. A previous
+character's clock cannot determine the new character's opening season.
+
 Clock preflight validates complete compatible load payloads before replacement;
 failure preserves the live session. CORE initializes TIME during the gated
 baseline **before** dependent entry providers, exposing the exact origin via

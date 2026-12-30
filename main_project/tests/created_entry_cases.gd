@@ -134,6 +134,13 @@ func prepare_title(audit: RefCounted) -> bool:
 	if stage not in ["created-read","traits-read","created-first","created-return","created-travel","created-market","created-changed"]:
 		if c.route != "mandatory_setup": return false
 		c.settings.effective["startup/show_setup"] = true
+		if stage=="created-failure":
+			# Day 152 is normally summer. Shift its boundary and the opening
+			# date together so neither stock seasons nor stock winter can pass.
+			var opening := {"year":405,"month":6,"day":2,"hour":13,"minute":30,"second":0,"millisecond":0}
+			var dates := {"opening":opening,"seasons":{"winter":331,"spring":61,"summer":153,"fall":241}}
+			expected_opening = preload("res://scripts/time/calendar.gd").encode(opening).timestamp
+			write(c.mods.root.path_join("Overrides/calendar.json"),JSON.stringify({"domain":"time.calendar","path":"policy","operation":"patch","entries":[{"id":"world","value":dates}]}))
 		if biography_case in ["direct","split"]:
 			var formats = preload("res://scripts/data/actor_input_formats.gd")
 			var bytes := FileAccess.get_file_as_bytes(audit.fixture.classic_source.path_join("BIOG00T0.TXT"))
@@ -641,6 +648,13 @@ func submit_game(retry := false) -> bool:
 	check("changed pending input refused","invalid",core.request(tampered).kind)
 	check("admitted draft cannot change","submitted",core.creation.edit("name",core.creation.token(),"Changed").kind)
 	check("entry gated",true,not core.gates.simulation() and not core.snapshot().ready)
+	if not expected.start.in_dungeon:
+		var registry: RefCounted = core.calendar.definitions
+		var content: int = registry.content_ticket()
+		var ticket: Dictionary = core.ticket()
+		check("stale opening ticket rejected",false,core.calendar.opening_context(ticket.merged({"generation":ticket.generation+1},true),registry,content).ok)
+		check("stale opening publication rejected",false,core.calendar.opening_context(ticket,registry,content+1).ok)
+		check("no calendar published during outdoor preflight",false,core.calendar.query().ok)
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		observations.draw_phase = core.snapshot().phase
@@ -721,6 +735,12 @@ func doorstep() -> bool:
 	var door: Dictionary = shell.dungeon_assembly.traversal_binding(w._ticket,geo.doorway)
 	check("real exterior",true,w.outdoors() and w.visit.unvisited(w._state) and door.ok)
 	if not door.ok: return false
+	if gate=="" and stage in ["created-outside","created-failure","created-first"]:
+		var root: Node3D = shell.dungeon_assembly.area_root(w._ticket)
+		var art: RefCounted = root.get_meta("exterior_art",null) if root!=null and root.has_meta("exterior_art") else null
+		var season: String = core.calendar.query().calendar.season
+		observations.exterior_seasons = [season,art.context().season if art!=null else "",w.residency._window._season]
+		check("calendar, entrance and terrain seasons agree",[season,season,season],observations.exterior_seasons)
 	var heading: Vector3 = -shell.view_camera.global_basis.z
 	var distance: float = (pose.position-door.position).dot(door.normal)
 	observations.doorstep = [geo.site,geo.pixel,door.doorway,door.route.version,pose.position,heading,distance]
@@ -1791,6 +1811,14 @@ func modified_content(c: RefCounted) -> void:
 	check("loose spell converts without stock correction",true,converted.ok and converted.spell.name == "Lake Walker" and not converted.spell.provenance.input.has("correction"))
 
 class DoorstepFaults extends "res://scripts/session/m2_entry_provider.gd":
+	var staged_seasons := []
+	func _check_entrance(shell: RefCounted) -> Dictionary:
+		if lifecycle().snapshot().phase=="preflight":
+			var root: Node3D = shell.dungeon_assembly.area_root(_entry.layout)
+			var art: RefCounted = root.get_meta("exterior_art") if root.has_meta("exterior_art") else null
+			staged_seasons.append([art.context().season if art!=null else "",lifecycle().calendar.query().ok])
+		return super._check_entrance(shell)
+
 	var obstruction := true
 	var old_window: RefCounted
 	var old_lease := {}
@@ -1878,6 +1906,7 @@ func outside_failure() -> bool:
 		check("owned failure "+notice,true,outcomes.back().kind=="Failed" and view.notice.contains(notice) and not core.snapshot().ready)
 		check("partial world retired",true,core.world._scope.is_empty() and e._facts.is_empty() and core.actors._actors.is_empty() and core.world.residency._window==null and core.provider._entry.is_empty())
 	if not await submit_game(true): return false
+	check("all four attempts stage the overridden season before TIME starts",[["spring",false],["spring",false],["spring",false],["spring",false]],provider.staged_seasons)
 	check("only initial TIME draw allowed under cover",true,core.climate.guarded and not core.randomness._active.has("weather_drawn"))
 	check("one reservation per admitted landing",["1","2","3"],e.reservations)
 	check("one success",1,outcomes.filter(func(r):return r.kind=="Succeeded").size())

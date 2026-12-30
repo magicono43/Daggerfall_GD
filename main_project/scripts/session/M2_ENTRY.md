@@ -15,6 +15,11 @@ The default cave prepares the opening, population, authored treasure,
 automap and local lighting. The [exterior path](../world/ARRIVALS.md#publication-and-release)
 builds only the selected entrance's host, collision and terrain. It binds
 the same player and interaction services with no staged dungeon actors.
+For a fresh exterior, LOC selects entrance art from
+[TIME's opening context](../time/README.md#initialization-and-owner-snapshots)
+during preflight. CORE initializes the clock at baseline. Terrain then
+uses the live season. Ordinary arrivals and native reconstruction continue
+to select art from the live or restored date.
 TIME resolves the actual tile's group under cover. RULE permits one weighted
 draw against the pending new-session source only for this TIME owner and
 ticket. Normal draws still require their existing authority.
