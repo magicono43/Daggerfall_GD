@@ -209,6 +209,15 @@ entry, each purchase at its own full confirmed price. Initial grant sets
 must still be unique. Names are never keys.
 
 In `ui.spellbook:profiles`, patch default with `data.spellbook-profile-v1`.
+The required `messages.empty` string defaults to `""`. This alone may be
+empty. Stock draws no caption or spacer when there are no visible rows.
+To supply a fallback, copy the entire `messages` object from
+[spellbook.json](../ui/spellbook.json) and change `empty`. Patches replace
+top-level fields. For localized text, add `messages.empty` in the
+`spellbook` catalog for a new locale/key pair. Use replace only when that
+pair already exists. A resolved translation takes precedence over the
+profile. Explicit built-in recovery uses the shipped blank.
+
 The following fields add an optional view. Supply translated caption
 `views.fire` in the spellbook text collection. Supply compact tags such as
 `views.fire.area-self` for narrow rows. The tooltip keeps the full

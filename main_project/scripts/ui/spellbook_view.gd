@@ -173,7 +173,6 @@ func rebuild() -> void:
 			image.focus_entered.connect(show_hint.bind(image))
 			image.focus_exited.connect(show_hint.bind(null))
 	_icon_button = Button.new(); _icon_button.position = r("icon").position; _icon_button.size = r("icon").size
-	_icon_button.tooltip_text = copy("labels.choose_icon","Select icon"); _icon_button.set_meta("accessible_label",_icon_button.tooltip_text)
 	for state in ["normal","hover","pressed","disabled","focus"]:
 		var style := StyleBoxFlat.new(); style.bg_color = Color.TRANSPARENT; style.border_color = Color("c4b751"); style.set_border_width_all(0); _icon_button.add_theme_stylebox_override(state,style)
 	_canvas.add_child(_icon_button)
@@ -242,7 +241,7 @@ func sync_list_scroll(generation: int) -> void:
 	if generation != _generation or not is_instance_valid(_list) or not is_instance_valid(_scroller): return
 	var native: VScrollBar = _list.get_v_scroll_bar()
 	_scroller.set_block_signals(true); _scroller.max_value = native.max_value; _scroller.page = native.page; _scroller.value = native.value; _scroller.set_block_signals(false)
-	_scroller.visible = native.max_value-native.min_value > native.page
+	_scroller.visible = not _rows.is_empty() and native.max_value-native.min_value > native.page
 	if not modal(): hover_row(_list.get_item_at_position(_list.get_local_mouse_position(),true) if _list.get_rect().has_point(_list.get_parent().get_local_mouse_position()) else -1)
 func hover_row(index: int) -> void:
 	if _hovered == index: return
@@ -302,7 +301,9 @@ func rebuild_rows() -> void:
 	var found := -1
 	for i in _rows.size():
 		if _rows[i].id == selected: found = i
-	if found<0 and not selected.is_empty() and model.entries.any(func(row): return row.id==selected): _filtered_entry = selected
+	if found < 0:
+		if not selected.is_empty(): _filtered_entry = selected
+		if not _filtered_entry.is_empty() and not model.entries.any(func(row): return row.id == _filtered_entry): _filtered_entry = ""
 	if found<0 and _row_indexes.has(_filtered_entry): found = _row_indexes[_filtered_entry]
 	var capture: Dictionary = shell.core.magic.capture(scope,model.actor,_rows[found].id) if found>=0 else {}
 	if capture.get("ok",false) and (intent.is_empty() or capture.intent==intent):
@@ -359,11 +360,18 @@ func details() -> void:
 		image.texture = null; image.tooltip_text = ""
 		image.focus_mode = Control.FOCUS_NONE if intent.is_empty() or image == _icons.icon else Control.FOCUS_ALL
 	_icon_button.text = ""
-	_icon_button.tooltip_text = copy("labels.choose_icon","Select icon"); _icon_button.set_meta("accessible_label",_icon_button.tooltip_text)
-	_icon_button.disabled = intent.is_empty()
+	_icon_button.tooltip_text = ""; _icon_button.set_meta("accessible_label","")
+	# Keep the list as the safe focus anchor after forgetting or filtering.
+	for button: Button in [buttons.forget,buttons.up,buttons.down,_icon_button]+_list_arrows:
+		button.disabled = _rows.is_empty() if button in _list_arrows else intent.is_empty()
+		if button.disabled and button.has_focus(): _list.grab_focus()
+		button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
+	for arrow: Button in _list_arrows:
+		arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE if arrow.disabled else Control.MOUSE_FILTER_STOP
 	var lines := VBoxContainer.new(); lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lines.add_theme_constant_override("separation",10); _details.add_child(lines)
 	if intent.is_empty():
-		if _rows.is_empty(): detail_label(lines,phrase("messages","empty"),60)
+		var message := phrase("messages","empty") if _rows.is_empty() else ""
+		if not message.is_empty(): detail_label(lines,message,60)
 	else:
 		var spell: Dictionary = intent.settings
 		set_ink(_name,spell.name)
@@ -402,7 +410,8 @@ func details() -> void:
 	show_hint(null)
 func notice_text() -> String:
 	var reason: String = notice
-	if reason.is_empty(): reason = model.access.get("reason","") if not model.access.get("allowed",false) else phrase("messages","ready")
+	if reason.is_empty() and not model.access.get("allowed",false): reason = model.access.get("reason","")
+	if reason.is_empty() and not intent.is_empty(): reason = phrase("messages","ready")
 	if model.entries.any(func(e: Dictionary): return e.controlled): reason = phrase("messages","review")+"\n"+reason
 	return reason
 func activate(id: String) -> void:

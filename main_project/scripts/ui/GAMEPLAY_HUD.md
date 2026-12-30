@@ -122,8 +122,11 @@ The passive HUD may use a transparent sampled SubViewport with input disabled;
 the same canvas-coordinate rectangles survive sampling. Menus and details remain
 in the display viewport, above first-person art and HUD. The minimum notice glyph
 height is 12 canvas pixels, with at least eight source pixels when sampled.
-Stock Status (H, remappable) opens exact values and all disclosed effect details.
-Pause also exposes **Vitals and effects**. No passive cue consumes a click.
+With disclosed effects stock Status (H, remappable) opens exact values and the
+full list. Choose Status there for the summary and health messages. Without
+groups H goes straight to the messages. The Labeled HUD offers a separate
+Details button even with no groups. Minimal hides those rows. Passive cues
+never consume clicks. Stock Pause has no vitals command.
 
 ## Published DATA and media contract
 

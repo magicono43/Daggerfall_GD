@@ -289,8 +289,16 @@ No generic click sound is added to Status.
 fields and sort choices. Text uses the existing literal catalog/presentation/font
 fallback path. Higher resolution media retains logical geometry. Targeted profile
 and media replacements combine with package-attested whole-view replacement via
-`spellbook-view-v1`; its explicit required targets/signatures match the stock view.
+`spellbook-view-v2`. Its required targets and signatures match the stock view.
 Runtime factory failure offers built-in view for that opening or Cancel.
+
+The [v1 profile](../../main_project/content/magic/README.md) requires
+`messages.empty` and permits the empty string only there among labels and
+messages. Zero visible rows use the resolved caption if supplied. Stock
+leaves both panes blank and retains spell points and Exit. A missing
+selection among visible rows clears details without an empty caption.
+Revealing a filtered entry can restore its identity. Removing it cannot
+select a substitute. Owner access and refusal messages remain separate.
 
 Highlight is inspection. Manual and name views preserve selected identity; current
 cost sorting explains its unavailable quote dependency. Double activation and Ready

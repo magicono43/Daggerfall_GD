@@ -2394,7 +2394,6 @@ func render() -> void:
 		elif top.window == "pause":
 			host.label("Paused", 24)
 			host.button("Resume", func(): windows.close(top.id))
-			host.button(vitals_view.effect_text.menu,func(): windows.close(top.id); vitals_view.open_details())
 			if core.world.projection(state.session).get("state",{}).get("scenario",{}).get("capability") == "dungeon-geometry-native-v1":
 				host.label("Geometry review: source doors are closed; mechanisms, population, treasure and exterior travel are deferred. Walking saves preserve this review composition.",15)
 				host.label(core.world.projection(state.session).state.knowledge.label+"\nPhysical position (metres): "+str(placement.snapshot().position),15)

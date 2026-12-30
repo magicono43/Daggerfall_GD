@@ -94,9 +94,9 @@ The `hud-view-v1` registration in the linked HUD contract supports a trusted,
 package-attested whole drawing-view replacement. It is separate from these
 data-defined selections and introduces no arbitrary package script-path loader.
 
-Status and effect buttons use the real window stack's `vitals_details` opening,
-pause/no-UI-pause policy, input context and close routing. The existing Status
-shortcut reaches the same view. Covered HUD controls are inactive. Inspecting,
+Labeled Details and effect buttons use the window stack's `vitals_details`
+opening, pause/no-UI-pause policy, input context and close routing. With
+disclosed groups stock Status reaches the same view. Covered HUD controls are inactive. Inspecting,
 closing, hiding/revealing, resizing or rebuilding controls produces no gameplay
 request, RNG draw, duration advancement or application notice. Detail opening is
 transient and not serialized. Independent HUD hide reasons cannot strand the
@@ -121,7 +121,10 @@ December 28, IMP-058. With disclosed effects the stock Status action
 (default H) opens full details. Escape returns. The Status control there
 opens location and condition messages. Without effects, Status retains
 its ordinary message flow. A registered Status replacement keeps its
-entry point. Pause still offers Vitals and effects.
+entry point. As of 2026-12-30, stock Pause omits the vitals action.
+The HUD catalog still resolves `effects.menu` for existing translations.
+It creates no Pause control. Edit `effects.details` for the Labeled HUD
+button and `effects.status` for the action inside the details window.
 
 Group related visible components by their current bundle, preserving
 separate copies, effective and suppressed state, spent Shield pool,

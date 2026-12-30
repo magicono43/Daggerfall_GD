@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('preview','logic','mod','invalid','native','review','polish','polish-mod','polish-small','appearance','appearance-mod','appearance-invalid','appearance-native','appearance-reader','packs','packs-invalid','packs-native','packs-reader','packs-missing','packs-scale','item-use','item-use-opening','item-use-refusal','item-use-mod','item-use-replacement','item-use-native','item-use-reader')][string]$Stage='preview',
+    [ValidateSet('preview','logic','mod','invalid','native','review','polish','polish-mod','polish-small','appearance','appearance-mod','appearance-invalid','appearance-native','appearance-reader','packs','packs-invalid','packs-native','packs-reader','packs-missing','packs-scale','item-use','item-use-opening','item-use-empty','item-use-one','item-use-message','item-use-refusal','item-use-mod','item-use-replacement','item-use-native','item-use-reader')][string]$Stage='preview',
     [switch]$Interactive,
     [switch]$CheckFocus,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
@@ -53,6 +53,11 @@ foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -R
 }
 $identity.files['tests/physical_spellbook_cases.gd']=(Get-FileHash -LiteralPath "$project/tests/physical_spellbook_cases.gd").Hash
 if($Stage.StartsWith('item-use')){$identity.files['tests/inventory_input.gd']=(Get-FileHash -LiteralPath "$project/tests/inventory_input.gd").Hash}
+if($Stage -in 'item-use-empty','item-use-one','item-use-message'){
+    foreach($name in 'created_entry_cases','title_cases','creation_identity_ui_cases','opening_cases'){
+        $identity.files["tests/$name.gd"]=(Get-FileHash -LiteralPath "$project/tests/$name.gd").Hash
+    }
+}
 if($Stage -eq 'item-use-refusal'){
     foreach($name in 'item_equipment_cases','item_construction_cases','actor_state_cases','controlled_session_provider','controlled_actor_source','controlled_equipment_powers'){
         $identity.files["tests/$name.gd"]=(Get-FileHash -LiteralPath "$project/tests/$name.gd").Hash
@@ -60,7 +65,7 @@ if($Stage -eq 'item-use-refusal'){
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
 $fixtureId=if($Stage -eq 'item-use-refusal'){'inventory-use-v1'}elseif($Stage.StartsWith('item-use')){'physical-spellbook-v1'}else{'magic-selection-v1'}
-$courses=if($Stage -eq 'native'){@('native','native-reader')}elseif($Stage -eq 'appearance-native'){@('appearance-native','appearance-reader')}elseif($Stage -eq 'packs-native'){@('packs-native','packs-reader','packs-missing')}elseif($Stage -eq 'item-use-native'){@('item-use-native','item-use-reader')}else{@($Stage)}
+$courses=if($Stage -eq 'item-use-empty'){@('item-use-empty','item-use-empty-reader')}elseif($Stage -eq 'native'){@('native','native-reader')}elseif($Stage -eq 'appearance-native'){@('appearance-native','appearance-reader')}elseif($Stage -eq 'packs-native'){@('packs-native','packs-reader','packs-missing')}elseif($Stage -eq 'item-use-native'){@('item-use-native','item-use-reader')}else{@($Stage)}
 foreach($course in $courses){
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture=$fixtureId;stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='checked PH fixture / stock spellbook / affected controls'}}
     if($CheckFocus){

@@ -89,7 +89,7 @@ class BookInventory:
 
 func configure(h: Control) -> void:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = h.fixture.sandbox; stage = h.fixture.stage
-	if stage in ["item-use-mod","item-use-replacement"]:
+	if stage in ["item-use-mod","item-use-replacement","item-use-message"]:
 		check("package-attested selector staged",true,host.controller.providers.spellbook_views.stage("magic.fixture","1.0.0",views.create).ok)
 	if stage == "item-use-replacement":
 		check("package-attested Inventory staged",true,host.controller.providers.stage_inventory_view("magic.fixture","1.0.0",views.inventory).ok)
@@ -133,11 +133,236 @@ func install_item_profiles() -> void:
 	host.controller.mods.rescan()
 	host.controller.mods.edit("magic.fixture","toggle")
 
+func enter_career(career: String) -> bool:
+	# Use the production New Game flow with fixed creator choices and no videos.
+	var entry := preload("res://tests/created_entry_cases.gd").new()
+	entry.host = host
+	entry.core = core
+	entry.shell = shell
+	entry.stage = stage
+	entry.sandbox = sandbox
+	entry.creator.sandbox = sandbox
+	entry.checks = checks
+	entry.observations = observations
+	host.controller.settings.effective["media/creation_videos"] = false
+	await settle_ui()
+	if not await entry.build("list",career): return false
+	core.terminal.connect(func(outcome: Dictionary): entry.outcomes.append(outcome),CONNECT_ONE_SHOT)
+	entry.creator.overview_button(entry.view).pressed.emit()
+	await entry.opening_dialogs()
+	await settle_ui()
+	check("real New Game ready",true,core.snapshot().ready)
+	if not core.snapshot().ready: return false
+	check("created class",career,core.actors.projection(core.gates.session,core.player_actor).record.career)
+	return true
+
+func message_profile() -> void:
+	var root: String = host.controller.mods.root
+	var package := manifest("magic.fixture")
+	package.capabilities = ["data.spellbook-profile-v1","text-catalog-v1","locale-fonts-v1"]
+	package.content = ["profile.json","book.csv","locale.json"]
+	write(root.path_join("Mods/Book/mod.json"),JSON.stringify(package))
+	var locale := {"schema":"locale-fonts-v1","kind":"locale","locale":"fr","roles":{"body":"recovery-sans","title":"recovery-sans","small-ui":"recovery-sans"},"coverage":"Spellbook fixture","offer":false}
+	patch_at("Mods/Book/locale.json","text.fonts","installed",[{"id":"book-french","value":locale}],"add")
+	write(root.path_join("Mods/Book/book.csv"),csv([row("messages.empty","fr","Livre vide","add","en","",false,false,false,"spellbook")]))
+	write(root.path_join("Overrides/book.csv"),csv([row("messages.empty","fr","Aucun sort","replace","en","",false,false,false,"spellbook")]))
+	var profile: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/spellbook.json")).entries[0].value
+	var validator := preload("res://scripts/data/spellbook_profile.gd").new()
+	check("stock blank validates","",validator.validate_record("default",profile))
+	for field in ["missing","empty","cost"]:
+		var invalid := profile.duplicate(true)
+		if field == "missing": invalid.messages.erase("empty")
+		elif field == "empty": invalid.messages.empty = 42
+		else: invalid.messages.cost = ""
+		check("reject invalid message "+field,true,not validator.validate_record("default",invalid).is_empty())
+	profile.messages.empty = "Nothing learned"
+	var patch := {"view":"magic.fixture","sorts":["manual","flame"],"views":{"flame":{"sort":"manual","filter":{"element":["fire"]},"display":"normal","caption":"Fire"}},"messages":profile.messages}
+	var malformed := patch.duplicate(true)
+	malformed.messages.empty = 42
+	patch_at("Mods/Book/profile.json","ui.spellbook","profiles",[{"id":"default","value":malformed}])
+	host.controller.mods.rescan()
+	host.controller.mods.edit("magic.fixture","toggle")
+	host.controller.select_folder(host.fixture.classic_source)
+	var issues: Array = host.controller.prepared_content.get("issues",[])
+	observations.rejected = issues
+	check("malformed package rejects atomically",true,not host.controller.prepared_content.ok and host.controller.providers.definitions.content_ticket() < 0)
+	check("failure attributed to package",true,str(issues).contains("magic.fixture") and str(issues).contains("messages.empty"))
+	patch_at("Mods/Book/profile.json","ui.spellbook","profiles",[{"id":"default","value":patch}])
+	host.controller.mods.rescan()
+	host.controller.check_content()
+
+func message_checks() -> void:
+	var registry: RefCounted = core.magic.definitions
+	var read: Dictionary = registry.query("ui.spellbook","profiles","default")
+	check("installed profile contributor","magic.fixture",read.record.fields.messages.provider)
+	check("publication lock","locked",registry.preparation_gate().kind)
+	var p: RefCounted = host.controller.providers.presentation
+	check("switch to installed locale",true,p.switch_locale("fr"))
+	var lookup := Catalog.lookup(registry,"spellbook","messages.empty","fr")
+	check("loose replaces package locale",["@loose","magic.fixture"],[lookup.winner.provider,lookup.entry_contributors[0].provider])
+	await press(KEY_F)
+	if not shell.spellbook_view.active():
+		check("localized book opens",true,false)
+		return
+	check_empty(shell.spellbook_view,"Aucun sort")
+	await shot("empty-french")
+	await press(KEY_F)
+	views.fail_create = true
+	await press(KEY_F)
+	check("replacement failure prompts","spellbook-view-recovery",shell.windows.top().get("window"))
+	if not select_control(RETRY): return
+	await settle_ui()
+	check("explicit recovery uses stock",true,shell.spellbook_view.active() and shell.spellbook_view.built_in)
+	if shell.spellbook_view.active(): check_empty(shell.spellbook_view,"")
+	await press(KEY_ESCAPE)
+	views.fail_create = false
+	check("restore locale",true,p.switch_locale("en"))
+	await press(KEY_F)
+	check("replacement restored","magic.fixture",shell.spellbook_view.get_meta("provider"))
+	if shell.spellbook_view.active(): check_empty(shell.spellbook_view,"Nothing learned")
+	await press(KEY_ESCAPE)
+
+func check_empty(view: Control, message: String) -> void:
+	check("no visible or selected spell",true,view._rows.is_empty() and view._list.item_count == 0 and view._list.get_selected_items().is_empty() and view.selected.is_empty() and view.intent.is_empty() and view._quotes.is_empty())
+	check("no name, hint or icons",true,view._name.text.is_empty() and view._name.tooltip_text.is_empty() and view._icons.values().all(func(icon): return icon.texture == null and icon.tooltip_text.is_empty() and icon.focus_mode == Control.FOCUS_NONE))
+	check("no effect or icon action",true,view._effect_buttons.is_empty() and view._icon_button.disabled and view._icon_button.tooltip_text.is_empty())
+	check("no phantom scrollbars",true,not view._scroller.visible and not view._details.get_v_scroll_bar().visible)
+	var labels: Array = view._details.find_children("*","Label",true,false)
+	check("resolved message only",[] if message.is_empty() else [message],labels.map(func(c): return c.text))
+	check("no remaining spacer",message.is_empty(),view._details.get_child(0).get_child_count() == 0)
+	check("Exit reachable",true,view.buttons.exit.is_visible_in_tree() and not view.buttons.exit.disabled and host.get_viewport_rect().encloses(view.buttons.exit.get_global_rect()))
+	check("missing spell cannot receive focus",true,[view.buttons.forget,view.buttons.up,view.buttons.down,view._icon_button].all(func(b): return b.disabled and b.focus_mode == Control.FOCUS_NONE))
+
+func absent_actions(view: Control, book: Dictionary) -> void:
+	var before := opening_facts(book)
+	view._list.grab_focus()
+	await press(KEY_ENTER)
+	if not view.active():
+		check("Confirm leaves an absent selection alone",true,false)
+		return
+	for id in ["up","down","forget"]: view.buttons[id].pressed.emit()
+	view._icon_button.pressed.emit()
+	view._list.item_activated.emit(0)
+	if view._rows.is_empty():
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.double_click = true
+		event.position = view._list.get_global_rect().get_center()
+		for down in [true,false]:
+			event.pressed = down
+			host.get_viewport().push_input(event,true)
+			await settle_ui()
+	check("absent actions inert",true,view.active() and not view.modal() and before == opening_facts(book) and not core.casting.readied(core.player_actor))
+
+func check_one(view: Control) -> void:
+	var quote: Dictionary = core.magic.current_quote(view.intent)
+	check("one real selected spell",true,view._rows.size() == 1 and view.intent.get("spell") == "classic-spell-035" and view._name.text == view.intent.settings.name)
+	check("visible current quote and effects",true,quote.ok and view._list.get_item_text(0).begins_with(str(quote.cost)+" - ") and not view._effect_buttons.is_empty() and view._icons.icon.texture != null)
+
+func forget_selected(view: Control, confirm: bool) -> void:
+	await click_control(view.buttons.forget)
+	check("exact confirmation with safe default",true,view.modal() and view._confirm == view.intent and view._popup_buttons.no.has_focus())
+	if not view.modal(): return
+	await click_control(view._popup_buttons.yes if confirm else view._popup_buttons.no)
+	check("confirmed or cancelled once",true,view.active() and not view.modal() and view._confirm.is_empty())
+
+func created_book(hold: int) -> void:
+	var scope: String = core.snapshot().session
+	var book := carried("starter-spellbook")
+	if book.is_empty(): return
+	check("eligible carried spellbook",true,core.items.spellbook_access(scope,core.player_actor,[book.definition.record]).allowed)
+	var empty := stage in ["item-use-empty","item-use-empty-reader"]
+	check("MAGIC final grants",[] if empty else ["classic-spell-035"],knowledge().map(func(e): return e[1]))
+	if stage != "item-use-message" and not await opening_work(book): return
+	await click_inventory(item_key(book))
+	var view: Control = shell.spellbook_view
+	check("physical row opens selector",true,view.active())
+	if not view.active(): return
+	if empty:
+		await absent_actions(view,book)
+		await press(KEY_TAB)
+		await press(KEY_TAB)
+		check("Tab skips absent actions to Exit",true,view.buttons.exit.has_focus())
+		await press(KEY_ENTER)
+		check("Exit returns to original row",true,shell.inventory_view.active() and shell.inventory_view.buttons[item_key(book)].has_focus())
+		await press(KEY_ESCAPE)
+		await press(KEY_N)
+		if not shell.character_view.active():
+			check("Character Sheet opens",true,false)
+			return
+		await click_control(shell.character_view.buttons.spellbook)
+		check("Sheet opens selector",true,view.active())
+		if not view.active(): return
+		check_empty(view,"")
+		await click_control(view.buttons.exit)
+		check("Exit restores Sheet",true,shell.character_view.active())
+		await press(KEY_ESCAPE)
+		await press(KEY_ESCAPE)
+		var actions: Array = host.panel.find_children("*","Button",true,false).map(func(b): return b.text)
+		check("created or restored Pause actions",["Resume","Save","Load","Settings","Return to Title","Return to Setup"],actions.slice(0,6))
+		check("no obsolete Pause entry",false,actions.has(shell.vitals_view.effect_text.menu))
+		await press(KEY_ENTER)
+		check("Resume returns to game",true,shell.windows.top().is_empty() and core.gates.gameplay_input())
+		if stage == "item-use-empty-reader": return
+		var grant := {"spell":"classic-spell-035","source":"book-check","protected":false}
+		check("current owner grants one learned spell",true,core.magic.learn(core.provider,scope,grant).ok)
+		await press(KEY_F)
+		if not view.active():
+			check("F after grant",true,false)
+			return
+	check_one(view)
+	if stage == "item-use-message":
+		var exact: Dictionary = view.intent.duplicate(true)
+		await click_control(view.buttons.sort)
+		check("filtered, not forgotten",true,knowledge().size() == 1 and view._filtered_entry == exact.entry)
+		check_empty(view,"Nothing learned")
+		await absent_actions(view,book)
+		await click_control(view.buttons.sort)
+		check("filter restores same selection",exact,view.intent)
+		if view.intent.is_empty(): return
+	var before := opening_facts(book)
+	var art: RefCounted = host.controller.providers.spellbook_art
+	var edits: int = art.submissions.edit
+	await forget_selected(view,false)
+	check("cancel preserves knowledge and selection",true,opening_facts(book) == before and view.selected == before[1][0][0] and art.submissions.edit == edits)
+	await forget_selected(view,true)
+	check("one deletion, one edit cue",true,knowledge().is_empty() and art.submissions.edit == edits+1)
+	if not view.active(): return
+	check_empty(view,"Nothing learned" if stage == "item-use-message" else "")
+	check("forget preserves clock, pools and physical item",true,facts() == before[0] and before[3] == core.items.inspect(scope,book.id).record)
+	await shot("after-forget")
+	await absent_actions(view,book)
+	await press(KEY_F)
+	if shell.inventory_view.active(): await press(KEY_ESCAPE)
+	if stage == "item-use-message":
+		await message_checks()
+		return
+	await press(KEY_F)
+	if view.active(): check_empty(view,"")
+	await press(KEY_ESCAPE)
+	if stage == "item-use-empty":
+		core.gates.release(hold,"spellbook-check")
+		var identity := await save_named("Empty learned book")
+		check("created empty save",false,identity.is_empty())
+		if not identity.is_empty(): write(sandbox.path_join("empty-save.json"),JSON.stringify(identity))
+	else:
+		for id in ["classic-spell-035","classic-spell-001"]:
+			check("grant "+id,true,core.magic.learn(core.provider,scope,{"spell":id,"source":"book-check","protected":false}).ok)
+		await press(KEY_F)
+		if not view.active(): return
+		await forget_selected(view,true)
+		check("lost selection never targets survivor",true,view._rows.size() == 1 and view.intent.is_empty() and view.selected.is_empty() and view._name.text.is_empty() and view._details.find_children("*","Label",true,false).is_empty())
+		await absent_actions(view,book)
+		await press(KEY_ESCAPE)
+		await drop_course(book)
+
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
 	if stage in ["item-use-mod","item-use-replacement"]: install_item_profiles()
 	core.saves.terminal.connect(_record_save_terminal)
-	host.controller.select_folder(fixture.classic_source)
+	var created := stage in ["item-use-empty","item-use-one","item-use-message","item-use-empty-reader"]
+	if stage == "item-use-message": message_profile()
+	else: host.controller.select_folder(fixture.classic_source)
 	check("real content composition available",true,host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok: observations.failure = host.controller.prepared_content; return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
@@ -145,7 +370,19 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		await native_reader()
 		if core.snapshot().ready: await return_title()
 		return result()
-	start_scenario(); await wait_entry(); await frames(4)
+	if stage == "item-use-empty-reader":
+		var saved: Dictionary = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("empty-save.json")))
+		check("writer provided identity",true,saved.ok)
+		if not saved.ok: return result()
+		await load_slot(saved.value)
+	elif created:
+		if not await enter_career("class-07" if stage == "item-use-empty" else "class-06"):
+			check("creation succeeded",true,false)
+			return result()
+	else:
+		start_scenario()
+		await wait_entry()
+	await frames(4)
 	check("ordinary PH ready",true,core.snapshot().ready)
 	if not core.snapshot().ready:
 		observations.entry_failure = shell.message
@@ -162,6 +399,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if core.snapshot().ready: await retire_opening()
 		return result()
 	if not await setup_inventory(): return result()
+	if created:
+		await created_book(hold)
+		if core.snapshot().ready: await return_title()
+		return result()
 	if stage == "item-use-opening":
 		await opening_course()
 		if core.snapshot().ready: await retire_opening()
@@ -218,6 +459,7 @@ func opening_work(book: Dictionary) -> bool:
 		elif route == "repeat":
 			await press(KEY_B)
 			if not await setup_inventory(): return false
+		var cues: Dictionary = host.controller.providers.spellbook_art.submissions.duplicate()
 		var start: int = view._generation
 		var original: int = inv._generation
 		var submit := original
@@ -235,6 +477,17 @@ func opening_work(book: Dictionary) -> bool:
 		var sample := {"selector":view._generation-start,"rows":view._rows.size(),"slots":view._quotes.size(),"invalidated":submit-original,"covered":inv._generation-submit}
 		work[route] = sample
 		check(route+" builds once, no hidden redraw",[1,work.learned,work.learned,int(physical),0],sample.values())
+		var art: RefCounted = host.controller.providers.spellbook_art
+		check(route+" one open cue",cues.open+1,art.submissions.open)
+		if work.learned <= 1:
+			check("safe initial list focus",true,view._list.has_focus())
+			var vital: Dictionary = core.actors.vital_projection(view.scope,core.player_actor)
+			check("current spell points","%d/%d" % [vital.current.magicka,vital.maximum.magicka],view._magicka.text)
+			if work.learned == 0:
+				check_empty(view,"")
+				check("no stock placeholder or readiness hint",true,not view._notice.visible and view._notice.text.is_empty())
+			else: check_one(view)
+			if route == "hotkey": await shot("learned-"+str(work.learned))
 		if route == "use":
 			var list: ItemList = view._list
 			var rows: Array = view._rows # rebuild_rows replaces this array, even on the same list.
@@ -249,6 +502,7 @@ func opening_work(book: Dictionary) -> bool:
 			check("live polling keeps the same list and both generations",true,polls > 0 and view._list == list and work.visible.same_rows and work.visible.selector == 0 and work.visible.inventory == 0)
 		check(route+" preserves owner facts",true,before == opening_facts(book))
 		await press(KEY_ESCAPE)
+		check(route+" one close, no edit",[cues.close+1,cues.edit],[art.submissions.close,art.submissions.edit])
 		sample.back = inv._generation-submit
 		check(route+" Back repaint count",int(physical),sample.back)
 		if physical: check(route+" restores focus",true,inv.active() and host.get_viewport().gui_get_focus_owner() == inv.buttons.get(item_key(book)))
@@ -477,8 +731,10 @@ func drop_course(book: Dictionary) -> void:
 	var view: Control = shell.spellbook_view
 	check("lost book preserves inspectable spells with access blocked",true,view.active() and not view.model.access.allowed and not knowledge().is_empty())
 	if view.active():
-		view.highlight(knowledge()[1][0]); await press(KEY_ENTER)
-		check("refused Ready retains the chosen spell and reason",true,view.active() and view.selected == knowledge()[1][0] and view.notice.contains("spellbook item is required"))
+		var chosen: String = knowledge()[mini(1,knowledge().size()-1)][0]
+		view.highlight(chosen)
+		await press(KEY_ENTER)
+		check("refused Ready retains the chosen spell and reason",true,view.active() and view.selected == chosen and view._notice.visible and view.notice.contains("spellbook item is required"))
 	await press(KEY_ESCAPE)
 
 func choose(label: String) -> bool:

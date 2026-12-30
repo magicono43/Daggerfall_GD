@@ -63,7 +63,8 @@ func install_timed() -> void:
 		package.capabilities.append_array(["data.npc-archetypes-v1","data.npc-spellcasting-v1"])
 		package.content.append_array(["resource-ai.json","resource-actor.json"])
 		var ai: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/spellcasting.json")).entries[0].value
-		ai.order = ["self"]; ai["self"].odds = {"numerator":1,"denominator":1}
+		# The test shaman has no bow. Shared stock tactics must still serve archers.
+		ai.order = ["self","bow"]; ai["self"].odds = {"numerator":1,"denominator":1}
 		write(root.path_join("resource-ai.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"patch","entries":[{"id":"stock-caster","value":ai}]}))
 		write(root.path_join("resource-actor.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"dungeon-orc-shaman","value":{"spells":{"mode":"explicit","tiers":[],"entries":["resource-heal-fatigue","resource-regenerate-magicka"]}}}]}))
 		package.content.append("resource-purposes.json")
@@ -158,7 +159,8 @@ func basic_checks() -> void:
 	check("resource AI assigns no defensive or magnitude draws",utility_draws,core.randomness.snapshot().sources.magic)
 	set_pool(actor,"magicka",10); await resource_cast("resource-heal-magicka")
 	check("magicka recovery caps current pool after real cost",17,mana())
-	shell.vitals_view.refresh(); shell.pause(); shell.render(); select_control("Vitals and effects"); shell.render()
+	shell.vitals_view.refresh()
+	if not await open_labeled_details(): return
 	check("stock vitals handler opens exact details","vitals_details",shell.windows.top().get("window"))
 	check("presentation projects authoritative fatigue scale",64,core.actors.presentation_projection(core.snapshot().session,actor).fatigue_scale)
 	check("stock fatigue details use displayed points","Fatigue  100 / 100",shell.vitals_view._details.get_child(1).text)
@@ -169,6 +171,7 @@ func basic_checks() -> void:
 	set_pool(actor,"fatigue",maximum(actor,"fatigue")); shell.vitals_view.refresh()
 	if DisplayServer.get_name() != "headless": await frames(3); await shot("resource-pool-details")
 	shell.vitals_view.close_details()
+	restore_game_cursor()
 	set_pool(actor,"magicka",10); var before: int = mana()
 	check("oversized fatigue can be inspected/readied",true,begin_spell("resource-unsafe-fatigue").ok)
 	var draws: Dictionary = core.randomness.snapshot().sources.magic

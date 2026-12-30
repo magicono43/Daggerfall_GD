@@ -15,6 +15,49 @@ func movement_review() -> void: pass
 func content_profile_choice() -> String: return "run"
 func _record_save_terminal(value: Dictionary) -> void: terminals.append(value.duplicate(true))
 
+# No disclosed groups. Use the Labeled control, then restore the original style
+# while details are open. The details panel stays in the native viewport.
+var _restore_game_cursor := false
+func restore_game_cursor() -> void:
+	if _restore_game_cursor and shell.view.cursor_mode: shell.view.toggle()
+	_restore_game_cursor = false
+
+func open_labeled_details() -> bool:
+	var composition: Node = host.controller.providers.view_composition
+	var previous: String = composition.configuration.hud_style
+	var ui: Control = shell.vitals_view
+	composition.select("hud_style","labeled")
+	for i in 3: await host.get_tree().process_frame
+	ui._hud_scroll.ensure_control_visible(ui._status)
+	for i in 2: await host.get_tree().process_frame
+	var ready: bool = ui._status.is_visible_in_tree() and not ui._status.disabled
+	check("Labeled HUD Details available",true,ready)
+	if ready:
+		if DisplayServer.get_name() == "headless":
+			ui._status.pressed.emit()
+		else:
+			_restore_game_cursor = not shell.view.cursor_mode and shell.view.toggle()
+			var point: Vector2 = ui._status.get_global_rect().get_center()
+			if ui._hud_viewport != null:
+				var rect: Rect2 = ui._hud_container.get_global_rect()
+				point = rect.position+point/Vector2(ui._hud_viewport.size_2d_override)*rect.size
+			var motion := InputEventMouseMotion.new()
+			motion.position = point
+			motion.global_position = point
+			host.get_viewport().push_input(motion,true)
+			for down in [true,false]:
+				var event := InputEventMouseButton.new()
+				event.position = point
+				event.global_position = point
+				event.button_index = MOUSE_BUTTON_LEFT
+				event.pressed = down
+				host.get_viewport().push_input(event,true)
+	composition.select("hud_style",previous)
+	for i in 3: await host.get_tree().process_frame
+	var opened: bool = shell.windows.top().get("window") == "vitals_details"
+	check("Labeled control opens native detail",true,opened and ui._details_scroll.is_visible_in_tree())
+	return opened
+
 func result() -> Dictionary:
 	var r := super.result()
 	r.fixture = "ph-geometry-v1"

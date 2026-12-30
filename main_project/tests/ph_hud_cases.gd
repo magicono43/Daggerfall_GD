@@ -70,6 +70,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	elif stage in ["settled","updates"]: await update_checks()
 	elif stage == "burst": measure_notice_burst()
 	elif stage == "boundaries": await controlled_checks()
+	elif stage == "details":
+		await native_details_checks()
+		await sampled_details_checks()
+		await controlled_checks()
 	elif stage == "dfu": await preload("res://tests/hud_dfu_checks.gd").new().run(self)
 	elif stage == "framerate": await preload("res://tests/framerate_counter_cases.gd").new().run(self)
 	await return_title()
@@ -88,7 +92,12 @@ func notice_checks() -> void:
 	course.notice_cases(shell.gameplay_hud.profile.notices)
 
 func open_exact_vitals() -> void:
-	shell.pause(); shell.render(); select_control("Vitals and effects"); shell.render(); await present_frames()
+	if shell.vitals_view._model.effects.groups.is_empty():
+		await open_labeled_details()
+	else:
+		await press(KEY_H)
+		check("mapped Status reaches disclosed effects","vitals_details",shell.windows.top().get("window"))
+	await present_frames()
 func interaction_checks() -> void:
 	var scope: String = core.snapshot().session
 	key(KEY_H,true); key(KEY_B,true); await frames(2)
@@ -190,15 +199,7 @@ func live_checks() -> void:
 	await press(KEY_SPACE); await frames(40)
 	check("real jump changes projected reserve",true,core.actors.vital_projection(scope,core.player_actor).current.fatigue < fatigue)
 	if DisplayServer.get_name() != "headless": await capture(host,"hud-mode-notice")
-	await open_exact_vitals()
-	check("stock pause action opens exact values","vitals_details",shell.windows.top().get("window"))
-	check("exact health label accessible",true,shell.vitals_view._details.get_child(0).text.contains("/"))
-	check("details remain display resolution",true,shell.vitals_view._details_scroll.get_viewport() == host.get_viewport())
-	var before_mode: String = core.interactions.mode
-	await press(KEY_1); check("covered mode input rejected",before_mode,core.interactions.mode)
-	if DisplayServer.get_name() != "headless": await capture(host,"hud-details")
-	await press(KEY_ESCAPE); await frames(3)
-	check("Back closes details",true,shell.windows.top().is_empty())
+	await native_details_checks()
 	var hidden: int = core.gates.acquire("hud-check",scope,["hud"])
 	await frames(2); check("independent hide suppresses cues",false,hud.is_visible_in_tree())
 	core.gates.hud_preference = false; core.gates.release(hidden,"hud-check"); await frames(2)
@@ -244,6 +245,18 @@ func live_checks() -> void:
 	if DisplayServer.get_name() != "headless": await capture(host,"hud-hand-notice")
 	await press(KEY_Z)
 
+func native_details_checks() -> void:
+	await open_exact_vitals()
+	check("stock Labeled action opens exact values","vitals_details",shell.windows.top().get("window"))
+	check("exact health label accessible",true,shell.vitals_view._details.get_child(0).text.contains("/"))
+	check("details remain display resolution",true,shell.vitals_view._details_scroll.get_viewport() == host.get_viewport())
+	var before_mode: String = core.interactions.mode
+	await press(KEY_1); check("covered mode input rejected",before_mode,core.interactions.mode)
+	if DisplayServer.get_name() != "headless": await capture(host,"hud-details")
+	await press(KEY_ESCAPE); await frames(3)
+	check("Back closes details",true,shell.windows.top().is_empty())
+	restore_game_cursor()
+
 func open_settings() -> void:
 	if shell.windows.top().is_empty(): shell.pause()
 	if shell.windows.top().get("window") == "pause": shell.render(); select_control("Settings")
@@ -286,6 +299,10 @@ func settings_checks() -> void:
 	host.controller.storage.adapter.faults.clear()
 	check("settings retry saves accepted choice",true,host.controller.settings.save_accepted().ok)
 	await setting_toggle("Compass",true)
+	await sampled_details_checks()
+
+func sampled_details_checks() -> void:
+	var view: Node = host.controller.providers.view_composition
 	# Representative changed geometry: 4:3 retro framing, enlarged sampled HUD,
 	# then narrow resized dock. This is not a configuration matrix.
 	view.select("resolution","retro-320"); view.select("ui_scale",1.5); view.select("hud_pixelated",true)
@@ -300,7 +317,7 @@ func settings_checks() -> void:
 	check("docked compass stays in dock",true,view.geometry.hud.encloses(shell.gameplay_hud.canvas.geometry.compass))
 	check("dock rejects world input",false,view.world_point(view.geometry.hud.get_center()).ok)
 	if DisplayServer.get_name() != "headless": await capture(host,"hud-resized-docked")
-	if stage == "updates":
+	if stage in ["updates","details"]:
 		view.select("hud_style","labeled")
 		await present_frames(6)
 		var ui: Control = shell.vitals_view
@@ -313,7 +330,7 @@ func settings_checks() -> void:
 		await present_frames()
 	await open_exact_vitals()
 	check("Minimal disables sampled pointer on style change",true,shell.vitals_view._hud_viewport.gui_disable_input)
-	check("sampled pause still opens native details","vitals_details",shell.windows.top().get("window"))
+	check("sampled Labeled control opens native details","vitals_details",shell.windows.top().get("window"))
 	if DisplayServer.get_name() != "headless":
 		shell.render(); await present_frames()
 		var close := button("Close details")
@@ -332,14 +349,20 @@ func settings_checks() -> void:
 			check("details close cannot activate world behind it",serial,core.interactions._serial)
 			check("details close cannot attack",true,core.player_combat._active.is_empty())
 	else: await press(KEY_ESCAPE)
+	restore_game_cursor()
 	await resume()
 	window.size = original; view.select("hud_layout","overlay"); view.select("resolution","off"); view.select("ui_scale",1.0); view.select("hud_pixelated",false)
 	await frames(6)
 	check("composition choices do not generate notices",true,shell.gameplay_hud.notices.queued.size() <= int(shell.gameplay_hud.profile.notices.capacity))
 	# Cursor cue comes from the very same point consumed by owner targeting.
-	shell.view.toggle(); await frames(2)
+	check("cursor mode restored before aim check",false,shell.view.cursor_mode)
+	check("cursor toggled for aiming",true,shell.view.toggle())
+	await present_frames()
 	var motion := InputEventMouseMotion.new(); motion.position = view.geometry.frame.position+view.geometry.frame.size*Vector2(0.4,0.35)
-	host.get_viewport().push_input(motion); await frames(3)
+	host.get_viewport().push_input(motion,true)
+	# HUD geometry updates in _process. Multiple physics ticks can precede one paint.
+	await present_frames()
+	observations.cursor_aim = [shell.view.cursor_mode,shell.view.cursor,shell.gameplay_hud.canvas.geometry.crosshair.get_center()]
 	check("cursor aim cue follows actual view cursor",true,shell.gameplay_hud.canvas.geometry.crosshair.get_center().is_equal_approx(shell.view.cursor))
 	shell.view.toggle(); await frames(3)
 

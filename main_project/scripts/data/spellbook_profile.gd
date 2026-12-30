@@ -51,8 +51,12 @@ func validate_record(id: String, v: Dictionary) -> String:
 		if pair[0] in ["controls","labels"] and checked is Dictionary:
 			checked = checked.duplicate(); checked.erase("ready") # Accepted legacy metadata; stock has no Ready button.
 		if not D.keys(checked,pair[1]): return "Complete spellbook fields required: "+pair[0]
-		for value in v[pair[0]].values():
-			if not (rect(value) if pair[0] in ["controls","fields"] else value is String and not value.is_empty() and value.length() <= 2000): return "Invalid spellbook field: "+pair[0]
+		for key in v[pair[0]]:
+			var value: Variant = v[pair[0]][key]
+			if pair[0] in ["controls","fields"]:
+				if not rect(value): return "Invalid spellbook field: "+pair[0]
+			elif not value is String or value.length() > 2000 or (value.is_empty() and not (pair[0] == "messages" and key == "empty")):
+				return "Invalid spellbook field: "+pair[0]+"."+str(key)
 	var views: Variant = v.get("views",{})
 	if not views is Dictionary or views.size()>32 or not v.sorts is Array: return "Invalid spellbook views."
 	for key in views:

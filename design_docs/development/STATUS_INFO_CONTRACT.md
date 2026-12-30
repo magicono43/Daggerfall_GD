@@ -11,12 +11,14 @@ records focused extension-boundary repairs and their verification limits.
 ## Entry and current facts
 
 The documented/default Status action is **H** in [INPUT_DEFAULTS](INPUT_DEFAULTS.md).
-It remains remappable through the existing validated action configuration. The
-stock session shell now routes Status to `status_view.gd`, rather than using it
-as an alias for exact vitals details. Exact vitals/effect details remain reachable
-through Pause → Vitals and effects and existing effect/overflow controls.
+It remains remappable. With disclosed groups, stock Status opens
+`vitals_details`. Escape returns to play. Its Status button continues to the
+message chain. With no groups, stock Status opens the messages directly.
+A selected replacement receives the action in either case. Explicit built-in
+Status recovery opens the messages. Labeled HUD Details works even with no
+groups. Minimal indicators stay passive. Stock Pause has no vitals entry.
 
-H opens a parchment location/time/legal summary over current gameplay/HUD. A
+The first message is a parchment location/time/legal summary over gameplay. A
 fresh click anywhere, ordinary key, current Status binding or mapped controller
 Confirm/Back adds the health message while keeping the summary visible behind it.
 The following such input closes the entire chain. Held input/echo cannot skip

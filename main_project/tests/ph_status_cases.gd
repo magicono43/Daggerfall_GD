@@ -40,7 +40,10 @@ func install_mod(invalid: bool) -> void:
 	var package := manifest("status.fixture"); package.content = ["status.json"]; package.capabilities = ["data.status-profile-v1"]
 	if stage == "mod":
 		package.content.append("text.csv"); package.capabilities.append("text-catalog-v1")
-		write(root.path_join("Mods/Status/text.csv"),csv([row("healthy","fr","Vous êtes en bonne santé.","add","en","",false,false,false,"status")]))
+		write(root.path_join("Mods/Status/text.csv"),csv([
+			row("healthy","fr","Vous êtes en bonne santé.","add","en","",false,false,false,"status"),
+			row("effects.menu","en","Old menu translation","replace","en","",false,false,false,"hud"),
+			row("effects.details","en","Inspect reserves","replace","en","",false,false,false,"hud")]))
 	write(root.path_join("Mods/Status/mod.json"),JSON.stringify(package))
 	var profile: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/status.json")).entries[0].value
 	profile.view = "status.fixture"; profile.locations["packs/classic#place-04310"].name = "Modded Hold"
@@ -74,6 +77,16 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "factory": factory.fail_after_probe = true # Fail only after all pre-menu probes.
 	var scope: String = core.snapshot().session
 	var hold: int = core.gates.acquire("controlled-status-observation",scope,["simulation"])
+	if stage == "pause":
+		await pause_checks("plain")
+		core.gates.release(hold,"controlled-status-observation")
+		if shell.windows.top().is_empty() and await cast_light():
+			hold = core.gates.acquire("controlled-status-observation",scope,["simulation"])
+			await pause_checks("active")
+			await inspect_light()
+			core.gates.release(hold,"controlled-status-observation")
+		await return_title()
+		return result()
 	var before := facts()
 	var started := Time.get_ticks_usec()
 	for i in 100: core.status_info.query("en")
@@ -119,8 +132,25 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if stage == "mod": check("real replacement factory reached ordinary path",true,factory.calls >= 2 and view.get_meta("controlled_replacement",false))
 		var read: Dictionary = host.controller.providers.definitions.query("ui.status","profiles","default")
 		check("captured loose precedence","@loose",read.record.fields.locations.provider)
+		if stage == "mod":
+			check("legacy translation remains available","Old menu translation",shell.vitals_view.effect_text.menu)
+			await pause_checks("translated")
+			if await open_labeled_details():
+				check("translated Labeled Details reaches player",true,shell.vitals_view._status.text.ends_with("Inspect reserves"))
+				await press(KEY_ESCAPE)
+				restore_game_cursor()
 	else: await hooks_and_input()
 	core.gates.release(hold,"controlled-status-observation")
+	if stage in ["mod","factory"] and shell.windows.top().is_empty() and await cast_light():
+		await press(KEY_H)
+		if stage == "factory":
+			check("effect does not bypass failed replacement","status-view-recovery",shell.windows.top().get("window"))
+			select_control("Use built-in Status for this opening")
+			await frames(3)
+		else: check("effect preserves replacement",true,shell.status_view.get_meta("controlled_replacement",false))
+		check("replacement or explicit recovery keeps summary","status-info",shell.windows.top().get("window"))
+		await press(KEY_H)
+		await press(KEY_ESCAPE)
 	if stage == "logic": await native_continuation()
 	if fixture.get("interactive",false):
 		await press(KEY_H)
@@ -219,9 +249,138 @@ func hooks_and_input() -> void:
 		await press(KEY_H); await press(KEY_H); await press(KEY_H)
 	check("repeated chains retain no snapshot/history",true,shell.status_view.model.is_empty() and shell.status_view._panels.is_empty())
 	# Existing exact-vitals owner remains independently reachable.
-	shell.pause(); shell.render(); select_control("Vitals and effects"); shell.render()
+	if not await open_labeled_details(): return
 	check("exact vitals details remain available","vitals_details",shell.windows.top().get("window"))
-	shell.vitals_view.close_details()
+	await press(KEY_ESCAPE)
+	check("Back returns from Labeled details",true,shell.windows.top().is_empty())
+	restore_game_cursor()
+
+func pad_tap(code: JoyButton) -> void:
+	for down in [true,false]:
+		var event := InputEventJoypadButton.new()
+		event.device = 42
+		event.button_index = code
+		event.pressed = down
+		host.get_viewport().push_input(event,true)
+		await frames(3)
+
+func pause_order(label: String, focus: String) -> bool:
+	var controls: Array = host.panel.find_children("*","Button",true,false)
+	var names: Array = controls.map(func(b: Button): return b.text)
+	var expected := ["Resume","Save","Load","Settings","Return to Title","Return to Setup",
+		"Quit","Mod Preferences","Translation Import / Export","en","Apply language","Cancel language edit","Retry saving language"]
+	check(label+" exact Pause controls including hidden",expected,names)
+	check(label+" live actions",true,controls.all(func(b: Button): return b.is_visible_in_tree() and not b.disabled and b.focus_mode == Control.FOCUS_ALL))
+	check(label+" focused "+focus,true,button(focus) != null and button(focus).has_focus())
+	check(label+" Pause gates",true,shell.windows.top().get("window") == "pause" and not core.gates.gameplay_input() and not core.gates.simulation())
+	return names == expected
+
+func pause_click(id: String) -> void:
+	var target := button(id)
+	host.panel.get_parent().ensure_control_visible(target)
+	await frames(3)
+	if DisplayServer.get_name() == "headless":
+		target.grab_focus()
+		target.pressed.emit()
+	else:
+		var motion := InputEventMouseMotion.new()
+		motion.position = target.get_global_rect().get_center()
+		motion.global_position = motion.position
+		host.get_viewport().push_input(motion,true)
+		for down in [true,false]:
+			var event := InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.position = motion.position
+			event.global_position = event.position
+			event.pressed = down
+			host.get_viewport().push_input(event,true)
+			await frames(2)
+
+func pause_checks(label: String) -> void:
+	var before := facts()
+	var actions := [core.player_combat._serial,core.interactions._serial]
+	var holds: Dictionary = core.gates._holds.duplicate(true)
+	await press(KEY_ESCAPE)
+	if not pause_order(label,"Resume"): return
+	await shot("pause-"+label)
+	await press(KEY_TAB)
+	check("Tab from Resume goes to Save",true,button("Save").has_focus())
+	await press(KEY_ENTER)
+	check("Confirm opens Save","save-picker",shell.windows.top().get("window"))
+	if shell.windows.top().get("window") != "save-picker": return
+	await press(KEY_ESCAPE)
+	if not pause_order("Save cancel","Save"): return
+	await pad_tap(JOY_BUTTON_DPAD_DOWN)
+	check("controller moves from Save to Load",true,button("Load").has_focus())
+	await pad_tap(JOY_BUTTON_A)
+	check("controller Confirm opens Load","save-picker",shell.windows.top().get("window"))
+	if shell.windows.top().get("window") != "save-picker": return
+	await pad_tap(JOY_BUTTON_B)
+	if not pause_order("Load cancel","Load"): return
+	await pause_click("Settings")
+	await frames(3)
+	check("pointer opens Settings","settings",shell.windows.top().get("window"))
+	if shell.windows.top().get("window") != "settings": return
+	await press(KEY_ESCAPE)
+	if not pause_order("Settings return","Settings"): return
+	var stale := button("Resume").pressed.get_connections()[0].callable as Callable
+	shell.render()
+	stale.call()
+	if not pause_order("redraw","Settings"): return
+	await pause_click("Resume")
+	await frames(3)
+	check("Resume releases only menu gates",true,shell.windows.top().is_empty() and core.gates._holds == holds and core.gates.gameplay_input() and not core.gates.simulation())
+	await press(KEY_ESCAPE)
+	if not pause_order("reopened","Resume"): return
+	await press(KEY_ESCAPE)
+	check("Escape restores gameplay focus",true,shell.windows.top().is_empty() and host.get_viewport().gui_get_focus_owner() == null and core.gates._holds == holds)
+	check("no input leaks",actions,[core.player_combat._serial,core.interactions._serial])
+	check("inspection preserves clock, pools and practice",before,facts())
+
+# One actual learned spell and the same controlled release interval as
+# magic_seven_cases.active_checks. No fabricated disclosure rows.
+func cast_light() -> bool:
+	var scope: String = core.snapshot().session
+	var actor: String = core.player_actor
+	var rows: Array = core.magic.browse(scope,actor).entries.filter(func(e): return e.spell == "starter-light")
+	check("one stock Light grant",1,rows.size())
+	if rows.size() != 1: return false
+	var selected: Dictionary = core.magic.capture(scope,actor,rows[0].id)
+	var ready: Dictionary = core.casting.ready(core.magic,selected.intent)
+	check("Light ready",true,ready.ok)
+	if not ready.ok: return false
+	var cast: Dictionary = core.casting.attempt(core.provider,{"session":scope,"actor":actor,"ready":core.casting.ready_context(scope,actor),"origin":"coordinator","sequence":1})
+	observations.light = cast
+	check("Light admission and release",true,cast.ok and shell.advance_calendar(0.2) and shell.advance_calendar(0.1))
+	await frames(3)
+	shell.vitals_view.refresh()
+	var groups: Array = shell.vitals_view._model.effects.groups
+	check("one real disclosed group",1,groups.size())
+	return groups.size() == 1
+
+func inspect_light() -> void:
+	var before: Dictionary = core.timed_effects._states[core.player_actor].duplicate(true)
+	await press(KEY_H)
+	check("stock H opens exact active details","vitals_details",shell.windows.top().get("window"))
+	if shell.windows.top().get("window") != "vitals_details": return
+	await shot("active-details")
+	await press(KEY_ESCAPE)
+	var original: Dictionary = host.controller.controls.effective()
+	var remap := original.duplicate(true)
+	remap.actions.status.keyboard[0] = {"kind":"key","code":KEY_P}
+	check("remap Status",true,shell.action_input.configure(remap))
+	await press(KEY_H)
+	check("old H stays idle",true,shell.windows.top().is_empty())
+	await press(KEY_P)
+	check("mapped Status reaches effects","vitals_details",shell.windows.top().get("window"))
+	if not select_control("Status"): return
+	await frames(3)
+	check("Status proceeds to summary",1,shell.status_view.stage)
+	await press(KEY_P)
+	check("next message is health",2,shell.status_view.stage)
+	await press(KEY_ESCAPE)
+	shell.action_input.configure(original)
+	check("inspection leaves active facts intact",before,core.timed_effects._states[core.player_actor])
 func native_continuation() -> void:
 	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 	var slot: Dictionary = await save_named("Status settled continuation")
