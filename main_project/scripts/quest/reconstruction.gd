@@ -255,6 +255,7 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		last = row.order
 	last = 0
 	var occupied := []
+	var opening_origins := {}
 	for row: Variant in data.active:
 		if not row is Dictionary or not row.get("state") is Dictionary: return false
 		var v: Dictionary = row.state
@@ -292,7 +293,19 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		if not _valid(r,q,v,claims): return false
 		q.state = v.duplicate(true)
 		q.index_roles()
-		if v.giver.is_empty() and not v.origin.is_empty(): check.settlement = v.origin.get("id","")
+		if v.giver.is_empty() and not v.origin.is_empty():
+			check.settlement = v.origin.get("id","")
+			# Only the exact live projection above can attest an opening at
+			# the Hold. Recover its origin for site validation from the locked
+			# plan, never from caller-supplied startup credentials.
+			if live and check.settlement==preload("res://scripts/quest/startup_plan.gd").HOLD:
+				if opening_origins.is_empty():
+					var plan: Dictionary = r.Catalog.read(r._registry,r._ticket,"startup","")
+					if not plan.ok: return false
+					for entry in plan.value: opening_origins[entry.definition] = "startup/"+entry.id
+				if not opening_origins.has(v.definition): return false
+				check.origin = opening_origins[v.definition]
+				check.sequence = 0
 		if v.origin.has("error") or v.origin!=r.sites.origin(check,source.value.model) or not r.sites.validate(q,occupied) or not r.sites.compatible(q): return false
 		q.rebuild()
 		instances[v.instance] = q

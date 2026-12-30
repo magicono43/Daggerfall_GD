@@ -186,7 +186,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	shell.synchronize_startup()
 	# These non-interactive courses send viewport input. A background launch
 	# can start unfocused. Simulate one focus return before the session starts.
-	if rendered and (stage in ["discovery-stock","area-map","town-map","town-map-read"] or FileAccess.file_exists(sandbox.path_join("quest-knowledge"))):
+	if rendered and (stage in ["discovery-stock","area-map","town-map","town-map-read","town-crowd-walk"] or FileAccess.file_exists(sandbox.path_join("quest-knowledge")) or FileAccess.file_exists(sandbox.path_join("work"))):
 		observations.focus_return = shell._focus_hold!=0
 		if shell._focus_hold!=0: shell.focus_changed(true)
 	if stage.begins_with("town-"):

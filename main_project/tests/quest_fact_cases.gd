@@ -372,8 +372,16 @@ func writer(h,room_case) -> bool:
 	h.check("foreign write",false,f.change(self,packet).ok)
 	h.check("commit before capture",-7,f.change(c.provider,packet).get("new"))
 	if not h.result().ok: return false
-	h.check("unacknowledged capture denied","standing",c.saves.capture(c.saves.save_request({})).get("blocker"))
+	# Publication supplies the leased slot. A bare capture with an empty
+	# target fails before QUEST can reject the unclaimed FACT reply.
+	var target: Dictionary = c.saves.new_target("Pending standing")
+	h.check("standing capture target",true,target.ok and c.quests.has_native_state())
+	if not h.result().ok: return false
+	var denied: Dictionary = await c.saves.publish(c.saves.save_request(target.target))
+	h.check("unacknowledged capture denied",[false,false,"invalid_payload","Owner validation failed: base/quest Unclaimed ITEM or FACT result."],
+		[denied.ok,denied.get("committed"),denied.get("kind"),denied.get("reason")])
 	h.check("release",true,f.acknowledge(c.provider,scope,packet.sequence))
+	if not h.result().ok: return false
 	if not room_case._advance(h,f.normalization+43200000-c.calendar.committed_ms(scope),"prepare-standing"): return false
 	h.check("effective and opted out",[0,-7],[f.standing(scope,ISSUER).value,f.standing(scope,PACK+"fixed").value])
 	h.check("new consequence",-1,write(ISSUER,-1,"delta").get("new"))

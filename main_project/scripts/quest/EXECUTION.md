@@ -454,7 +454,11 @@ task flags, edge baseline, run, completion positions, claims, outstanding
 receipts, instance counters, waits, order and one-time history. A clean
 owner rechecks the character, definition/model and command signatures,
 logical references and outstanding owner results before publication. The
-same live owner may reconstruct an unchanged projection. Pending requests
+same live owner may reconstruct an unchanged projection. For an active
+giverless quest at Privateer's Hold, only this exact live match permits
+rebuilding the origin check from the current locked startup registration.
+The normal site and geography checks still apply. A clean owner cannot
+acquire the startup exception through the projection. Pending requests
 rebind to the new session and revalidate at activation. No activation,
 message, grant or rising edge is replayed. Only the [settled presentation cases](#journal-and-resumable-presentation) above
 can resume. Unacknowledged final deliveries remain excluded. It is not a

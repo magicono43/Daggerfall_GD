@@ -513,12 +513,14 @@ func outside(h) -> void:
 				var facts := preload("res://tests/quest_fact_cases.gd")
 				h.check("issuing shop affiliations",true,room.rows[CLERK].affiliation.id==facts.ISSUER and room.rows[EXTRA_PERSON].affiliation.id==facts.OTHER and h.core.quests._instances.is_empty())
 				if not h.result().ok: return
-			elif not load("res://tests/quest_fact_cases.gd").new().writer(h,self): return
+			elif not await load("res://tests/quest_fact_cases.gd").new().writer(h,self): return
 			if FileAccess.file_exists(h.sandbox.path_join("work")):
+				var course: RefCounted = load("res://tests/quest_play_cases.gd").new()
+				if not await course.prepare_work(h): return
 				if FileAccess.file_exists(h.sandbox.path_join("work-policy")):
-					await load("res://tests/quest_play_cases.gd").new().work_policy(h,self)
+					await course.work_policy(h,self)
 					return
-				await load("res://tests/quest_play_cases.gd").new().work_writer(h,self)
+				await course.work_writer(h,self)
 				if not h.result().ok: return
 			elif FileAccess.file_exists(h.sandbox.path_join("talk")):
 				await load("res://tests/talk_cases.gd").new().shop(h,self,false)

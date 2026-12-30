@@ -268,6 +268,9 @@ func label(h, mark: Dictionary, erase: bool) -> bool:
 	return h.result().ok
 
 func indoors(h, loaded: bool) -> bool:
+	if h.stage=="town-map":
+		var visuals: RefCounted = h.core.civilians.visuals
+		h.check("shop entry retires street visuals and targets",true,visuals.live.is_empty() and visuals._bindings.is_empty() and visuals._spare.is_empty())
 	if not await admission(h): return false
 	var v: Control = h.shell.place_map
 	var room: Control = h.shell.automap_view
@@ -441,6 +444,28 @@ func _pad(h, button: JoyButton) -> void:
 		h.host.get_viewport().push_input(event)
 		await h.frames(2)
 
+# The map holds simulation still while the render targets are replaced.
+# Check every lease against the same binding used by world interaction.
+func _street_visuals(h, tag: String) -> Dictionary:
+	var crowd: RefCounted = h.core.civilians
+	var visuals: RefCounted = crowd.visuals
+	var camera: Camera3D = h.shell.view_camera
+	var leases := {}
+	for actor: String in visuals.live:
+		var item: Dictionary = visuals.live[actor]
+		if not is_instance_valid(item.area) or not is_instance_valid(item.sprite): continue
+		var area: Area3D = item.area
+		var sprite: Sprite3D = item.sprite
+		if not area.is_inside_tree() or area.get_world_3d()!=camera.get_world_3d(): continue
+		if PhysicsServer3D.area_get_space(area.get_rid())!=camera.get_world_3d().space: continue
+		var token: Dictionary = visuals.binding(area)
+		if area.collision_layer!=h.core.interactions.TARGET_LAYER or token.get("actor")!=actor or not crowd.current(token): continue
+		if sprite.get_parent()!=area or not sprite.is_visible_in_tree() or sprite.texture==null: continue
+		leases[actor] = [area.get_instance_id(),sprite.get_instance_id(),token,area.global_position]
+	h.observations[tag] = [camera.get_viewport().get_instance_id(),crowd.actors.size(),leases.size(),visuals._spare.size()]
+	h.check(tag+" live civilian bindings",true,not leases.is_empty() and leases.size()==crowd.actors.size() and leases.size()==visuals._bindings.size())
+	return leases
+
 func controls(h, v: Control) -> bool:
 	var input: RefCounted = h.shell.action_input
 	var old: int = input.selected_controller
@@ -459,18 +484,24 @@ func controls(h, v: Control) -> bool:
 	await click(h,v.buttons.rotate_right)
 	h.check("pointer rotation",true,not is_zero_approx(v.surface.angle))
 	await press(h,KEY_HOME)
+	var before := _street_visuals(h,"street_before")
 	if h.rendered:
 		var window: Window = h.host.get_window()
 		var original := window.size
+		var first: int = h.shell.view_camera.get_viewport().get_instance_id()
 		window.size = Vector2i(1100,650)
 		await h.frames(12)
+		var resized: int = h.shell.view_camera.get_viewport().get_instance_id()
+		h.check("resized world retains exact civilian leases",true,first!=resized and _street_visuals(h,"street_resized")==before)
 		var zoom: float = v.surface.zoom
 		await click(h,v.buttons.zoom_in)
 		h.check("resized pointer hits zoom",true,v.surface.zoom>zoom)
 		await capture(h,"map-resized")
 		window.size = original
 		await h.frames(12)
+		h.check("restored world replaces resized target",true,h.shell.view_camera.get_viewport().get_instance_id()!=resized)
 		await press(h,KEY_HOME)
+	h.check("paused town map retains exact civilian leases",true,_street_visuals(h,"street_after")==before)
 	return h.result().ok
 
 func interrupted_exit(h) -> bool:

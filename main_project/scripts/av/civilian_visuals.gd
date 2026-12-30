@@ -101,7 +101,9 @@ func admit(token: Dictionary, person: Dictionary, foot: Vector3) -> void:
 	var item := _instance()
 	var area: Area3D = item.area
 	area.hide()
-	shell.view_camera.get_parent().add_child(area)
+	# The camera moves between replaceable render targets. Keep the lease
+	# in their shared World3D until the population owner releases it.
+	shell.host.add_child(area)
 	area.top_level = true
 	area.global_position = foot
 	area.collision_layer = shell.core.interactions.TARGET_LAYER

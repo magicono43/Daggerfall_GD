@@ -152,13 +152,59 @@ func _contact(h,course,row: Dictionary,kind: String) -> bool:
 	h.observations["contact_"+str(h.checks.size())] = [menu,h.shell.windows.top(),c.conversation.work.visit.duplicate(true)]
 	return await _wait(h,kind)
 
-func work_policy(h,course) -> void:
+# The long standing setup crosses the invitation deadline. Accept only
+# that authored page, through the same input used by the opening course.
+func prepare_work(h) -> bool:
 	c = h.core
 	runtime = c.quests
 	session = c.gates.session
+	if FileAccess.file_exists(h.sandbox.path_join("work-issuer")):
+		h.check("empty arrival before Work",true,runtime._serial==0 and not runtime.capture_blocked())
+	else:
+		var plan := preload("res://scripts/quest/startup_plan.gd")
+		if not await _wait(h,"information"): return false
+		var ui: Control = h.shell.dungeon_message
+		var message: Dictionary = ui._plan.scope
+		h.check("campaign invitation before Work",true,ui._shown and message.quest==plan.STORY and message.message=="1026" and runtime.messages.active==2)
+		if not h.result().ok: return false
+		await _key(h,KEY_ENTER)
+		await h.frames(12)
+		var story: Dictionary = runtime.view(2)
+		h.check("invitation delivered once",true,runtime._serial==2 and runtime.outcome(1).get("definition")==plan.TUTORIAL and story.get("definition")==plan.STORY and story.locals.invited and story.tasks.invite.run==1 and story.clocks.has("remind") and c.gates.gameplay_input())
+		if not h.result().ok: return false
+		var ordinary := {"giver":"","faction":0,"settlement":plan.HOLD}
+		h.check("ordinary quest cannot start at the Hold",true,runtime._instances[2].state.origin.id==plan.HOLD and runtime.sites.origin(ordinary,runtime._instances[2].definition.model).get("error")=="invalid_origin")
+	h.expected.work_background = _work_background()
+	h.check("settled before Work",true,_work_idle(h))
+	return h.result().ok
+
+# Compare existing campaign facts separately from outstanding Work. The
+# legacy capture_blocked() includes even a completed tutorial.
+func _work_background() -> Dictionary:
+	var active := []
+	for q in runtime._instances.values():
+		var s: Dictionary = q.state
+		active.append([s.instance,s.definition,s.journal.duplicate(),s.locals.duplicate(),s.clocks.duplicate(true)])
+	var ended := []
+	for outcome: Dictionary in runtime._outcomes.values():
+		ended.append([outcome.instance,outcome.definition,outcome.status])
+	return {"serial":runtime._serial,"active":active,"ended":ended,"flags":runtime._flags.duplicate(),"history":runtime._history.duplicate()}
+
+func _work_idle(h) -> bool:
+	return _work_background()==h.expected.work_background and not runtime.social.blocked() and not runtime._busy and runtime.messages.active==0 and runtime.messages.pending.is_empty() and runtime._pending.is_empty() and runtime._deliveries.is_empty() and c.placed_people.guild.stage not in ["getting","jobs","job"]
+
+func work_policy(h,course) -> void:
+	var start_id: int = runtime._serial
+	var trial_id := start_id+1
+	var shift_id := trial_id+1
+	# Keep the campaign's live dialogue and reminder topics intact.
+	var prior_topics: Array = runtime.talk_topics(session).keys()
+	var after_contact := ["post/%d"%shift_id] + prior_topics
 	await _preference(h)
 	if not h.result().ok: return
-	h.check("QUEST participant",true,c.placed_people.bind_participant(c.provider,session,runtime))
+	# The campaign has already reserved its placed speaker for QUEST.
+	h.check("QUEST participant",true,c.placed_people._authorized(runtime))
+	if not h.result().ok: return
 	var f: RefCounted = load("res://tests/quest_fact_cases.gd").new()
 	f.c = c
 	f.f = c.factions
@@ -189,7 +235,7 @@ func work_policy(h,course) -> void:
 	await _key(h,KEY_ESCAPE)
 	var snapshot: Dictionary = runtime.snapshot()
 	var deferred: Dictionary = owner.offers
-	h.check("defer outside K",true,not runtime.messages.deferred() and runtime.capture_blocked() and snapshot.has("social") and runtime.restore(c.provider,session,snapshot) and not is_same(deferred,owner.offers) and not owner.offers[o.owner].has("claim") and runtime.snapshot()==snapshot and work.visit.checks[row.actor]=="spent")
+	h.check("defer outside K",true,not runtime.messages.deferred() and owner.blocked() and snapshot.has("social") and runtime.restore(c.provider,session,snapshot) and not is_same(deferred,owner.offers) and not owner.offers[o.owner].has("claim") and runtime.snapshot()==snapshot and work.visit.checks[row.actor]=="spent")
 	if not h.result().ok: return
 	var target: Dictionary = c.interactions.target().target
 	h.check("current deputy",true,npc.substitute(runtime,target,"deputy","away",true) and row.actor!=actor_id)
@@ -204,16 +250,16 @@ func work_policy(h,course) -> void:
 	await _key(h,KEY_ENTER)
 	await _key(h,KEY_ESCAPE)
 	owner.expire(o.until)
-	h.check("deadline releases deferred terms",true,owner.offers.is_empty() and not runtime.capture_blocked())
+	h.check("deadline releases deferred terms",true,owner.offers.is_empty() and _work_idle(h))
 	if not h.result().ok: return
 	if not await _contact(h,course,other,"quest-choice"): return
 	await _key(h,KEY_ENTER)
 	if not await _wait(h,"quest-response"): return
 	await _key(h,KEY_N)
 	if not await _wait(h,"information"): return
-	h.check("authored refusal only",true,h.shell.windows.top().data.text.contains("someone else") and runtime._serial==0 and owner.offers.is_empty())
+	h.check("authored refusal only",true,h.shell.windows.top().data.text.contains("someone else") and runtime._serial==start_id and owner.offers.is_empty())
 	await _key(h,KEY_ENTER)
-	h.check("closed refusal",true,not runtime.capture_blocked() and work.visit.checks[other.actor]=="spent")
+	h.check("closed refusal",true,_work_idle(h) and work.visit.checks[other.actor]=="spent")
 	h.observations.pre_retry_draws = draws
 	if not h.result().ok: return
 	# Two independent personal settlements of a single one-time job.
@@ -235,19 +281,19 @@ func work_policy(h,course) -> void:
 	h.shell.render()
 	await h.frames(5)
 	h.observations.delay = [h.shell.windows.top(),runtime._pending.keys(),runtime._serial,owner.offers.keys()]
-	h.check("accepted input queued behind Pause",true,runtime._pending.size()==1 and runtime._serial==0 and not runtime.taken(job) and not runtime.messages.respond({"prompt":request.id,"response":"yes"}).ok)
+	h.check("accepted input queued behind Pause",true,runtime._pending.size()==1 and runtime._serial==start_id and not runtime.taken(job) and not runtime.messages.respond({"prompt":request.id,"response":"yes"}).ok)
 	if not h.result().ok or not h.select_control("Resume"): return
 	if not await _wait(h,"information"): return
-	h.check("only second giver accepted",true,runtime.view(1).giver==other.actor and runtime.taken(job) and owner.rumors[1].id=="news/1/1005" and owner.offers.is_empty())
+	h.check("only second giver accepted",true,runtime.view(trial_id).giver==other.actor and runtime.taken(job) and owner.rumors[trial_id].id=="news/%d/1005"%trial_id and owner.offers.is_empty())
 	await _key(h,KEY_ENTER)
 	await h.frames(10)
 	var rumors: Dictionary = owner.rumors
 	h.check("live news rebuilt",true,runtime.restore(c.provider,session,runtime.snapshot()) and not is_same(rumors,owner.rumors) and rumors==owner.rumors)
-	h.check("abandon after settlement",true,runtime.abandon(c.provider,session,1,"test-abandon"))
+	h.check("abandon after settlement",true,runtime.abandon(c.provider,session,trial_id,"test-abandon"))
 	await h.frames(12)
-	h.check("once remains after abandon",true,runtime.outcome(1).get("status")=="abandoned" and runtime.taken(job) and owner.rumors.is_empty() and runtime._givers.is_empty())
+	h.check("once remains after abandon",true,runtime.outcome(trial_id).get("status")=="abandoned" and runtime.taken(job) and owner.rumors.is_empty() and runtime._givers.is_empty())
 	if not h.result().ok: return
-	h.check("race loser cannot activate",true,not owner._pool(work.roster[row.actor],{}).has(job) and runtime._serial==1)
+	h.check("race loser cannot activate",true,not owner._pool(work.roster[row.actor],{}).has(job) and runtime._serial==trial_id)
 	h.check("race loser retired",true,owner.offers.is_empty() and owner.follow.is_empty())
 	if not h.result().ok: return
 	# Mature access must still be current at Yes. A later settings edit
@@ -265,36 +311,33 @@ func work_policy(h,course) -> void:
 		await _key(h,KEY_Y)
 		if not await _wait(h,"information"): return
 		if reject:
-			h.check("preference loss before Yes",true,runtime._serial==1 and h.shell.windows.top().data.text.contains("qualify"))
+			h.check("preference loss before Yes",true,runtime._serial==trial_id and h.shell.windows.top().data.text.contains("qualify"))
 			settings.apply({"quest/mature":true},h.host._apply_npc_settings)
 		else:
 			settings.apply({"quest/mature":false},h.host._apply_npc_settings)
-			h.check("active clue and news survive setting",true,runtime.taken(Cases.PACK+"shift") and owner.rumors.has(2) and runtime.talk_topics(session).has("clue/2/host"))
+			h.check("active clue and news survive setting",true,runtime.taken(Cases.PACK+"shift") and owner.rumors.has(shift_id) and runtime.talk_topics(session).has("clue/%d/host"%shift_id))
 		await _key(h,KEY_ENTER)
 		await h.frames(10)
 		if not h.result().ok: return
 	await _key(h,KEY_2)
 	if not await course._return(h): return
 	await h.frames(15)
-	h.check("active topics retire, post news authorized",true,runtime.outcome(2).get("status")=="success" and owner.rumors.get(2,{}).get("id")=="news/2/1007" and runtime.talk_topics(session).is_empty())
+	h.check("active topics retire, post news authorized",true,runtime.outcome(shift_id).get("status")=="success" and owner.rumors.get(shift_id,{}).get("id")=="news/%d/1007"%shift_id and runtime.talk_topics(session).keys()==prior_topics)
 	if not h.result().ok: return
 	for i in 2:
 		var issuer: Dictionary = c.placed_people.live.rows[course.EXTRA_PERSON]
 		await course._choose(h,issuer,KEY_4)
 		await _key(h,KEY_T)
 		await h.frames(5)
-		h.check("post policy "+str(i),true,c.conversation.speaker.get("actor")==issuer.actor and runtime.talk_topics(session).keys()==["post/2"] and owner.follow.size()==1-i)
+		h.check("post policy "+str(i),true,c.conversation.speaker.get("actor")==issuer.actor and runtime.talk_topics(session).keys()==after_contact and owner.follow.size()==1-i)
 		if not h.result().ok: return
 		await _key(h,KEY_G)
 	var later: Dictionary = runtime.snapshot()
-	h.check("no old greeting restored",true,not later.is_empty() and runtime.restore(c.provider,session,later) and owner.follow.is_empty() and runtime.talk_topics(session).keys()==["post/2"])
-	owner.expire(owner.rumors[2].until)
-	h.check("post rumor expiry independent of authorized topic",true,owner.rumors.is_empty() and runtime.talk_topics(session).has("post/2"))
+	h.check("no old greeting restored",true,not later.is_empty() and runtime.restore(c.provider,session,later) and owner.follow.is_empty() and runtime.talk_topics(session).keys()==after_contact)
+	owner.expire(owner.rumors[shift_id].until)
+	h.check("post rumor expiry independent of authorized topic",true,owner.rumors.is_empty() and runtime.talk_topics(session).has("post/%d"%shift_id))
 
 func work_writer(h,course) -> void:
-	c = h.core
-	runtime = c.quests
-	session = c.gates.session
 	await _preference(h)
 	if not h.result().ok: return
 	var f: RefCounted = load("res://tests/quest_fact_cases.gd").new()
@@ -306,8 +349,8 @@ func work_writer(h,course) -> void:
 	var row: Dictionary = c.placed_people.live.rows[course.CLERK]
 	if not await _work_open(h,course,row): return
 	var pending: Dictionary = runtime.social.offers.values()[0]
-	h.check("no forged social start",true,runtime.start(c.provider,pending.input).kind=="unauthorized" and runtime.capture_blocked())
-	h.check("two qualifying sources one offer",true,pending.sources.size()==2 and pending.input.giver==row.actor and runtime._instances.is_empty())
+	h.check("no forged social start",true,runtime.start(c.provider,pending.input).kind=="unauthorized" and runtime.social.blocked())
+	h.check("two qualifying sources one offer",true,pending.sources.size()==2 and pending.input.giver==row.actor and _work_background()==h.expected.work_background)
 	var view: Control = h.shell.dungeon_message
 	var callback: Callable = view.resolve
 	var token: String = view.layer.id
@@ -319,9 +362,9 @@ func work_writer(h,course) -> void:
 	else: f.write(f.ISSUER,19)
 	await _key(h,KEY_Y)
 	if not await _wait(h,"information"): return
-	h.check("standing rejected before activation",true,h.shell.windows.top().data.text.contains("qualify") and not callback.call({"prompt":token,"response":"yes"}).ok and runtime._serial==0 and runtime.social.offers.is_empty() and runtime._history.is_empty())
+	h.check("standing rejected before activation",true,h.shell.windows.top().data.text.contains("qualify") and not callback.call({"prompt":token,"response":"yes"}).ok and runtime.social.offers.is_empty() and _work_background()==h.expected.work_background)
 	await _key(h,KEY_ENTER)
-	h.check("rejection acknowledged",false,runtime.capture_blocked())
+	h.check("rejection acknowledged",true,_work_idle(h))
 	f.write(f.ISSUER,50)
 	h.expected.mature = true
 	h.expected.work = c.conversation.work.visit.duplicate(true)
@@ -366,8 +409,20 @@ func stock_work(h,course,row: Dictionary) -> void:
 	if h.rendered: await h.capture(h.host,"stock-offer")
 	if h.result().ok: await _finish_work(h,course,row,view.resolve,view.layer.id)
 
+func _work_title(h, journal: Control, id: int) -> bool:
+	# The campaign mission or a completed tutorial can precede this job.
+	var key := [journal.tab,id,"title"]
+	var index: int = journal.keys.find(key)
+	while journal.selected<index and journal.current():
+		var old := Vector2i(journal.selected,journal.offset)
+		await _key(h,KEY_DOWN)
+		if old==Vector2i(journal.selected,journal.offset): break
+	h.check("reach Work title in "+journal.tab,true,journal.current() and journal.anchor()==key)
+	return h.result().ok
+
 func _finish_work(h,course,other: Dictionary,callback: Callable,token: String) -> void:
 	var talk: RefCounted = c.conversation
+	var previous: int = runtime._serial
 	var art: RefCounted = h.host.controller.providers.creation_art
 	var clicks: int = art.click_submissions
 	if h.rendered:
@@ -375,17 +430,19 @@ func _finish_work(h,course,other: Dictionary,callback: Callable,token: String) -
 		h.check("one Yes cue",clicks+1,art.click_submissions)
 	else: await _key(h,KEY_Y)
 	if not await _wait(h,"information"): return
-	h.observations.accepted = [runtime.view(1),notifications,h.shell.windows.top()]
-	h.check("once only",true,notifications.size()==1 and runtime.view(1).get("giver")==other.actor and not callback.call({"prompt":token,"response":"yes"}).ok and runtime.social.offers.is_empty())
+	var id: int = notifications[0][1] if notifications.size()==1 else 0
+	h.observations.accepted = [runtime.view(id),notifications,h.shell.windows.top()]
+	h.check("once only",true,id==previous+1 and runtime._serial==id and notifications[0][0]=="packs/dfu#street-watch" and runtime.view(id).get("giver")==other.actor and not callback.call({"prompt":token,"response":"yes"}).ok and runtime.social.offers.is_empty())
 	if h.rendered: await h.capture(h.host,"work-accepted")
 	await _key(h,KEY_ENTER)
 	await h.frames(10)
 	if not h.result().ok: return
-	h.check("earned entry is required",true,not runtime.view(1).journal.is_empty() and runtime.has_native_state())
+	h.check("earned entry is required",true,not runtime.view(id).journal.is_empty() and runtime.has_native_state())
 	await _key(h,KEY_K)
 	if not await _journal(h): return
 	var journal: Control = runtime.journal.view
-	h.check("K opens objective and earned entry",true,journal.visible_text.count("check the street")==2 and journal.visible_text.contains("Objective") and runtime.view(1).objectives=={"street":"1010"})
+	if not await _work_title(h,journal,id): return
+	h.check("K opens objective and earned entry",true,journal.visible_text.count("check the street")==2 and journal.visible_text.contains("Objective") and runtime.view(id).objectives=={"street":"1010"})
 	if h.rendered: await h.capture(h.host,"journal-active")
 	await _controller(h)
 	h.check("pad chooses category without activating",true,journal.buttons.category.has_focus() and journal.tab=="active")
@@ -405,25 +462,26 @@ func _finish_work(h,course,other: Dictionary,callback: Callable,token: String) -
 		await _key(h,KEY_ESCAPE)
 	else:
 		h.check("unlearned shop stays undisclosed",true,mark.get("reason")=="unknown" and journal._notice!="")
-	h.check("read-only shop record",true,journal.current() and journal.anchor()==["active",1,"1010"] and knowledge==c.world._state.knowledge)
+	h.check("read-only shop record",true,journal.current() and journal.anchor()==["active",id,"1010"] and knowledge==c.world._state.knowledge)
 	if not h.result().ok: return
 	await _key(h,KEY_ESCAPE)
 	await _key(h,KEY_2)
 	if not h.result().ok or not await course._return(h): return
 	await h.frames(15)
-	h.observations.outcome = [runtime.outcome(1),runtime.social.follow]
-	h.check("door completed and registered greeting",true,runtime.outcome(1).get("status")=="success" and runtime.social.follow.size()==1)
+	h.observations.outcome = [runtime.outcome(id),runtime.social.follow]
+	h.check("door completed and registered greeting",true,runtime.outcome(id).get("status")=="success" and runtime.social.follow.size()==1)
 	if not h.result().ok: return
 	var due: Dictionary = runtime.social.follow.duplicate(true)
 	await _key(h,KEY_K)
 	if not await _journal(h,"history"): return
 	journal = runtime.journal.view
+	if not await _work_title(h,journal,id): return
 	h.check("History before recontact",true,journal.visible_text.contains("Success") and journal.visible_text.contains("check the street") and journal.visible_text.contains("checked the street") and due==runtime.social.follow)
 	if h.rendered: await h.capture(h.host,"journal-history")
 	await _key(h,KEY_ESCAPE)
 	# Street Watch is repeatable. Journal History belongs to its outcome,
 	# while taken() records only one-time starts.
-	var finished: Dictionary = runtime.outcome(1)
+	var finished: Dictionary = runtime.outcome(id)
 	h.check("history requires native participant",true,runtime.has_native_state() and finished.get("definition")=="packs/dfu#street-watch" and finished.get("status")=="success" and "1010" in finished.journal and not runtime.taken(finished.definition))
 	var old_follow: Dictionary = runtime.social.follow
 	var projection: Dictionary = runtime.snapshot()
@@ -531,6 +589,8 @@ func play(h,room_case) -> void:
 	var read := Pack.Q.read(defs,defs.content_ticket(),"definition",ID)
 	var restored_clue: bool = h.expected.has("earned_flags") and FileAccess.file_exists(h.sandbox.path_join("quest-knowledge"))
 	var quiet: bool = _only_clue_outcome() if restored_clue else not runtime.capture_blocked()
+	if h.expected.has("work_background") and FileAccess.file_exists(h.sandbox.path_join("work")):
+		quiet = _work_idle(h)
 	h.check("ready, locked, no automatic start",true,room!=null and c.gates.simulation() and quiet and read.ok and h.host.controller.mods.locked)
 	if not h.result().ok: return
 	var source: Dictionary = read.value
