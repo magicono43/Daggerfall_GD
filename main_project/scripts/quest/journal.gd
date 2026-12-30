@@ -23,7 +23,15 @@ const DEFAULTS := {
 }
 const CAPTIONS := {
 	"active": "Active Quests",
-	"history": "History",
+	"history": "Finished Quests",
+	"messages": "Messages",
+	"move_head": "Move entry",
+	"move": "Do you want to change the position of this entry?",
+	"move_hint": "(It will be moved to before the next entry clicked)",
+	"remove_head": "Delete entry",
+	"remove_hint": "(It will be deleted permanently and cannot be restored)",
+	"unknown_place": "an unknown location",
+	"header": "{time:string:plain} on {day:string:plain}{ordinal:string:plain} of {month:string:plain}, 3E{year:string:plain} in {place:string:plain}:",
 	"notebook": "Notebook",
 	"objective": "Objective",
 	"success": "Success",
@@ -183,10 +191,15 @@ func current(session: String, character: String, ticket: int) -> bool:
 func keys(tab: String) -> Array:
 	var r: RefCounted = _runtime.get_ref()
 	var result := []
+	if tab=="messages":
+		var hud: Control = r.ports.shell.get_ref().gameplay_hud
+		for id in hud.notices.message_ids(r.scope): result.append([tab,id,"message"])
+		return result
 	if tab=="notebook":
 		for id in r.core().notebook.ids(r.scope,r._character): result.append([tab,id,"note"])
 		for index in r.core().world.readables.annotations(): result.append([tab,index,"map"])
 		return result
+	if tab not in ["active","history"]: return result
 	var active := tab=="active"
 	# The backbone's step 0 supersedes the introductory log. Use the
 	# single earned payload while 999 awaits its real campaign owner.
@@ -212,23 +225,43 @@ func keys(tab: String) -> Array:
 		if not active and s.message!="": result.append([tab,id,"summary"])
 	return result
 
-func record(key: Array, words: Dictionary) -> Dictionary:
+func record(key: Array, words: Dictionary, searching := false) -> Dictionary:
 	var r: RefCounted = _runtime.get_ref()
+	var row := {"key":key.duplicate(),"text":"","search":"","actions":{},"linked":false}
+	if key.size()!=3 or not key[1] is int or not key[2] is String: return row
 	var id: int = key[1]
 	var msg: String = key[2]
-	var row := {"key":key.duplicate(),"text":"","search":"","actions":{},"linked":false}
-	if msg=="note":
-		row.text = r.core().notebook.read(r.scope,r._character,id)
+	if key[0]=="messages":
+		if msg=="message" and not searching:
+			row.text = r.ports.shell.get_ref().gameplay_hud.notices.message(r.scope,id)
+		return row
+	if key[0]=="notebook":
+		if msg=="note":
+			var note: Dictionary = r.core().notebook.entry(r.scope,r._character,id)
+			if note.is_empty(): return row
+			row.text = note.text
+			if not searching:
+				# A paused page can share headers. Drop the cache with the page.
+				if not words.has(note.created): words[note.created] = {}
+				var places: Dictionary = words[note.created]
+				if not places.has(note.place):
+					var locale: String = r.Words.locale(r)
+					var fields: Dictionary = r.core().status_info.note_fields(r._registry,locale,note,words)
+					if fields.is_empty(): return row
+					if fields.place=="": fields.place = caption("unknown_place")
+					places[note.place] = Text.text(r._registry,locale,"journal.header",CAPTIONS.header,fields,"recovery")
+				row.header = places[note.place]
+		elif msg=="map":
+			row.text = r.core().world.readables.annotation(id).get("note","")
+			row.linked = row.text!=""
 		row.search = row.text
 		return row
-	if msg=="map":
-		row.text = r.core().world.readables.annotation(id).get("note","")
-		row.search = row.text
-		row.linked = true
-		return row
+	if key[0] not in ["active","history"]: return row
 	var active: bool = key[0]=="active" and r._instances.has(id)
+	if not active and (not r._outcomes.has(id) or (key[0]=="active" and msg!="mission")): return row
 	if msg=="mission": msg = "1010"
 	var s: Dictionary = r._instances[id].state if active else r._outcomes[id]
+	if msg!="title" and not s.earned.has(msg) and not (msg=="summary" and not active and s.message!=""): return row
 	var d := {}
 	if active: d = r._instances[id].definition
 	elif msg!="title":
@@ -244,11 +277,13 @@ func record(key: Array, words: Dictionary) -> Dictionary:
 	var title: String = d.metadata.title if active else s.title
 	if title=="": title = d.metadata.name
 	row.search = r.Words.title(r,s.definition,title)
+	if searching:
+		row.text = row.search
+		return row
 	var lines := [row.search+" #"+str(id)]
 	if not active: lines.append(caption(s.status))
 	_status(id,lines,row.actions,{})
 	r.rewards.present(id,lines,row.actions)
-	row.search = "\n".join(lines)
 	if active and s.closing.is_empty():
 		for objective in s.objectives.values():
 			lines.append(caption("objective")+"\n"+r.Words.historical(r,d,s.earned[objective],r.Words.locale(r)))

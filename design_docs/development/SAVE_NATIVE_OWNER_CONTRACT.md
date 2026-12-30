@@ -340,19 +340,31 @@ existing owners. Full world and QUEST recovery remain with IMP-038.
 
 IMP-030 Increment 4 adds [CHAR personal notes](../../main_project/scripts/char/notebook.gd)
 to both M2 and native local profiles. Every new capture declares
-`base/notebook` required with schema `personal-notes-v1`, in the same
+`base/notebook` required with schema `personal-notes-v2`, in the same
 generation as character and WORLD. The capture barrier and revision
 include the current session and notebook revision. No profile file.
 A generation predating the declaration starts empty. Once declared,
 missing or corrupt data has no omission recovery. Empty notes with a
 nonzero allocation cursor are valid after the last deletion.
 
-Payload fields are schema, character, actor, revision, last and notes.
+Playtest I introduced v2. A declared `personal-notes-v1` (including an empty
+one) fails with unsupported participant version before replacement. It
+contains no creation facts. There is no implicit conversion or reset.
+
+Payload fields are schema, character, actor, revision, last, notes and order.
+Order is a permutation of all live IDs. Store rows in allocation order.
+The creation timestamp is a nonnegative TIME millisecond integer no later
+than the generation clock. Place is a literal public name captured at
+creation (1–300 characters without control or direction overrides), or
+the empty string for an unknown place. Localize the date, template and
+unknown-place label on presentation. Retain the original public spelling.
+Editing and moving never sample the current time or place again. Messages
+belong to HUD presentation only and are absent from SAVE.
 The player must match CHAR and the selected generation's character.
 IDs are positive, strictly increasing integers up to last. Revision
 covers at least one addition per allocated ID and one deletion per
 missing ID. Both counters stop at 2^53−1. Up to 32768 current rows of
-`{id,text}` are allowed. Text is literal, one nonblank line of 1–70
+`{id,text,created,place}` are allowed. Text is literal, one nonblank line of 1–70
 Unicode code points without C0/C1, DEL, line/paragraph separators or
 U+202A–202E direction overrides. Keep case, spacing and punctuation.
 Use the locale's small UI fallback for non-ASCII. A missing glyph may

@@ -1442,11 +1442,12 @@ For a named edit, replace the entry's value with
 `{"journal_edit":{"search":"H","shortcut":"search"}}`. Use this field
 alone. The last whole view wins. Then apply each named target in enabled
 order, with the last value for each target winning. All views expose
-body, ink, shadow, paper, category, exit, search, add, map and shortcut.
+body, ink, shadow, paper, highlight, category, exit, search, add, map,
+shortcut, categories, search_enabled and add_button.
 Body is [x,y,width,height] inside (10,38)–(310,176), at least 150×70.
 Use six hex digits for colors. Choose distinct uppercase A–Z shortcuts
 except J and K. Defaults in the order above are N, E, F, A and M.
-The optional top button invokes search, category or exit. Required
+The optional top button invokes search, category, exit or add. Required
 actions remain available through standard focus, pointer and key
 routing. Edits grant no callbacks, note reads, quest writes or travel.
 The configuration is locked for play. Fix rejected targets or conflicting
@@ -1454,10 +1455,32 @@ bindings in setup. Failed frame preparation offers Cancel and an explicit
 built-in layout for this opening, keeping the same parent and data.
 See the [installed example](../../tests/quest_pack_cases.gd).
 
+Stock omits Search and the Add button. To show both and reorder the cycle,
+use this as the reader's patch value.
+
+```json
+{"journal_edit":{"categories":["active","history","messages","notebook"],"search_enabled":true,"add_button":true,"search":"H","add":"B","highlight":"fffad0"}}
+```
+
+- Supply a permutation of all four IDs. Default order is active, history,
+  notebook, messages. The initial K/Log and J destinations stay fixed.
+- `search` and `add` remain key strings. For older profiles a supplied
+  Search key or Search shortcut implies enabled unless the boolean overrides
+  it. Slash follows Search availability. A disabled Search shortcut is
+  invalid. Results cover only disclosed titles, earned text and notes.
+- `add_button` controls the button independently. An Add shortcut requires
+  that button. Neither option removes keyboard, pad, title or gap creation.
+  Highlight controls the note header. Body ink also applies to selected text.
+  Use `creation.parchment`, `creation.dialog.yes` and `creation.dialog.no`
+  for dialog media. Existing HUD routes decide which messages are published.
+
 Use recovery catalog keys `journal.active`, `journal.history`,
 `journal.notebook`, `journal.search`, `journal.enter`, `journal.remove`,
 `journal.confirm`, `journal.map` and the other `journal.*` defaults in
-[recovery.csv](../../content/text/recovery.csv). Keep labels short.
+[recovery.csv](../../content/text/recovery.csv). `journal.history` now says
+Finished Quests. Translate `journal.messages`, `journal.unknown_place`,
+move/remove captions and `journal.header` including its six plain-string
+placeholders. Month and ordinal labels use the status catalog. Keep labels short.
 Personal notes and search terms remain literal. No text substitutions
 can supply identity, answer policy, confirmation or permission.
 

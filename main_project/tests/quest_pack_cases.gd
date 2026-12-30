@@ -274,7 +274,7 @@ func _install_journal(root: String, zip: Dictionary, files: Dictionary) -> void:
 	image.save_png(folder.path_join("ledger.png"))
 	write(folder.path_join("exports.json"),JSON.stringify(Media.envelope("exports","add",[Media.export_entry("ledger","ledger.png")])))
 	write(folder.path_join("frame.json"),JSON.stringify(Media.envelope("targets","add",[Media.target("reading.notebook","lantern.pack","ledger")])))
-	write(folder.path_join("ledger.json"),_journal_patch({"journal_edit":{"search":"H","shortcut":"search","ink":"eecc66"}}))
+	write(folder.path_join("ledger.json"),_journal_patch({"journal_edit":{"search":"H","shortcut":"search","ink":"eecc66","add_button":true,"add":"B","categories":["active","history","messages","notebook"]}}))
 	zip.capabilities.append("data.readable-v1")
 	zip.content.append("view.json")
 	files["view.json"] = _journal_patch({"journal":{"view":"book","body":[31,39,236,135],"paper":"41352b","search":"Z"}})
@@ -434,7 +434,13 @@ func exercise(audit: RefCounted) -> void:
 	check("committed built-in","operation",read("command","@quest:give").value.role)
 	check("stable editable membership",ID,read("list",LIST).value.entries.first.quest)
 	_stock()
-	if repair: _overlays()
+	if repair:
+		_overlays()
+		# Publication precedes deferred title focus. Check the player can
+		# actually proceed after correcting the installed journal patch.
+		for frame in 3: await _host.get_tree().process_frame
+		var new_game: Button = audit.control("New Game")
+		check("usable title after journal repair",true,c.route=="main_menu" and is_instance_valid(new_game) and new_game.is_visible_in_tree() and new_game.has_focus() and not new_game.disabled)
 	else:
 		var play := preload("res://tests/m2_entry_cases.gd").new()
 		play.host = _host
@@ -612,7 +618,7 @@ func _recover(c: RefCounted, path: String) -> bool:
 		_audit.observations["invalid_"+str(bad_policy)] = failed.get("reason","")
 		check("unsafe simulation rejected "+str(bad_policy),true,c.route=="package_recovery" and not c.mods.locked and _registry.content_ticket()<0 and JSON.stringify(failed).contains("journal.json"))
 		if not _audit.result().ok: return false
-	for edit in [{"absent":"H"},{"search":"N"}]:
+	for edit in [{"absent":"H"},{"search":"N"},{"categories":["active","history","messages","messages"]},{"add_button":1},{"shortcut":"search","search_enabled":false}]:
 		write(installed,_journal_patch({"journal_edit":edit}))
 		if not press("Retry"): return false
 		await _audit.wait_route()

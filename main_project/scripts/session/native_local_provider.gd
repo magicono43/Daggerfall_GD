@@ -33,7 +33,8 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	# No record before the character first sets a flag. A written
 	# record is always required and has no recovery substitution.
 	profile[core.dungeon_flags.RECORD] = {"owner":core.dungeon_flags,"schema":core.dungeon_flags.VERSION,"required":false,"recovery":"","consequence":""}
-	# Older generations have no declaration. Every new capture requires it,
+	# Only pre-declaration saves may omit the notebook. Declared v1 fails
+	# the schema check before teardown. Every new capture requires v2,
 	# even after deleting the final note, to preserve the allocation cursor.
 	profile[core.notebook.RECORD] = {"owner":core.notebook,"schema":core.notebook.VERSION,"required":false,"recovery":"","consequence":""}
 	# Format 1 predates QUEST. Format 2 enforces requiredness in the decoder.

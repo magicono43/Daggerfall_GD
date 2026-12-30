@@ -18,6 +18,7 @@ var _messages := {}
 var _layout := {}
 var _journal := {}
 var _journal_provider := ""
+const JOURNAL_TABS := ["active","history","notebook","messages"]
 const JOURNAL_KEYS := {"category":"N","exit":"E","search":"F","add":"A","map":"M"}
 
 static func candidates(sites: Array, rule: Dictionary, known: Dictionary) -> Array:
@@ -157,16 +158,30 @@ static func valid_journal(v: Variant, composed := true) -> bool:
 	for key in v:
 		match key:
 			"view","category","exit","search","add","map": pass
+			"search_enabled","add_button":
+				if not v[key] is bool: return false
+			"categories":
+				var tabs: Variant = v[key]
+				if not tabs is Array or tabs.size()!=JOURNAL_TABS.size(): return false
+				for tab in JOURNAL_TABS:
+					if not tabs.has(tab): return false
 			"shortcut":
-				if v[key] not in ["search","category","exit"]: return false
-			"ink","shadow","paper":
+				if v[key] not in ["search","category","exit","add"]: return false
+			"ink","shadow","paper","highlight":
 				if not v[key] is String or v[key].length()!=6 or not Color.html_is_valid(v[key]): return false
 			"body":
 				var b: Variant = v[key]
 				if not b is Array or b.size()!=4 or not b.all(func(n):return N.integer(n,0,320)): return false
 				if b[0]<10 or b[1]<38 or b[2]<150 or b[3]<70 or b[0]+b[2]>310 or b[1]+b[3]>176: return false
 			_: return false
+	if composed and v.get("shortcut")=="search" and not search_enabled(v): return false
+	if composed and v.get("shortcut")=="add" and not v.get("add_button",false): return false
+	if composed and v.has("highlight") and v.highlight.to_lower()==v.get("paper","443834").to_lower(): return false
 	return not composed or v.get("ink","f3ef2c").to_lower()!=v.get("paper","443834").to_lower()
+
+# Existing search bindings and shortcuts are explicit requests for Search.
+static func search_enabled(profile: Dictionary) -> bool:
+	return profile.get("search_enabled",profile.has("search") or profile.get("shortcut")=="search")
 
 static func journal_profile(v: Dictionary) -> Dictionary:
 	return v.get("journal",{}).merged(v.get("journal_edit",{}),true).duplicate(true)
@@ -232,6 +247,12 @@ static func issues(resources: Dictionary) -> Array:
 			used[code] = key
 		if merged.get("ink","f3ef2c").to_lower()==merged.get("paper","443834").to_lower():
 			targets.append_array(["ink","paper"])
+		if merged.has("highlight") and merged.highlight.to_lower()==merged.get("paper","443834").to_lower():
+			targets.append_array(["highlight","paper"])
+		if merged.get("shortcut")=="search" and not search_enabled(merged):
+			targets.append_array(["shortcut","search_enabled"])
+		if merged.get("shortcut")=="add" and not merged.get("add_button",false):
+			targets.append_array(["shortcut","add_button"])
 		var contributors := []
 		for key in targets:
 			var field: String = "journal_edit."+key if row.value.get("journal_edit",{}).has(key) else "journal"

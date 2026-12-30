@@ -5596,6 +5596,7 @@ The interview reply also included “3. Yes”. The interview contained two ques
 | ID | Date | Status | Decision and user input |
 | --- | --- | --- | --- |
 | UI-016-D01 | 2026-11-16 | Confirmed | Default to Active Quests with History and Notebook, stock search across visible titles, earned text and notes, read-only quest records and editable personal notes. User replied “1. Yes”. |
+| UI-016-D01 | 2026-12-29 | Amended by M3 playtest 01 reports 8–9 and the user's DFU examples | K and Log open Active Quests, J opens Notebook. Cycle through Active Quests, Finished Quests, Notebook and Messages. Keep normal text yellow on selection. Search and an Add button are independent mod options, both off in stock. Add by space, gap or heading with keyboard and controller equivalents. Preserve dated and located personal notes, edit, move and confirmed deletion. Show the last 50 accepted HUD texts in this session. Quest records stay read-only. |
 | UI-016-D02 | 2026-11-16 | Confirmed | Offer Show on Map for authorized locations, preserve vague clues, and retain readable entries with feedback when a formerly valid place is unavailable. User replied “2. Yes”. |
 
 - **UI-016-A01 — 2026-11-16 — Approved.** The user replied “I approve” to the request to finalize Draft v1. The [UI-016 specification](systems/UI/UI-016.md) is finalized v1, including cross-view search, note deletion confirmation and historical map-link behavior.

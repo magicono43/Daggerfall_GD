@@ -1,7 +1,7 @@
 extends "res://scripts/ui/reading_view.gd"
 ## One projection per browsing lifetime. Only search visits all categories.
 ## Navigation retains stable keys. A modal never borrows the parent's input.
-const TABS := ["active","history","notebook"]
+const SEARCH_SOURCES := ["active","history","notebook"]
 const HOT := Data.JOURNAL_KEYS
 var journal: RefCounted
 var sheet_layer := ""
@@ -21,6 +21,10 @@ var _profile := {}
 var _stamp := []
 var _visit := -1
 var _focus := "body"
+var _frames := preload("res://scripts/ui/navigation_frame.gd").new()
+var _advances := PackedFloat32Array()
+var _search := false
+var _moving := {}
 var _note_heading: Button
 var _field: LineEdit
 var _dialog: Control
@@ -71,11 +75,16 @@ func browse(game: RefCounted, source: RefCounted, start: String, sheet: Control,
 	var providers: RefCounted = game.host.controller.providers
 	_locale = providers.presentation.locale
 	_fonts(providers.creation_art,true)
+	# Classic ASCII advances are independent of the note and language.
+	_advances.resize(127)
+	for code in range(32,127): _advances[code] = _font.get_char_size(code,_size(_font)).x
 	var config: Dictionary = c.items.definitions.point_query(Data.DOMAIN,{"op":"journal"})
 	if not builtin: _profile = config.get("profile",{})
 	if _profile.has("body"): _body = _rect(_profile.body)
-	for key in ["ink","paper","shadow"]:
+	for key in ["ink","paper","shadow","highlight"]:
 		if _profile.has(key): _colors[key] = Color(_profile[key])
+	if not _colors.has("highlight") and _colors.get("paper") == Color.WHITE:
+		_colors.highlight = _colors.get("ink",INK)
 	if not builtin and _profile.get("view")!="paper":
 		var frame: Dictionary = providers.inventory_art.resolve("reading.notebook")
 		if not frame.ok or frame.texture.get_width()*5!=frame.texture.get_height()*8:
@@ -106,14 +115,16 @@ func browse(game: RefCounted, source: RefCounted, start: String, sheet: Control,
 	_button("previous",Rect2(181,188,13,7),move_page.bind(-1))
 	_button("next",Rect2(209,188,13,7),move_page.bind(1))
 	_button("exit",Rect2(278,187,30,9),close.bind(true))
-	_button("search",Rect2(103,187,44,10),_begin.bind("search"))
-	_button("clear",Rect2(148,187,31,10),_clear)
-	_button("add",Rect2(225,187,51,10),_begin.bind("add"))
+	_search = Data.search_enabled(_profile)
+	if _search:
+		_button("search",Rect2(103,187,44,10),_begin.bind("search"))
+		_button("clear",Rect2(148,187,31,10),_clear)
+		_button("open",Rect2(73,176,150,10),_navigate)
+	if _profile.get("add_button",false): _button("add",Rect2(225,187,51,10),_begin.bind("add"))
 	_button("edit",Rect2(68,176,80,10),_begin.bind("edit"))
 	_button("delete",Rect2(150,176,85,10),_begin.bind("delete"))
 	_button("map",Rect2(73,176,150,10),_map)
 	_button("recover",Rect2(73,176,150,10),_recover)
-	_button("open",Rect2(73,176,150,10),_navigate)
 	if _profile.has("shortcut"):
 		_button("shortcut",Rect2(108,4,104,12),buttons[_profile.shortcut].pressed.emit)
 	_note_heading = Button.new()
@@ -122,13 +133,14 @@ func browse(game: RefCounted, source: RefCounted, start: String, sheet: Control,
 	_note_heading.size = Vector2(238,16)
 	_note_heading.focus_mode = FOCUS_NONE
 	for state in ["normal","hover","pressed","focus"]: _note_heading.add_theme_stylebox_override(state,StyleBoxEmpty.new())
-	_note_heading.pressed.connect(_begin.bind("add"))
+	_note_heading.pressed.connect(_heading_add)
 	_canvas.add_child(_note_heading)
 	_button("body",_body,func(): pass)
 	buttons.body.gui_input.connect(_point)
 	buttons.body.tooltip_text = ""
 	buttons.body.get_theme_stylebox("focus").set_border_width_all(0)
 	for id in buttons:
+		_frames.styled(buttons[id])
 		buttons[id].focus_entered.connect(_remember.bind(id))
 		buttons[id].mouse_entered.connect(_canvas.queue_redraw)
 		buttons[id].mouse_exited.connect(_canvas.queue_redraw)
@@ -141,14 +153,21 @@ func browse(game: RefCounted, source: RefCounted, start: String, sheet: Control,
 	return result
 
 func _remember(id: String) -> void:
-	if active(): _focus = id
+	if active():
+		_focus = id
+		_canvas.queue_redraw()
 
 func _version() -> Array:
 	var c: RefCounted = shell.core
-	return [journal.revision,c.quests.book.revision,c.notebook.revision,c.world.discovery.revision,shell.host.controller.providers.presentation.locale]
+	return [journal.revision,c.quests.book.revision,c.notebook.revision,c.world.discovery.revision,shell.gameplay_hud.notices.sequence if tab=="messages" and not results else 0,shell.host.controller.providers.presentation.locale]
 
-func _refresh(anchor := []) -> void:
+func _refresh(anchor := [], first := -1) -> void:
 	_stamp = _version()
+	_moving = {}
+	if not _search:
+		results = false
+		query = ""
+	buttons.body.set_meta("accessible_label",_text(tab))
 	if _locale!=_stamp.back():
 		_locale = _stamp.back()
 		_labels.clear()
@@ -158,84 +177,110 @@ func _refresh(anchor := []) -> void:
 	keys = []
 	if results:
 		var words := {}
-		for source in TABS:
+		for source in SEARCH_SOURCES:
 			for key in journal.keys(source):
-				if journal.record(key,words).search.findn(query)>=0: keys.append(key)
+				if journal.record(key,words,true).search.findn(query)>=0: keys.append(key)
 	else: keys = journal.keys(tab)
 	selected = maxi(0,keys.find(anchor))
 	offset = 0
-	_layout_page()
+	_layout_page(first)
 
 func anchor() -> Array:
 	return keys[selected] if not keys.is_empty() else []
 
-func _layout_page() -> void:
+func _layout_page(first := -1) -> void:
 	layouts += 1
+	_pressed = []
 	_clock_second = -1
 	lines = []
 	_record = {}
 	_more = false
 	visible_text = ""
-	var small := tab=="notebook" and not results
-	var y := 0
+	var small := tab in ["notebook","messages"] and not results
+	var y := 5 if small and tab=="messages" else 0
 	var words := {}
-	var at := selected
-	while at<keys.size() and y<_body.size.y:
-		var row: Dictionary = journal.record(keys[at],words)
+	var at := first if first>=0 else selected
+	var end_page := false
+	while at<keys.size() and not end_page and y<_body.size.y:
+		var row: Dictionary = journal.record(keys[at],words,results)
 		if row.has("timed"): _clock_second = shell.core.quests.now()/1000
 		if at==selected: _record = row
+		var header: String = row.get("header","")
 		var value: String = row.text
 		if results: value = _text(row.key[0])+"   "+value
 		var count := 0
-		for paragraph in value.split("\n"):
-			var font := _font_for(paragraph,_small if small else _font)
+		var paragraphs := value.split("\n")
+		var headers := 0
+		if header!="":
+			var parts := header.split("\n")
+			headers = parts.size()
+			paragraphs = parts+paragraphs
+		for i in paragraphs.size():
+			var paragraph: String = paragraphs[i]
+			var font := _font_for(paragraph,_font)
 			var size_ := _size(font)
-			var height := maxi(5 if small else 7,ceili(font.get_height(size_)))
+			var scale_ := 0.8 if small and font==_font else 1.0
+			var height := (5 if small else 7) if font==_font else maxi(7,ceili(font.get_height(size_)))
+			var indent := 4 if headers>0 and i>=headers else 0
 			var start := 0
 			while true:
-				if y+height>_body.size.y:
+				# Last baseline can use the two pixels of line spacing below the text.
+				if y+height>_body.size.y+(2 if font==_font else 0):
 					_more = at==selected
+					end_page = true
 					break
 				var end := start
 				var space := start
 				var width := 0.0
 				while end<paragraph.length():
-					var advance := font.get_char_size(paragraph.unicode_at(end),size_).x
-					if width+advance>_body.size.x-2 and end>start: break
+					var code := paragraph.unicode_at(end)
+					var advance := (_advances[code] if font==_font and code<127 else font.get_char_size(code,size_).x)*scale_
+					if width+advance>_body.size.x-2-indent and end>start: break
 					if paragraph[end]==" ": space = end
 					width += advance
 					end += 1
 				if end<paragraph.length() and space>start: end = space+1
 				if count>=offset or at!=selected:
 					var part := paragraph.substr(start,end-start)
-					lines.append({"y":y,"height":height,"font":font,"text":part,"index":at})
+					lines.append({"y":y,"height":height,"font":font,"text":part,"index":at,
+						"header":i<headers,"indent":indent,"scale":scale_})
 					visible_text += part+"\n"
 					y += height
 				count += 1
 				if end==paragraph.length(): break
 				start = end
-			if y+height>_body.size.y and (_more or at!=selected): break
-		if _more: break
+			if end_page: break
 		at += 1
-		y += 2
+		y += 5 if small else 2
+	if first>=0 and (_record.is_empty() or _more):
+		_layout_page()
+		return
 	_update_actions()
+
+func _can_add() -> bool:
+	return tab=="notebook" and not results and _moving.is_empty()
 
 func _update_actions() -> void:
 	if is_instance_valid(_map_notice): _map_notice.free()
-	var note: bool = not keys.is_empty() and anchor()[2]=="note" and not results
+	var note: bool = _moving.is_empty() and not keys.is_empty() and anchor()[2]=="note" and not results
 	buttons.edit.visible = note
 	buttons.delete.visible = note
-	buttons.add.visible = tab=="notebook" and not results
-	_note_heading.visible = buttons.add.visible
-	buttons.clear.visible = query!=""
-	buttons.open.visible = results and not keys.is_empty()
+	_note_heading.visible = _can_add()
+	if buttons.has("add"): buttons.add.visible = _can_add()
+	if buttons.has("shortcut"): buttons.shortcut.visible = _profile.shortcut!="add" or _can_add()
+	if _search:
+		buttons.clear.visible = query!=""
+		buttons.open.visible = results and not keys.is_empty()
+		buttons.search.visible = _moving.is_empty()
 	buttons.recover.visible = not results and not _record.get("actions",{}).is_empty()
 	buttons.map.visible = not results and _record.get("linked",false)
 	_notice = ""
 	if buttons.map.visible:
 		var link: Dictionary = journal.map_request(anchor())
 		if not link.has("site"): _notice = _text(link.get("reason","unavailable"))
-	if not buttons[_focus].visible: _focus = "body"
+	if not buttons[_focus].visible:
+		_focus = "body"
+		if visible and active(): buttons.body.grab_focus()
 	_canvas.queue_redraw()
 
 func _caption(value: String, rect: Rect2, font: Font, shadow := SHADOW) -> void:
@@ -252,17 +297,23 @@ func _paint() -> void:
 	else: _canvas.draw_rect(Rect2(0,0,320,200),_colors.get("paper",Color("443834")))
 	var title := _text("results" if results else tab)
 	if query!="": title += "   "+(query.left(30)+"..." if query.length()>33 else query)
-	_caption(title,Rect2(30,22,238,16),_title_font,Color("003380"))
-	if keys.is_empty(): _caption(_text("no_match" if results else "empty"),Rect2(30,38,238,10),_font)
+	_caption(title,Rect2(30,20,238,16),_title_font,Color("003380"))
+	if results and keys.is_empty(): _caption(_text("no_match"),_body,_font)
+	var ink: Color = _colors.get("ink",INK)
 	for line in lines:
-		var box := Rect2(_body.position.x,_body.position.y+line.y,_body.size.x,line.height)
-		var color: Color = _colors.get("ink",INK)
-		if line.index==selected: _colors.ink = Color.WHITE
+		var pos := _body.position+Vector2(line.indent,line.y)
+		var box := Rect2(0,0,(_body.size.x-line.indent)/line.scale,line.height)
+		_canvas.draw_set_transform(pos,0,Vector2.ONE*line.scale)
+		_colors.ink = _colors.get("highlight",Color.WHITE) if line.header else ink
 		_ink(line.text,line.font,box)
-		_colors.ink = color
+		_canvas.draw_set_transform(Vector2.ZERO)
+		_colors.ink = ink
+		if line.index==selected and ((selected>0 and _frames._navigation) or not _moving.is_empty()):
+			_canvas.draw_rect(Rect2(_body.position.x-3,pos.y,1,line.height),ink)
 	for id in buttons:
 		var b: Button = buttons[id]
 		if not b.visible or id=="body": continue
+		if id in ["edit","delete"] and not b.has_focus() and not b.is_hovered(): continue
 		var box := b.get_rect()
 		if _art!=null and id in ["category","previous","next","exit"] and _profile.is_empty(): continue
 		var caption := _text(id)
@@ -274,34 +325,72 @@ func _paint() -> void:
 
 func _point(event: InputEvent) -> void:
 	if not current() or not event is InputEventMouseButton or event.button_index not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]: return
-	var hit := []
-	for line in lines:
-		if event.position.y>=line.y and event.position.y<line.y+line.height: hit = keys[line.index]
-	if event.pressed:
-		_pressed = hit
+	if not Rect2(Vector2.ZERO,_body.size).has_point(event.position) or _stamp!=_version():
+		_pressed = []
 		return
-	if hit!=_pressed or (not hit.is_empty() and not keys.has(hit)): return
+	var hit := []
+	var before := 0
+	for line in lines:
+		if event.position.y<line.y:
+			var next: Array = keys[line.index]
+			if next[2]=="note": before = next[1]
+			break
+		if event.position.y<line.y+line.height:
+			hit = keys[line.index]
+			break
+	var target := [event.button_index,hit,before]
+	if event.pressed:
+		_pressed = target
+		return
+	var matches := _pressed==target
 	_pressed = []
+	if not matches: return
+	if not _moving.is_empty():
+		if event.button_index==MOUSE_BUTTON_LEFT and (hit.is_empty() or hit[2]=="note"):
+			_place_move(before if hit.is_empty() else hit[1])
+		return
 	if hit.is_empty():
-		if tab=="notebook" and not results: _begin("add")
+		if _can_add() and event.button_index==MOUSE_BUTTON_LEFT: _begin("add",before)
 		return
 	selected = keys.find(hit)
 	offset = 0
+	if hit[2]=="note" and not results:
+		_record = journal.record(hit,{})
+		_update_actions()
+		_begin("delete" if event.button_index==MOUSE_BUTTON_RIGHT else "move")
+		return
 	_layout_page()
 	if results: _navigate()
-	elif hit[2]=="note": _begin("delete" if event.button_index==MOUSE_BUTTON_RIGHT else "edit")
 	elif buttons.recover.visible: _recover()
+
+func _place_move(before: int) -> void:
+	if not current() or _moving.is_empty(): return
+	var source: int = _moving.id
+	if before!=source and _stamp==_version():
+		_moving.before = before
+		var result: Dictionary = shell.core.notebook.change(self,_moving,"")
+		if result.ok: _sound("turn")
+	_moving = {}
+	_refresh(["notebook",source,"note"],0)
+	buttons.body.grab_focus()
+
+func _heading_add() -> void:
+	if not _can_add() or _stamp!=_version(): return
+	var first: Array = keys[lines.front().index] if not lines.is_empty() else []
+	_begin("add",first[1] if not first.is_empty() and first[2]=="note" else 0)
 
 func _category() -> void:
 	if not current(): return
-	tab = TABS[(TABS.find(tab)+1)%3]
+	var categories: Array = _profile.get("categories",Data.JOURNAL_TABS)
+	tab = categories[(categories.find(tab)+1)%categories.size()]
+	_moving = {}
 	results = false
 	query = ""
 	_refresh()
 	_sound("open")
 
 func _clear() -> void:
-	if not current(): return
+	if not _search or not current(): return
 	var target := anchor()
 	query = ""
 	results = false
@@ -309,7 +398,7 @@ func _clear() -> void:
 	buttons.body.grab_focus()
 
 func _navigate() -> void:
-	if not current() or not results or keys.is_empty(): return
+	if not _search or not current() or not results or keys.is_empty(): return
 	var target := anchor()
 	tab = target[0]
 	results = false
@@ -376,90 +465,140 @@ func confirm_abandon(choice: Dictionary) -> void:
 	_abandon = choice
 	_begin("abandon")
 
+func locale() -> String:
+	return _locale
+
 func editing(token: Dictionary) -> bool:
+	if not _moving.is_empty() and token==_moving: return current() and token.layer==layer and token.has("before")
 	return not _edit.is_empty() and token==_edit and _allowed() and valid_parent() and shell.windows.top().get("id")==token.layer
 
-func _begin(action: String) -> void:
-	if not current() or not _edit.is_empty(): return
-	if action in ["add","edit","delete"] and not buttons[action].visible: return
-	var id: int = anchor()[1] if action in ["edit","delete"] else 0
-	var revision: int = _stamp[2]
+func _begin(action: String, before := 0) -> void:
+	if not current() or not _edit.is_empty() or not _moving.is_empty(): return
+	if action=="search" and not _search: return
+	if action=="add" and not _can_add(): return
+	if action not in ["edit","delete","move","add","search","abandon"]: return
+	if action in ["edit","delete","move"] and not buttons.edit.visible: return
+	if action!="abandon" and _stamp!=_version():
+		_refresh(anchor())
+		return
+	var id: int = anchor()[1] if action in ["edit","delete","move"] else 0
 	var opened: Dictionary = shell.windows.open("journal-edit",scope,{"hide_hud":true})
 	if opened.kind!="applied": return
+	_pressed = []
 	_epoch += 1
-	_edit = {"layer":opened.id,"session":scope,"character":character,"id":id,"revision":revision,"action":action,"epoch":_epoch}
-	_dialog = ColorRect.new()
-	_dialog.color = Color(0,0,0,0.63)
+	_edit = {"layer":opened.id,"session":scope,"character":character,"id":id,"revision":_stamp[2],"action":action,"epoch":_epoch,"before":before}
+	_dialog = Control.new()
 	_dialog.size = Vector2(320,200)
+	# DFU popup parchment uses square pixels over the aspect-corrected book.
+	_dialog.pivot_offset = Vector2(160,100)
+	_dialog.scale.y = 1.0/1.2
 	_canvas.add_child(_dialog)
-	var box := ColorRect.new()
-	box.color = Color("493830")
-	box.position = Vector2(6,45)
-	box.size = Vector2(308,116)
+	var art: RefCounted = shell.host.controller.providers.creation_art
+	var box := Panel.new()
+	var parchment: StyleBox = art.parchment_style()
+	if parchment==null:
+		var plain := StyleBoxFlat.new()
+		plain.bg_color = _colors.get("paper",Color("957044"))
+		parchment = plain
+	box.add_theme_stylebox_override("panel",parchment)
 	_dialog.add_child(box)
-	var confirm := action in ["delete","abandon"]
-	var prompt := _text("search" if action=="search" else ("confirm" if action=="abandon" else ("remove" if confirm else "enter")))
-	var heading := _label(prompt,52)
-	heading.size.y = 22
-	if confirm:
-		var sample := _label(_record.text if action=="delete" else _record.search,81)
-		sample.size.y = 29
+	_cancel = null
+	_ok = null
+	for button in buttons.values(): button.focus_mode = FOCUS_NONE
+	if action in ["move","delete","abandon"]:
+		box.position = Vector2(17,45)
+		box.size = Vector2(286,110)
+		var key := "move" if action=="move" else "remove"
+		if action=="abandon":
+			_label(_text("confirm"),62)
+			_label(_record.search,79)
+		else:
+			_label(_text(key+"_head"),66)
+			_label(_text(key),79,false)
+			_label(_record.get("header",_record.text),93,true,true)
+			_label(_text(key+"_hint"),107,false)
+		_error = _label("",133)
+		_ok = _dialog_button("yes",112,true)
+		_cancel = _dialog_button("no",176,false)
+		_cancel.grab_focus()
 	else:
+		# WidthOverride 318 rounds up to fifteen 22-pixel parchment tiles.
+		box.position = Vector2(-5,78)
+		box.size = Vector2(330,44)
+		var prompt := _text("search" if action=="search" else "enter")
+		_label(prompt,96)
+		_error = _label("",84)
 		_field = LineEdit.new()
-		_field.position = Vector2(13,79)
-		_field.size = Vector2(294,16)
-		_field.add_theme_font_size_override("font_size",9)
-		_field.add_theme_stylebox_override("normal",_border(false))
-		_field.add_theme_stylebox_override("focus",_border(true))
 		_field.context_menu_enabled = false
+		_field.set_meta("accessible_label",prompt)
 		_field.text = query if action=="search" else (_record.text if id!=0 else "")
+		_field.text_changed.connect(_draft_font)
+		_draft_font(_field.text)
+		for state in ["normal","focus","read_only"]: _field.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+		for color in ["font_color","caret_color","font_selected_color"]: _field.add_theme_color_override(color,_colors.get("ink",INK))
+		_field.add_theme_color_override("selection_color",Color("715329"))
 		_dialog.add_child(_field)
+		_field.position = Vector2(5,104)
+		_field.size = Vector2(310,10)
 		_field.caret_column = _field.text.length()
 		_field.select_all()
-	_error = _label("",113)
-	_cancel = _dialog_button("no" if confirm else "cancel",61,false)
-	_ok = _dialog_button("yes" if confirm else ("find" if action=="search" else "save"),171,true)
-	for button in buttons.values(): button.focus_mode = FOCUS_NONE
-	if confirm: _cancel.grab_focus()
-	else: _field.grab_focus()
+		_field.grab_focus()
 
-func _label(value: String, y: int) -> Label:
+func _draft_font(value: String) -> void:
+	var font := _font_for(value,_font)
+	_field.add_theme_font_override("font",font)
+	_field.add_theme_font_size_override("font_size",_size(font))
+
+func _label(value: String, y: int, centered := true, highlight := false) -> Label:
 	var label := Label.new()
-	label.text = value
-	label.position = Vector2(12,y)
-	label.size = Vector2(296,18)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_override("font",_font_for(value,_font))
-	label.add_theme_font_size_override("font_size",7)
-	label.add_theme_color_override("font_color",INK)
+	label.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+	label.mouse_filter = MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT
+	label.add_theme_color_override("font_color",_colors.get("highlight",Color.WHITE) if highlight else _colors.get("ink",INK))
+	label.add_theme_color_override("font_shadow_color",_colors.get("shadow",SHADOW))
+	label.add_theme_constant_override("shadow_offset_x",1)
+	label.add_theme_constant_override("shadow_offset_y",1)
 	_dialog.add_child(label)
+	_set_label(label,value,y)
 	return label
 
-func _border(focused: bool) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color("30251d") if not focused else Color.TRANSPARENT
-	box.set_border_width_all(1)
-	box.border_color = INK if focused else Color("8a6b4e")
-	box.set_content_margin_all(2)
-	return box
+func _set_label(label: Label, value: String, y: int) -> void:
+	var font := _font_for(value,_font)
+	var size_ := _size(font)
+	label.add_theme_font_override("font",font)
+	label.add_theme_font_size_override("font_size",size_)
+	label.text = value.replace("\n"," ")
+	var width := maxf(266,font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,size_).x+1)
+	label.size = Vector2(width,8)
+	label.scale.x = 266.0/width
+	label.position = Vector2(27,y)
 
 func _dialog_button(id: String, x: int, submit: bool) -> Button:
 	var b := Button.new()
-	b.text = _text(id)
-	b.add_theme_font_override("font",_font_for(b.text,_font))
-	b.add_theme_font_size_override("font_size",7)
-	for state in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
-		var box := _border(state=="focus")
-		if state=="hover": box.bg_color = Color("64503e")
-		b.add_theme_stylebox_override(state,box)
-	b.add_theme_color_override("font_color",INK)
-	b.position = Vector2(x,127)
-	b.clip_text = true
-	b.tooltip_text = b.text
-	b.size = Vector2(88,16)
+	var art: Dictionary = shell.host.controller.providers.creation_art.resolve("creation.dialog."+id)
+	var caption := _text(id)
+	b.tooltip_text = caption
+	b.set_meta("accessible_label",caption)
+	if art.ok and caption==journal.CAPTIONS[id]:
+		for state in ["normal","hover","pressed","hover_pressed"]:
+			var style := StyleBoxTexture.new()
+			style.texture = art.texture
+			b.add_theme_stylebox_override(state,style)
+	else:
+		b.text = caption
+		b.add_theme_font_override("font",_font_for(caption,_font))
+		b.add_theme_font_size_override("font_size",7)
+		b.clip_text = true
+	var focus := StyleBoxFlat.new()
+	focus.bg_color = Color.TRANSPARENT
+	focus.border_color = _colors.get("ink",INK)
+	focus.set_border_width_all(1)
+	b.add_theme_stylebox_override("focus",focus)
+	_frames.styled(b)
 	b.pressed.connect(_finish.bind(submit,_edit))
 	_dialog.add_child(b)
+	b.position = Vector2(x,119)
+	b.size = Vector2(32,16)
 	return b
 
 func _ime() -> bool:
@@ -470,9 +609,14 @@ func _finish(submit: bool, token: Dictionary) -> void:
 	var action: String = token.action
 	var target := anchor()
 	if submit:
-		if action=="search":
+		if action=="move":
+			if token.revision!=shell.core.notebook.revision:
+				_set_label(_error,_text("changed"),133)
+				return
+		elif action=="search":
+			if not _search: return
 			if _field.text!="" and not shell.core.notebook.valid(_field.text):
-				_error.text = _text("invalid")
+				_set_label(_error,_text("invalid"),84)
 				_field.grab_focus()
 				return
 			query = _field.text
@@ -481,7 +625,7 @@ func _finish(submit: bool, token: Dictionary) -> void:
 		elif action!="abandon":
 			var result: Dictionary = shell.core.notebook.change(self,token,_field.text if action!="delete" else "")
 			if not result.ok:
-				_error.text = _text(result.kind)
+				_set_label(_error,_text(result.kind),84 if is_instance_valid(_field) else 133)
 				if is_instance_valid(_field): _field.grab_focus()
 				return
 			target = ["notebook",result.id,"note"]
@@ -499,12 +643,21 @@ func _finish(submit: bool, token: Dictionary) -> void:
 		journal.commit(self,_abandon,weakref(shell.core.provider))
 		return
 	_abandon = {}
-	if submit: _refresh(target)
+	if submit and action=="move":
+		_moving = token.merged({"layer":layer},true)
+		_moving.erase("before")
+		_update_actions()
+	elif submit:
+		var first: int = lines.front().index if action in ["add","edit"] and not lines.is_empty() else -1
+		_refresh(target,first)
 	buttons.body.grab_focus()
 
 func back() -> void:
 	if not _edit.is_empty(): _finish(false,_edit)
-	elif query!="" and not results:
+	elif not _moving.is_empty():
+		_moving = {}
+		_update_actions()
+	elif _search and query!="" and not results:
 		results = true
 		_refresh(anchor())
 	else: close()
@@ -541,6 +694,7 @@ func _process(delta: float) -> void:
 			retire()
 			return
 	if not front or not _allowed():
+		_pressed = []
 		hide()
 		return
 	var returning := not visible
@@ -553,7 +707,7 @@ func _process(delta: float) -> void:
 	_fit()
 	if not _edit.is_empty():
 		if is_instance_valid(_field):
-			var ime := _field.has_ime_text() or (DisplayServer.has_feature(DisplayServer.FEATURE_IME) and not DisplayServer.ime_get_text().is_empty())
+			var ime := _field.has_ime_text() or (get_window().has_focus() and DisplayServer.has_feature(DisplayServer.FEATURE_IME) and not DisplayServer.ime_get_text().is_empty())
 			if _composing and not ime: _composed = Engine.get_process_frames()
 			_composing = ime
 		return
@@ -565,6 +719,7 @@ func _process(delta: float) -> void:
 func route(event: InputEvent) -> bool:
 	if not _allowed() or not visible: return false
 	if not active() and (_edit.is_empty() or not editing(_edit)): return false
+	_frames.pointer(event)
 	var v: Dictionary = shell.action_input.physical_binding(event)
 	if v.is_empty(): return false
 	var key := "%s:%d"%[v.kind,v.code]
@@ -582,14 +737,22 @@ func route(event: InputEvent) -> bool:
 		if ui!="": action = ui
 	var confirm: bool = v.kind!="mouse" and (action=="ui_confirm" or code in [KEY_ENTER,KEY_KP_ENTER])
 	var cancel := action=="ui_back" or code==KEY_ESCAPE
+	if confirm or code in [KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_TAB,KEY_DELETE] or pad>=0: _frames.use_navigation(true)
 	if not _edit.is_empty():
 		if _ime(): return false
 		if v.kind=="key" and is_instance_valid(_field) and _field.has_focus():
 			if code not in [KEY_ESCAPE,KEY_ENTER,KEY_KP_ENTER]: return false
+		if is_instance_valid(_cancel):
+			if code==KEY_LEFT or pad==JOY_BUTTON_DPAD_LEFT:
+				_ok.grab_focus()
+				return true
+			if code==KEY_RIGHT or pad==JOY_BUTTON_DPAD_RIGHT:
+				_cancel.grab_focus()
+				return true
 		if not cancel and not confirm: return false
 		if not v.echo and not _down.has(key):
 			_down[key] = true
-			_finish(not cancel and not _cancel.has_focus(),_edit)
+			_finish(not cancel and (not is_instance_valid(_cancel) or _ok.has_focus()),_edit)
 		return true
 	if v.echo or _down.has(key): return true
 	if v.kind=="mouse":
@@ -599,6 +762,8 @@ func route(event: InputEvent) -> bool:
 	_down[key] = true
 	if cancel: back()
 	elif action in ["journal","notebook"]: close()
+	elif pad==JOY_BUTTON_Y and _can_add(): _begin("add")
+	elif code==String(_profile.get("add",HOT.add)).unicode_at(0) and _can_add(): _begin("add")
 	elif code in [KEY_UP,KEY_PAGEUP] or pad==JOY_BUTTON_DPAD_UP: move_page(-1)
 	elif code in [KEY_DOWN,KEY_PAGEDOWN] or pad==JOY_BUTTON_DPAD_DOWN: move_page(1)
 	elif code in [KEY_LEFT,KEY_RIGHT] or pad in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]:
@@ -609,14 +774,16 @@ func route(event: InputEvent) -> bool:
 		if _focus!="body" and buttons[_focus].visible: buttons[_focus].pressed.emit()
 		elif results: _navigate()
 		elif buttons.recover.visible: _recover()
+		elif not _moving.is_empty() and anchor()[2]=="note": _place_move(anchor()[1])
 		elif buttons.edit.visible: _begin("edit")
+		elif _can_add() and keys.is_empty(): _begin("add")
 		elif buttons.map.visible: _map()
 		else: move_page(1)
 	elif code==KEY_DELETE and buttons.delete.visible: _begin("delete")
-	elif code==KEY_SLASH: _begin("search")
+	elif code==KEY_SLASH and _search: _begin("search")
 	else:
 		for id in HOT:
-			if code!=String(_profile.get(id,HOT[id])).unicode_at(0) or not buttons[id].visible: continue
+			if not buttons.has(id) or code!=String(_profile.get(id,HOT[id])).unicode_at(0) or not buttons[id].visible: continue
 			if id=="exit":
 				_exit_key = key
 				_sound("exit")

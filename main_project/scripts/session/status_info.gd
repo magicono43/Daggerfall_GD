@@ -90,10 +90,34 @@ func calendar_label(definitions: RefCounted, locale: String, key: String, fallba
 		if not translated.is_empty(): return translated
 	return fallback
 func date_fields(profile: Dictionary, definitions: RefCounted, locale: String, d: Dictionary) -> Dictionary:
+	var fields := _month_day(profile,definitions,locale,d)
+	fields.weekday = calendar_label(definitions,locale,"weekday."+str(d.weekday),profile.weekdays[d.weekday])
+	return fields
+
+func _month_day(profile: Dictionary, definitions: RefCounted, locale: String, d: Dictionary) -> Dictionary:
 	var i: int = 3 if d.day in [11,12,13] or d.day%10 not in [1,2,3] else d.day%10-1
-	return {"weekday":calendar_label(definitions,locale,"weekday."+str(d.weekday),profile.weekdays[d.weekday]),
-		"day":str(d.day),"ordinal":calendar_label(definitions,locale,"ordinal."+str(i),profile.ordinals[i]),
+	return {"day":str(d.day),"ordinal":calendar_label(definitions,locale,"ordinal."+str(i),profile.ordinals[i]),
 		"month":calendar_label(definitions,locale,"month."+str(d.month-1),profile.months[d.month-1])}
+
+# Only capture already-public WORLD text, or the named starting dungeon.
+# Never resolve a hidden location ID through the geography catalog.
+func public_place(session: String, locale: String) -> String:
+	var c: RefCounted = _core.get_ref()
+	var world: Dictionary = c.world.status_context(session,locale,true)
+	if not world.ok: return ""
+	if world.has("name"): return world.name
+	if not world.get("starting_dungeon",false): return ""
+	var read: Dictionary = c.actors.definitions.query(Data.DOMAIN,"profiles","default")
+	return read.record.value.locations.get(world.location,{}).get("name","") if read.ok else ""
+
+func note_fields(definitions: RefCounted, locale: String, entry: Dictionary, page: Dictionary) -> Dictionary:
+	var d := preload("res://scripts/time/calendar.gd").decode(entry.created)
+	var key := Vector2i(d.month,d.day)
+	if not page.has(key):
+		var read: Dictionary = definitions.query(Data.DOMAIN,"profiles","default")
+		if not read.ok: return {}
+		page[key] = _month_day(read.record.value,definitions,locale,d)
+	return page[key].merged({"time":"%02d:%02d:%02d"%[d.hour,d.minute,d.second],"year":str(d.year),"place":entry.place})
 
 func journal_date(definitions: RefCounted, locale: String, d: Dictionary) -> String:
 	var read: Dictionary = definitions.query(Data.DOMAIN,"profiles","default")

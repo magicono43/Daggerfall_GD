@@ -266,9 +266,15 @@ edits, map and recovery controls own separate stack lifetimes. Retire
 obsolete layers and invalidate callbacks on replacement or transition.
 
 Only public titles, earned updates, explicit objectives, public deadlines,
-terminal results, owner reasons and personal text enter the UI. Search
-uses visible titles and historical wording or its recorded fallback,
-plus personal notes. It cannot inspect task states. Identity is the
+terminal results, owner reasons and personal text enter the quest and
+notes pages. Finished Quests retains the `history` key. Its entries
+remain read-only in committed order, including failure and abandonment.
+Opt-in Search uses visible titles and historical wording or its recorded
+fallback, plus personal and WORLD annotation text. It cannot inspect
+tasks, IDs, reasons, creation headers or [HUD Messages](../ui/GAMEPLAY_HUD.md).
+CHAR snapshots a public place and committed time at addition. Move,
+edit and deletion bind only personal rows under the current revision.
+Identity is the
 category, instance and entry key, or the scoped note ID or immutable
 annotation ordinal. Preserve commit order for equal times. Resolve only
 the current page except for explicit searches. Drop the view on close.

@@ -223,10 +223,21 @@ top. Monotonic elapsed time integrates each crossed row boundary independently.
 The approved finite/semantic differences remain: 32 waiting routines, 30-second
 maximum relevance, merge within 0.75 seconds, font size 9, merging enabled.
 Saturation drops the oldest *waiting* routine. A semantic repeat changes its
-count without extending relevance or the scrolling timer. DFU notebook history
-is deliberately absent. Distinct announcements do not replace each other: they queue.
+count without extending relevance or the scrolling timer. Distinct announcements
+queue unless explicitly superseded.
 Replacing a current routine/announcement requires an explicit matching supersession
 group; superseded waiting entries are released too.
+
+The journal's Messages view reads the last 50 accepted texts in order.
+`notify` resolves routes and wording. `hud_notices.submit` retains one
+literal per valid publication before queue merging, supersession and expiry.
+Repeated submissions remain separate. Rejected, stale and filtered notices,
+and map refusals presented only by the journal, contribute nothing. No
+frame, receipt, descriptor, selection, semantic key or callback is retained
+for this purpose. The scoped sequence identifies a live slot and invalidates
+the visible Messages page. Overwriting releases the old text. A same-session
+bind preserves the list. Retirement and replacement clear it. Native Load
+starts empty and may publish its own new success notice. No SAVE or replay.
 
 `notices.routes` maps stable owner keys to `routine|announcement|off`. Unlisted
 keys default off except for additive defaults in `gameplay_hud.notify`.

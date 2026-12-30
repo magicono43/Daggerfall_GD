@@ -1559,6 +1559,8 @@ func authoring_checks() -> void:
 	if not launch_door("open"): return
 	check("protected impact refunds",true,tick(400).ok and door_state(key) == before)
 	check("literal protected wording","WARD holds.",shell.gameplay_hud.notices.announcement.get("text"))
+	var notices: RefCounted = shell.gameplay_hud.notices
+	check("protected message published once",1,notices.message_ids(notices.scope).filter(func(id):return notices.message(notices.scope,id)=="WARD holds.").size())
 	var definitions: RefCounted = core.magic.definitions
 	const Text = preload("res://scripts/ui/spellbook_text.gd")
 	for id in ["open","lock","identify","create-item","soul-trap","dispel-undead","dispel-daedra"]:

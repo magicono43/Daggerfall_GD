@@ -1,5 +1,18 @@
 extends RefCounted
 ## Finite UI work. DFU PopupText timing, bounded/semantic UI-007 retention.
+# Read-only Messages page. A sequence number addresses a live slot only.
+const CAPACITY := 50
+var _recent := PackedStringArray()
+var sequence := 0
+
+func message_ids(session: String) -> Array:
+	if session.is_empty() or session!=scope: return []
+	return range(sequence-_recent.size()+1,sequence+1)
+
+func message(session: String, id: int) -> String:
+	if session.is_empty() or session!=scope or id<=sequence-_recent.size() or id>sequence: return ""
+	return _recent[(id-1)%CAPACITY]
+
 var scope := ""
 var policy := {}
 var current := {}
@@ -15,6 +28,8 @@ func bind(session: String, configuration: Dictionary) -> void:
 
 func retire(session: String) -> void:
 	if scope != session: return
+	_recent.clear()
+	sequence = 0
 	scope = ""; current.clear(); queued.clear(); announcement.clear(); policy.clear()
 	timer = 0; _last_time = -1; _next_delay = 1
 
@@ -62,6 +77,10 @@ func submit(session: String, descriptor: Dictionary, now: float) -> String:
 	if not descriptor.get("key") is String or descriptor.key.is_empty() or descriptor.key.length() > 256 or not descriptor.get("context") is String or descriptor.context.length() > 512 or not descriptor.get("text") is String or descriptor.text.is_empty() or descriptor.text.length() > 2048 or descriptor.get("channel","routine") not in ["routine","announcement"]: return "invalid"
 	for key in ["group","supersedes"]:
 		if not descriptor.get(key,"") is String or descriptor.get(key,"").length() > 256: return "invalid"
+	# After filtering and validation, before any transient HUD merge or replacement.
+	if _recent.size()<CAPACITY: _recent.append(descriptor.text)
+	else: _recent[sequence%CAPACITY] = descriptor.text
+	sequence += 1
 	advance(now)
 	var n := descriptor.duplicate(true)
 	n.count = 1; n.last = now; n.queue_until = now+float(policy.queued_seconds)

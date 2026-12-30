@@ -66,6 +66,18 @@ static func install(h) -> bool:
 		if FileAccess.file_exists(h.sandbox.path_join("quest-resources")):
 			author.write(mods.root.path_join("Overrides/hand-in.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,quest-items,en,deliver,add,en,false,false,count:string:plain,false,Donner {count:string:plain}\n")
 	if FileAccess.file_exists(h.sandbox.path_join("quest-recovery")):
+		var folder: String = mods.root.path_join("Mods/Lantern")
+		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("mod.json")))
+		info.content.append_array(["journal.csv","locale.json"])
+		info.capabilities.append_array(["text-catalog-v1","locale-fonts-v1"])
+		author.write(folder.path_join("mod.json"),JSON.stringify(info))
+		var locale := {"schema":"locale-fonts-v1","kind":"locale","locale":"fr","roles":{"body":"recovery-sans","title":"recovery-sans","small-ui":"recovery-sans"},"coverage":"Journal test only","offer":false}
+		Mods._put(folder.path_join("locale.json"),Mods.envelope("text.fonts","installed","add",[{"id":"french","value":locale}]))
+		var title := preload("res://scripts/quest/message_templates.gd").key(Cases.PACK+"courier","title")
+		var csv := "schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\n"
+		csv += "text-catalog-v1,text-token-v1,quest-text,fr,"+title+",add,en,false,false,,false,Le messager nocturne\n"
+		csv += "text-catalog-v1,text-token-v1,recovery,fr,journal.enter,add,en,false,false,,false,Saisissez votre note :\n"
+		author.write(folder.path_join("journal.csv"),csv)
 		author.write(mods.root.path_join("Overrides/recovery.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,recovery,en,quest.resource,replace,en,false,false,,false,Une ressource est indisponible.\ntext-catalog-v1,text-token-v1,recovery,en,journal.search,replace,en,false,false,,false,Rechercher\n")
 	return Mods._enable(mods,"lantern.pack") and Mods._enable(mods,"night.pack")
 
@@ -405,7 +417,7 @@ func stock_work(h,course,row: Dictionary) -> void:
 	h.check("normal observer",true,runtime.observe(c.provider,session,self))
 	if not await _work_open(h,course,row): return
 	var view: Control = h.shell.dungeon_message
-	h.check("stock offer one specific job",true,runtime.social.offers.values()[0].input.definition=="packs/dfu#street-watch" and view._scroll.get_child(0).text.contains("saving"))
+	h.check("stock offer one specific job",true,runtime.social.offers.values()[0].input.definition=="packs/dfu#street-watch" and view._scroll.get_child(0).text.contains("A cart nearly struck a boy") and view._scroll.get_child(0).text.contains("no coin"))
 	if h.rendered: await h.capture(h.host,"stock-offer")
 	if h.result().ok: await _finish_work(h,course,row,view.resolve,view.layer.id)
 
@@ -972,13 +984,11 @@ func _authored(h,room_case,row: Dictionary) -> void:
 	var journal: Control = runtime.journal.view
 	h.check("reopen earned journal",true,journal.visible_text.contains("Éloi keeps watch.") and runtime.view(second).clues==facts and journal.visible_text.contains("La veille nocturne"))
 	await _key(h,KEY_F)
-	journal._field.text = "nocturne"
-	await _key(h,KEY_ENTER)
-	h.check("only disclosed titles",true,journal.keys.has(["active",second,"title"]) and p.switch_locale("en"))
+	h.check("stock title browsing",true,journal._edit.is_empty() and journal.keys.has(["active",second,"title"]) and p.switch_locale("en"))
 	await h.frames(5)
-	h.check("localized results refreshed",true,journal.keys.is_empty() and journal.visible_text=="" and p.switch_locale("fr"))
+	h.check("localized browsing refreshed",true,not journal.visible_text.contains("La veille nocturne") and p.switch_locale("fr"))
 	await h.frames(5)
-	h.check("localized results returned",true,journal.keys.has(["active",second,"title"]) and before==_counters() and state==runtime.view(second))
+	h.check("localized title returned",true,journal.visible_text.contains("La veille nocturne") and before==_counters() and state==runtime.view(second))
 	await _key(h,KEY_ESCAPE)
 	var image: Dictionary = runtime.snapshot()
 	h.check("settled earned entries reconstruct",true,not image.is_empty() and runtime.restore(c.provider,session,image) and runtime.view(second)==state)
@@ -1059,11 +1069,9 @@ func _clue_links(h,id: int) -> bool:
 	var before := controls._effects(h)
 	h.check("objective removed and no implicit target",true,state.objectives.is_empty() and not state.earned["4"].has("link") and journal.visible_text.contains("Burgley") and not journal.visible_text.contains("Objective"))
 	if not h.result().ok: return false
-	await _key(h,KEY_F)
-	journal._field.text = "bURgLEY."
-	await _key(h,KEY_ENTER)
-	h.check("visible literal only",true,journal.results and journal.keys==[["active",id,"1"]] and journal.visible_text.contains("Active Quests"))
-	await _key(h,KEY_ENTER)
+	if not await _work_title(h,journal,id): return false
+	await _key(h,KEY_DOWN)
+	h.check("browse earned clue",true,not journal.results and journal.anchor()==["active",id,"1"] and journal._record.text.contains("Burgley"))
 	var request: Dictionary = runtime.journal.map_request(journal.anchor())
 	h.observations.request = [request,state.earned["1"],c.world.discovery.site(session,state.earned["1"].link.site)]
 	h.check("unmodified authorization",true,request.get("site")=="packs/classic#place-04329" and c.provider.authorizes_map_link(request))
@@ -1101,7 +1109,7 @@ func _clue_links(h,id: int) -> bool:
 		if h.rendered: await h.capture(h.host,"journal-map-"+msg)
 		await _key(h,KEY_ESCAPE)
 		await _key(h,KEY_M)
-		h.check("map return "+msg,true,journal.current() and journal.anchor()==anchor and journal.query=="bURgLEY." and journal.buttons.body.has_focus() and journal.layouts==count and filters==map.filters and controls._effects(h)==before)
+		h.check("map return "+msg,true,journal.current() and journal.anchor()==anchor and journal.query=="" and journal.buttons.body.has_focus() and journal.layouts==count and filters==map.filters and controls._effects(h)==before)
 		if not h.result().ok: return false
 		if h.rendered and msg=="1": await h.capture(h.host,"journal-map-return")
 		await _key(h,KEY_DOWN)
@@ -1119,8 +1127,7 @@ func _clue_links(h,id: int) -> bool:
 	h.check("expired disclosure retires preview",true,not map.active() and journal.current() and journal.anchor()==["active",id,"5"] and not c.provider.authorizes_map_link(expiring) and journal._notice==journal._text("unknown") and journal.visible_text.contains("lost trail") and runtime.view(id)==state)
 	if not h.result().ok: return false
 	await _key(h,KEY_ESCAPE)
-	h.check("back to result",true,journal.results and journal.keys==[["active",id,"1"]])
-	await _key(h,KEY_ESCAPE)
+	h.check("stock Back closes",true,not is_instance_valid(runtime.journal.view))
 	h.check("retired parent rejected",false,c.provider.authorizes_map_link(request))
 	return h.result().ok
 
@@ -1864,9 +1871,65 @@ func _journal_mod(h) -> bool:
 	h.check("composed Journal",true,v._profile.search=="H" and v._profile.ink=="ffdf77" and v._body==Rect2(31,39,236,135) and v.buttons.has("shortcut") and v._art==frame.texture and frame.resolution!="classic" and v._text("search")=="Rechercher")
 	if not h.result().ok: return false
 	if h.rendered: await h.capture(h.host,"journal-override")
+	await _key(h,KEY_F)
+	h.check("no stock alias",true,v._edit.is_empty() and h.host.controller.mods.locked)
 	await _key(h,KEY_H)
 	h.check("bound search",true,is_instance_valid(v._field) and v._field.has_focus())
+	if not h.result().ok: return false
+	var p: RefCounted = h.host.controller.providers.presentation
+	v._field.text = "nocturne"
+	await _key(h,KEY_ENTER)
+	h.check("no English title hit",true,v.results and v.keys.is_empty() and p.switch_locale("fr"))
+	await h.frames(4)
+	h.check("title hits on locale change",true,v.keys.size()==2 and v.keys.all(func(key):return key[0]=="history" and key[2]=="title") and v.visible_text.contains("Le messager nocturne"))
+	if not h.result().ok: return false
+	h.check("back to English",true,p.switch_locale("en"))
+	await h.frames(4)
+	h.check("stale title hits removed",true,v.keys.is_empty())
+	await _key(h,KEY_H)
+	v._field.text = "la GARDE est terminee."
+	await _key(h,KEY_ENTER)
+	h.check("earned only",true,v.results and not v.keys.is_empty() and v.keys.all(func(key):return key[0]=="history" and key[2]!="title"))
+	if not h.result().ok: return false
+	await _key(h,KEY_ENTER)
+	h.check("navigation without action",true,not v.results and v.tab=="history" and v.current())
 	await _key(h,KEY_ESCAPE)
+	h.check("Back returns to results",true,v.results and v.buttons.clear.visible)
+	var controls := preload("res://tests/map_cases.gd").new()
+	await controls.click(h,v.buttons.clear)
+	await _key(h,KEY_N)
+	h.check("installed order",true,v.tab=="messages" and not v.buttons.add.visible)
+	await _key(h,KEY_N)
+	h.check("opt-in Add",true,v.tab=="notebook" and v.buttons.add.visible)
+	if not h.result().ok: return false
+	h.check("French fields",true,p.switch_locale("fr"))
+	await h.frames(4)
+	await controls.click(h,v.buttons.add)
+	h.check("localized editor",true,v._text("enter").begins_with("Saisissez"))
+	if not is_instance_valid(v._field): h.check("add opens",true,false); return false
+	v._field.text = "Éloi [b] {player} .*?"
+	await _key(h,KEY_ENTER)
+	var target: Array = v.anchor()
+	h.check("mod creates personal row",true,target==["notebook",1,"note"] and v._record.has("header"))
+	if not h.result().ok: return false
+	h.check("English fields",true,p.switch_locale("en"))
+	await h.frames(4)
+	await _key(h,KEY_B)
+	h.check("mapped Add",true,v._edit.get("action")=="add")
+	await _key(h,KEY_ESCAPE)
+	await controls.click(h,v.buttons.shortcut)
+	if not is_instance_valid(v._field): h.check("shortcut opens",true,false); return false
+	v._field.text = "éLOI [b] {player} .*?"
+	await _key(h,KEY_ENTER)
+	h.check("literal search",true,v.results and v.keys==[target] and v.visible_text.contains("Notebook"))
+	if h.rendered: await h.capture(h.host,"journal-search")
+	await controls.click(h,v.buttons.open)
+	h.check("stable result",true,not v.results and v.anchor()==target and v._edit.is_empty())
+	await _key(h,KEY_SLASH)
+	if not is_instance_valid(v._field): h.check("slash opens",true,false); return false
+	v._field.text = "Game loaded."
+	await _key(h,KEY_ENTER)
+	h.check("no message or metadata hits",true,v.results and v.keys.is_empty())
 	await _key(h,KEY_ESCAPE)
 	h.check("Log focus restored",true,sheet.active() and sheet.buttons.log.has_focus())
 	if not h.result().ok: return false
@@ -1877,11 +1940,18 @@ func _journal_mod(h) -> bool:
 	art._textures["reading.notebook"] = frame
 	if not await _wait(h,"quest-choice"): return false
 	h.check("no partial Journal",true,runtime.journal.view==null and h.shell.windows.top().data.problem.contains("lantern.pack"))
+	await _key(h,KEY_ENTER)
+	h.check("cancel failed frame",true,runtime.journal.view==null and sheet.active() and sheet.buttons.log.has_focus())
+	if not h.result().ok: return false
+	art._textures["reading.notebook"] = {"ok":false,"provenance":{"provider":"lantern.pack"}}
+	await _key(h,KEY_K)
+	art._textures["reading.notebook"] = frame
+	if not await _wait(h,"quest-choice"): return false
 	await _key(h,KEY_DOWN)
 	await _key(h,KEY_ENTER)
 	if not await _journal(h): return false
 	v = runtime.journal.view
-	h.check("explicit safe fallback",true,v._profile.is_empty() and v._art==null and v.sheet_layer==sheet.layer)
+	h.check("explicit safe fallback",true,v._profile.is_empty() and not v.buttons.has("search") and not v.buttons.has("add") and v._art==null and v.sheet_layer==sheet.layer)
 	await _key(h,KEY_ESCAPE)
 	await _key(h,KEY_ESCAPE)
 	return h.result().ok
@@ -2025,11 +2095,15 @@ func _history_growth(h) -> void:
 		v._category()
 		var elapsed := Time.get_ticks_usec()-at
 		var bytes := var_to_bytes([v.keys,v.visible_text]).size()
+		await _key(h,KEY_H)
+		h.check("enabled title search",true,is_instance_valid(v._field))
+		if not h.result().ok: return
+		v._field.text = "watchman's letter"
 		var start := Time.get_ticks_usec()
-		v.query = "watchman's letter"
-		v.results = true
-		v._refresh()
+		h.key(KEY_ENTER,true)
+		h.key(KEY_ENTER,false)
 		var search := Time.get_ticks_usec()-start
+		await h.frames(3)
 		h.observations.history_growth.append([runtime._outcomes.size(),elapsed,search,bytes,var_to_bytes(data.outcomes).size()])
 		h.check("duplicate titles retain committed order "+str(volume),runtime._outcomes.keys(),v.keys.map(func(key):return key[1]))
 		if volume>0:
@@ -2066,7 +2140,7 @@ func _abandon_control(h,port: RefCounted) -> void:
 		h.check("separate safe confirmation",true,v._edit.get("action")=="abandon" and v._cancel.has_focus() and not v.editing(prior))
 		if not h.result().ok: return
 		prior = v._edit.duplicate()
-		if accept: await _key(h,KEY_RIGHT)
+		if accept: await _key(h,KEY_LEFT)
 		await _key(h,KEY_ENTER)
 		if not accept:
 			h.check("cancel preserves debt",true,v.current() and runtime.episodes.control(id)==token and runtime.outcome(id).is_empty())

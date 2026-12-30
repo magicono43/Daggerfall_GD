@@ -266,7 +266,7 @@ func finish_boundary(owner: Object, success: bool) -> void:
 func _membership(state: Dictionary) -> Dictionary:
 	return {"site":state.location,"layout":state.layout,"area":state.area.kind,"visit":state.area.get("visit",state.visit.id),"doorway":state.area.get("entrance",state.get("traversal",{}).get("doorway",""))}
 
-func status_context(scope: String, locale := "") -> Dictionary:
+func status_context(scope: String, locale := "", for_note := false) -> Dictionary:
 	if scope != _scope or _state.is_empty() or scope != _core.get_ref().snapshot().session: return fail("Current WORLD identity unavailable.")
 	var state: Dictionary = _source.get("state",_state)
 	if state.area.kind == "dungeon":
@@ -274,15 +274,24 @@ func status_context(scope: String, locale := "") -> Dictionary:
 		if state.get("traversal",{}).has("site"):
 			var known_site: Dictionary = discovery.site(scope,state.location)
 			if known_site.get("precision") == "exact": result.name = known_site.name
+			elif for_note:
+				# Do not substitute an undisclosed dungeon's catalog name.
+				var area := presence(scope)
+				if area.ok: return _public_place(scope,state.layout,area.site_region,locale)
+				return fail("No public region.")
+		elif for_note: result.starting_dungeon = true
 		return result
 	var view := presence(scope)
 	if not view.ok: return view
 	var known: bool = not view.hidden or discovery.exact(scope,view.town)
 	var key: String = view.town if known and not view.town.is_empty() else view.region
+	return _public_place(scope,state.layout,key,locale)
+
+func _public_place(scope: String, layout: String, key: String, locale: String) -> Dictionary:
 	if key.is_empty(): return fail("No public location.")
 	var read: Dictionary = _assembly().registry.query("geography.inputs",key.get_slice("#",0),key.get_slice("#",1))
 	if not read.ok: return fail("Public location unavailable.")
-	return {"ok":true,"session":scope,"layout":state.layout,"location":key,"name":preload("res://scripts/world/place_maps.gd").localized(read.record.value.data,locale).name}
+	return {"ok":true,"session":scope,"layout":layout,"location":key,"name":preload("res://scripts/world/place_maps.gd").localized(read.record.value.data,locale).name}
 
 func building_lighting(scope: String) -> Dictionary:
 	if scope != _scope or _state.get("area",{}).get("kind") != "building" or not _source.is_empty(): return {}

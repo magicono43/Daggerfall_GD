@@ -114,7 +114,7 @@ func street(h,course,loaded: bool) -> void:
 	else:
 		if not await course._fill(h,24): return
 	if loaded and FileAccess.file_exists(h.sandbox.path_join("work")):
-		if not await _notes(h,true): return
+		if not await _notes(h,true,course): return
 		if FileAccess.file_exists(h.sandbox.path_join("work-empty")): return
 		if FileAccess.file_exists(h.sandbox.path_join("work-notes")):
 			await h._save("outside")
@@ -287,7 +287,80 @@ func _work(h,loaded: bool) -> void:
 		h.expected.practice = practice(c)
 		await h._save("outside")
 
-func _notes(h, loaded: bool) -> bool:
+func _book_click(h, v: Control, at: Vector2, button := MOUSE_BUTTON_LEFT, release := Vector2.INF) -> void:
+	for down in [true,false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = button
+		event.pressed = down
+		event.position = v._canvas.get_global_transform_with_canvas()*(at if down or release==Vector2.INF else release)
+		h.host.get_viewport().push_input(event,true)
+		await h.frames(2)
+
+func _messages(h, scope: String, loaded: bool) -> void:
+	var hud: Control = h.shell.gameplay_hud
+	var owner: RefCounted = hud.notices
+	var ids: Array = owner.message_ids(scope)
+	if loaded:
+		h.check("new load only",["Game loaded."],ids.map(func(id):return owner.message(scope,id)))
+		if not h.result().ok: return
+		await use._press(h,KEY_K)
+		var v: Control = h.core.quests.journal.view
+		for expected in ["history","notebook","messages","active"]:
+			await _book_click(h,v,Vector2(62,191))
+			h.check("category "+expected,expected,v.tab)
+			if expected=="messages":
+				h.check("load appears once",true,v.visible_text.strip_edges()=="Game loaded." and not v.buttons.map.visible and not v.buttons.edit.visible)
+				if h.rendered: await h.capture(h.host,"journal-messages")
+		await use._press(h,KEY_ESCAPE)
+	var n: int = owner.sequence
+	h.check("ignored notices",["filtered","invalid","stale",n],[hud.notify(scope,{"key":"combat.ready"}),hud.notify(scope,{"key":"combat.hand"}),hud.notify("stale",{}),owner.sequence])
+	await use._press(h,KEY_Z)
+	await use._press(h,KEY_Z)
+	h.check("two hand publications",true,owner.sequence==n+2 and owner.message(scope,n+1).begins_with("Using weapon in ") and owner.message(scope,n+2)!=owner.message(scope,n+1))
+	hud.bind(scope)
+	owner.bind(scope,hud.profile.notices)
+	hud.queue_redraw()
+	await h.frames(3)
+	h.check("same session redraw and rebind",n+2,owner.sequence)
+	if not loaded: return
+	# Bounded delivery control, journal closed. No frame-clock timing claims.
+	var descriptor := {"key":"combat.hand","context":"test","text":"Repeated"}
+	var start := Time.get_ticks_usec()
+	for i in 51:
+		if i>1: descriptor.text = "Message "+str(i)
+		hud.notify(scope,descriptor)
+	h.observations.hud_51_us = Time.get_ticks_usec()-start
+	ids = owner.message_ids(scope)
+	h.check("50 live messages after rollover",true,ids.size()==50 and owner.message(scope,ids.front()-1)=="" and owner.message(scope,ids.front())=="Repeated" and owner.message(scope,ids.back())=="Message 50")
+	await use._press(h,KEY_J)
+	await use._press(h,KEY_N)
+	var messages: Control = h.core.quests.journal.view
+	h.check("message page",true,messages.tab=="messages" and messages.keys.size()==50 and messages.visible_text.contains("Message 2") and not messages.visible_text.contains("Message 50"))
+	var old: Array = messages.anchor()
+	hud.notify(scope,{"key":"interaction.mechanism.protected","context":"boundary","text":"Guarded"})
+	await h.frames(2)
+	h.check("eviction drops stale selection",true,old!=messages.anchor() and not messages.keys.has(old) and messages.keys.size()==50 and owner.message(scope,owner.sequence)=="Guarded")
+	await use._press(h,KEY_DOWN)
+	h.check("page and read only",true,messages.selected==1 and not messages._can_add() and not messages.buttons.delete.visible)
+	await use._press(h,KEY_ESCAPE)
+
+func _note_damage(h, book: RefCounted, sample: Dictionary) -> void:
+	h.check("damage control",true,book.save_validate(sample).ok)
+	var future := sample.duplicate(true)
+	future.notes[0].created = h.core.calendar.query().timestamp+1
+	h.check("future timestamp refused",false,book.save_validate_links({book.RECORD:future,"base/character":{"player":h.core.player_actor},"base/time":{"timestamp":h.core.calendar.query().timestamp}}).ok)
+	for patch in [{"id":0},{"text":"x\ny"},{"created":-1},{"created":"now"},{"place":false},{"place":"bad\nname"},{"place":" "},{"extra":1}]:
+		var damaged := sample.duplicate(true)
+		damaged.notes[0].merge(patch,true)
+		h.check("refuse row "+str(patch),false,book.save_validate(damaged).ok)
+	var duplicate := sample.duplicate(true)
+	duplicate.notes.append(duplicate.notes[0].duplicate())
+	duplicate.order.append(duplicate.order[0])
+	h.check("refuse duplicate",false,book.save_validate(duplicate).ok)
+	for damage in [{"revision":-1},{"last":9223372036854775807},{"schema":"other"},{"order":[]},{"order":[0]}]:
+		h.check("invalid notebook "+str(damage),false,book.save_validate(sample.merged(damage,true)).ok)
+
+func _notes(h, loaded: bool, course = null) -> bool:
 	var c: RefCounted = h.core
 	var book: RefCounted = c.notebook
 	var owner: RefCounted = c.quests.journal
@@ -301,6 +374,8 @@ func _notes(h, loaded: bool) -> bool:
 	h.check("branch cursor",2 if loaded else 0,prior.last)
 	h.check("closed notes",0 if empty or not loaded else 1,prior.notes.size())
 	if not h.result().ok: return false
+	if not empty: await _messages(h,scope,loaded)
+	if not h.result().ok: return false
 	await use._press(h,KEY_K)
 	h.check("empty character K",true,is_instance_valid(owner.view) and owner.view.tab=="active" and owner.view.keys.is_empty() and owner.view.query=="" and not c.gates.simulation())
 	if not h.result().ok: return false
@@ -310,14 +385,19 @@ func _notes(h, loaded: bool) -> bool:
 	var v: Control = owner.view
 	h.check("notebook ready",true,is_instance_valid(v) and v.current() and v.tab=="notebook" and v.buttons.body.has_focus())
 	if not h.result().ok: return false
+	await use._press(h,KEY_F)
+	await use._press(h,KEY_SLASH)
+	h.check("stock omits controls",true,not v.buttons.has("add") and not v.buttons.has("search") and not v.buttons.has("open") and not v.buttons.has("clear") and v._edit.is_empty() and owner.keys("other").is_empty())
+	if not h.result().ok: return false
 	if empty:
+		if h.rendered: await h.capture(h.host,"journal-notebook-empty")
 		h.check("last deletion persists",true,v.keys.is_empty() and prior.revision==5)
 		h.observations.note_growth = []
 		var before: int = v._audio
 		for count in [0,1,16,64]:
 			while book.ids(scope,character).size()<count:
 				v._begin("add")
-				v._field.text = sample_text+" "+str(book.revision)
+				v._field.text = ("The long road north" if h.rendered else sample_text)+" "+str(book.revision)
 				v._finish(true,v._edit)
 				if not v._edit.is_empty():
 					h.check("growth edit refused",true,false)
@@ -329,18 +409,12 @@ func _notes(h, loaded: bool) -> bool:
 			begin = Time.get_ticks_usec()
 			v._refresh()
 			var layout := Time.get_ticks_usec()-begin
-			v.query = "éLOI [b]"
-			v.results = true
-			begin = Time.get_ticks_usec()
-			v._refresh()
-			var search := Time.get_ticks_usec()-begin
 			var size := var_to_bytes([v.keys,v.visible_text]).size()
 			h.check("visible page "+str(count),true,v.keys.size()==count and v.lines.size()<=28 and book.save_validate(data).ok)
-			v._clear()
 			var layouts: int = v.layouts
 			await h.frames(3)
 			h.check("idle layout "+str(count),layouts,v.layouts)
-			h.observations.note_growth.append([count,capture,layout,search,var_to_bytes(data).size(),size])
+			h.observations.note_growth.append([count,capture,layout,null,var_to_bytes(data).size(),size])
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_WHEEL_DOWN
 		event.pressed = true
@@ -351,17 +425,68 @@ func _notes(h, loaded: bool) -> bool:
 		h.check("silent wheel",true,v.selected==1 and (not is_instance_valid(h.shell.local_audio) or v._audio==before+64))
 		await use._press(h,KEY_UP)
 		h.check("key turns once",true,v.selected==0 and (not is_instance_valid(h.shell.local_audio) or v._audio==before+65))
+		if h.rendered: await h.capture(h.host,"journal-full")
+		var input: RefCounted = h.shell.action_input
+		var prior_pad: int = input.selected_controller
+		input._connected[88] = true
+		input.selected_controller = 88
+		await preload("res://tests/map_cases.gd").new()._pad(h,JOY_BUTTON_Y)
+		input._connected.erase(88)
+		input.selected_controller = prior_pad
+		h.check("pad opens add",true,v._edit.get("action")=="add")
+		if not h.result().ok: return false
+		await use._press(h,KEY_ESCAPE)
+		await _book_click(h,v,Vector2(140,26))
+		h.check("full heading editor",true,is_instance_valid(v._field))
+		if not h.result().ok: return false
+		v._field.text = "W".repeat(70)
+		await use._press(h,KEY_ENTER)
+		var first: int = book.snapshot(character,c.player_actor).last
+		h.check("heading inserts at current top",true,v.anchor()[1]==first and v.lines[1].index==v.lines[2].index)
+		var gap: int = v.lines.filter(func(line):return line.index==1).front().y-2
+		await _book_click(h,v,Vector2(50,38+gap))
+		h.check("blank between notes",true,is_instance_valid(v._field))
+		if not h.result().ok: return false
+		v._field.text = "Inserted"
+		await use._press(h,KEY_ENTER)
+		h.check("gap order",true,book.ids(scope,character).slice(0,3)==[first,first+1,3])
+		await _book_click(h,v,Vector2(50,39+v.lines[2].y))
+		h.check("wrapped hit",true,v._edit.get("id")==first and v._edit.action=="move" and v._cancel.has_focus())
+		if not h.result().ok: return false
+		if h.rendered: await h.capture(h.host,"journal-move")
+		await use._press(h,KEY_LEFT)
+		await use._press(h,KEY_ENTER)
+		var dest: int = v.lines.filter(func(line):return line.index==2).front().y
+		await _book_click(h,v,Vector2(50,39+dest))
+		h.check("move before destination",true,book.ids(scope,character).slice(0,3)==[first+1,first,3] and book.save_validate(book.snapshot(character,c.player_actor)).ok)
 		var old: WeakRef = weakref(v)
 		await use._press(h,KEY_E)
 		await h.frames(4)
 		h.check("released projection",true,old.get_ref()==null and owner.view==null)
 		_notebook_archive(h,book,prior)
+		if not h.result().ok: return false
+		var terrain := preload("res://tests/terrain_play_cases.gd").new()
+		var facts: Dictionary = book.entry(scope,character,first+1)
+		if not await terrain._place(h,48.5,612.0,0): return false
+		if not await course._settle_streets(h,"boundary"): return false
+		if not await terrain._walk(h,"leave town with notebook",Vector3.FORWARD,6.0,KEY_W,0): return false
+		await use._press(h,KEY_J)
+		v = owner.view
+		var place: String = c.status_info.public_place(scope,"en")
+		h.check("new place and time",true,place!="" and place!=facts.place and c.calendar.query().timestamp>facts.created)
+		h.check("moved order and original place",true,v.anchor()==["notebook",first+1,"note"] and v._record.header.contains(facts.place) and book.entry(scope,character,first+1)==facts)
+		await use._press(h,KEY_A)
+		v._field.text = "Outside town"
+		await use._press(h,KEY_ENTER)
+		h.check("public region on new note",true,v._record.header.contains(place) and book.entry(scope,character,first+2).place==place)
+		await use._press(h,KEY_ESCAPE)
 		return h.result().ok
 	var now: int = c.calendar.query().timestamp
 	var snapshot: Dictionary = c.randomness.snapshot()
 	if not loaded:
 		for i in 2:
-			await use._press(h,KEY_A)
+			if i==0: await _book_click(h,v,Vector2(65,65))
+			else: await use._press(h,KEY_A)
 			h.check("safe editor "+str(i),true,is_instance_valid(v._field) and v._field.has_focus())
 			if not h.result().ok: return false
 			v._field.text = "x".repeat(71)
@@ -377,23 +502,37 @@ func _notes(h, loaded: bool) -> bool:
 		h.check("cancelled edit",sample_text,book.read(scope,character,2))
 		await use._press(h,KEY_DELETE)
 		var stale: Dictionary = v._edit.duplicate(true)
+		h.check("stale session refused",false,book.change(v,stale.merged({"session":"retired"},true),"").ok)
+		h.check("wrong revision refused",false,book.change(v,stale.merged({"revision":-1},true),"").ok)
 		h.check("safe No",true,v._cancel.has_focus())
 		await use._press(h,KEY_ENTER)
 		await use._press(h,KEY_DELETE)
 		h.check("old confirmation refused",false,book.change(v,stale,"").ok)
-		await use._press(h,KEY_RIGHT)
+		await use._press(h,KEY_LEFT)
 		await use._press(h,KEY_ENTER)
+		h.expected.note = book.entry(scope,character,1)
+		h.expected.header = v._record.header
+		h.check("captured once",true,h.expected.note.created==now and h.expected.note.place!="" and h.expected.header.contains(h.expected.note.place))
 		h.check("delete second only",true,book.revision==3 and book.ids(scope,character)==[1])
 	else:
 		h.check("restored literal note",true,v._record.text==sample_text and book.ids(scope,character)==[1] and book.ids(scope,"alien").is_empty())
 		if h.rendered: await h.capture(h.host,"journal-notebook")
-		await use._press(h,KEY_F)
-		v._field.text = "éLOI [b] {player} .*?"
+		h.check("original facts after reload",true,book.entry(scope,character,1)==h.expected.note and v._record.header==h.expected.header)
+		_note_damage(h,book,prior)
+		await _book_click(h,v,Vector2(52,40),MOUSE_BUTTON_LEFT,Vector2(52,90))
+		h.check("mismatched release",true,v._edit.is_empty())
+		await _book_click(h,v,Vector2(52,40))
+		h.check("move defaults to No",true,v._edit.get("action")=="move" and v._cancel.has_focus())
+		if not h.result().ok: return false
+		if h.rendered: await h.capture(h.host,"journal-move")
 		await use._press(h,KEY_ENTER)
-		h.check("literal search",true,v.results and v.keys.size()==1 and v.visible_text.contains("Notebook"))
-		if h.rendered: await h.capture(h.host,"journal-search")
-		await use._press(h,KEY_ENTER)
-		h.check("result only navigates",true,not v.results and v.anchor()==["notebook",1,"note"] and v._edit.is_empty())
+		await _book_click(h,v,Vector2(52,90))
+		h.check("populated blank opens editor",true,is_instance_valid(v._field))
+		if not h.result().ok: return false
+		v._field.text = "Leave a light here"
+		await h.frames(3)
+		if h.rendered: await h.capture(h.host,"journal-add")
+		await use._press(h,KEY_ESCAPE)
 		await use._press(h,KEY_ENTER)
 		var typed := InputEventKey.new()
 		typed.keycode = KEY_K
@@ -408,12 +547,13 @@ func _notes(h, loaded: bool) -> bool:
 		if h.rendered: await h.capture(h.host,"journal-edit")
 		await use._press(h,KEY_ENTER)
 		h.check("edit once","Changed",book.read(scope,character,1))
-		await use._press(h,KEY_DELETE)
+		h.check("immutable header after edit",true,v._record.header==h.expected.header and book.entry(scope,character,1)==h.expected.note.merged({"text":"Changed"},true))
+		await _book_click(h,v,Vector2(50,45),MOUSE_BUTTON_RIGHT)
+		h.check("right button delete",true,v._edit.get("action")=="delete" and v._cancel.has_focus())
 		if h.rendered: await h.capture(h.host,"journal-delete")
-		await use._press(h,KEY_RIGHT)
+		await use._press(h,KEY_LEFT)
 		await use._press(h,KEY_ENTER)
 		h.check("explicit delete",true,book.revision==5 and book.ids(scope,character).is_empty())
-		v._clear()
 	h.check("observations inert",true,now==c.calendar.query().timestamp and memory==c.conversation.memory and snapshot==c.randomness.snapshot())
 	await use._press(h,KEY_ESCAPE)
 	h.check("closed",true,not is_instance_valid(owner.view) and c.gates.gameplay_input())
@@ -424,8 +564,6 @@ func _notes(h, loaded: bool) -> bool:
 	h.check("foreign character refused",true,c.provider.save_completion_validate({"payloads":fake,"selection":{"reference":{"identity":{"character":"foreign"}}}}).reason.contains("Notebook"))
 	h.check("foreign actor refused",false,book.save_validate_links({book.RECORD:other,"base/character":{"player":c.player_actor}}).ok)
 	h.check("required on capture",true,c.provider.save_capture_profile(scope)[book.RECORD].required and not c.provider.save_restore_profile({})[book.RECORD].required)
-	for damage in [{"revision":-1},{"last":9223372036854775807},{"schema":"other"},{"notes":[{"id":0,"text":"x"}]},{"notes":[{"id":1,"text":"x\ny"}]},{"notes":[{"id":1,"text":"x"},{"id":1,"text":"x"}]}]:
-		h.check("invalid notebook "+str(damage),false,book.save_validate(payload.merged(damage,true)).ok)
 	return h.result().ok
 
 # The normal Load above has already validated all participants. Isolate
@@ -448,6 +586,11 @@ func _notebook_archive(h, book: RefCounted, expected: Dictionary) -> void:
 	h.check("required valid empty payload",true,original.ok and manifest.records[book.RECORD].required and original.payloads[book.RECORD]==expected)
 	if not h.result().ok: return
 	var path: String = manifest.records[book.RECORD].path
+	var old := manifest.duplicate(true)
+	old.records[book.RECORD].schema = "personal-notes-v1"
+	var old_entries := entries.duplicate()
+	old_entries["manifest.json"] = Bundle.json_bytes(old)
+	h.check("v1 fails explicitly","unsupported_participant_version",codec.decode(Bundle.Zip.encode(old_entries).bytes,contracts,manifest.compatibility,identity).kind)
 	entries[path] = "{}".to_utf8_buffer()
 	h.check("damaged notebook","corrupt_required",codec.decode(Bundle.Zip.encode(entries).bytes,contracts,manifest.compatibility,identity).kind)
 	entries.erase(path)
