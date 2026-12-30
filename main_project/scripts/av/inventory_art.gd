@@ -129,7 +129,7 @@ func doll_source(file: String, record := 0) -> Dictionary:
 
 ## The compositor and CHAR preflight use the same media winners and
 ## native dimensions. Resolving sources does not build a paper doll.
-func appearance_sources(actor: Dictionary) -> Dictionary:
+func appearance_sources(actor: Dictionary, geographic_file := "") -> Dictionary:
 	var read: Dictionary = definitions.query("char.career","policy","stock")
 	if not read.ok: return {"ok":false,"reason":"Character appearance definitions unavailable."}
 	var appearance: Dictionary = read.record.value.races.get(actor.race,{}).get("appearance",{}).get(actor.gender,{})
@@ -147,17 +147,26 @@ func appearance_sources(actor: Dictionary) -> Dictionary:
 		appearance.background = actor.form.background
 		appearance.heads = actor.form.head
 		face = int(actor.form.face)
-	var background: Dictionary = doll_source(appearance.background)
+	var file: String = appearance.background if geographic_file.is_empty() or actor.has("form") else geographic_file
+	var background: Dictionary = doll_source(file)
 	var body: Dictionary = doll_source(appearance.body)
 	var clothed: Dictionary = doll_source(appearance.clothed)
 	var head: Dictionary = doll_source(appearance.heads,face)
 	for source in [background,body,clothed,head]:
 		if not source.ok: return {"ok":false,"reason":str(source.get("reason","Paper-doll source unavailable."))}
-	return {"ok":true,"background":background,"body":body,"clothed":clothed,"head":head,"face":face}
+	return {"ok":true,"background":background,"background_file":file,"body":body,"clothed":clothed,"head":head,"face":face}
 
 func paperdoll(core: RefCounted, context: Dictionary, equipment: Dictionary) -> Dictionary:
-	if doll_compositor == null: doll_compositor = preload("res://scripts/av/paperdoll_compositor.gd").new(self)
+	if doll_compositor == null:
+		doll_compositor = preload("res://scripts/av/paperdoll_compositor.gd").new(self)
+		core.retiring.connect(_retire_doll,CONNECT_ONE_SHOT)
 	return doll_compositor.compose(core,context,equipment)
+
+## The composition and item hits belong to one session. Decoded media
+## belong to the locked publication and are reusable until provider disposal.
+func _retire_doll(_scope: String) -> void:
+	if doll_compositor != null: doll_compositor.dispose()
+	doll_compositor = null
 
 func item_icon(record: Dictionary) -> Dictionary:
 	if record.get("money",{}).get("form")=="letter": return resolve("inventory.letter")
@@ -255,8 +264,7 @@ func dispose() -> void:
 		if is_instance_valid(player): player.stop(); player.queue_free()
 	_equip_voices.clear(); _equip_clips.clear(); equip_submissions = 0; last_equip_sound = ""
 	pickup_submissions = 0; last_pickup_target = ""
-	if doll_compositor != null: doll_compositor.dispose()
-	doll_compositor = null
+	_retire_doll("")
 	_doll_sources.clear()
 	_icons.clear()
 	_inventory_records.clear()

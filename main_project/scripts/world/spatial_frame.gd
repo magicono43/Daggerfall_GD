@@ -59,6 +59,19 @@ func context(scope: String) -> Dictionary:
 		current.terrain = _world.get_ref().residency.classification(current)
 	return current
 
+## Current political cell and actual footprint only. No terrain query, map
+## scan, discovery side effects or provisional destination during a crossing.
+func location_classification(scope: String) -> Dictionary:
+	var world: RefCounted = _world.get_ref()
+	if scope.is_empty() or _view.get("session") != scope or not world._source.is_empty(): return {}
+	var registry: RefCounted = world._assembly().registry
+	if _ticket != registry.content_ticket() or _view.region.is_empty(): return {}
+	var kind := -1
+	if not _view.town.is_empty():
+		var site: Dictionary = preload("res://scripts/world/talk_places.gd").geography(registry,_view.town)
+		kind = int(site.get("type",-1))
+	return {"region":int(_coverage.code)-128,"location_type":kind,"area":_view.area}
+
 ## Coverage is bound to a single published ticket and a single current pixel.
 static func resolve(registry: RefCounted, route: Dictionary, point: Dictionary, cached := {}, areas: RefCounted = null) -> Dictionary:
 	if not point.ok: return point

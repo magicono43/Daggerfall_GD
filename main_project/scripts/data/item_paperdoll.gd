@@ -17,6 +17,17 @@ static func validate(id: String, v: Dictionary) -> String:
 		previous.erase("protection_labels")
 		return validate(id,previous)
 	var field_count := 14+int(v.has("hand_order"))+int(v.has("equipped_records"))
+	if v.has("geographic_backgrounds"):
+		field_count += 1
+		if not v.geographic_backgrounds is bool or (v.geographic_backgrounds and not v.has("backgrounds")):
+			return "Geographic backgrounds require a boolean and, when enabled, a mapping."
+	if v.has("backgrounds"):
+		field_count += 1
+		var mapping: Variant = v.backgrounds
+		if not mapping is Dictionary or mapping.size()!=4 or not vector(mapping.get("regions"),62,0,8):
+			return "Expected one SCBG index per classic political region."
+		for place in ["town","dungeon","graveyard"]:
+			if not N.integer(mapping.get(place),0,8): return "Expected SCBG index 0 through 8 for "+place+"."
 	if v.size() != field_count or id != "paperdoll-"+str(v.get("layout")) or not Paths.valid_id(v.get("layout","")): return "Explicit paper-doll layout required."
 	var reason := preload("res://scripts/data/weapon_display.gd").validate_images(v.get("equipped_records",{}))
 	if not reason.is_empty(): return reason

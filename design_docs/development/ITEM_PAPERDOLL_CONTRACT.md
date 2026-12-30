@@ -28,8 +28,8 @@ fresh-start/SAVE readiness. See [execution evidence](evidence/IMP-018-PAPERDOLL-
 
 ## Ownership and definitions
 
-`CHAR.appearance_projection(session, actor)` returns only live scope/content,
-actor, birth race, gender and selected portrait identity. Unknown/retired scopes
+`CHAR.appearance_projection(session, actor)` returns live scope/content,
+actor, birth race, gender, selected portrait identity and any active form art. Unknown/retired scopes
 reject through the existing vital projection check. AV resolves appearance files
 from published `char.career:policy#stock` and the selected portrait's explicit
 classic record from `char.identity:policy#stock`. Unknown identities never default
@@ -45,6 +45,8 @@ record. The schema retains `item-equipment-v1`, kind `paperdoll`, provenance and
 | `origin` | Classic source-coordinate origin, stock `[200,8]` |
 | `size` | Native canvas dimensions, stock `[110,184]`, bounded to 65,536 pixels |
 | `background_crop` | Native background crop `[x,y,width,height]`, stock `[8,7,110,184]` |
+| `geographic_backgrounds` | Optional boolean. Stock enables it under [UI-013-D03](../design/GAMEPLAY_DECISIONS.md#ui-013-interview-decisions). False or absent retains race selection. |
+| `backgrounds` | Required when enabled. SCBG image ordinals 0–8 for `town`, `dungeon`, `graveyard` and 62 `regions` entries indexed by classic political ordinal. Patch the complete field. |
 | `waist` | Source body split in native pixels, stock 40 |
 | `morphologies` | Explicit race-to-construction-body morphology mapping |
 | `cloaks` | Ordered outermost-first interior selection slots |
@@ -59,6 +61,35 @@ race identities. Add/replace/patch precedence and contributor provenance remain
 the existing DATA contract. Presentation configuration cannot create equipment
 slots or bypass admission. Missing optional art/mappings use the neutral fallback
 and existing stable slot controls; incompatible art does not erase possessions.
+
+**December 30, 2026.** Active form art wins, including vampire 08 and transformed
+wolf or boar. Dormant infection leaves ordinary selection in effect. CHAR
+still preflights base and potential form art independently. At composition,
+WORLD supplies the current published political cell, area and location type
+within a known footprint. Missing geography, an invalid ordinal or disabled
+selection uses the mapped race background. Otherwise the first match wins
+among town (types 0, 1, 2, 3, 5, 6, 8, including contained buildings), dungeon,
+graveyard (type 12 in bounds) and region. An anchor or nearby site alone
+does not confer footprint membership. No movement polling, exploration grant,
+per-character setting or SAVE field. The [comparison](evidence/M3-PLAYTEST-01-L-2026-12-30.md)
+records the pinned DFU source, geographic default difference and limits.
+
+To restore racial art for ordinary forms, put this in a package with
+`data.item-equipment-v1` or a loose JSON override and relaunch.
+
+```json
+{"domain":"item.equipment","path":"profiles","operation":"patch",
+ "entries":[{"id":"paperdoll-stock","value":{"geographic_backgrounds":false}}]}
+```
+
+To change only the dungeon scene without affecting Argonian race art,
+assign a different SCBG index to `backgrounds.dungeon` in the complete map.
+Replacing `inventory.doll.scbg07i0.img.0` instead changes **all** uses of
+that file. Use a native 125×198 PNG and an explicit media export and target.
+A missing export or structurally invalid crop blocks publication. The
+selected PNG must still match native dimensions at use, and the compositor
+checks that the crop fits. Failure of optional art preserves the slot
+fallback. Required form preflight remains independent.
 
 ## Composition and source art
 
@@ -113,9 +144,10 @@ Item template/archive/style/dye mappings and the paper-doll layout remain DATA
 replaceable; trusted alternative inventory view factories remain supported.
 
 Only the bounded equipped set is inspected to form the cache signature. Scope,
-content, identity, layout, equipment revision and equipped visual signatures
+content, identity, location classification, layout, equipment revision and equipped visual signatures
 invalidate composition; unchanged focus/mode/refresh reuses it. The cache owns
-only presentation resources and is disposed with inventory art. It never copies
+only presentation resources. CORE retirement releases the composition and hit
+map. Provider disposal releases decoded media. It never copies
 the whole content catalog or reconstructs equipment to answer a pixel query.
 
 ## Interaction and limits

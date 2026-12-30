@@ -131,7 +131,7 @@ func prepare_title(audit: RefCounted) -> bool:
 	biography_case = audit.fixture.get("biography_case","")
 	creator.sandbox = sandbox
 	var c: RefCounted = host.controller
-	if stage not in ["created-read","traits-read","created-first","created-return","created-travel","created-market","created-changed"]:
+	if stage not in ["created-read","created-doll-read","traits-read","created-first","created-return","created-travel","created-market","created-changed"]:
 		if c.route != "mandatory_setup": return false
 		c.settings.effective["startup/show_setup"] = true
 		if stage=="created-failure":
@@ -677,7 +677,7 @@ func submit_game(retry := false) -> bool:
 	if not core.snapshot().ready: return false
 	OpeningCases.started(self)
 	if stage=="created-smoke" and opening_case=="": OpeningCases.probe_results(self)
-	if DisplayServer.get_name()!="headless" and stage.begins_with("created-"):
+	if DisplayServer.get_name()!="headless" and stage.begins_with("created-") and stage!="created-doll":
 		await creator.image(host,stage+"-playable.png")
 		await tap(KEY_K)
 		var journal: Control = core.quests.journal.view
@@ -1238,20 +1238,20 @@ func use_exterior_services() -> bool:
 		return attempt.ok and core.casting.crossing_ready()
 	return false
 
-func enter_from_outside(doors: RefCounted, departed: bool) -> bool:
+func enter_from_outside(doors: RefCounted, departed: bool, entry_only := false) -> bool:
 	var w: RefCounted = core.world
 	var events := []
 	w.crossing.finished.connect(func(r: Dictionary): events.append(r))
 	var sky: Dictionary = w._state.weather.groups.duplicate()
 	var original: String = w._state.visit.id
 	check("source matches history",departed,w._state.visit.reset_due_after_departure and not w.visit.dormant.is_empty())
-	for direction in (["enter"] if departed else ["enter","exit"]):
+	for direction in (["enter"] if departed or entry_only else ["enter","exit"]):
 		if direction=="exit" and not await doors._approach(): return false
 		var seen: bool = await doors._aim_door()
 		check("actual entrance target "+direction,true,seen)
 		if not seen: return false
 		if direction=="enter": await creator.image(host,"door.png")
-		if direction=="enter" and not departed and gate=="":
+		if direction=="enter" and not departed and gate=="" and not entry_only:
 			var source := possessions().duplicate(true)
 			var streams: Dictionary = core.randomness.snapshot().sources
 			w.visit.faults.after_assignment = true

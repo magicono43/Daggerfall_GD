@@ -5570,6 +5570,7 @@ The interview reply also included “3. Yes”. The interview contained two ques
 | --- | --- | --- | --- |
 | UI-013-D01 | 2026-11-16 | Confirmed | Use visible DFU-style stock action modes and paper doll with mouse, keyboard and controller access. Allow alternative modded interaction styles. User replied “1. Yes”. |
 | UI-013-D02 | 2026-11-16 | Confirmed | Use a separate Split/Move Quantity action and ordinary whole-stack transfer. User noted the DFU Ctrl+left-click pattern, verified in the transfer source as a Ctrl modifier. |
+| UI-013-D03 | 2026-12-30 | Confirmed | The user requested DFU's Geographic Background behavior by default in Inventory and Character Sheet. Active form art takes precedence. Retain race art for unavailable geography and layouts that disable geographic selection. |
 
 - **UI-013-A01 — 2026-11-16 — Approved.** The user replied “I approve” to the request to finalize Draft v1. The [UI-013 specification](systems/UI/UI-013.md) is finalized v1, including Ctrl+left-click for Split/Move Quantity and atomic whole-stack transfer.
 

@@ -43,15 +43,31 @@ func compose(core: RefCounted, context: Dictionary, equipment: Dictionary) -> Di
 		var inspected: Dictionary = core.items.inspect(context.session,entry.id)
 		if not inspected.ok: return inspected
 		appearances.append([entry.id,inspected.record.profile,inspected.record.visual])
-	var key := JSON.stringify([actor,context.layout,equipment.revision,appearances])
+	var place := {}
+	if not actor.has("form") and core.world != null:
+		place = core.world.spatial.location_classification(context.session)
+	var key := JSON.stringify([actor,context.layout,equipment.revision,appearances,place])
 	if key == _key: return _last
 	var started := Time.get_ticks_usec()
-	var result := build(core,context,equipment,actor)
+	var result := build(core,context,equipment,actor,place)
 	result["build_usec"] = Time.get_ticks_usec()-started
 	_key = key; _last = result; builds += 1
 	return result
 
-func build(core: RefCounted, context: Dictionary, equipment: Dictionary, actor: Dictionary) -> Dictionary:
+## Pinned PaperDoll.GetPaperDollBackground / PlayerGPS.IsPlayerInTown(true).
+## WORLD supplies a location type only for a committed footprint.
+static func geographic_file(policy: Dictionary, place: Dictionary) -> String:
+	if not policy.get("geographic_backgrounds",false): return ""
+	var mapping: Dictionary = policy.backgrounds
+	var region: int = place.get("region",-1)
+	if region < 0 or region >= mapping.regions.size(): return ""
+	var index: int = mapping.regions[region]
+	if place.location_type in [0,1,2,3,5,6,8]: index = mapping.town
+	elif place.area == "dungeon": index = mapping.dungeon
+	elif place.location_type == 12: index = mapping.graveyard
+	return "SCBG%02dI0.IMG" % index
+
+func build(core: RefCounted, context: Dictionary, equipment: Dictionary, actor: Dictionary, place := {}) -> Dictionary:
 	var art: RefCounted = _art.get_ref()
 	if art == null: return failure("Paper-doll art unavailable.")
 	var definitions: RefCounted = core.items.definitions
@@ -60,7 +76,7 @@ func build(core: RefCounted, context: Dictionary, equipment: Dictionary, actor: 
 	var policy: Dictionary = read.record.value
 	var overrides: Dictionary = policy.get("equipped_records",{})
 	if not policy.morphologies.has(actor.race): return failure("Character morphology is not mapped.")
-	var sources: Dictionary = art.appearance_sources(actor)
+	var sources: Dictionary = art.appearance_sources(actor,geographic_file(policy,place))
 	if not sources.ok: return sources
 	var background: Dictionary = sources.background
 	var body: Dictionary = sources.body
@@ -153,7 +169,8 @@ func build(core: RefCounted, context: Dictionary, equipment: Dictionary, actor: 
 			if index < 0: continue
 			var point := Rect2(x,y,1,1)
 			bounds[index] = bounds[index].merge(point) if bounds.has(index) else point
-	return {"ok":true,"texture":ImageTexture.create_from_image(final),"hits":_hits.duplicate(),"entries":_entries.duplicate(true),"bounds":bounds,"policy":policy,"morphology":body_id,"face":face,"layers":_layers.size(),"image":final,"interior":interior_slot,"draw_order":_layers.map(func(layer): return layer.slot),"diagnostics":diagnostics}
+	return {"ok":true,"texture":ImageTexture.create_from_image(final),"background_file":sources.background_file,
+		"hits":_hits.duplicate(),"entries":_entries.duplicate(true),"bounds":bounds,"policy":policy,"morphology":body_id,"face":face,"layers":_layers.size(),"image":final,"interior":interior_slot,"draw_order":_layers.map(func(layer): return layer.slot),"diagnostics":diagnostics}
 
 func dispose() -> void:
 	_last.clear(); _layers.clear(); _entries.clear(); _hits.clear(); _surface = null; _art = null

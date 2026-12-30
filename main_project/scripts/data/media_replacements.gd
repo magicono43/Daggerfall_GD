@@ -190,7 +190,9 @@ func validate_references(resources: Dictionary) -> Array:
 					reason = "%s requires at least %dx%d pixels for its fixed crops." % [id,bounds.x,bounds.y]
 			if not reason.is_empty():
 				var source: Dictionary = record.fields.asset
-				issues.append({"source":id,"reason":reason,"token":source.token,"omittable":not str(source.provider).begins_with("@shipped/")})
+				# A later patch to another field does not own the asset reference.
+				issues.append({"source":id,"reason":reason,"token":source.token,"omittable":not str(source.provider).begins_with("@shipped/"),
+					"field":"asset","provider":{"provider":source.provider,"file":source.file,"version":source.version}})
 	return issues
 
 ## Narrow reference-validation seam. Reuses the already decoded candidate image;

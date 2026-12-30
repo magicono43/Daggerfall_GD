@@ -1,13 +1,13 @@
 # M3 human playtest 01 · Agent assignments
 
-December 28, 2026 · Repository reviewed at `db48f667` · **13 assignments covering 18 player observations. Assignments A through J are complete and 3 remain open.** The numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). [M3 stays open for playtesting](../MILESTONES.md#m3) and M4 is on hold.
+December 28, 2026 · Repository reviewed at `db48f667` · **13 assignments covering 18 player observations. Assignments A through K are complete and 2 remain open.** The numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). [M3 stays open for playtesting](../MILESTONES.md#m3) and M4 is on hold.
 
 ## How to assign the work
 
 Give one agent one letter and the shared rules below. Use the original item numbers in results. Each checkbox is independently reviewable. Copy this instruction and substitute the letter you want.
 
 ```text
-Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follow the shared rules and carry out assignment K only. Check current code and evidence first. Fix confirmed in-scope defects and implement the requested changes for that assignment. Preserve investigation-only limits. End with focused verification, a mod support review and a short manual retest.
+Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follow the shared rules and carry out assignment L only. Check current code and evidence first. Fix confirmed in-scope defects and implement the requested changes for that assignment. Preserve investigation-only limits. End with focused verification, a mod support review and a short manual retest.
 ```
 
 | Order | Assignment | Reports | First decision |
@@ -22,11 +22,11 @@ Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follo
 | Complete | [H · Dungeon automap](#h-dungeon-automap) | 14a, c, d, e | Start, note editor and camera accepted. Door display unchanged. |
 | Complete | [I · Journal and notebook](#i-journal-and-notebook) | 8, 9 | [Four views, dated notes and HUD messages](../evidence/M3-PLAYTEST-01-I-2026-12-29.md) |
 | Complete | [J · Parchment and skill text](#j-parchment-and-skill-text) | 6, 7 | [Fitting Info and seven-pixel skill rows](../evidence/M3-PLAYTEST-01-J-2026-12-30.md) |
-| In review | [K · Book reader](#k-book-reader) | 10 | [Continuous stock reader, illustrated flow and optional pages](../evidence/M3-PLAYTEST-01-K-2026-12-30.md) |
+| Complete | [K · Book reader](#k-book-reader) | 10 | [Continuous stock reader, illustrated flow and optional pages](../evidence/M3-PLAYTEST-01-K-2026-12-30.md) |
+| Review | [L · Paperdoll background](#l-paperdoll-background) | 12 | [Geographic default and doorway comparison](../evidence/M3-PLAYTEST-01-L-2026-12-30.md) |
 | Next | [M · Two UI removals](#m-two-ui-removals) | 11, 15 | Small independent cleanup |
-| Then | [L · Paperdoll background](#l-paperdoll-background) | 12 | Compare matching race, form and settings |
 
-**Coordination.** The user selected K next. Preserve J’s Inventory Info popup, I’s journal and G’s focus behavior. Keep F’s shortcut handling in M. Use separate working copies or agree on file ownership. Serialize timing, desktop focus and rendered input.
+**Coordination.** The user selected L next. Preserve K’s reader, J’s Inventory Info and skill text, and G’s focus behavior. Keep F’s shortcut handling in M. Use separate working copies or agree on file ownership. Serialize timing, desktop focus and rendered input.
 
 ### Shared rules for every assignment
 
@@ -160,12 +160,16 @@ notebook rejects declared text-only v1 saves.
 
 [Standalone implementation prompt for Assignment K](M3-PLAYTEST-01-K-BOOK-READER-PROMPT.md)
 
-**2026-12-30, ready for player review.** [Report 10 evidence and retest](../evidence/M3-PLAYTEST-01-K-2026-12-30.md) cover the eight supplied DFU views, bounded 24-unit steps, mouse focus, publication and fresh-process restores. The acceptance box remains open.
+**User confirmed Assignment K complete on December 30, 2026 EST through `4572dba5`.** [Report 10 evidence and retest](../evidence/M3-PLAYTEST-01-K-2026-12-30.md) cover the eight supplied DFU views, bounded 24-unit steps, mouse focus, publication and fresh-process restores.
 
-- [ ] **10 · Make continuous scrolling the stock reader.** DFU `DaggerfallBookReaderWindow.cs` clips one continuous document. Its arrows call `ScrollBook` with a 24-unit increment. Match direction, wheel, keys, repeat behavior, limits and sound timing. Keep paged reading as a validated mod option. Record the player's change to [UI-014-D01](../../design/systems/UI/UI-014.md).
+- [x] **10 · Make continuous scrolling the stock reader.** DFU `DaggerfallBookReaderWindow.cs` clips one continuous document. Its arrows call `ScrollBook` with a 24-unit increment. Match direction, wheel, keys, repeat behavior, limits and sound timing. Keep paged reading as a validated mod option. Record the player's change to [UI-014-D01](../../design/systems/UI/UI-014.md).
 - Trace `ui/reading_view.gd` pagination, painting, input and resume through `world/readables.gd` and `data/readables.gd`. Preserve custom images, aspect ratios, inline placement, passage anchors, localization, access rules and return to the originating inventory. Test a long stock book, short book and illustrated mod spanning a former page boundary. Scroll both ways, resize, close, reopen and cold-load. Use `readable_cases.gd` and `reading_inventory_cases.gd`. Check bounded rendering cost and ensure journal controls stay independent.
 
 ## L Paperdoll background
+
+[Standalone implementation prompt for Assignment L](M3-PLAYTEST-01-L-PAPERDOLL-BACKGROUND-PROMPT.md)
+
+**December 30, 2026 · Awaiting player acceptance.** The user supplied four DFU Inventory screenshots and explicitly requested Geographic Background on by default. This supersedes the prompt's race-default and proposal-only instructions below. [Report 12 evidence and retest](../evidence/M3-PLAYTEST-01-L-2026-12-30.md) cover the forest outside, stairs inside, shared Character Sheet, overrides and restore.
 
 - [ ] **12 · Investigate the PH backdrop with matched settings.** DFU `Game/UserInterface/PaperDoll.cs` → `GetPaperDollBackground` consults `EnableGeographicBackgrounds`, **false** in [pinned defaults](../../../reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Resources/defaults.ini.txt). Normally the race template supplies the image. The enabled branch checks region validity, town, dungeon (`SCBG07I0.IMG`), graveyard and region. A transformation can override the background first.
 - Compare the same race, form, equipment, screen and crop in PH and outside. Check `av/inventory_art.gd` → `appearance_sources`, `av/paperdoll_compositor.gd` and [paperdoll data](../../../main_project/content/items/paperdoll.json). Verify character sheet and inventory, including equipment changes. Extend the shared compositor check in `ph_character_sheet_cases.gd`. Fix a proven source, crop or refresh mismatch. If this is the optional DFU setting, report the comparison and propose the option separately. Avoid forcing the dungeon image globally.

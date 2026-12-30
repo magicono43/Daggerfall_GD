@@ -276,7 +276,12 @@ func check_katana() -> void:
 	if stage == "katana-mod":
 		var display: Dictionary = core.items.definitions.query("item.equipment","profiles","weapon-display").record
 		check("Loose override clears installed image",["@loose",{}],[display.fields.inventory_records.provider,display.value.inventory_records])
+	# The survey anchor is directly above the loot. Restore fixture input
+	# before stepping back, since open_target restores it only after movement.
+	if shell._focus_hold != 0: shell.focus_changed(true)
+	await host.get_tree().process_frame
 	key(KEY_S,true); await frames(16); key(KEY_S,false); await frames(3)
+	observations.katana_aim = {"eye":shell.view.combat_aim(core.snapshot().session).origin,"source":r.placement}
 	if not await open_target(Vector3(r.placement[0],r.placement[1]+0.12,r.placement[2])): return
 	var ui: RefCounted = shell.inventory_view
 	var art: RefCounted = host.controller.providers.inventory_art

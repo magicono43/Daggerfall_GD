@@ -1,4 +1,5 @@
 extends "res://tests/ph_geometry_cases.gd"
+const Backdrop = preload("res://tests/paperdoll_review.gd")
 ## Scoped real PH integration through the ordinary stock controls.
 func press(code: Key) -> void:
 	key(code,true); await frames(2); key(code,false); await frames(2)
@@ -60,6 +61,8 @@ func install_sheet() -> void:
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
 	var review: RefCounted
+	if stage.begins_with("doll-"):
+		return await Backdrop.new().review(self,fixture)
 	if stage.begins_with("review"):
 		review = preload("res://tests/character_sheet_mod_review.gd").new(); review.install(self)
 	if stage in ["mod","invalid","factory","skill-mod"]: install_sheet()
@@ -93,14 +96,27 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("large finer quantum floors without multiplication overflow",9007199254740,preload("res://scripts/ui/character_sheet_model.gd").kilograms(9007199254740991,1000000))
 		# Complete real adapter/content composition; one demanding job at a time
 		# for this observational point-read measurement. No invented time budget.
+		var art: RefCounted = host.controller.providers.inventory_art
+		observations.art_before = art.measurements.duplicate()
 		var started := Time.get_ticks_usec()
 		var first: Dictionary = preload("res://scripts/ui/character_sheet_model.gd").read(shell)
+		var warm := Time.get_ticks_usec()
+		observations.cold = [warm-started,first.pose.get("build_usec"),art.measurements.duplicate(),art._doll_sources.keys()]
 		var builds: int = host.controller.providers.inventory_art.doll_compositor.builds
 		var reads_ok: bool = first.ok
 		for i in 100: reads_ok = preload("res://scripts/ui/character_sheet_model.gd").read(shell).ok and reads_ok
+		observations.warm = [Time.get_ticks_usec()-warm,art.measurements.duplicate(),builds]
+		check("repeat sheet reads do not decode again",observations.cold[2],art.measurements)
 		observations.point_queries = {"count":101,"elapsed_usec":Time.get_ticks_usec()-started,"residents":core.enemies.sensory_roster(scope).size(),"content":core.actors.definitions.content_ticket()}
 		check("real repeated sheet reads remain current",true,reads_ok)
 		check("repeated reads reuse current paper-doll composition",builds,host.controller.providers.inventory_art.doll_compositor.builds)
+		var place: Dictionary = core.world.spatial.location_classification(scope)
+		started = Time.get_ticks_usec()
+		for i in 100:
+			var current: Dictionary = core.world.spatial.location_classification(scope)
+			if current!=place: reads_ok = false
+		observations.place_100_us = Time.get_ticks_usec()-started
+		check("stable WORLD input",true,reads_ok and place.get("region")==17 and place.get("area")=="dungeon")
 	if stage == "factory": sheet_factory.fail_after_probe = true
 	await press(KEY_N)
 	if stage == "factory":
@@ -125,6 +141,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("actual name reaches sheet",core.actors.sheet_projection(scope,core.player_actor).identity.name,view._values.name.text)
 	check("fatigue uses owner scale",str(int(view.model.facts.current.fatigue/view.model.facts.fatigue_scale))+"/"+str(int(view.model.facts.maximum.fatigue/view.model.facts.fatigue_scale)),view._values.fatigue.text)
 	check("equipment paper-doll reuses inventory compositor",true,view.model.pose.get("ok",false) and view._canvas.has_node("PaperDoll"))
+	if stage in ["logic","preview"] and view.model.pose.get("ok",false):
+		Backdrop.stock(self,view.model.pose)
 	check("real gold available",true,view.model.money.get("ok",false) and view.model.values.gold != "?")
 	check("real encumbrance available",false,view.model.values.encumbrance.contains("?"))
 	check("mouse mode starts without focus border",0,view.buttons.history.get_theme_stylebox("focus").border_width_left)

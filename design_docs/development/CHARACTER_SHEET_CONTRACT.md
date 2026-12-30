@@ -30,7 +30,9 @@ The stock view displays external `INFO00I0.IMG` through media target
 sampling. Higher-resolution replacement images still occupy that logical frame.
 No original pixels are bundled. Current race/gender/head/equipment use the exact
 existing Inventory art/compositor and `inventory.doll.*` media replacement targets;
-the same actor appearance/layout/equipment revision selects the same pose. The
+the same actor appearance, layout, equipment and [geographic context](ITEM_PAPERDOLL_CONTRACT.md#ownership-and-definitions)
+select the same pose. Under UI-013-D03, opening the sheet or returning from
+Inventory uses the current background with active form art taking priority. The
 sheet omits Inventory's armor-value overlays and equipment hit actions.
 The default `doll` rectangle is [200, 8, 110, 184] in native pixels.
 This displays the shared texture at its native aspect ratio. A package
