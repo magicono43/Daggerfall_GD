@@ -209,10 +209,14 @@ func _open(shell: RefCounted, owner: Object, target: Dictionary, edition: Dictio
 	if not opened.ok: view.retire()
 	return opened
 
-func remember(view: Control, index: int) -> bool:
-	if not is_instance_valid(_view) or view != _view or not view.current() or not view.edition.has("work"): return false
-	if index < 0 or index >= view.pages.size() or absi(index-view.page) != 1: return false
-	_set_passage(_world.get_ref()._state.knowledge,view.edition,view.pages[index])
+func remember(view: Control, delta: int, destination: int) -> bool:
+	var world: RefCounted = _world.get_ref()
+	if world == null or not is_instance_valid(_view) or view != _view or not view.current(): return false
+	if view.shell.core.world != world or view.scope != world._scope or not view.edition.has("work") or view.edition.has("letter"): return false
+	if destination < 0 or destination != view._pending_distance or destination != view.destination(delta) or destination == (view.scroll_offset if view.scrolling else view.page): return false
+	var point: Dictionary = view.passage(destination)
+	if not Data.IDs.valid_id(point.get("anchor")) or not N.integer(point.get("line"),0,262144): return false
+	_set_passage(world._state.knowledge,view.edition,point)
 	return true
 
 static func _set_passage(knowledge: Dictionary, ed: Dictionary, page: Dictionary) -> void:

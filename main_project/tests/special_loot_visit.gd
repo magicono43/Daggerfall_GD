@@ -21,20 +21,24 @@ static func _stage(id: String, count := 1) -> Dictionary:
 	return {"id":id,"pool":id,"mode":"guaranteed","count":count,"chance":100,"provenance":PROVENANCE}
 
 func install(mods: RefCounted, mode: String) -> bool:
-	if mode != "special-items" and not mode.begins_with("book-info") and not load("res://tests/enchanted_inventory_cases.gd").install(mods): return false
+	if mode != "special-items" and not mode.begins_with("book-") and not load("res://tests/enchanted_inventory_cases.gd").install(mods): return false
 	var root: String = mods.root.path_join("Mods/SpecialLoot")
 	var manifest := {"manifest_version":1,"id":KEY,"name":"Special loot course","version":"1.0.0",
 		"capabilities":["data.loot-v1"],"content":["add.json","profiles.json"]}
 	var pools := []
 	var stages := []
 	if mode == "book-info-mod" and not Reading.install_info(mods): return false
-	if mode.begins_with("book-info"):
+	if mode.begins_with("book-"):
 		forced.clear()
-		for profile in Reading.INFO_BOOKS:
+		var profiles := Reading.INFO_BOOKS
+		if mode.begins_with("book-reader-"):
+			profiles = ["book-61","book-42","book-0","book-8"]
+			if mode not in ["book-reader-stock","book-reader-load"] and not Reading.install(mods,mode): return false
+		for profile in profiles:
 			pools.append(_pool("sample-"+profile,profile))
 			stages.append(_stage("sample-"+profile))
 	for name: String in BASES:
-		if mode.begins_with("book-info") and name not in ["recipe","dose","candle"]: continue
+		if mode.begins_with("book-") and name not in ["recipe","dose","candle"]: continue
 		pools.append(_pool("sample-"+name,BASES[name]))
 		if name != "dose": stages.append(_stage("sample-"+name,3 if name == "candle" else 1))
 	if mode == "quick-loose":
@@ -300,6 +304,10 @@ func setup(h) -> bool:
 			if row.profile == "book-84" and await _take(h,pile.id,row):
 				return await _reading.entry(h,row)
 		return false
+	if h.stage.begins_with("book-reader-"):
+		for row: Dictionary in rows:
+			if row.kind=="book" and not await _take(h,pile.id,row): return false
+		return await load("res://tests/book_reader_cases.gd").new().books(h)
 	if h.stage.begins_with("book-info"):
 		for row: Dictionary in rows:
 			if row.profile in Reading.INFO_BOOKS or row.profile in [BASES.recipe,BASES.candle]:

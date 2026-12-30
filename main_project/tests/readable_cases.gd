@@ -64,7 +64,7 @@ class MapPeers:
 	var definitions: RefCounted
 	var source_rng: RefCounted
 	var work := {}
-	var _state := {"location":"packs/test#one","knowledge":{"discovered":true,"map_records":[]}}
+	var _state := {"area":{},"location":"packs/test#one","knowledge":{"discovered":true,"map_records":[]}}
 	var refused := true
 	var spent := 0
 	var rule := {"fixed":"","include":[],"hidden":[],"region":"current","kind":"map","consume":true}
@@ -137,14 +137,15 @@ func _initialize() -> void:
 	if check("source available",ready.ok and classic.activate(ready).ok):
 		data.classic = classic
 		if check("adapter registration",registry.register_adapter(data,"",[]).ok):
-			_test()
+			if args.size()==3 and args[2]=="reader": _reader()
+			else: _test()
 	if good and args.size() == 3 and args[2] == "preview": await _preview()
 	classic.dispose()
 	registry.dispose()
 	OS.remove_logger(monitor)
 	check("no script errors interrupted a case",monitor.error_count() == 0)
 	var report := {"ok":good,"fixture":"readable-owner-v1","engine":Engine.get_version_info(),"checks":checks,"observations":observations}
-	var out := FileAccess.open(run_root.path_join("reading-preview.json" if args.size() == 3 else "reading-owner.json"),FileAccess.WRITE)
+	var out := FileAccess.open(run_root.path_join("reader.json" if args.size()==3 and args[2]=="reader" else "reading-preview.json" if args.size() == 3 else "reading-owner.json"),FileAccess.WRITE)
 	if out == null: quit(2); return
 	out.store_string(JSON.stringify(report,"  "))
 	out.close()
@@ -198,6 +199,130 @@ func _preview() -> void:
 func contribution(base: Dictionary, entries: Array, provider: String, operation := "patch") -> Dictionary:
 	var bytes := JSON.stringify({"domain":Data.DOMAIN,"path":"catalog","entries":entries,"operation":operation}).to_utf8_buffer()
 	return registry.apply_contribution(base,bytes,{"provider":provider,"file":"books.json","root":"controlled","version":"1.0.0","token":provider+"-books"})
+
+func _reader() -> void:
+	var bundle: Dictionary = data.bundled_contributions()[0]
+	var shipped := registry.apply_contribution({},bundle.bytes,{"provider":"@shipped/"+Data.VERSION,"file":bundle.file,"root":bundle.root,"version":Data.VERSION})
+	if not check("published stock",shipped.ok): return
+	var resources: Dictionary = shipped.resources
+	var rows: Dictionary = resources[Catalog].records
+	for key in rows.keys():
+		if key.begins_with("book-") and key not in ["book-0","book-42","book-61"]: rows.erase(key)
+	var profiles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/readables.json"))
+	var records := {}
+	for entry in profiles.entries:
+		if rows.has(entry.id) or entry.value.type=="map":
+			records[entry.id] = {"identity":{"record":entry.id},"value":entry.value,"fields":{},"winner":{"provider":"@shipped/fixture"}}
+	resources["item.construction:profiles"] = {"records":records}
+	data.begin_candidate(null,1,registry)
+	if not check("reader references",data.validate_references(resources).is_empty()): return
+	data.finish_candidate(resources,true)
+	var stock := data.point_query(1,{"op":"layout"})
+	check("omitted settings",stock.mode=="scroll" and stock.scroll_step==24)
+	var config := {"mode":"paged","scroll_step":16,"journal":{"view":"paper"}}
+	var package := contribution(resources,[{"id":"reader","value":config}],"reader.review")
+	if not check("installed settings",package.ok): return
+	var prior: Dictionary = package.resources[Catalog].records.reader.value.duplicate(true)
+	for bad in [{"mode":"fast"},{"scroll_step":0},{"scroll_step":65},{"scroll_step":2.25},{"scroll_step":"6"},{"scroll_step":true}]:
+		var reject := contribution(package.resources,[{"id":"reader","value":bad}],"bad.reader")
+		check("reject "+str(bad),not reject.ok and reject.provider.provider=="bad.reader" and package.resources[Catalog].records.reader.value==prior)
+	var retry := contribution(package.resources,[{"id":"reader","value":{"mode":"scroll"}}],"@loose")
+	if not check("corrected loose settings",retry.ok): return
+	data.begin_candidate(null,9,registry)
+	var ok := data.validate_references(retry.resources).is_empty()
+	data.finish_candidate(retry.resources,ok)
+	var profile := data.point_query(9,{"op":"layout"})
+	check("independent step and journal survive",ok and profile.mode=="scroll" and profile.scroll_step==16 and data.point_query(9,{"op":"journal"}).profile.view=="paper")
+	registry._active = {"resources":{Catalog:resources[Catalog]}}
+	var compatibility := registry.item_persistence_compatibility()
+	registry._active.resources[Catalog] = retry.resources[Catalog]
+	check("mode and step outside gameplay lock",registry.item_persistence_compatibility()==compatibility)
+	registry._active = {}
+	var art := preload("res://scripts/av/creation_art.gd").new()
+	art.classic = classic
+	observations.layouts = {}
+	for id in ["book-0","book-61","book-42"]:
+		var ed := data.point_query(9,{"op":"edition","id":id,"locale":"fr"})
+		if not check("complete explicit source "+id,ed.ok and ed.locale=="@source"): return
+		_layout(id,ed,art)
+		var reader := Reader.new()
+		reader._fonts(art,false)
+		reader.edition = ed
+		reader.scrolling = true
+		if not check("continuous "+id,reader._paginate() and reader.pages.size()==1): return
+		var flow: Array = reader.pages[0].elements
+		var joined := ""
+		for row in flow: joined += row.text
+		var expected := ""
+		for section in ed.sections: expected += "".join(section.lines)
+		check("each source run once "+id,joined==expected)
+		observations[id] = [reader.limit,flow[0].y,flow[1].y,flow[2].y,flow[4].y,reader._size(reader._font),reader._size(reader._title_font)]
+		if id=="book-61": check("History layout",flow[0].y==21 and flow[4].y==133 and flow[5].center)
+		if id=="book-42": check("Pelagius layout",flow[0].y==21 and flow[2].y==91 and not flow[2].center)
+		check("signed turn thresholds",[reader._cue(216),reader._cue(240),reader._cue(384),reader._cue(408)]==[0,-1,-1,-2])
+		reader.scroll_offset = reader.limit-1
+		check("bounded final step",reader.destination(1)==reader.limit and reader.destination(2)==-1)
+		reader.free()
+	for count in [1,22,23]:
+		var view := Reader.new()
+		view._fonts(art,false)
+		view._body.size.y = 154
+		view.scrolling = true
+		view.edition = {"sections":[{"anchor":"one","text":"a\n".repeat(count)}]}
+		check("short, exact and partial "+str(count),view._paginate() and view.destination(1)==(7 if count==23 else 0))
+		view.free()
+	_reflow(art)
+	art.dispose()
+	_illustrations(resources)
+	_custom_layout(resources)
+	_tests_for_locales(resources,records.size())
+
+func _reflow(art: RefCounted) -> void:
+	# A single authored paragraph, longer than 24 complete screens.
+	var edition := {"work":{"record":"example"},"edition":"one","locale":"en",
+		"sections":[{"anchor":"first","text":"A distant beacon. ".repeat(1600)}]}
+	var views := []
+	for width in [300,180,240]:
+		var view := Reader.new()
+		view._fonts(art,false)
+		view.scrolling = width!=180
+		view._body.size.x = width
+		view.edition = edition
+		check("layout "+str(width),view._paginate())
+		views.append(view)
+	var wide: Control = views[0]
+	var paged: Control = views[1]
+	var narrow: Control = views[2]
+	var mark: Dictionary = wide.passage(2184).merged({"edition":"one","work":edition.work})
+	var page := Reader.resume(paged.pages,mark,edition)
+	check("scroll to counted page",page>0 and paged.pages[page].line<=mark.line and paged.pages[page+1].line>mark.line)
+	var saved: Dictionary = paged.passage(page).merged({"edition":"one","work":edition.work})
+	var at: int = narrow.restored_offset(saved)
+	var row: Dictionary = narrow.passage(at)
+	check("page to narrower scroll",at>0 and row.line<=saved.line and row.line+row_text_length(narrow,at)>saved.line)
+	check("over 24 screens, same final words",narrow.limit>24*159 and narrow.pages[0].elements.back().text.ends_with("beacon. "))
+	mark.edition = "two"
+	check("explicit correspondence uses start",narrow.restored_offset(mark)==0)
+	mark.anchor = "classic-305"
+	check("no synthetic cross-edition mapping",Reader.resume([{"anchor":"classic-305","line":0}],mark,edition)==-1)
+	for view in views: view.free()
+	# A plate's caption is displayed before the prose but has a higher
+	# source offset. Page starts alone would resume at the last prose page.
+	var plate := Reader.new()
+	plate._fonts(art,false)
+	plate._textures["sample#beam"] = ImageTexture.create_from_image(Image.create(120,60,false,Image.FORMAT_RGBA8))
+	edition.sections[0]["image"] = {"provider":"sample","key":"beam","caption":"A light","standalone":true}
+	plate.edition = edition
+	check("plate layout",plate._paginate())
+	var caption: Dictionary = plate.pages[0].elements[1]
+	var saved_caption := {"work":edition.work,"edition":"one","anchor":"first","line":caption.line}
+	check("scroll caption to paged plate",Reader.resume(plate.pages,saved_caption,edition)==0)
+	saved_caption.line = 1
+	check("prose after plate",Reader.resume(plate.pages,saved_caption,edition)==1)
+	plate.free()
+
+func row_text_length(view: Control, at: int) -> int:
+	return view.pages[0].elements[view._row_at(at)].text.length()
 
 func _test() -> void:
 	var bundle: Dictionary = data.bundled_contributions()[0]
@@ -576,7 +701,7 @@ func _building_arrival(peers: MapPeers) -> void:
 	invalid.discovery.buildings.values()[0].layout.package = "other"
 	check("originating layout cannot be replaced by same name",not World.validate(peers,invalid).ok)
 
-func _tests_for_locales(resources: Dictionary) -> void:
+func _tests_for_locales(resources: Dictionary, expected_missing := 91) -> void:
 	var image := {"provider":"extra","key":"sketch","required":true,"standalone":true,"alt":"An engraving","caption":"The gate"}
 	var book := {"title":"One","author":"Reader","sections":[{"anchor":"intro","text":"Opening"}]}
 	var unusable := {"title":"Translated","author":"","sections":[{"anchor":"intro","text":"Text","image":image}]}
@@ -608,7 +733,7 @@ func _tests_for_locales(resources: Dictionary) -> void:
 	check("retiring a candidate leaves earlier input intact",Data.keys(resources[Catalog].records.reader.value.messages,Data.MESSAGES))
 	var replaced := contribution(resources,[{"id":"reader","value":resources[Catalog].records.reader.value}],"bad-replacement","replace")
 	var issues: Array = Data.issues(replaced.resources) if replaced.ok else []
-	if not check("replacement removing a shipped work is omittable",issues.size() == 91 and issues.all(func(issue: Dictionary): return issue.omittable and issue.token == "bad-replacement-books")):
+	if not check("replacement removing a shipped work is omittable",issues.size() == expected_missing and issues.all(func(issue: Dictionary): return issue.omittable and issue.token == "bad-replacement-books")):
 		print(issues.slice(0,1) if replaced.ok else replaced)
 	registry._active = {"resources":{Catalog:resources[Catalog]}}
 	var compatibility: Dictionary = registry.item_persistence_compatibility()

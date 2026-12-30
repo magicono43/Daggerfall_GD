@@ -12,7 +12,7 @@ item identity and revision. MOVE checks the original remote lease ID and
 context, then revalidates reach and access through `lease_current`. The
 reading window remains scoped to that inventory. Losing access invalidates
 the window and denies new bookmark changes. Closing returns to the valid
-originating pane. No transfer, pickup side effect or item delivery occurs.
+originating pane. [Report 10](evidence/M3-PLAYTEST-01-K-2026-12-30.md) applies the same live checks to each scroll or page step. A placed bookcase rechecks the physical target, current property authority and membership without opening a container. Denied movement leaves the previous character passage intact. No transfer, pickup side effect or item delivery occurs.
 
 Discovery maps require carried custody. Use resolves the declared map rule
 and current region against the [geographic index](../../main_project/content/geography/PROVENANCE.md).

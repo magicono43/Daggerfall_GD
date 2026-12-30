@@ -364,7 +364,7 @@ static func setup(h, repair := false) -> bool:
 		policy.slots[CLERK_OVERRIDE].poses = [[0,0,0]]
 		policy.slots[INN_PERSON].erase("name")
 		policy.slots[INN_PERSON].bank = FAMILY
-	if h.stage=="town-placed-hours":
+	if h.stage in ["town-placed-hours","town-placed-book","town-placed-book-read"]:
 		loose.entries[0].value.placed.fixtures["packs/inn.staff#case"].members = true
 		policy.slots[CLERK_OVERRIDE].presence = [6,23]
 	if h.stage=="town-placed-block":
@@ -407,7 +407,7 @@ static func published(h) -> void:
 	var query := {"op":"placed","host":HOST,"room":[SITE,SITE,"placement-00003","building-0014","general-store"],"region":"packs/classic#region-17"}
 	var result: Dictionary = registry.point_query("world.arrivals",query)
 	var ticket: int = registry.content_ticket()
-	h.check("loose membership wins only",true,result.fixtures["record-00650"].members==(h.stage=="town-placed-hours") and result.fixtures["record-00650"].work=="book-0" and result.fixtures["record-00651"].role=="storage")
+	h.check("loose membership wins only",true,result.fixtures["record-00650"].members==(h.stage in ["town-placed-hours","town-placed-book","town-placed-book-read"]) and result.fixtures["record-00650"].work=="book-0" and result.fixtures["record-00651"].role=="storage")
 	var clerk: Dictionary = result.get("slots",{}).get(CLERK,{})
 	var art: Variant = {"provider":"inn.staff","key":"pin","type":"image"} if h.stage=="town-placed-block" else [184,2]
 	h.check("installed fields and later loose art",true,clerk.get("bank")==FAMILY and Policy.N.equal_input(clerk.art,art) and clerk.service.providers==["original","deputy"])
@@ -491,6 +491,9 @@ func outside(h) -> void:
 	if h.stage=="town-placed-block":
 		h.check("exact exported image",Vector2(22,64),room.rows[CLERK].sprite.texture.get_size())
 		h.check("ordered fallback and optional absence",true,room.rows[CLERK].point==room.rows[CLERK].anchor and not room.rows[EXTRA_PERSON].active and room.rows[EXTRA_PERSON].body.collision_layer==0 and h.core.world._assembly()._committed.occupants.size()==1)
+		return
+	if h.stage=="town-placed-book":
+		await cabinet(h,false)
 		return
 	if h.stage=="town-placed-hours":
 		await _hours(h)
@@ -690,6 +693,45 @@ func _advance(h, duration: int, cause: String) -> bool:
 	activity = {}
 	return h.result().ok
 
+func cabinet(h, restored: bool) -> void:
+	var c: RefCounted = h.core
+	var w: RefCounted = c.world
+	h.check("no automatic open",false,is_instance_valid(w.readables._view))
+	if not _bind(h): return
+	h.check("reading permission owner",true,w.fixtures.bind(c.provider,c.gates.session,property))
+	if not h.result().ok: return
+	await _aim_fixture(h,"record-00650")
+	var before: int = c.items.inventory_revision()
+	property.member = true
+	property.version += 1
+	await _click(h,KEY_2)
+	var book: Control = w.readables._view
+	h.check("authorized physical bookcase",true,is_instance_valid(book) and book.current() and book.scrolling and book.edition.work.record=="book-0")
+	if not h.result().ok: return
+	if restored:
+		h.check("cabinet passage retained",h.expected.cabinet,w._state.knowledge.bookmarks["book-0"])
+		h.check("cabinet resumed on same row",[240,1],[book.scroll_offset,book._audio])
+		await use._press(h,KEY_UP)
+		h.check("reverse after restore",216,book.scroll_offset)
+	else:
+		for i in 10: book.move_page(1)
+		h.check("unconditional scroll",240,book.scroll_offset)
+		h.expected.cabinet = w._state.knowledge.bookmarks["book-0"].duplicate(true)
+	await _revoke(h,book)
+	h.check("no item granted",before,c.items.inventory_revision())
+	if not restored and h.result().ok: await h._save("occupied")
+
+func _revoke(h, book: Control) -> void:
+	var c: RefCounted = h.core
+	var saved: Dictionary = c.world._state.knowledge.get("bookmarks",{}).duplicate(true)
+	var at: int = book.scroll_offset
+	property.member = false
+	property.version += 1
+	book.move_page(1)
+	h.check("membership loss blocks navigation",at,book.scroll_offset)
+	await h.frames(5)
+	h.check("revocation closes reader before marking",true,h.shell.windows.top().is_empty() and saved==c.world._state.knowledge.get("bookmarks",{}))
+
 func _hours(h) -> void:
 	var c: RefCounted = h.core
 	var npc: RefCounted = c.placed_people
@@ -711,12 +753,9 @@ func _hours(h) -> void:
 	var book: Control = c.world.readables._view
 	h.check("eligible member reads",true,is_instance_valid(book) and book.current())
 	if not h.result().ok: return
-	var saved: Dictionary = c.world._state.knowledge.get("bookmarks",{}).duplicate(true)
-	property.member = false
-	property.version += 1
 	book.move_page(1)
-	await h.frames(5)
-	h.check("revocation closes reader before marking",true,h.shell.windows.top().is_empty() and saved==c.world._state.knowledge.get("bookmarks",{}))
+	h.check("authorized step",24,book.scroll_offset)
+	await _revoke(h,book)
 	if not h.result().ok: return
 	if not await _leg(h,"hours aisle",Vector2(-1.6,-0.65),false): return
 	if not await _leg(h,"hours shelves",Vector2(1.25,-0.65),false): return
@@ -1242,9 +1281,13 @@ func property_case(h, reader: bool) -> bool:
 	h.check("read from exact cabinet",true,is_instance_valid(book) and book.current() and book.edition.work.record=="book-0" and not book._target.is_empty())
 	if not h.result().ok: return false
 	if h.rendered: await h.capture(h.host,"cabinet-book")
-	if book.pages.size()>1 and not reader:
+	if reader:
+		h.check("restored cabinet bookmark",h.expected.cabinet,world._state.knowledge.bookmarks["book-0"])
+		h.check("restored cabinet passage",24,book.scroll_offset)
+	else:
 		book.move_page(1)
-		h.check("passage",true,book.page==1 and world._state.knowledge.bookmarks.has("book-0"))
+		h.check("passage",true,book.scrolling and book.scroll_offset==24 and world._state.knowledge.bookmarks.has("book-0"))
+		h.expected.cabinet = world._state.knowledge.bookmarks["book-0"].duplicate(true)
 	await use._press(h,KEY_ESCAPE)
 	h.check("no possession, reader dismissed",true,c.items.inventory_revision()==before and shell.windows.top().is_empty())
 	if not h.result().ok: return false

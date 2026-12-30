@@ -56,7 +56,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage.begins_with("terrain-"):
 		terrain = load("res://tests/terrain_cases.gd").new()
 		if not terrain.install(self): return result()
-	if stage=="town-placed-quest-read" or stage.begins_with("area-") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-world-read","town-world-grab","town-world-guard","town-world-many","town-world-away","town-world-picked","town-world-expire","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","rdb-changed","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-mod-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
+	if stage=="town-placed-quest-read" or stage.begins_with("area-") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-world-read","town-world-grab","town-world-guard","town-world-many","town-world-away","town-world-picked","town-world-expire","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","rdb-changed","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-book-read","town-placed-read","town-crowd-mod-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
 	if stage=="rdb-gate" and FileAccess.file_exists(sandbox.path_join("quest-sites")):
@@ -114,7 +114,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if stage == "quick-review":
 			disposition.mods.review(self,fixture.classic_source)
 			return result()
-	if case_mode.begins_with("book-info") or case_mode in ["special","special-mod","special-items","special-powers"]:
+	if case_mode.begins_with("book-") or case_mode in ["special","special-mod","special-items","special-powers"]:
 		disposition = load("res://tests/special_loot_visit.gd").new()
 		var installed: bool = disposition.install(host.controller.mods,case_mode)
 		check("installed special source assignments",true,installed)
@@ -187,7 +187,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	shell.synchronize_startup()
 	# These non-interactive courses send viewport input. A background launch
 	# can start unfocused. Simulate one focus return before the session starts.
-	if rendered and (stage.begins_with("book-info") or stage in ["discovery-stock","area-map","town-map","town-map-read","town-crowd-walk"] or FileAccess.file_exists(sandbox.path_join("quest-knowledge")) or FileAccess.file_exists(sandbox.path_join("work"))):
+	if rendered and (stage.begins_with("book-") or stage in ["discovery-stock","area-map","town-map","town-map-read","town-crowd-walk"] or FileAccess.file_exists(sandbox.path_join("quest-knowledge")) or FileAccess.file_exists(sandbox.path_join("work"))):
 		observations.focus_return = shell._focus_hold!=0
 		if shell._focus_hold!=0: shell.focus_changed(true)
 	if stage.begins_with("town-"):
@@ -281,7 +281,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			player = core.saves.current_character()
 			check("live session for rejection",true,core.snapshot().ready)
 			if result().ok: await _incompatible()
-	elif stage=="town-placed-quest-read" or (stage.begins_with("area-") and stage != "area-policy") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-world-read","town-world-grab","town-world-guard","town-world-many","town-world-away","town-world-picked","town-world-expire","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-mod-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
+	elif stage in ["book-reader-load","book-reader-switch"]:
+		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
+		await load_slot(expected.slot)
+		await frames(6)
+		check("book Load",true,core.snapshot().ready)
+		if core.snapshot().ready: check("restored reader",true,await load("res://tests/book_reader_cases.gd").new().books(self))
+	elif stage=="town-placed-quest-read" or (stage.begins_with("area-") and stage != "area-policy") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-world-read","town-world-grab","town-world-guard","town-world-many","town-world-away","town-world-picked","town-world-expire","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-book-read","town-placed-read","town-crowd-mod-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
 		var restore_started := Time.get_ticks_usec()
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
@@ -291,7 +297,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if FileAccess.file_exists(sandbox.path_join("work-issuer")) or FileAccess.file_exists(sandbox.path_join("guide-prompt")):
 			# Same disposable arrival as Clue, without a new campaign.
 			opened = start_scenario()
-		elif stage == "book-info-entry" or seasonal=="room" or FileAccess.file_exists(sandbox.path_join("commerce")) or stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer","applicant"]):
+		elif stage in ["book-info-entry","book-reader-stock"] or seasonal=="room" or FileAccess.file_exists(sandbox.path_join("commerce")) or stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer","applicant"]):
 			var course = load("res://tests/created_entry_cases.gd").new()
 			course.host = host
 			course.core = core
@@ -310,7 +316,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			course.creator.sandbox = sandbox
 			host.controller.settings.effective["media/creation_videos"] = false
 			await course.settle()
-			if stage == "book-info-entry":
+			if stage in ["book-info-entry","book-reader-stock"]:
 				opened = await course.build("list","class-00") and await course.submit_game()
 			else:
 				opened = await course.build("list",("class-03" if FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["sorcerer","applicant"] else "class-00") if FileAccess.file_exists(sandbox.path_join("membership")) else "class-16") and await course.submit_game()
@@ -671,8 +677,8 @@ func _play() -> void:
 	if elevated != null:
 		await elevated.play(self)
 		return
-	if stage.begins_with("book-info"):
-		check("carried Info course",true,await disposition.setup(self))
+	if stage.begins_with("book-"):
+		check("carried book course",true,await disposition.setup(self))
 		return
 	if stage == "special-stock":
 		var stock := preload("res://tests/special_loot_visit.gd").new()
@@ -1187,7 +1193,7 @@ func _reader() -> void:
 	if stage in ["rdb-actions","rdb-strike"] and expected.has("rdb-read"): expected[stage] = expected["rdb-read"]
 	if stage == "rdb-markers": expected[stage] = expected["rdb-read"]
 	if stage in ["rdb-markers-mod","rdb-markers-repair"]: expected[stage] = expected["rdb-markers-read"]
-	if stage.begins_with("town-"): expected[stage] = expected["occupied" if seasonal=="room" or stage in ["town-placed-quest-read","town-world-read","town-world-grab","town-world-guard","town-world-many","town-notes-read","town-room","town-auto-read","town-map-read","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-inside"] else "outside"]
+	if stage.begins_with("town-"): expected[stage] = expected["occupied" if seasonal=="room" or stage in ["town-placed-quest-read","town-world-read","town-world-grab","town-world-guard","town-world-many","town-notes-read","town-room","town-auto-read","town-map-read","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-book-read","town-placed-read","town-crowd-inside"] else "outside"]
 	elif stage == "area-map":
 		if case_mode == "discovery-stock" and expected.has("reader"): expected[stage] = expected.reader
 	elif stage.begins_with("area-") or stage in ["origin-view","origin-reload"]:
@@ -1350,6 +1356,9 @@ func _reader() -> void:
 			return
 		if stage=="town-placed-empty" and result().ok:
 			await load("res://tests/placed_cases.gd").new().empty_reader(self)
+			return
+		if stage=="town-placed-book-read":
+			if result().ok: await load("res://tests/placed_cases.gd").new().cabinet(self,true)
 			return
 		if stage=="town-placed-read" and result().ok:
 			await load("res://tests/placed_cases.gd").new().restored(self)

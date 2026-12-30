@@ -16,6 +16,8 @@ var _published := false
 var _works := {}
 var _messages := {}
 var _layout := {}
+var _mode := "scroll"
+var _step := 24
 var _journal := {}
 var _journal_provider := ""
 const JOURNAL_TABS := ["active","history","notebook","messages"]
@@ -99,7 +101,10 @@ func validate_record(id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Reading schema and provenance required."
 	match v.get("kind"):
 		"reader":
-			if id != "reader" or v.size() != 4 + int(v.has("layout")) + int(v.has("journal")) + int(v.has("journal_edit")) or not keys(v.get("messages"),MESSAGES): return "Reader vocabulary required."
+			if id != "reader" or v.size() != 4 + int(v.has("mode")) + int(v.has("scroll_step")) + int(v.has("layout")) + int(v.has("journal")) + int(v.has("journal_edit")) or not keys(v.get("messages"),MESSAGES): return "Reader vocabulary required."
+			if v.get("mode","scroll") not in ["scroll","paged"]: return "Book mode must be scroll or paged."
+			# Even the smallest valid body must not skip content.
+			if not N.integer(v.get("scroll_step",24),1,64): return "Book scroll_step must be an integer from 1 to 64."
 			if v.has("journal") and not valid_journal(v.journal): return "Invalid Journal target, key, layout or color."
 			if v.has("journal_edit"):
 				if not v.journal_edit is Dictionary or v.journal_edit.is_empty() or v.journal_edit.has("view"): return "Expected named Journal targets."
@@ -300,6 +305,8 @@ func validate_references(resources: Dictionary) -> Array:
 			_journal = journal_profile(v)
 			_journal_provider = row.fields.get("journal",row.winner).provider
 			_layout = v.get("layout",{}).duplicate(true)
+			_mode = v.get("mode","scroll")
+			_step = int(v.get("scroll_step",24))
 			continue
 		if v.kind != "work": continue
 		var work := {"base":v.base,"editions":{},"identity":row.identity,"problems":[]}
@@ -349,7 +356,7 @@ func point_query(ticket: int, context: Dictionary) -> Dictionary:
 	var id: Variant = context.get("id")
 	match context.get("op"):
 		"journal": return {"ok":true,"profile":_journal.duplicate(true),"provider":_journal_provider}
-		"layout": return {"ok":true,"layout":_layout}
+		"layout": return {"ok":true,"layout":_layout.duplicate(true),"mode":_mode,"scroll_step":_step}
 		"message": return {"ok":_messages.has(id),"text":_messages.get(id,"")}
 		"work": return {"ok":_works.has(id),"identity":_works.get(id,{}).get("identity",{})}
 		"title","edition": pass
@@ -401,31 +408,52 @@ static func decode(ed: Dictionary) -> Array:
 	var start := i
 	var centered := false
 	var centers := []
+	# Keep the original line indices for existing marks. In DFU only a
+	# genuinely empty line adds a spacer and resets paragraph alignment.
+	# A formatting-only line sets the style without taking up a row.
+	var gaps := {}
+	var blanks := 0
+	var formatted := false
+	var printed := false
 	var font := 4
 	var fonts := []
 	while i < data.size():
 		var code := data[i]
 		i += 1
 		if code in [249,251]:
-			if code == 249: font = data[i]
+			if code == 249:
+				font = data[i]
+				formatted = true
 			i += 1
-		elif code in [252,253]: centered = code == 253
+		elif code in [252,253]:
+			centered = code == 253
+			formatted = true
 		elif code in [0,1,246]:
+			if code == 0:
+				if not printed and not formatted:
+					blanks += 1
+					centered = false
+				printed = false
+				formatted = false
 			if code != 1: lines.append("")
 			if code == 246:
 				var body := "\n".join(lines).strip_edges()
 				if not body.is_empty():
-					sections.append({"anchor":"classic-"+str(start),"text":body,"lines":lines,"centers":centers,"fonts":fonts})
+					sections.append({"anchor":"classic-"+str(start),"text":body,"lines":lines,"centers":centers,"fonts":fonts,"gaps":gaps})
 				start = i
 				lines = PackedStringArray()
+				gaps = {}
 				centers = []
 				fonts = []
 		else:
 			var j := i - 1
 			while i < data.size() and data[i] >= 32 and data[i] <= 126: i += 1
 			if lines.is_empty(): lines.append("")
+			if blanks > 0:
+				gaps[lines.size()-1] = blanks
+				blanks = 0
+			printed = true
 			if centered: centers.append(lines.size()-1)
 			if font == 2: fonts.append(lines.size()-1)
 			lines[-1] += data.slice(j,i).get_string_from_ascii()
-			centered = false
 	return sections

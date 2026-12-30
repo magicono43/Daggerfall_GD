@@ -5577,7 +5577,7 @@ The interview reply also included “3. Yes”. The interview contained two ques
 
 | ID | Date | Status | Decision and user input |
 | --- | --- | --- | --- |
-| UI-014-D01 | 2026-11-16 | Confirmed | Use paged stock reading with remembered passage, return to the originating view and moddable presentation. User also requested images in custom books. |
+| UI-014-D01 | 2026-11-16 | Confirmed | Originally approved paged stock reading with remembered passage, return to the originating view, moddable presentation and images. **Amended by the user on 2026-12-30, M3 playtest report 10.** Scroll one continuous document by default in 24-unit steps with no numeric page indicator. Inline and standalone illustrations flow in order. Retain paged navigation, its count and standalone pages as a mod option. Keep passage and return rules. |
 | UI-014-D02 | 2026-11-16 | Confirmed | Use dedicated selectors with non-activating highlights and clear refusal while retaining valid selection. Successful spell readiness returns for normal cast input. Magic-item success follows its owner flow. User replied “2. Yes”. |
 
 - **UI-014-A01 — 2026-11-16 — Approved.** The user replied “I approve” to the request to finalize Draft v1. The [UI-014 specification](systems/UI/UI-014.md) is finalized v1, including per-character and per-work reading position, inline and standalone page illustrations, missing-image fallback, and selector outcomes.

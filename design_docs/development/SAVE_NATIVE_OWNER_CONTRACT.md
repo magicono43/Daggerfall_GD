@@ -766,6 +766,19 @@ remaining motion. Genuinely unprovided SAVE combinations remain explicit gates.
 [WORLD](../../main_project/scripts/world/discovery.gd) extends the existing
 `world-local-native-v1` knowledge object with `world-discovery-v1`. Preserve
 the original opening flag, save label, bookmarks and exact map annotations.
+
+**Reading, M3 report 10, 2026-12-30.** WORLD keeps one current passage per
+character and work under plain String keys. The existing `work`, `edition`,
+`anchor` and `line` (0–262144 source offset) also cover continuous scrolling.
+Use the first intersecting text or illustration, or the following row in
+a gap. Zero denotes the section start, including its plate. Preserve old
+paged marks, the same source offsets across wraps and explicit matching
+anchors across custom editions. Synthetic classic anchors require identical
+source bytes. Only an authorized step that moves can replace a mark, including
+after a restart notice. Close before capture. Restore no window, pixel, page,
+audio or input state and repeat no item or quest action. Layout, mode and step
+remain presentation. See the [reader evidence](evidence/M3-PLAYTEST-01-K-2026-12-30.md).
+
 The current WORLD and LOC revision digests cover their owner state. Current
 capture joins the allocated character, WORLD profile and `base/automap.owner`.
 Completion preflight checks the selected SAVE character separately from

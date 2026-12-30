@@ -1424,6 +1424,49 @@ visible announcement as described in the
 [recovery contract](../quest/EXECUTION.md#recovery-controls-and-delivery).
 Scripted inspection and isolated author starts remain future integrations.
 
+### Configure the book reader
+
+Use `data.readable-v1` with the [works catalog](../../content/items/works.json).
+For example, to restore counted pages use this patch.
+
+```json
+{"domain":"readables.works","path":"catalog","operation":"patch","entries":[
+  {"id":"reader","value":{"mode":"paged","scroll_step":16}}
+]}
+```
+
+The default `mode` is `scroll`. Its default `scroll_step` is 24 logical pixels.
+Choose an integer from 1 through 64 so even the smallest body cannot skip
+a passage. The example keeps 16 ready for a later patch setting just
+`mode` to `scroll`. Installed patches and then loose overrides replace
+only the supplied fields. Omission in a complete record selects defaults.
+Invalid values reject preparation. Correct the indicated contribution and
+retry setup. No reader preference changes the work, price, edition or SAVE
+compatibility. The active publication stays locked during play.
+
+Keep the [complete layout shape](../../../design_docs/development/evidence/PH-SPECIAL-READING-2026-12-20.md#authoring-and-recovery).
+Existing layouts without mode now scroll. The validated `fields.page`
+rectangle remains required and reserved, painted only in paged mode.
+Keep `previous`, `next`, `exit`, translated reading messages, title, body
+and colors independent of the Journal profile. Submit `journal_edit` alone.
+Replace the frame via `reading.book` and cues via `reading.open`,
+`reading.turn`, `reading.exit`. Custom layouts use plain paper unless a
+replacement frame resolves. Supply labels that fit the control rectangles.
+
+An edition patch replaces an entire locale. Give each section a unique
+stable anchor and literal text. Reuse an anchor only for corresponding
+passages. Optional images use validated exports with provider, key, alt,
+caption, required and standalone fields. A plate and its caption precede
+the text. Standalone art gets more space in flow and its own page in paged
+mode. A missing optional image shows the alternative or placeholder.
+A missing required image skips that edition. Fallback tries the selected
+locale, declared base, then classic source. No edition means the copy
+stays with the player and reading is unavailable. See the
+[Harbor fixture](../../tests/reading_inventory_cases.gd).
+There is no page or scroll-step count cap. Existing intake bounds remain
+4096 sections and 262144 characters per authored edition, including captions
+and alternatives. Text cannot execute scripts or grant item access.
+
 ### Replace the Journal view
 
 For the `journal` window, declare `data.readable-v1`. Patch

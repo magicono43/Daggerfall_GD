@@ -17,6 +17,17 @@ var scope := ""
 var edition := {}
 var pages := []
 var page := 0
+var scrolling := false
+var scroll_offset := 0 # Positive distance from the top, in logical pixels.
+var limit := 0
+var step := 24
+var visible_count := 0
+var _paper: Control
+var _frame := preload("res://scripts/ui/navigation_frame.gd").new()
+var _ticket := -1
+var _digest := ""
+var _anchor := ""
+var _pending_distance := -1
 var buttons := {}
 var _owner: WeakRef
 var _target := {}
@@ -56,6 +67,8 @@ func _check() -> Dictionary:
 		return {"ok":false,"kind":"stale_session"}
 	if _history and (_owner.get_ref() == null or not shell.windows.layers().any(func(w: Dictionary): return w.id == edition.sheet_layer and w.scope == scope)):
 		return {"ok":false,"kind":"stale_ui"}
+	if not _target.is_empty() and (_ticket != shell.core.items.definitions.content_ticket() or _locale != shell.host.controller.providers.presentation.locale or edition.get("edition","") != _digest):
+		return {"ok":false,"kind":"stale_content"}
 	if _target.has("fixture"):
 		var valid: bool = _owner.get_ref()==shell.core.world.readables and _target.facts.work==edition.work.record and _target.edition==edition.edition and _target.ticket==shell.core.items.definitions.content_ticket() and _target.locale==shell.host.controller.providers.presentation.locale and shell.core.world.fixtures.current(_target.fixture,_target.facts)
 		return {"ok":valid,"kind":"fixture" if valid else "stale_fixture"}
@@ -87,17 +100,23 @@ func open(game: RefCounted, owner: Object, target: Dictionary, data: Dictionary,
 		# DaggerfallPlayerHistoryWindow uses FONT0003, 21 rows, no heading.
 		_body = Rect2(20,25,280,mini(157,21*_size(_font)))
 	elif not _target.is_empty():
+		_ticket = shell.core.items.definitions.content_ticket()
+		_digest = edition.get("edition","")
 		var layout: Dictionary = shell.core.items.definitions.point_query(Data.DOMAIN,{"op":"layout"})
-		if layout.ok and not layout.layout.is_empty(): _apply_layout(layout.layout)
+		if not layout.ok: return {"ok":false,"kind":"unavailable","reason":_text("unavailable")}
+		scrolling = not edition.has("letter") and layout.mode == "scroll"
+		step = layout.scroll_step
+		if not layout.layout.is_empty(): _apply_layout(layout.layout)
 	var frame: Dictionary = providers.inventory_art.resolve("reading.notebook" if _target.is_empty() else "reading.book")
 	if frame.ok and (_controls.is_empty() or frame.resolution != "baseline"): _art = frame.texture
 	_stock_journal = not _history and _target.is_empty() and frame.get("resolution") == "baseline" and frame.get("pixel_hash") == STOCK_NOTEBOOK
 	_header = edition.title if edition.author.is_empty() else edition.title+"  -  "+edition.author
+	if not position_mark.is_empty() and resume(edition.sections,position_mark,edition) < 0:
+		_notice = _text("restart")
 	if not _paginate(): return {"ok":false,"kind":"unavailable","reason":_text("unavailable")}
-	if not position_mark.is_empty():
-		var index := resume(pages,position_mark,edition)
-		if index < 0: _notice = _text("restart")
-		else: page = index
+	if not position_mark.is_empty() and _notice.is_empty():
+		if scrolling: scroll_offset = restored_offset(position_mark)
+		else: page = maxi(0,resume(pages,position_mark,edition))
 	var prepare := func() -> Dictionary:
 		var result: Dictionary = shell.windows.open("reading",scope,{"hide_hud":true})
 		if result.kind != "applied": return {"ok":false,"kind":result.kind}
@@ -105,17 +124,40 @@ func open(game: RefCounted, owner: Object, target: Dictionary, data: Dictionary,
 		return {"ok":true,"kind":"reading","inventory":"yield"}
 	var opened: Dictionary = shell.windows.present_child("reading",scope,prepare,_check)
 	if not opened.ok or not current(): return {"ok":false,"kind":"stale_item"}
+	if scrolling:
+		var surround := ColorRect.new()
+		surround.color = Color.BLACK
+		surround.mouse_filter = MOUSE_FILTER_IGNORE
+		surround.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(surround)
 	_canvas = Control.new()
 	_canvas.size = Vector2(320,200)
 	_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_canvas.draw.connect(_paint)
 	add_child(_canvas)
+	if scrolling:
+		var clip := Control.new()
+		clip.position = _body.position
+		clip.size = _body.size
+		clip.clip_contents = true
+		clip.mouse_filter = MOUSE_FILTER_IGNORE
+		_canvas.add_child(clip)
+		_paper = Control.new()
+		_paper.mouse_filter = MOUSE_FILTER_IGNORE
+		_paper.size = clip.size
+		_paper.draw.connect(_paint_passage)
+		clip.add_child(_paper)
 	# BookReaderWindow uses a 48px previous hot spot partly below the
 	# screen. Restrict the target to the visible source button.
 	var journal := not _history and _target.is_empty()
 	_button("previous",_controls.get("previous",Rect2(181,188,13,7) if journal else Rect2(181,188,14,8)),move_page.bind(-1))
 	_button("next",_controls.get("next",Rect2(209,188,13,7) if journal else Rect2(208,188,14,8)),move_page.bind(1))
 	_button("exit",_controls.get("exit",Rect2(278,187,30,9) if journal else Rect2(277,187,32,10)),close.bind(true))
+	if not _target.is_empty():
+		_frame.use_navigation(false)
+		for button: Button in buttons.values():
+			_frame.styled(button)
+			button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	for v: Dictionary in shell.action_input.physical_down(): _down["%s:%d" % [v.kind,v.code]] = true
 	_fit()
 	show()
@@ -129,11 +171,22 @@ static func resume(layout: Array, mark: Dictionary, data: Dictionary) -> int:
 	# editions. Synthetic classic offsets apply only to matching source bytes.
 	if not same and (mark.anchor.begins_with("classic-") or data.locale == "@source"): return -1
 	var result := -1
+	var closest := -1
 	for i in layout.size():
 		var entry: Dictionary = layout[i]
-		if entry.anchor == mark.anchor:
-			if not same: return i
-			if entry.line <= mark.line: result = i
+		if entry.anchor != mark.anchor: continue
+		if not same or mark.line == 0: return i
+		var offset: int = entry.get("line",0)
+		if offset <= mark.line and offset >= closest:
+			closest = offset
+			result = i
+		# A paged plate may contain the requested caption even when
+		# later prose pages have smaller offsets than that caption.
+		if entry.has("elements"):
+			for row: Dictionary in entry.elements:
+				if row.line <= mark.line and row.line > closest:
+					closest = row.line
+					result = i
 	return result
 
 static func _rect(values: Array) -> Rect2:
@@ -227,21 +280,35 @@ func _blank(anchor: String, line: int) -> Dictionary:
 	return result
 
 func _paginate() -> bool:
-	var journal := _body == NOTES and _controls.is_empty()
+	var journal := _body == NOTES and _controls.is_empty() and _target.is_empty()
 	var previous := {}
 	for section: Dictionary in edition.sections:
 		var block: Dictionary
-		if journal and not previous.is_empty() and previous.height + 18 <= _body.size.y:
+		_anchor = section.anchor
+		if scrolling and not previous.is_empty():
+			block = previous
+			if not section.has("lines"): block.height += _size(_font)
+		elif journal and not previous.is_empty() and previous.height + 18 <= _body.size.y:
 			block = previous
 			block.height += 6
 		else: block = _blank(section.anchor,0)
 		var at := 0
-		if pages.size() == 1 and not journal and not _header.is_empty():
+		var lines: PackedStringArray = section.lines if section.has("lines") else section.text.split("\n")
+		# Historical offsets count an empty source line as two units.
+		# Reserve zero for the plate, with captions following the body
+		# in source coordinates regardless of where they are displayed.
+		var extra := lines.count("") if not section.has("lines") else 0
+		var caption_size: int = section.image.caption.length() if section.has("image") else 0
+		var literal: bool = not section.has("lines") and section.text.length()+extra+caption_size > 262144
+		var caption_start: int = section.text.length()+1+(0 if literal else extra) if section.has("image") else 0
+		if previous.is_empty() and not journal and not _header.is_empty():
+			if not _notice.is_empty():
+				block = _paragraph(block,_notice,0,true)
 			var heading := _font_for(_header,_small)
-			if heading.get_string_size(_header,HORIZONTAL_ALIGNMENT_LEFT,-1,_size(heading)).x > _heading.size.x:
-				# A long title/author belongs in the paged area, never clipped
+			if _header.contains("\n") or heading.get_string_size(_header,HORIZONTAL_ALIGNMENT_LEFT,-1,_size(heading)).x > _heading.size.x:
+				# A long title/author belongs in the body, never clipped
 				# or silently replaced with an unrelated short title.
-				block = _append_text(block,_header,true,false,at)
+				block = _paragraph(block,_header,at,true)
 				_header = ""
 		if section.has("image"):
 			var texture := _texture(section.image)
@@ -250,29 +317,44 @@ func _paginate() -> bool:
 			bounds.y /= 1.2 # compensate for the classic canvas pixel aspect
 			var available := _body.size.y-24 if section.image.standalone else minf(76,_body.size.y/2.0)
 			bounds *= minf(_body.size.x/bounds.x,available/bounds.y)
-			if block.height + ceili(bounds.y)+2 > _body.size.y: block = _blank(section.anchor,at)
-			block.elements.append({"image":texture,"rect":Rect2(Vector2((_body.size.x-bounds.x)/2,block.height),bounds)})
+			if not scrolling and block.height + ceili(bounds.y)+2 > _body.size.y: block = _blank(section.anchor,at)
+			block.elements.append({"anchor":_anchor,"line":at,"y":block.height,"image":texture,"rect":Rect2(Vector2((_body.size.x-bounds.x)/2,block.height),bounds)})
 			block.height += ceili(bounds.y)+2
 			if not section.image.caption.is_empty():
-				block = _append_text(block,section.image.caption,true,false,at)
+				block = _paragraph(block,section.image.caption,caption_start)
 			at += 1
-			if section.image.standalone and not section.text.is_empty(): block = _blank(section.anchor,at)
-		var lines: PackedStringArray = section.lines if section.has("lines") else section.text.split("\n")
+			if section.image.standalone and not section.text.is_empty():
+				if scrolling: block.height += _size(_font)
+				else: block = _blank(section.anchor,at)
 		var last := lines.size()
+		var gaps: Dictionary = section.get("gaps",{})
 		while last > 0 and lines[last-1].strip_edges().is_empty(): last -= 1
 		for i in last:
 			var line: String = lines[i]
 			var center: bool = i in section.get("centers",[])
 			var title: bool = i in section.get("fonts",[])
-			block = _append_text(block,line,center,title,at)
-			at += maxi(1,line.length())+1
+			if not scrolling or not section.has("lines") or not line.is_empty():
+				if scrolling: block.height += gaps.get(i,0)*_size(_font)
+				block = _append_text(block,line,center,title,at)
+			at += (line.length() if literal else maxi(1,line.length()))+1
 		previous = block
+	if scrolling:
+		if previous.is_empty() or previous.elements.is_empty(): return false
+		limit = maxi(0,previous.height-int(_body.size.y))
 	return not pages.is_empty()
 
-func _append_text(block: Dictionary, line: String, center: bool, title: bool, start: int) -> Dictionary:
+func _paragraph(block: Dictionary, text: String, at: int, front_matter := false) -> Dictionary:
+	for line in text.split("\n"):
+		block = _append_text(block,line,true,false,at,front_matter)
+		if not front_matter: at += line.length()+1
+	return block
+
+func _append_text(block: Dictionary, line: String, center: bool, title: bool, start: int, front_matter := false) -> Dictionary:
 	var font := _font_for(line,_title_font if title else (_small if _body == NOTES and _controls.is_empty() else _font))
 	var size := _size(font)
-	var height := _size(_font) if _history and font == _font else maxi(6,ceili(font.get_height(size))+1)
+	var height := maxi(6,ceili(font.get_height(size))+1)
+	if (_history and font == _font) or (scrolling and (font == _font or font == _title_font)):
+		height = size
 	# The stock font is fixed size. Wrap long imported lines by glyph advances
 	# without measuring progressively longer strings on each character.
 	var from := 0
@@ -287,21 +369,22 @@ func _append_text(block: Dictionary, line: String, center: bool, title: bool, st
 			width += advance
 			end += 1
 		if end < line.length() and split > from: end = split + 1
-		if block.height + height > _body.size.y: block = _blank(block.anchor,start+from)
+		var source := 0 if front_matter else start+from
+		if not scrolling and block.height + height > _body.size.y: block = _blank(block.anchor,source)
 		var value := line.substr(from,end-from)
 		if not value.is_empty():
-			block.elements.append({"text":value,"center":center,"font":font,"y":block.height})
+			block.elements.append({"anchor":_anchor,"line":source,"text":value,"center":center,"font":font,"y":block.height})
 		block.height += height
 		if end == line.length(): return block
 		from = end
 	return block
 
-func _ink(text: String, font: Font, rect: Rect2, center := false, shadow := SHADOW) -> void:
+func _ink(text: String, font: Font, rect: Rect2, center := false, shadow := SHADOW, surface: Control = _canvas) -> void:
 	var size := _size(font)
 	var baseline := Vector2(rect.position.x,rect.position.y+font.get_ascent(size))
 	var alignment := HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT
-	_canvas.draw_string(font,baseline+Vector2.ONE,text,alignment,rect.size.x,size,_colors.get("shadow",shadow))
-	_canvas.draw_string(font,baseline,text,alignment,rect.size.x,size,_colors.get("ink",INK))
+	surface.draw_string(font,baseline+Vector2.ONE,text,alignment,rect.size.x,size,_colors.get("shadow",shadow))
+	surface.draw_string(font,baseline,text,alignment,rect.size.x,size,_colors.get("ink",INK))
 
 func _paint() -> void:
 	if shell == null or pages.is_empty(): return
@@ -324,10 +407,11 @@ func _paint() -> void:
 	elif _art == null:
 		for pair in [["<",181],[">",208],[_text("exit"),277]]:
 			_ink(pair[0],_font,Rect2(pair[1],188,30,9))
-	var title := _notice if not _notice.is_empty() else _header
+	var title := _header
 	if _body == NOTES and _controls.is_empty():
 		_ink(title,_font_for(title,_title_font),Rect2(30,22,238,16),true,Color("003380"))
 	else: _ink(title,_font_for(title,_small),_heading,true)
+	if scrolling: return
 	if not _history: _ink("%d / %d" % [page+1,pages.size()],_font,_counter,true)
 	for entry: Dictionary in pages[page].elements:
 		if entry.has("image"):
@@ -337,16 +421,96 @@ func _paint() -> void:
 		else:
 			_ink(entry.text,entry.font,Rect2(_body.position.x,_body.position.y+entry.y,_body.size.x,9),entry.center)
 
+# Rows are sorted once at layout. Start with the row at or just before
+# the clip edge, including any overhanging shadow. Gaps cost no draw calls.
+func _row_at(distance: int) -> int:
+	var rows: Array = pages[0].elements
+	var low := 0
+	var high := rows.size()
+	while low < high:
+		var mid := (low+high) >> 1
+		if rows[mid].y <= distance: low = mid+1
+		else: high = mid
+	return maxi(0,low-1)
+
+func _paint_passage() -> void:
+	if shell == null: return
+	var rows: Array = pages[0].elements
+	visible_count = 0
+	for i in range(_row_at(scroll_offset-1),rows.size()):
+		var entry: Dictionary = rows[i]
+		var y: int = entry.y-scroll_offset
+		if y >= _body.size.y: break
+		if entry.has("image"):
+			var rect: Rect2 = entry.rect
+			rect.position.y = y
+			if rect.end.y <= 0: continue
+			_paper.draw_texture_rect(entry.image,rect,false)
+		else:
+			if y + entry.font.get_height(_size(entry.font))+1 <= 0: continue
+			_ink(entry.text,entry.font,Rect2(0,y,_body.size.x,9),entry.center,SHADOW,_paper)
+		visible_count += 1
+
+func restored_offset(mark: Dictionary) -> int:
+	var rows: Array = pages[0].elements
+	var index := resume(rows,mark,edition)
+	if index < 0:
+		# Section-head bookmarks predate the first printable classic row.
+		index = rows.find_custom(func(entry): return entry.anchor == mark.anchor)
+	if index < 0: return 0
+	var row: Dictionary = rows[index]
+	if mark.edition != edition.edition or mark.line == 0:
+		return 0 if index == 0 else mini(row.y,limit)
+	# Recover a regular step intersecting the same row if possible. Long
+	# images resume at their start. No pixel positions enter native state.
+	var aligned := ceili(float(row.y)/step)*step
+	if not row.has("image") and aligned < row.y+_size(row.font): return mini(aligned,limit)
+	return mini(row.y,limit)
+
+func passage(distance: int) -> Dictionary:
+	if not scrolling: return pages[distance]
+	var rows: Array = pages[0].elements
+	if distance == 0: return {"anchor":rows[0].anchor,"line":0}
+	var index := _row_at(distance)
+	var row: Dictionary = rows[index]
+	var bottom: float = row.rect.end.y if row.has("image") else row.y+row.font.get_height(_size(row.font))
+	if bottom <= distance and index+1 < rows.size(): row = rows[index+1]
+	return {"anchor":row.anchor,"line":row.line}
+
+func destination(delta: int) -> int:
+	if delta != 1 and delta != -1: return -1
+	if scrolling: return clampi(scroll_offset+delta*step,0,limit)
+	return clampi(page+delta,0,pages.size()-1)
+
+func _cue(distance: int) -> int:
+	# DFU stores a negative translation and truncates toward zero.
+	return int(0.5-float(distance)/_body.size.y)
+
 func move_page(delta: int, wheel := false) -> void:
-	if not active(): return
-	if not current(): close(); return
-	var next := clampi(page+delta,0,pages.size()-1)
-	if next == page: return
-	if not _target.is_empty() and not edition.has("letter") and not shell.core.world.readables.remember(self,next): close(); return
-	page = next
+	if not active() or shell.core.busy() or not shell.quit_phase.is_empty(): return
+	if _pending_distance != -1: return
+	var next := destination(delta)
+	var old := scroll_offset if scrolling else page
+	if next < 0 or next == old:
+		if not current(): close()
+		return
+	if not _target.is_empty() and not edition.has("letter"):
+		# WORLD verifies the exact synchronous request and current access
+		# once. No input, pixel or row identifier survives this call.
+		_pending_distance = next
+		var accepted: bool = shell.core.world.readables.remember(self,delta,next)
+		_pending_distance = -1
+		if not accepted: close(); return
+	elif not current(): close(); return
 	_notice = ""
-	if not (_history and wheel): _sound("open" if _history else "turn")
-	_canvas.queue_redraw()
+	if scrolling:
+		scroll_offset = next
+		if _cue(old) != _cue(next): _sound("turn")
+		_paper.queue_redraw()
+	else:
+		page = next
+		if not (_history and wheel): _sound("open" if _history else "turn")
+		_canvas.queue_redraw()
 
 func close(click := false) -> void:
 	if not active(): return
@@ -366,8 +530,9 @@ func retire() -> void:
 
 func route(event: InputEvent) -> bool:
 	if not active() or shell.core.busy() or not shell.quit_phase.is_empty(): return false
+	_frame.pointer(event)
 	var binding: Dictionary = shell.action_input.physical_binding(event)
-	if binding.is_empty(): return false
+	if binding.is_empty(): return event is InputEventJoypadButton
 	var id := "%s:%d" % [binding.kind,binding.code]
 	if not binding.pressed:
 		var exit_history := _history_exit == id
@@ -377,6 +542,11 @@ func route(event: InputEvent) -> bool:
 	if binding.echo or _down.has(id): return true
 	if binding.kind != "mouse": _down[id] = true
 	var action: String = binding.action
+	if not _target.is_empty():
+		if binding.kind == "mouse" and binding.code == MOUSE_BUTTON_LEFT:
+			_down[id] = true
+			return false # GUI button acts on this press, never again on release.
+		if binding.kind == "key" and binding.code == KEY_TAB: _frame.use_navigation(true)
 	if binding.kind in ["button","trigger"]:
 		var ui: String = shell.host.controller.controls.resolve_ui(binding.kind,binding.code)
 		if not ui.is_empty(): action = ui
@@ -386,6 +556,12 @@ func route(event: InputEvent) -> bool:
 		return true
 	if action == "ui_back" or (action == "notebook" and _target.is_empty() and not _history) or (binding.kind == "key" and binding.code == KEY_ESCAPE):
 		close()
+		return true
+	if action == "ui_confirm" or (not _target.is_empty() and binding.kind == "key" and binding.code in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]):
+		_frame.use_navigation(binding.kind != "mouse")
+		var focused := get_viewport().gui_get_focus_owner()
+		if is_instance_valid(focused) and focused in buttons.values(): focused.pressed.emit()
+		else: move_page(1)
 		return true
 	var dir := 0
 	match binding.kind:
@@ -399,11 +575,9 @@ func route(event: InputEvent) -> bool:
 			if binding.code == MOUSE_BUTTON_WHEEL_UP: dir = -1
 			if binding.code == MOUSE_BUTTON_WHEEL_DOWN: dir = 1
 	if dir != 0:
+		if binding.kind != "mouse" and not _target.is_empty():
+			_frame.use_navigation(true)
+			buttons["next" if dir > 0 else "previous"].grab_focus()
 		move_page(dir,binding.kind == "mouse")
 		return true
-	if action == "ui_confirm":
-		var focused := get_viewport().gui_get_focus_owner()
-		if is_instance_valid(focused) and focused in buttons.values(): focused.pressed.emit()
-		else: move_page(1)
-		return true
-	return false
+	return not _target.is_empty() and binding.kind in ["button","trigger"]

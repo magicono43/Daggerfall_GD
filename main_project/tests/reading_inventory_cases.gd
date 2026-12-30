@@ -13,7 +13,7 @@ const Media = preload("res://tests/replacement_fixture.gd")
 const PACKAGE := "reading.review"
 const SITE := "packs/reading.review#harbor"
 
-static func install(mods: RefCounted) -> bool:
+static func install(mods: RefCounted, mode := "") -> bool:
 	var root: String = mods.root.path_join("Mods/Reading")
 	var manifest := {"manifest_version":1,"id":PACKAGE,"name":"Reader review","version":"1.0.0",
 		"capabilities":["data.readable-v1","data.geography-inputs-v1","data.media-v1"],
@@ -38,10 +38,32 @@ static func install(mods: RefCounted) -> bool:
 	var edition := {"title":"The Lighthouse","author":"Mira","sections":[
 		{"anchor":"lantern","text":"The last light on the coast.","image":{"provider":PACKAGE,"key":"harbor","required":true,"standalone":false,"alt":"Lighthouse","caption":"The lantern at dusk"}},
 		{"anchor":"harbor","text":"The tide has turned."}]}
+	edition.sections[0].text = "The last light on the coast.\n".repeat(17)
+	var plate: Dictionary = edition.sections[0].image.duplicate()
+	plate.standalone = true
+	plate.caption = "The watch begins"
+	edition.sections[1].image = plate
+	edition.sections[1].text = "The tide has turned.\n".repeat(80)
+	edition.sections.push_front({"anchor":"overture","text":"Across the water\n".repeat(19)})
 	var rows := [{"id":"book-0","value":{"editions":{"en":edition}}},{"id":"map-stock","value":{"include":[SITE]}}]
+	var controls := {"previous":[10,176,58,16],"next":[96,176,58,16],"exit":[250,176,58,16]}
+	var layout := {"controls":controls,"fields":{"title":[12,8,296,10],"body":[38,23,244,144],"page":[166,180,76,10]},
+		"ink":"ffe59d","shadow":"372416","paper":"462d14"}
+	var review := mode in ["book-reader-installed","book-reader-loose","book-reader-switch"]
+	if review:
+		rows.append({"id":"reader","value":{"mode":"scroll","scroll_step":12,"layout":layout,"journal":{"view":"paper"}}})
+		var short := {"title":"Signal","author":"Mira","sections":[{"anchor":"start","text":"Keep watch."}]}
+		rows.append({"id":"book-8","value":{"editions":{"en":short}}})
 	if not Mods._put(root.path_join("reader.json"),Mods.envelope(Data.DOMAIN,"catalog","patch",rows)): return false
+	if mode=="book-reader-installed": return Mods._enable(mods,PACKAGE)
 	edition.title = "The Harbor Light"
 	var loose := [{"id":"book-0","value":{"editions":{"en":edition}}},{"id":"map-stock","value":{"fixed":SITE}}]
+	if review:
+		loose.append({"id":"reader","value":{"mode":"paged" if mode=="book-reader-loose" else "scroll","scroll_step":16}})
+	if mode=="book-reader-switch":
+		var changed := {"title":"A voyage across the bay ".repeat(6),"author":"A watcher of the sea ".repeat(6),
+			"sections":[{"anchor":"harbor","text":"A new first paragraph.\n".repeat(60)}]}
+		loose.append({"id":"book-61","value":{"editions":{"en":changed}}})
 	if not Mods._put(mods.root.path_join("Overrides/reading.json"),Mods.envelope(Data.DOMAIN,"catalog","patch",loose)): return false
 	return Mods._enable(mods,PACKAGE)
 
@@ -78,9 +100,25 @@ func remote(h: RefCounted, id: String, row: Dictionary, saved := false) -> bool:
 		h.check("actual remote Read before Grab transfer",true,success)
 		if success:
 			h.check("no pickup on remote read",row,c.items.inspect(scope,row.id).get("record",{}))
-			h.check("passage follows work across copies" if saved else "new work at beginning",1 if saved else 0,view.page)
+			var mark: Dictionary = c.world._state.knowledge.get("bookmarks",{}).get(row.profile,{})
+			h.check("passage follows work across copies" if saved else "new work at beginning",true,view.scrolling and view.limit>0 and (view.scroll_offset==view.restored_offset(mark) and view.scroll_offset>0 if saved else view.scroll_offset==0))
+			if h.stage=="book-reader-stock":
+				h.check("other copy at same step",240,view.scroll_offset)
+				view.move_page(-1)
+				h.check("remote movement",216,view.scroll_offset)
+				view.move_page(1)
+				h.check("remote movement returned",mark,c.world._state.knowledge.bookmarks[row.profile])
 			await _press(KEY_ESCAPE)
 			h.check("remote Back keeps originating lease and mode",true,_inv.active() and _inv.mode == "use")
+			if h.stage=="book-reader-stock" and _inv.active():
+				v.place_origin(point)
+				var again: Dictionary = _inv.activate(_inv._capture(row,_inv.context.remote))
+				view = c.world.readables._view
+				if not again.ok or not is_instance_valid(view): return false
+				v.place_origin(point+Vector3.UP*20)
+				view.move_page(1)
+				h.check("lost reach blocks movement and mark",true,not view.active() and view.scroll_offset==240 and mark==c.world._state.knowledge.bookmarks[row.profile])
+				v.place_origin(point)
 		else: h.observations.remote_read_failure = read
 		if _inv.active():
 			if not _inv.feedback.is_empty(): _inv.dismiss_feedback()
@@ -485,12 +523,12 @@ func run(h: RefCounted) -> bool:
 	await _frames()
 	var reading: RefCounted = core.world.readables
 	var view: Control = reading._view
-	var ready: bool = is_instance_valid(view) and view.current() and view.pages.size() > 1
+	var ready: bool = is_instance_valid(view) and view.current() and view.scrolling and view.limit >= 24
 	h.check("reader resolves full edition",true,ready)
 	if not ready:
 		h.observations.reading_failure = _inv.feedback
 		return false
-	h.check("book opening and pause",[0,false,false],[view.page,core.gates.simulation(),core.gates.gameplay_input()])
+	h.check("book opening and pause",[0,false,false],[view.scroll_offset,core.gates.simulation(),core.gates.gameplay_input()])
 	h.check("stale action blocked while reading",false,_inv.activate(old).ok)
 	h.check("actual book art",true,is_instance_valid(view._art))
 	if h.stage == "special-mod":
@@ -500,17 +538,17 @@ func run(h: RefCounted) -> bool:
 		h.check("loose edition and packaged illustration",["The Harbor Light","@loose",1],[view.edition.title,source.record.fields["editions.en"].provider,view._textures.size()])
 		h.check("edition preserves price",580,items.book.value)
 	if h.rendered: await h.capture(h.host,"readable-open")
-	var count: int = view.pages.size()
+	var count: int = view.limit
 	view.buttons.previous.pressed.emit()
-	h.check("first page has no earlier page or cue",[0,1],[view.page,view._audio])
+	h.check("start has no earlier step or cue",[0,1],[view.scroll_offset,view._audio])
 	view.buttons.next.pressed.emit()
-	h.check("PageTurn submitted on movement",true,_voice(opening,2))
+	h.check("small movement silent",false,_voice(opening,2))
 	await _frames()
-	h.check("next button and page cue",[1,2],[view.page,view._audio])
+	h.check("next button and cue",[24,1],[view.scroll_offset,view._audio])
 	await _press(KEY_PAGEUP)
-	h.check("previous via keyboard",0,view.page)
+	h.check("previous via keyboard",0,view.scroll_offset)
 	await _press(KEY_PAGEDOWN)
-	h.check("next via keyboard",1,view.page)
+	h.check("next via keyboard",24,view.scroll_offset)
 	if h.rendered: await h.capture(h.host,"readable-next")
 	await _press(KEY_ESCAPE)
 	h.check("reader Back retains mode and owner",[layer,"use",original_time],[shell.windows.top().get("id"),_inv.mode,core.calendar.query().timestamp])
@@ -521,14 +559,14 @@ func run(h: RefCounted) -> bool:
 	if not await _click(book_id): return false
 	view = reading._view
 	if not is_instance_valid(view): return false
-	h.check("passage restored on reopen",1,view.page)
+	h.check("passage restored on reopen",24,view.scroll_offset)
 	_wheel(MOUSE_BUTTON_WHEEL_UP)
-	h.check("wheel up",0,view.page)
+	h.check("wheel up",0,view.scroll_offset)
 	_wheel(MOUSE_BUTTON_WHEEL_DOWN)
-	h.check("wheel down",1,view.page)
+	h.check("wheel down",24,view.scroll_offset)
 	var second: String = view.layer
 	view.buttons.exit.pressed.emit()
-	h.check("ButtonClick submitted by explicit exit",true,_voice(second,4))
+	h.check("ButtonClick submitted by explicit exit",true,_voice(second,2))
 	await _frames()
 	h.check("reader exit returns to Use",true,_inv.active() and _inv.mode == "use")
 	if not await _click("mode-info") or not await _click(_key(items.recipe)): return false
@@ -585,7 +623,7 @@ func run(h: RefCounted) -> bool:
 	if file == null: return false
 	file.store_string(JSON.stringify(Plain.normalize(facts.duplicate(true)),"",true,true))
 	file.close()
-	h.observations.reading = facts.merged({"carried_open_usec":open_us,"pages":count})
+	h.observations.reading = facts.merged({"carried_open_usec":open_us,"scroll_limit":count})
 	return true
 
 func verify_restored(h: RefCounted) -> bool:

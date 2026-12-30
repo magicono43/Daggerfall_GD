@@ -1,13 +1,13 @@
 # M3 human playtest 01 · Agent assignments
 
-December 28, 2026 · Repository reviewed at `db48f667` · **13 assignments covering 18 player observations. Assignments A through I are complete and 4 remain open.** The numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). [M3 stays open for playtesting](../MILESTONES.md#m3) and M4 is on hold.
+December 28, 2026 · Repository reviewed at `db48f667` · **13 assignments covering 18 player observations. Assignments A through J are complete and 3 remain open.** The numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). [M3 stays open for playtesting](../MILESTONES.md#m3) and M4 is on hold.
 
 ## How to assign the work
 
 Give one agent one letter and the shared rules below. Use the original item numbers in results. Each checkbox is independently reviewable. Copy this instruction and substitute the letter you want.
 
 ```text
-Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follow the shared rules and carry out assignment J only. Check current code and evidence first. Fix confirmed in-scope defects and implement the requested changes for that assignment. Preserve investigation-only limits. End with focused verification, a mod support review and a short manual retest.
+Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follow the shared rules and carry out assignment K only. Check current code and evidence first. Fix confirmed in-scope defects and implement the requested changes for that assignment. Preserve investigation-only limits. End with focused verification, a mod support review and a short manual retest.
 ```
 
 | Order | Assignment | Reports | First decision |
@@ -21,12 +21,12 @@ Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follo
 | Complete | [G · Pointer focus](#g-pointer-focus) | 5, 14b | Mouse, keyboard and controller feedback |
 | Complete | [H · Dungeon automap](#h-dungeon-automap) | 14a, c, d, e | Start, note editor and camera accepted. Door display unchanged. |
 | Complete | [I · Journal and notebook](#i-journal-and-notebook) | 8, 9 | [Four views, dated notes and HUD messages](../evidence/M3-PLAYTEST-01-I-2026-12-29.md) |
-| Review | [J · Parchment and skill text](#j-parchment-and-skill-text) | 6, 7 | [Fitting Info and seven-pixel skill rows](../evidence/M3-PLAYTEST-01-J-2026-12-30.md) |
+| Complete | [J · Parchment and skill text](#j-parchment-and-skill-text) | 6, 7 | [Fitting Info and seven-pixel skill rows](../evidence/M3-PLAYTEST-01-J-2026-12-30.md) |
+| In review | [K · Book reader](#k-book-reader) | 10 | [Continuous stock reader, illustrated flow and optional pages](../evidence/M3-PLAYTEST-01-K-2026-12-30.md) |
 | Next | [M · Two UI removals](#m-two-ui-removals) | 11, 15 | Small independent cleanup |
-| Then | [K · Book reader](#k-book-reader) | 10 | Restore scrolling and keep illustrated books |
 | Then | [L · Paperdoll background](#l-paperdoll-background) | 12 | Compare matching race, form and settings |
 
-**Coordination.** The user selected J next. Keep J’s Inventory Info popup separate from K’s book reader. Preserve G’s pointer and navigation behavior, H’s automap editor and I’s journal parchment. Keep F’s shortcut handling in M. Use separate working copies or agree on file ownership. Serialize timing, desktop focus and rendered input.
+**Coordination.** The user selected K next. Preserve J’s Inventory Info popup, I’s journal and G’s focus behavior. Keep F’s shortcut handling in M. Use separate working copies or agree on file ownership. Serialize timing, desktop focus and rendered input.
 
 ### Shared rules for every assignment
 
@@ -151,12 +151,16 @@ notebook rejects declared text-only v1 saves.
 
 [Standalone implementation prompt for Assignment J](M3-PLAYTEST-01-J-PARCHMENT-AND-SKILL-TEXT-PROMPT.md)
 
-**December 30 · Awaiting human review.** See the [measurements, captures and retests](../evidence/M3-PLAYTEST-01-J-2026-12-30.md). Both changes are implemented. The original observations and acceptance boxes remain below.
+[Measurements, captures and retests](../evidence/M3-PLAYTEST-01-J-2026-12-30.md) · **User confirmed Assignment J complete on December 30, 2026 EST through `a4151669`.**
 
-- [ ] **6 · Fit book Info to its text.** Exercise Inventory → Info on a short book, a long title/author and a long localized case. Trace `ui/inventory_info.gd` → `ui/inventory_feedback.gd` → `ui/creation_popup.gd`. Compare measured paragraph, actual wrapped label, padding, scale and scrollbar width after layout. Resize parchment in the supported increments, use its available area and scroll only on real overflow. Preserve the full text. Check an ordinary item and a creation popup sharing that helper. Use `reading_inventory_cases.gd`.
-- [ ] **7 · Improve skill-row legibility.** In `ui/character_sheet_view.gd`, `skills()` currently subtracts two from line height. Inspect FONT0003 percent glyphs, shadow, baseline, row pitch and clipping at native scale and a noninteger display scale. Compare Primary, Major and Minor with DFU. Correct spacing or glyph rendering where measured. Preserve aligned columns, three-digit values, recent/modified colors, Miscellaneous scrolling and hit targets. Check `verify_ph_character_sheet.ps1 -Mode rendered -Stage popup` under `main_project/tools/`.
+- [x] **6 · Fit book Info to its text.** Exercise Inventory → Info on a short book, a long title/author and a long localized case. Trace `ui/inventory_info.gd` → `ui/inventory_feedback.gd` → `ui/creation_popup.gd`. Compare measured paragraph, actual wrapped label, padding, scale and scrollbar width after layout. Resize parchment in the supported increments, use its available area and scroll only on real overflow. Preserve the full text. Check an ordinary item and a creation popup sharing that helper. Use `reading_inventory_cases.gd`.
+- [x] **7 · Improve skill-row legibility.** In `ui/character_sheet_view.gd`, `skills()` previously subtracted two from line height. Inspect FONT0003 percent glyphs, shadow, baseline, row pitch and clipping at native scale and a noninteger display scale. Compare Primary, Major and Minor with DFU. Correct spacing or glyph rendering where measured. Preserve aligned columns, three-digit values, recent/modified colors, Miscellaneous scrolling and hit targets. Check `verify_ph_character_sheet.ps1 -Mode rendered -Stage popup` under `main_project/tools/`.
 
 ## K Book reader
+
+[Standalone implementation prompt for Assignment K](M3-PLAYTEST-01-K-BOOK-READER-PROMPT.md)
+
+**2026-12-30, ready for player review.** [Report 10 evidence and retest](../evidence/M3-PLAYTEST-01-K-2026-12-30.md) cover the eight supplied DFU views, bounded 24-unit steps, mouse focus, publication and fresh-process restores. The acceptance box remains open.
 
 - [ ] **10 · Make continuous scrolling the stock reader.** DFU `DaggerfallBookReaderWindow.cs` clips one continuous document. Its arrows call `ScrollBook` with a 24-unit increment. Match direction, wheel, keys, repeat behavior, limits and sound timing. Keep paged reading as a validated mod option. Record the player's change to [UI-014-D01](../../design/systems/UI/UI-014.md).
 - Trace `ui/reading_view.gd` pagination, painting, input and resume through `world/readables.gd` and `data/readables.gd`. Preserve custom images, aspect ratios, inline placement, passage anchors, localization, access rules and return to the originating inventory. Test a long stock book, short book and illustrated mod spanning a former page boundary. Scroll both ways, resize, close, reopen and cold-load. Use `readable_cases.gd` and `reading_inventory_cases.gd`. Check bounded rendering cost and ensure journal controls stay independent.
