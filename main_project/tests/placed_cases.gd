@@ -507,7 +507,13 @@ func outside(h) -> void:
 			await load("res://tests/quest_politics_cases.gd").new().writer(h,self)
 			return
 		if FileAccess.file_exists(h.sandbox.path_join("standing")):
-			if not load("res://tests/quest_fact_cases.gd").new().writer(h,self): return
+			if FileAccess.file_exists(h.sandbox.path_join("work-issuer")):
+				# Start the issuing-shop course on the arrival day. The separate
+				# standing course advances weeks and triggers a campaign courier.
+				var facts := preload("res://tests/quest_fact_cases.gd")
+				h.check("issuing shop affiliations",true,room.rows[CLERK].affiliation.id==facts.ISSUER and room.rows[EXTRA_PERSON].affiliation.id==facts.OTHER and h.core.quests._instances.is_empty())
+				if not h.result().ok: return
+			elif not load("res://tests/quest_fact_cases.gd").new().writer(h,self): return
 			if FileAccess.file_exists(h.sandbox.path_join("work")):
 				if FileAccess.file_exists(h.sandbox.path_join("work-policy")):
 					await load("res://tests/quest_play_cases.gd").new().work_policy(h,self)

@@ -15,6 +15,8 @@ const GRANTS := {"rumor":{"precision":"partial","duration_ms":0,"revocable":true
 	"second":{"precision":"exact","duration_ms":0,"revocable":true},
 	"brief":{"precision":"exact","duration_ms":100,"revocable":true}}
 var authorized := true
+var created := 0
+const TRANSLATED := "Vous ne pouvez pas voyager à l’intérieur."
 
 func authorizes_disclosure(_request: Dictionary) -> bool: return authorized
 func authorizes_map_link(_request: Dictionary) -> bool: return authorized
@@ -29,8 +31,54 @@ class Probe extends Control:
 		if model.pins.size()>0: model.pins[0].name = "Changed copy"
 		return false
 
-func create() -> Control: return Probe.new()
+func create() -> Control:
+	created += 1
+	return Probe.new()
 func incompatible() -> Control: return Control.new()
+
+func install_indoor(h) -> bool:
+	var mods: RefCounted = h.host.controller.mods
+	var root: String = mods.root.path_join("Mods/Atlas")
+	var config := {"manifest_version":1,"id":"atlas","version":"1.0.0","name":"Atlas",
+		"capabilities":["data.automap-profile-v1"],"content":["maps.json"]}
+	var places := {"allow_indoor_browsing":true}
+	if h.stage=="area-map": places.view = "atlas"
+	if not Mods._put(root.path_join("mod.json"),config): return false
+	var patch := Mods.envelope("loc.automap","profiles","patch",[{"id":"default","value":{"places":places}}])
+	if not Mods._put(root.path_join("maps.json"),patch): return false
+	if h.indoor_map=="loose":
+		places.allow_indoor_browsing = false
+		places.translations = {"default":{"travel_indoors":TRANSLATED}}
+		if not Mods._put(mods.root.path_join("Overrides/indoor.json"),patch): return false
+	if not Mods._enable(mods,"atlas"): return false
+	return h.stage!="area-map" or h.host.controller.providers.stage_automap_view("atlas","1.0.0",create).ok
+
+func indoor(h) -> bool:
+	var registry: RefCounted = h.host.controller.providers.definitions
+	var read: Dictionary = registry.query("loc.automap","profiles","default").record
+	var installed: bool = h.indoor_map=="installed"
+	var ticket: int = registry.content_ticket()
+	h.observations.atlas = [read.fields.places,read.value.places]
+	h.check("actual map profile winner",true,read.fields.places.provider==("atlas" if installed else "@loose") and read.value.places.allow_indoor_browsing==installed and read.value.places==h.core.automap.profile().value.places)
+	h.check("content lock retains Atlas policy",true,registry.prepare(h.host.controller.mods,false).get("kind")=="locked" and registry.content_ticket()==ticket)
+	var before := created
+	if not h.result().ok: return false
+	if installed:
+		if not await recover_view(h,KEY_M,"atlas"): return false
+		h.check("one custom opening",created,before+1)
+		await press(h,KEY_W)
+		h.check("indoor overview",true,h.shell.place_map.destinations.region=="")
+		return await _close(h,KEY_M)
+	if not await admission(h,TRANSLATED): return false
+	h.check("loose refusal skips registered view",before,created)
+	var hud: Control = h.shell.gameplay_hud
+	var sent: int = hud.submitted
+	var routes: Dictionary = hud.profile.notices.routes
+	routes["travel.indoors"] = "off"
+	await press(h,KEY_M)
+	routes.erase("travel.indoors")
+	h.check("filtered without fallback",true,hud.submitted==sent and created==before and h.shell.windows.top().is_empty())
+	return h.result().ok
 
 static func _site(id: String, known: bool, region: String, at: Array, label: String) -> Dictionary:
 	return {"id":id,"value":{"schema":"geography-inputs-v1","kind":"location","mappings":[],
@@ -63,6 +111,9 @@ static func install(h) -> bool:
 	if h.stage=="town-map-mod-read": rules.prefix = ["Revised Bank"]
 	if not Mods._put(mods.root.path_join("Overrides/market.json"),Mods.envelope(Mods.DOMAIN,"packs/ph","patch",[{"id":"entrance","value":{"building_rules":rules}}])): return false
 	if h.stage=="town-map-invalid":
+		for fault in [{"allow_indoor_browsing":1},{"indoor_teleport":true}]:
+			var filename := "Overrides/z-"+str(fault.keys()[0])+".json"
+			if not Mods._put(mods.root.path_join(filename),Mods.envelope("loc.automap","profiles","patch",[{"id":"default","value":{"places":fault}}])): return false
 		var broken := {"recipes":{"rulers":{"packs/classic#region-99":"Empress"}}}
 		if not Mods._put(mods.root.path_join("Overrides/z-region.json"),Mods.envelope(Mods.DOMAIN,"packs/ph","patch",[{"id":"entrance","value":{"building_rules":broken}}])): return false
 		if not Mods._put(mods.root.path_join("Overrides/z-view.json"),Mods.envelope("loc.automap","profiles","patch",[{"id":"default","value":{"places":{"view":"absent.maps"}}}])): return false

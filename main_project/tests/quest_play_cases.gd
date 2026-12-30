@@ -421,7 +421,10 @@ func _finish_work(h,course,other: Dictionary,callback: Callable,token: String) -
 	h.check("History before recontact",true,journal.visible_text.contains("Success") and journal.visible_text.contains("check the street") and journal.visible_text.contains("checked the street") and due==runtime.social.follow)
 	if h.rendered: await h.capture(h.host,"journal-history")
 	await _key(h,KEY_ESCAPE)
-	h.check("history requires native participant",true,runtime.has_native_state() and not runtime._history.is_empty())
+	# Street Watch is repeatable. Journal History belongs to its outcome,
+	# while taken() records only one-time starts.
+	var finished: Dictionary = runtime.outcome(1)
+	h.check("history requires native participant",true,runtime.has_native_state() and finished.get("definition")=="packs/dfu#street-watch" and finished.get("status")=="success" and "1010" in finished.journal and not runtime.taken(finished.definition))
 	var old_follow: Dictionary = runtime.social.follow
 	var projection: Dictionary = runtime.snapshot()
 	h.check("same-session greeting rebuilt",true,projection.has("social") and runtime.restore(c.provider,session,projection) and projection==runtime.snapshot() and not is_same(runtime.social.follow,old_follow))
@@ -526,7 +529,9 @@ func play(h,room_case) -> void:
 	h.observations.notifications = notifications
 	h.observations.costs = {}
 	var read := Pack.Q.read(defs,defs.content_ticket(),"definition",ID)
-	h.check("ready, locked, no automatic start",true,room!=null and c.gates.simulation() and not runtime.capture_blocked() and read.ok and h.host.controller.mods.locked)
+	var restored_clue: bool = h.expected.has("earned_flags") and FileAccess.file_exists(h.sandbox.path_join("quest-knowledge"))
+	var quiet: bool = _only_clue_outcome() if restored_clue else not runtime.capture_blocked()
+	h.check("ready, locked, no automatic start",true,room!=null and c.gates.simulation() and quiet and read.ok and h.host.controller.mods.locked)
 	if not h.result().ok: return
 	var source: Dictionary = read.value
 	h.observations.source = source.source
@@ -963,13 +968,23 @@ func _clue_links(h,id: int) -> bool:
 	h.check("unmodified authorization",true,request.get("site")=="packs/classic#place-04329" and c.provider.authorizes_map_link(request))
 	if not h.result().ok: return false
 	for edit in [{"character":"foreign"},{"ticket":-1},{"session":"stale"},{"site":Cases.PACK+"secret"},{"pixel":[112,159]},{"layout":"moved"},{"entry":["active",id,"4"]}]:
-		h.check("reject changed link "+str(edit),false,h.shell.open_map_link(c.provider,request.merged(edit,true)).ok)
+		var refused: Dictionary = h.shell.open_map_link(c.provider,request.merged(edit,true))
+		h.check("reject changed link "+str(edit),true,not refused.ok and refused.get("kind")!="travel_indoors" and not is_instance_valid(journal._map_notice))
 	map.preferences_scope = session
 	map.filters = {"towns":true}
 	var filters: Dictionary = map.filters.duplicate()
+	var denied: bool = not c.world.outdoors() and h.indoor_map!="installed"
+	var wording: String = h.map_factory.TRANSLATED if h.indoor_map=="loose" else controls.INDOORS
 	for msg in ["1","2","3"]:
 		var anchor: Array = journal.anchor()
 		var count: int = journal.layouts
+		if denied:
+			var target: Dictionary = runtime.journal.map_request(anchor)
+			h.check("authorized indoor clue "+msg,true,anchor==["active",id,msg] and target.get("precision")==("partial" if msg=="2" else "exact") and c.provider.authorizes_map_link(target))
+			if not h.result().ok or not await controls.denied_link(h,journal,"clue-indoor-"+msg,wording): return false
+			h.check("unchanged clue and filters "+msg,true,before==controls._effects(h) and runtime.view(id)==state and filters==map.filters)
+			await _key(h,KEY_DOWN)
+			continue
 		await _key(h,KEY_M)
 		var ok: bool = map.active()
 		h.observations["map_"+msg] = [ok,journal._notice,map.dialog.kind,journal.anchor()]
@@ -993,12 +1008,13 @@ func _clue_links(h,id: int) -> bool:
 	await _key(h,KEY_DOWN)
 	var expiring: Dictionary = runtime.journal.map_request(journal.anchor())
 	await _key(h,KEY_M)
-	h.check("disclosure live",true,map.active() and expiring.get("site")==Cases.PACK+"fading")
+	h.check("disclosure live",true,expiring.get("site")==Cases.PACK+"fading" and c.provider.authorizes_map_link(expiring) and (map.active() if not denied else journal.current() and is_instance_valid(journal._map_notice) and not map.active()))
 	if not h.result().ok: return false
 	# Controlled loss of this grant through WORLD's expiry operation.
 	# The original grant came only from the authored reveal above.
 	c.world.discovery._remove("sites",expiring.site,"quest/earned")
 	await h.frames(12)
+	h.check("expired link cannot give indoor feedback",true,h.shell.open_map_link(c.provider,expiring)=={"ok":false})
 	h.check("expired disclosure retires preview",true,not map.active() and journal.current() and journal.anchor()==["active",id,"5"] and not c.provider.authorizes_map_link(expiring) and journal._notice==journal._text("unknown") and journal.visible_text.contains("lost trail") and runtime.view(id)==state)
 	if not h.result().ok: return false
 	await _key(h,KEY_ESCAPE)
@@ -1006,6 +1022,11 @@ func _clue_links(h,id: int) -> bool:
 	await _key(h,KEY_ESCAPE)
 	h.check("retired parent rejected",false,c.provider.authorizes_map_link(request))
 	return h.result().ok
+
+# The legacy capture_blocked() includes settled journal outcomes.
+func _only_clue_outcome() -> bool:
+	var outcome: Dictionary = runtime.outcome(1)
+	return runtime._outcomes.keys()==[1] and outcome.get("definition")==Cases.PACK+"clue" and outcome.get("status")=="abandoned" and runtime._instances.is_empty() and runtime.sites.observers.is_empty()
 
 func _knowledge(h) -> void:
 	var d: RefCounted = c.world.discovery
@@ -1026,10 +1047,15 @@ func _knowledge(h) -> void:
 			await load("res://tests/quest_entry_cases.gd").write(h,"knowledge")
 			return
 		if not await _clue_links(h,id): return
-		h.check("earned, no entry, no outstanding facts",true,runtime.view(id).journal==["1","2","3","4","5"] and runtime.view(id).tasks.arrive.run==0 and runtime.release(c.provider,session,id) and not runtime.capture_blocked())
+		# Native continuation accounts for every allocated quest. End the
+		# fixture through QUEST so only its outcome survives the save.
+		h.check("earned, no entry",true,runtime.view(id).journal==["1","2","3","4","5"] and runtime.view(id).tasks.arrive.run==0 and runtime.abandon(c.provider,session,id,"end-search"))
+		await h.frames(10)
 		h.expected.earned_flags = flags
 	else:
-		h.check("no quest on load",true,notifications.is_empty() and runtime.sites.observers.is_empty() and not runtime.capture_blocked())
+		h.check("no notification on load",true,notifications.is_empty())
+	h.check("only the settled Clue outcome",true,_only_clue_outcome())
+	h.check("no outstanding work",true,not runtime._busy and runtime.messages.active==0 and not runtime.social.blocked() and c.placed_people.guild.stage not in ["getting","jobs","job"] and runtime._pending.is_empty() and runtime._deliveries.is_empty() and runtime._flags.is_empty() and runtime._history.is_empty())
 	for key in ["secret","rumor","words"]:
 		var read: Dictionary = d.site(session,Cases.PACK+key)
 		h.check("knowledge "+key,{"secret":"exact","rumor":"partial","words":"none"}[key],read.get("precision"))

@@ -2065,6 +2065,8 @@ func deliver_input() -> Array[Dictionary]:
 				_: opened = {"ok":false,"kind":"unsupported"}
 			if scope != core.gates.session: return results
 			if opened.ok: message = ""
+			elif selected.action=="travel" and opened.get("kind")=="travel_indoors":
+				gameplay_hud.notify(scope,{"key":"travel.indoors","context":"world-map","text":opened.text})
 			elif windows.top().is_empty():
 				if opened.has("reason"): core.diagnostic.emit(opened.reason)
 				var fallback := "%s is unavailable." % str(selected.action).capitalize()

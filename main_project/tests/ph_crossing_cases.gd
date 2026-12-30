@@ -5,6 +5,7 @@ const Mods = preload("res://tests/ph_crossing_mods.gd")
 const Context = preload("res://scripts/save/native_context.gd")
 const Discovery = preload("res://tests/discovery_cases.gd")
 var map_factory: RefCounted
+var indoor_map := ""
 var doorway := "main-entrance"
 var outcomes := []
 var boundaries := []
@@ -146,6 +147,11 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		elevated = load("res://tests/ph_return_cases.gd").new()
 		if case_mode == "high-blocked": elevated.blocked_sources(self)
 		if case_mode in MarkerMods.MODES and not MarkerMods.install(self,elevated): return result()
+	if FileAccess.file_exists(sandbox.path_join("indoor-map")):
+		indoor_map = FileAccess.get_file_as_string(sandbox.path_join("indoor-map")).strip_edges()
+		map_factory = load("res://tests/map_mod_cases.gd").new()
+		check("indoor map package",true,map_factory.install_indoor(self))
+		if not result().ok: return result()
 	core.diagnostic.connect(_diagnostic)
 	var publication := Time.get_ticks_usec()
 	var selected: Dictionary = host.controller.select_folder(fixture.classic_source)
@@ -178,6 +184,11 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	host.render()
 	shell.synchronize_startup()
+	# These non-interactive courses send viewport input. A background launch
+	# can start unfocused. Simulate one focus return before the session starts.
+	if rendered and (stage in ["discovery-stock","area-map","town-map","town-map-read"] or FileAccess.file_exists(sandbox.path_join("quest-knowledge"))):
+		observations.focus_return = shell._focus_hold!=0
+		if shell._focus_hold!=0: shell.focus_changed(true)
 	if stage.begins_with("town-"):
 		var definitions: RefCounted = host.controller.providers.definitions
 		observations.town_validators = {}
@@ -276,7 +287,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	else:
 		var lights := case_mode.begins_with("lights-") or case_mode.begins_with("expiry-")
 		var opened: bool
-		if seasonal=="room" or FileAccess.file_exists(sandbox.path_join("commerce")) or stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer","applicant"]):
+		if FileAccess.file_exists(sandbox.path_join("work-issuer")):
+			# Same disposable arrival as Clue, without a new campaign.
+			opened = start_scenario()
+		elif seasonal=="room" or FileAccess.file_exists(sandbox.path_join("commerce")) or stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer","applicant"]):
 			var course = load("res://tests/created_entry_cases.gd").new()
 			course.host = host
 			course.core = core
@@ -1333,7 +1347,11 @@ func _reader() -> void:
 		if result().ok: await load("res://tests/settlement_cases.gd").new().restored(self)
 		return
 	if stage == "area-map":
+		if not result().ok: return
+		if indoor_map!="" and not await map_factory.indoor(self): return
 		if result().ok: check("stock notebook after Load Game",true,await Discovery.new().notebook(self))
+		if result().ok and indoor_map=="":
+			await load("res://tests/map_cases.gd").new().replace_session(self,expected.reader.identity)
 		return
 	if case_mode.begins_with("expiry-"):
 		if result().ok: check("cold outdoor custody",true,await disposition.read_back())

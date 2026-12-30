@@ -18,7 +18,7 @@ Inside a building, V opens the existing interior map. Town Map (T with
 stock controls) shows the parent. Back returns to the interior camera.
 In the wilderness the town picker gives access to remote settlements.
 
-Travel (stock M) opens the current region. Use World (W) for the overview,
+Outdoors, Travel (stock M) opens the current region. Use World (W) for the overview,
 click a region or use List (L). Click a pin, use List or Find (F), or
 choose a row with the focus controls. Toggle the four groups in the legend.
 Right-click toggles 2× zoom. Shift and pointer move the zoomed window.
@@ -30,6 +30,12 @@ trips. Read the precise minutes, carried coin, charges and risk lines
 below the classic panel. Scroll if needed. A warning requires Yes.
 T explains the unavailable ship option. E on release or Back closes
 the child. Back from a region opens the overview. Repeat M to leave.
+
+In a dungeon or building, Travel leaves you in play and shows
+“You cannot travel while indoors.” V still opens the local map.
+In Journal (K) or Notebook (J), Show on Map for a destination or region
+gives the same notice above the page. Your search and place on the page
+stay intact. A known exact building link can still open its town map.
 
 Tab and Shift+Tab step focus, Enter activates, Escape goes back. On the
 selected controller X steps focus, the D-pad moves the map or focus,
@@ -149,17 +155,18 @@ Restart after changing content. A running session keeps its locked publication.
   and stable identity break ties. The result cap is 1–256, stock 64.
   The manual list is paged. Hidden rows never contribute to the cap.
   Neither camera state nor this index belongs in SAVE.
-* The host owns selection and control routing. A journal provider can call
-  `session_shell.open_map_link(owner, request)` with `session`, `character`,
-  full `site` and `precision` (partial or exact). The current CORE provider
-  must attest the request through `authorizes_map_link`. WORLD knowledge
-  is still required. A filtered exact reference can be previewed without
+* The host owns selection and control routing. The [journal](../../scripts/quest/journal.gd)
+  builds a scoped request for the active entry with `map_request(anchor)`.
+  `session_shell.open_map_link(owner, request)` requires the current CORE
+  provider and matching journal layer, character, ticket, recorded place,
+  precision and current WORLD knowledge. Unknown or moved references
+  retain their own feedback. An admitted filtered exact link can preview without
   changing the filter. Pin, Find, picker and exact link all use
   [TIME selection](../../scripts/time/destinations.gd). Read `preview()`
   again before consuming the exact identity and current origin. There
   is no commit method on that selection. [TIME](../../scripts/time/fast_travel.gd)
   checks the current opening, actors, access, threats, route, price and
-  consent again on Begin. Real journal integration remains open.
+  consent again on Begin. A browsing override cannot authorize a trip.
 
 ## Fast Travel package
 
@@ -514,9 +521,10 @@ Use this as `Mods/Crossroads/maps.json`.
   "domain": "loc.automap", "path": "profiles", "operation": "patch",
   "entries": [{"id":"default","value":{"places":{
     "scope":"world", "matching":"prefix", "limit":8,
+    "allow_indoor_browsing":true,
     "colors":{"shop":"d49336","pin":"ffdd42"},
     "symbols":{"pin":"diamond"}, "keys":{"detail":66},
-    "translations":{"default":{"town":"Villes"}},
+    "translations":{"default":{"town":"Villes","travel_indoors":"Vous ne pouvez pas voyager à l’intérieur."}},
     "components":{"fr":{"First Class":"Première classe"}}
   }}}]
 }
@@ -524,7 +532,16 @@ Use this as `Mods/Crossroads/maps.json`.
 
 The optional `places` field replaces the preceding group. Omitted settings
 inherit the [stock table and validation](../../scripts/data/place_map_profile.gd).
-It defines allowed color slots (six hex digits), symbols (square, diamond,
+The example enables indoor inspection for Travel and authorized links.
+`allow_indoor_browsing` accepts a JSON boolean only and defaults to false.
+To restore denial, copy this envelope to `Overrides/indoor.json` and
+change the boolean to false. Repeat any other settings you want to keep.
+`translations` selects the locale, then its language, then `default`.
+Missing keys use stock text. `travel_indoors` supplies both refusal
+surfaces and the separate indoor departure reason. The [HUD route](../../scripts/ui/GAMEPLAY_HUD.md#notices-and-message-classification)
+is `travel.indoors`. Restart after changing the content profile.
+
+The stock table defines allowed color slots (six hex digits), symbols (square, diamond,
 ring or cross), layers, logical town/region control rectangles, physical
 key codes and unique non-overlapping targets. Filters map numeric type
 strings to towns, homes, temples or dungeons. Scope is region or world,

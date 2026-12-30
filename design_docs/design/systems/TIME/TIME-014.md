@@ -23,6 +23,8 @@ Static inspection of the local DFU 1.1.1 Release snapshot. `Assets/Scripts/Game/
 
 ## Departure decision and warning policy
 
+Ordinary Fast Travel requires a committed exterior origin, including at revalidation. The [indoor browsing option](../UI/UI-019.md#confirmed-requirements) supplies no departure authority or guild service.
+
 1. Verify the current living actor and session, origin, active exact disclosure at the destination, route and transport eligibility, availability of required context, and applicable owner restrictions. A valid known destination can still be unavailable for fast travel. Failure gives a player-safe actionable reason and does not spend or advance time.
 2. Apply MAGIC-028's stock block on ordinary daytime vampire departure. A night departure supplies no immunity from later route exposure. Where the timeline supports it, disclose foreseeable exposure relevant to the character's known vulnerability. Do not disclose hidden conditions or their derived risk. Continue to process applicable effects through TIME-004 and the relevant owners after commitment.
 3. Require affirmative confirmation for player-known disease or poison before departure. The warning conveys that the condition can progress in transit. Declining or closing it cancels the attempt without payment. Continue to apply existing hard blocks. A warning acknowledgment covers the relevant disclosed risk facts for that quote.

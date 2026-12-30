@@ -5,6 +5,16 @@ const Names = preload("res://scripts/data/classic_building_policy.gd")
 const RNG = preload("res://scripts/rule/classic_random.gd")
 
 static func run(h, registry: RefCounted) -> void:
+	var profile := preload("res://scripts/data/place_map_profile.gd")
+	var validator := preload("res://scripts/data/automap_profile.gd").new()
+	var stock: Dictionary = registry.query("loc.automap","profiles","default").record.value
+	h.check("omitted indoor access defaults closed",false,profile.settings(stock.get("places",{})).allow_indoor_browsing)
+	for value in [true,false,1,0,"false",null,{}]:
+		var candidate := stock.merged({"places":{"allow_indoor_browsing":value}},true)
+		h.check("strict indoor setting "+str(value),value is bool,validator.validate_record("default",candidate)=="")
+	var words := profile.settings({"translations":{"fr":{"travel_indoors":"fr"},"fr-CA":{"travel_indoors":"ca"},"default":{"travel_indoors":"fallback"}}})
+	for pair in [["fr-CA","ca"],["fr_BE","fr"],["de","fallback"]]:
+		h.check("map locale "+pair[0],pair[1],profile.text(words,pair[0]).travel_indoors)
 	var route: Dictionary = registry.query("world.arrivals","packs/ph","entrance")
 	h.check("name policy published",true,route.ok)
 	if not route.ok: return
@@ -18,7 +28,6 @@ static func run(h, registry: RefCounted) -> void:
 		if not image.ok:
 			h.observations.art_failure = image
 			return
-	var profile := preload("res://scripts/data/place_map_profile.gd")
 	h.check("valid stock map configuration","",profile.validate({}))
 	h.check("reject malformed symbol",false,profile.validate({"symbols":{"pin":"reveal"}}).is_empty())
 	h.check("reject overlapping buttons",false,profile.validate({"town":{"forward":[126,171,21,19]}}).is_empty())

@@ -8,9 +8,142 @@ const NAME := "First Class Supply Store"
 const NOTE := "My supplies [1]"
 var move := preload("res://tests/exterior_area_cases.gd").new()
 
+class SheetCounter extends RefCounted:
+	var source: RefCounted
+	var reads := 0
+	func sheet(id: String) -> Dictionary:
+		reads += 1
+		return source.sheet(id)
+
+func _travel_edge(h, tag: String) -> Dictionary:
+	var v: Control = h.shell.place_map
+	var gates: RefCounted = h.core.gates
+	var count := SheetCounter.new()
+	count.source = v.providers.automap_art
+	v.providers.automap_art = count
+	var token: int = gates._next
+	var generation: int = h.shell.windows.context_generation
+	var start := Time.get_ticks_usec()
+	h.key(KEY_M,true)
+	h.shell.deliver_input()
+	var elapsed := Time.get_ticks_usec()-start
+	v.providers.automap_art = count.source
+	var sample := {"us":elapsed,"sheets":count.reads,"canvas":is_instance_valid(v.canvas),
+		"planes":not v.planes.is_empty(),"holds":gates._next-token,"stack_changes":h.shell.windows.context_generation-generation,
+		"layers":h.shell.windows.layers().size(),"area":h.core.world.maps.context(gates.session).area}
+	h.observations[tag] = sample
+	return sample
+
+const INDOORS := "You cannot travel while indoors."
+
+func _preferences(v: Control) -> Array:
+	return [v.preferences_scope,v.filters.duplicate(),v.trip_options.duplicate(),v.detail,v.local,v.locale]
+
+func admission(h, wording := INDOORS) -> bool:
+	var v: Control = h.shell.place_map
+	var hud: Control = h.shell.gameplay_hud
+	var travel: RefCounted = h.core.travel
+	var art: RefCounted = v.providers.creation_art
+	var notices: RefCounted = hud.notices
+	var before := _preferences(v)
+	var prior: String = h.shell.message
+	var clicks: int = art.click_submissions
+	var submitted: int = hud.submitted
+	var serial: int = travel._serial
+	var focus: Control = v.get_viewport().gui_get_focus_owner()
+	var mouse := Input.mouse_mode
+	var subscriptions: int = h.core.world.discovery.changed.get_connections().size()
+	h.check("idle before indoor request",true,not v.is_processing() and h.core.gates.simulation())
+	for i in 2:
+		var state := _effects(h)
+		var sample := _travel_edge(h,"indoor_"+str(i))
+		h.check("no indoor art, view, layers or holds "+str(i),true,sample.area in ["building","dungeon"] and sample.sheets==0 and not sample.planes and not sample.canvas and sample.holds==0 and sample.layers==0 and sample.stack_changes==0)
+		h.check("no owner, quote, preference or input changes "+str(i),true,state==_effects(h) and serial==travel._serial and travel._draft.is_empty() and not travel.active() and before==_preferences(v) and not v.is_processing() and v.destinations==null and v.get_viewport().gui_get_focus_owner()==focus and mouse==Input.mouse_mode)
+		if not h.result().ok: return false
+		h.key(KEY_M,true)
+		h.shell.deliver_input()
+		await h.frames(2)
+		h.key(KEY_M,false)
+		await h.frames(2)
+		h.check("one submission per fresh press "+str(i),submitted+i+1,hud.submitted)
+		if i==0: await capture(h,"indoor-"+sample.area)
+	var rows: Array = [notices.current]+notices.queued
+	var matches := rows.filter(func(n):return n.get("key")=="travel.indoors")
+	h.observations.indoor_rows = rows.duplicate(true)
+	h.check("localized, merged and silent",true,hud.visible and matches.size()==1 and matches[0].text==wording and matches[0].count==2 and matches[0].channel=="routine" and art.click_submissions==clicks and h.shell.message==prior)
+	h.check("no lingering work",true,h.core.gates.gameplay_input() and not v.is_processing() and subscriptions==h.core.world.discovery.changed.get_connections().size())
+	return h.result().ok
+
+func dungeon(h) -> bool:
+	if not await admission(h): return false
+	var input: RefCounted = h.shell.action_input
+	var controls: RefCounted = h.host.controller.controls
+	var hud: Control = h.shell.gameplay_hud
+	var prior: int = input.selected_controller
+	input.connection_changed(88,true)
+	input.select_controller(88)
+	controls.begin()
+	h.check("apply remapped Travel",true,controls.propose("travel","controller",0,{"kind":"button","code":JOY_BUTTON_RIGHT_SHOULDER}).ok and controls.apply().applied)
+	if not h.result().ok: return false
+	var count: int = hud.submitted
+	await _pad(h,JOY_BUTTON_RIGHT_SHOULDER)
+	h.check("controller Travel denied once",true,hud.submitted==count+1 and h.shell.windows.top().is_empty())
+	controls.begin()
+	h.check("return stock Travel",true,controls.reset_action("travel").ok and controls.apply().applied)
+	input.select_controller(prior)
+	input.connection_changed(88,false)
+	await h.host.get_tree().create_timer(1.1,true,false,true).timeout
+	h.check("real time scroll",true,hud.notices.scroll_fraction()>0 and hud.notices.scroll_fraction()<1)
+	await h.host.get_tree().create_timer(1.0,true,false,true).timeout
+	h.check("gameplay line expires",true,hud.notices.current.is_empty() and hud.notices.queued.is_empty())
+	await press(h,KEY_V)
+	h.check("local dungeon map unaffected",true,h.shell.automap_view.active())
+	if not h.result().ok: return false
+	await press(h,KEY_M)
+	h.check("covered Travel unavailable",true,h.shell.automap_view.active() and h.shell.place_map.open(false).get("kind")=="unavailable" and hud.submitted==count+1)
+	await press(h,KEY_V)
+	return h.result().ok
+
 func capture(h, tag: String) -> void:
 	await h.frames(2)
 	if h.rendered: await h.capture(h.host,tag)
+
+func replace_session(h, identity: Dictionary) -> void:
+	var previous: String = h.core.gates.session
+	var hud: Control = h.shell.gameplay_hud
+	var sent: int = hud.submitted
+	await press(h,KEY_M)
+	h.check("notice before replacement",sent+1,hud.submitted)
+	if not h.result().ok: return
+	await h.load_slot(identity)
+	await h.frames(8)
+	var rows: Array = [hud.notices.current]+hud.notices.queued
+	h.check("retired notice and late delivery discarded",true,h.core.snapshot().ready and hud.scope!=previous and hud.scope==h.core.gates.session and not rows.any(func(n):return n.get("key")=="travel.indoors") and hud.notify(previous,{"key":"travel.indoors","context":"world-map","text":INDOORS})=="stale")
+	if h.result().ok: await admission(h)
+
+func denied_link(h, reader: Control, tag: String, wording := INDOORS, pointer := false) -> bool:
+	var v: Control = h.shell.place_map
+	var hud: Control = h.shell.gameplay_hud
+	var state := _effects(h)
+	var preferences := _preferences(v)
+	var marker := [reader.tab,reader.anchor(),reader.query,reader.results,reader.offset,reader.layouts,reader._notice]
+	var focus: Control = reader.buttons.map if pointer else reader.get_viewport().gui_get_focus_owner()
+	var guard := [hud.submitted,h.core.gates._next,h.shell.windows.context_generation,h.core.travel._serial]
+	var clicks: int = v.providers.creation_art.click_submissions
+	if pointer:
+		await click(h,reader.buttons.map)
+	else:
+		h.key(KEY_M,true)
+		var first: Label = reader._map_notice
+		h.key(KEY_M,true)
+		h.check("held link retains a single line "+tag,true,is_instance_valid(first) and first==reader._map_notice)
+		h.key(KEY_M,false)
+	await capture(h,tag)
+	var label: Label = reader._map_notice
+	h.check("visible localized denial "+tag,true,reader.current() and is_instance_valid(label) and label.is_visible_in_tree() and label.text==wording and label.get_line_count()>=1 and label.size.y>=label.get_line_height()*label.get_line_count() and not hud.visible)
+	h.check("same record and focus "+tag,true,marker==[reader.tab,reader.anchor(),reader.query,reader.results,reader.offset,reader.layouts,reader._notice] and focus.has_focus())
+	h.check("silent and no hidden copy or map "+tag,true,clicks==v.providers.creation_art.click_submissions and guard==[hud.submitted,h.core.gates._next,h.shell.windows.context_generation,h.core.travel._serial] and not v.active() and v.destinations==null and h.core.travel._draft.is_empty() and preferences==_preferences(v) and state==_effects(h))
+	return h.result().ok
 
 func press(h, code: Key) -> void:
 	await move._press(h,code)
@@ -93,7 +226,7 @@ func street(h, restored: bool) -> bool:
 	await capture(h,"cleared" if restored else "personal")
 	if not restored and not await _places(h,v): return false
 	if not await _close(h,KEY_V): return false
-	if restored: return await journal_window(h)
+	if restored and not await journal_window(h): return false
 	return await travel(h)
 
 # Positive precision cases run from the installed Lantern quest and WORLD
@@ -135,6 +268,7 @@ func label(h, mark: Dictionary, erase: bool) -> bool:
 	return h.result().ok
 
 func indoors(h, loaded: bool) -> bool:
+	if not await admission(h): return false
 	var v: Control = h.shell.place_map
 	var room: Control = h.shell.automap_view
 	h.check("no resumed window",true,h.shell.windows.top().is_empty() and v.layer.is_empty())
@@ -157,10 +291,19 @@ func indoors(h, loaded: bool) -> bool:
 
 func travel(h) -> bool:
 	var v: Control = h.shell.place_map
-	if not await _open(h,KEY_M,"region"): return false
+	var sample := _travel_edge(h,"outdoor")
+	h.observations.region_us = sample.us
+	await h.frames(2)
+	h.key(KEY_M,false)
+	await h.frames(2)
+	h.observations.region_map = [h.shell.windows.top().get("window"),v.frame,v.model.get("name"),v.marker,v.regions.size(),v.sheet,v.pins.size()]
+	h.check("region normal input, stock pause",true,v.active() and not v.local and not h.core.gates.simulation())
+	h.check("one admitted view reads world art",true,sample.area=="exterior" and sample.sheets>0 and sample.planes and sample.canvas and sample.holds==1 and sample.layers==1 and sample.stack_changes==1)
+	if not h.result().ok: return false
 	h.check("current region and known pin",true,v.sheet==17 and v.sheet_image!=null and v.pins.any(func(row):return row.id==SITE))
 	if not h.result().ok: return false
 	await capture(h,"regional")
+	if h.stage in ["town-map","town-map-read"] and not await load("res://tests/fast_travel_cases.gd").new().quote_and_cancel(h): return false
 	if not await _regional(h,v): return false
 	return await _close(h,KEY_M)
 

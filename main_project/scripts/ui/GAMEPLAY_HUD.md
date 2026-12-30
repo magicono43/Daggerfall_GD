@@ -231,6 +231,12 @@ group; superseded waiting entries are released too.
 `notices.routes` maps stable owner keys to `routine|announcement|off`. Unlisted
 keys default off except for additive defaults in `gameplay_hud.notify`.
 Skill gains, equipping, equipped and language success default to routine.
+Indoor World Map refusal also defaults to routine, including on older
+profiles. Set `travel.indoors` to `off` to suppress the gameplay row.
+Context `world-map` merges fresh repeats under the normal policy.
+[Map localization](../../content/geography/MAPS.md#example-package)
+supplies the text. The journal masks the HUD and presents its own
+temporary line, using the same hold and scroll durations.
 Door magic, spell choice and protected mechanisms default to announcement.
 Stock top popups include hand changes, native load/save success,
 pick results, empty remains, arrow transfers and the disclosed `interaction.enemy`

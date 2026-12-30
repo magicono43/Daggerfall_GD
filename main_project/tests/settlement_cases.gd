@@ -1226,6 +1226,8 @@ static func recover(h) -> bool:
 	if h.stage == "town-auto-mod": pending = {"z-unknown.json":["Missing classic site for place-99999/","building_rules"]}
 	if h.stage=="town-map-invalid":
 		pending = {"z-region.json":["Missing rulers reference","building_rules"],"z-view.json":["Required place map view","default"]}
+		pending["z-allow_indoor_browsing.json"] = ["Expected boolean allow_indoor_browsing","default"]
+		pending["z-indoor_teleport.json"] = ["Invalid place map field indoor_teleport","default"]
 	if h.stage=="town-placed-invalid":
 		pending = {"z-fiction.json":["Invalid placed reference absent-work","placed.fixtures.packs/inn.staff#case.work"],
 			"z-duplicate.json":["Conflicting fixture","placed.fixtures.packs/inn.staff#double.record"],

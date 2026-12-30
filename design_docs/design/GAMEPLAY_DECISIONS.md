@@ -5621,6 +5621,7 @@ The interview reply also included “3. Yes”. The interview contained two ques
 | --- | --- | --- | --- |
 | UI-019-D01 | 2026-11-16 | Confirmed | Share applicable map controls across devices, retain dungeon and travel specializations, and make layout and controls moddable. User replied “1. Yes”. |
 | UI-019-D02 | 2026-11-16 | Confirmed | Center fresh local maps on the player and journal-linked maps on authorized places. Restore valid view state from child views and reset after a full close. User replied “2. Yes”. |
+| UI-019-D03 | 2026-12-29 | User direction, [playtest 01 F, report 13](../development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md#f-indoor-world-map) | By default, refuse ordinary travel-map entry in a dungeon or building. Keep the current view and show “You cannot travel while indoors.” once. This applies to UI-016 travel links and TIME-012 selection. Keep local maps available. Mods can restore indoor browsing without authorizing departure. |
 
 - **UI-019-A01 — 2026-11-16 — Approved.** The user replied “I approve” to the request to finalize Draft v1. The [UI-019 specification](systems/UI/UI-019.md) is finalized v1, including shared controls, default viewpoints and stale-selection handling.
 

@@ -26,7 +26,7 @@ param(
     [switch]$QuestResources,
     [ValidateSet('probe','shop','applicant','sorcerer','order','write','read','mod','reload','mismatch','visit','claim','blocked','retry','used','inactive','return','services','offers','rewards','inspection','sky','sky-road','sky-stop','sky-check','sky-cancel','sky-late','sky-ready','sky-block','sky-revoke','sky-retry','sky-retire','picker','guild-mod','sky-mod')][string]$Membership,
     [switch]$Work,
-    [ValidateSet('visit','policy','notes','empty')][string]$WorkCase,
+    [ValidateSet('visit','policy','issuer','notes','empty')][string]$WorkCase,
     [switch]$Talk,
     [switch]$TalkMod,
     [switch]$Standing,
@@ -36,6 +36,7 @@ param(
     [switch]$StandingMismatch,
     [ValidateSet('clean','recovery','group')][string]$QuestDeaths='',
     [switch]$QuestKnowledge,
+    [ValidateSet('installed','loose')][string]$IndoorMap,
     [switch]$QuestRecovery,
     [ValidateSet('summer','edge','desert','shift','snow','art','room','return','incompatible','repair','fault','mixed','invalid','boundary')][string]$Seasonal,
     [switch]$SlopeProbe,
@@ -74,6 +75,9 @@ if($QuestKnowledge -and (!$QuestSites -or ($Focus -ne 'town-placed-quest-read' -
 if($QuestSites -and ($QuestReview -or $QuestRecovery)){throw 'Select only one quest course.'}
 if($QuestRecovery -and $Focus -notin @('town-placed-quest','town-placed-quest-read')){throw 'Use the occupied quest writer or reader for fault recovery.'}
 # Targeted crossing only. Cold readers reuse the exact writer storage.
+if($IndoorMap -and $Focus -ne 'area-map' -and !($Focus -eq 'town-placed-quest-read' -and $QuestKnowledge)){
+    throw 'Select the saved notebook or occupied Clue reader for indoor browsing overrides.'
+}
 $ErrorActionPreference='Stop'
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.checks/ph-crossing-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
@@ -197,7 +201,7 @@ if($StandingMismatch){
 }
 if($WorkCase){
     if(($WorkCase -in 'visit','notes','empty' -and $Focus -ne 'town-crowd-reader') -or
-       ($WorkCase -eq 'policy' -and $Focus -ne 'town-placed-quest')){throw 'Use visit, notes or empty with the street reader, or policy with the occupied writer.'}
+       ($WorkCase -in 'policy','issuer' -and $Focus -ne 'town-placed-quest')){throw 'Use visit, notes or empty with the street reader, or policy or issuer with the occupied writer.'}
     $Work=$true
     New-Item -ItemType File -Path (Join-Path $run "work-$WorkCase") | Out-Null
 }
@@ -220,6 +224,7 @@ if($QuestSites){
     New-Item -ItemType File -Path (Join-Path $run 'quest-sites') | Out-Null
 }
 if($QuestKnowledge){New-Item -ItemType File -Path (Join-Path $run 'quest-knowledge') | Out-Null}
+if($IndoorMap){Set-Content -LiteralPath "$run/indoor-map" -Value $IndoorMap}
 if($QuestRecovery){
     New-Item -ItemType File -Path (Join-Path $run 'quest-recovery') | Out-Null
 }
@@ -242,6 +247,7 @@ if($Membership){
 }
 if($Standing){$extra+=@('tests/quest_fact_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/title_cases.gd','tests/fixtures/quest/standing.txt')}
 if($Standing -or $Membership){$extra+=@('tests/quest_politics_cases.gd','tests/observed_market.gd')}
+if($Focus -in 'area-map','discovery-stock'){$extra+=@('tests/fast_travel_cases.gd','tests/exterior_area_cases.gd')}
 if($Regional){$extra+='tests/controlled_regional_market.gd'}
 if($Work -or $QuestSites -or $Focus -like 'town-placed-quest*' -or $Focus -like 'town-fast-quest*'){
     $extra+=@('tests/quest_time_cases.gd','tests/quest_link_cases.gd')

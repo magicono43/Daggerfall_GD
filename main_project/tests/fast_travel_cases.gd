@@ -8,6 +8,36 @@ const AWAY := Map.BURG
 const WALK := {"cautious":true,"inn":true}
 var map := Map.new()
 var towns := preload("res://tests/settlement_cases.gd").new()
+
+func indoor_preview(h) -> bool:
+	var v: Control = h.shell.place_map
+	var travel: RefCounted = h.core.travel
+	var before := map._effects(h)
+	var serial: int = travel._serial
+	h.check("indoor preview refuses quote",true,v.dialog.kind=="preview" and v.dialog.token=={"ok":false,"reason":"indoors"} and v.dialog.trip.details.text.contains(v.text.travel_indoors) and travel._draft.is_empty())
+	if not h.result().ok: return false
+	await map.press(h,KEY_B)
+	h.check("Begin displays refusal",true,v.dialog.trip.modal=="indoors" and not travel.active() and travel._draft.is_empty() and not travel.begin(v.destinations,serial,true).ok)
+	await map.capture(h,"indoor-begin")
+	await map.press(h,KEY_ESCAPE)
+	h.check("no draft, debit, RNG, relocation or discovery",true,v.dialog.trip.modal=="" and before==map._effects(h) and serial==travel._serial)
+	return h.result().ok
+
+func quote_and_cancel(h) -> bool:
+	var v: Control = h.shell.place_map
+	var before := map._effects(h)
+	await map.press(h,KEY_F)
+	if not is_instance_valid(v.dialog.editor): return false
+	v.dialog.editor.text = "Burgley"
+	await map.press(h,KEY_ENTER)
+	if v.dialog.kind=="choices": await map.press(h,KEY_ENTER)
+	h.observations.outdoor_quote = v.dialog.token.duplicate()
+	h.check("outdoor intercell quote",true,v.dialog.kind=="preview" and v.dialog.token.get("site")==AWAY and v.dialog.token.minutes>0 and not h.core.travel._draft.is_empty())
+	if not h.result().ok: return false
+	await map.capture(h,"outdoor-quote")
+	await map.press(h,KEY_ESCAPE)
+	h.check("cancel releases quote without travel",true,v.active() and h.core.travel._draft.is_empty() and not v.destinations.preview().ok and before==map._effects(h))
+	return h.result().ok
 class LostAcknowledgment extends Fare:
 	var attempts := 0
 	func complete(owner: Object, outcome: Dictionary) -> Dictionary:

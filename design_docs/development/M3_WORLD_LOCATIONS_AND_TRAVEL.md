@@ -121,7 +121,7 @@ boundary. The later DFU naming clarification controls the stock seed example.
 owns local geometry, names, labels and [UI-019](../design/systems/UI/UI-019.md)
 map interaction. Integrate [TIME-012](../design/systems/TIME/TIME-012.md)
 from [IMP-059](tasks/IMP-059.md#approved-travel-increments) here. The first
-World Map must open from gameplay, show the world and regional views,
+World Map must open from outdoor gameplay, show the world and regional views,
 support region changes, browsing, type filters, region-scoped localized
 search and deliberate destination selection. Keep same-name and same-pixel
 sites distinct. Preserve approved local and dungeon map behavior.
@@ -132,7 +132,10 @@ the stable site ID to the trip setup. Known places can still be temporarily
 unavailable. Give a safe reason where appropriate. Browsing, filtering,
 previewing and dismissal cannot grant discovery, advance time, spend money,
 move the player or confirm travel. Recheck expiring grants. Connect journal
-shortcuts as their real owner arrives. Reuse this selection path in step 4.
+shortcuts through [the journal owner](tasks/IMP-030.md). Under
+[UI-019-D03](../design/systems/UI/UI-019.md#confirmed-requirements),
+ordinary indoor travel requests keep the current view and give one
+localized notice. A mod can allow inspection indoors. Reuse this selection path in step 4.
 
 ## Fast Travel
 

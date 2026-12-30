@@ -13,6 +13,7 @@ var providers: RefCounted
 var input: RefCounted
 var scope := ""
 var _origin_link := {}
+var _pending_link_preview := false
 var layer := ""
 var local := false
 var locale := ""
@@ -103,11 +104,19 @@ func open(town_map: bool, owner: Object = null, link := {}) -> Dictionary:
 		if owner!=shell.core.provider or not shell.core.quests.journal.attests(link) or town_map!=(link.precision=="exact" and not link.building.is_empty()): return unavailable
 	elif not link.is_empty() or owner!=null or (not top.is_empty() and not (town_map and top.window=="automap" and context.area=="building")): return unavailable
 	var read: Dictionary = shell.core.automap.profile()
-	if not read.ok: return unavailable
+	if not read.ok or read.content!=context.ticket: return unavailable
+	var overrides: Dictionary = read.value.get("places",{})
+	var resolved := Profile.settings(overrides)
+	# Indoor visits retain an exterior host and pixel. Only the committed
+	# area decides entry. TIME independently checks every quote and departure.
+	if not town_map and context.area!="exterior" and not resolved.allow_indoor_browsing:
+		if owner!=null and (not owner.has_method("authorizes_map_link") or not owner.authorizes_map_link(link.duplicate(true))): return unavailable
+		if context!=world.maps.context(scope_) or shell.core.busy(): return unavailable
+		var words := Profile.text(resolved,providers.presentation.locale)
+		return {"ok":false,"kind":"travel_indoors","text":words.travel_indoors}
 	local = town_map
 	locale = providers.presentation.locale
-	var overrides: Dictionary = read.value.get("places",{})
-	settings = Profile.settings(overrides)
+	settings = resolved
 	text = Profile.text(settings,locale)
 	pin_override = overrides.get("colors",{}).has("pin")
 	if preferences_scope!=scope_:
@@ -163,10 +172,17 @@ func open(town_map: bool, owner: Object = null, link := {}) -> Dictionary:
 	else:
 		var selected_pixel: Vector2 = Vector2(selection.destination.pixel) if selection.has("destination") else Vector2(frame.pixel[0],frame.pixel[1])
 		region_view(Vector2.INF if selection.get("precision")=="partial" else selected_pixel)
-		if selection.has("destination"): dialog.preview(selection)
-		elif not selection.is_empty(): dialog.message(text.clue)
-	if _repair: dialog.repair()
+		# A refusing display owns the child until the user chooses recovery.
+		# Leave the attested selection with TIME, without quoting behind it.
+		if not selection.is_empty():
+			if _repair: _pending_link_preview = true
+			else: _show_link(selection)
+	if _repair and dialog.kind!="repair": dialog.repair()
 	return {"ok":true}
+
+func _show_link(selection: Dictionary) -> void:
+	if selection.has("destination"): dialog.preview(selection)
+	else: dialog.message(text.clue)
 
 func retire(session: String) -> void:
 	if session==scope: clear()
@@ -188,6 +204,7 @@ func _invalidate() -> void:
 
 func clear() -> void:
 	_origin_link = {}
+	_pending_link_preview = false
 	if shell.core.world.discovery.changed.is_connected(_invalidate): shell.core.world.discovery.changed.disconnect(_invalidate)
 	hide()
 	set_process(false)
@@ -618,6 +635,13 @@ func use_stock() -> void:
 	if local and not model.is_empty(): surface.reset_tiles(true)
 	surface.update_transform()
 	refresh()
+	# A later display failure during navigation must not reopen the
+	# original journal destination after its preview was dismissed.
+	if not _pending_link_preview or not active(): return
+	_pending_link_preview = false
+	var selection: Dictionary = destinations.journal(shell.core.provider,_origin_link)
+	if selection.ok: _show_link(selection)
+	else: close()
 
 func refresh() -> bool:
 	if not active() or _updating: return false

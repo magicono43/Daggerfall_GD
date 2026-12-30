@@ -152,16 +152,31 @@ func notebook(h) -> bool:
 		h.check("original annotation unchanged",true,reader._record.text==h.expected.mark.note and not reader.buttons.delete.visible)
 		if not h.result().ok: return false
 	var grant: Dictionary = journal.map_request(reader.anchor())
+	var maps: RefCounted = load("res://tests/map_cases.gd").new()
 	if grant.has("site") and w.discovery.exact(reader.scope,grant.site):
-		await _press(KEY_M)
-		var map: Control = h.shell.place_map
-		h.check("earned annotation opens original site",true,map.active() and map.destinations.preview().get("site")==h.expected.mark.site.local)
-		if not h.result().ok: return false
-		await _press(KEY_ESCAPE)
-		await _press(KEY_M)
+		if w.outdoors() or h.indoor_map=="installed":
+			await _press(KEY_M)
+			var map: Control = h.shell.place_map
+			if h.indoor_map=="installed":
+				h.check("failed journal view offers recovery before preview",true,map.active() and map.dialog.kind=="repair" and map._pending_link_preview and h.core.travel._draft.is_empty())
+				if not h.result().ok: return false
+				await _press(KEY_ENTER)
+			h.check("earned annotation opens original site",true,map.active() and not map._pending_link_preview and map.destinations.preview().get("site")==h.expected.mark.site.local)
+			if not h.result().ok: return false
+			if not w.outdoors() and not await load("res://tests/fast_travel_cases.gd").new().indoor_preview(h): return false
+			await _press(KEY_ESCAPE)
+			await _press(KEY_M)
+		else:
+			var wording: String = maps.INDOORS if h.indoor_map=="" else h.map_factory.TRANSLATED
+			if not await maps.denied_link(h,reader,"notebook-indoor",wording,h.stage=="area-map"): return false
+			if h.stage=="discovery-stock":
+				await h.host.get_tree().create_timer(2.2,true,false,true).timeout
+				h.check("journal line expires in paused play",false,is_instance_valid(reader._map_notice))
+				if not await maps.denied_link(h,reader,"notebook-repeat"): return false
 		h.check("read-only return",true,reader.current() and reader.buttons.map.visible and not reader.buttons.edit.visible and not reader.buttons.delete.visible)
 	else: h.check("unavailable annotation stays readable",true,reader._notice!="")
 	await _press(KEY_ESCAPE)
+	h.check("no replay or retired annotation",true,not is_instance_valid(reader) and not h.core.provider.authorizes_map_link(grant))
 	h.check("dismissal preserves state and RNG",true,h.shell.windows.top().is_empty() and Hash.digest_plain(w._state.knowledge) == before and count == rolls(h.core))
 	return h.result().ok
 
@@ -184,6 +199,7 @@ static func first_ready(h) -> void:
 		h.check("no replayed popup",true,h.shell.gameplay_hud.notices.rows().all(func(line): return not line.contains(h.expected.mark.name)))
 
 func stock(h) -> void:
+	if not await load("res://tests/map_cases.gd").new().dungeon(h): return
 	if not opening(h) or not await obtain(h): return
 	if not await use_map(h): return
 	h.expected.discovered = snapshot(h)

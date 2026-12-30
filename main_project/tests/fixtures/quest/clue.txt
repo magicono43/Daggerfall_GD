@@ -18,6 +18,8 @@ Message: 5
 Check the lost trail.
 
 QBN:
+cleanup site
+ending abandoned 4
 objective 1 trail
 objective 3 trail
 objective 4 trail remove

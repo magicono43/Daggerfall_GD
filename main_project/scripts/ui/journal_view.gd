@@ -37,6 +37,7 @@ var _composed := -10
 var _composing := false
 var layouts := 0
 var _clock_second := -1
+var _map_notice: Label
 
 func _text(id: String) -> String:
 	if id=="body": return _text(tab)
@@ -220,6 +221,7 @@ func _layout_page() -> void:
 	_update_actions()
 
 func _update_actions() -> void:
+	if is_instance_valid(_map_notice): _map_notice.free()
 	var note: bool = not keys.is_empty() and anchor()[2]=="note" and not results
 	buttons.edit.visible = note
 	buttons.delete.visible = note
@@ -328,9 +330,39 @@ func move_page(delta: int, wheel := false) -> void:
 func _map() -> void:
 	if not current() or not buttons.map.visible: return
 	var target: Dictionary = journal.map_request(anchor())
-	if not target.has("site") or not shell.open_map_link(shell.core.provider,target).ok:
+	var result: Dictionary = shell.open_map_link(shell.core.provider,target) if target.has("site") else {"ok":false}
+	if result.get("kind")=="travel_indoors":
+		_show_map_notice(result.text)
+	elif not result.ok:
 		_notice = _text(target.get("reason","unavailable"))
 		_canvas.queue_redraw()
+
+# The journal masks the HUD. Scroll a single passive line on this canvas
+# instead of queuing a hidden copy that would appear on return to play.
+func _show_map_notice(value: String) -> void:
+	if is_instance_valid(_map_notice): _map_notice.free()
+	var label := Label.new()
+	_map_notice = label
+	label.mouse_filter = MOUSE_FILTER_IGNORE
+	label.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.position = Vector2(15,4)
+	label.size.x = 290
+	var font := _font_for(value,_font)
+	label.add_theme_font_override("font",font)
+	label.add_theme_font_size_override("font_size",_size(font))
+	label.add_theme_color_override("font_color",_colors.get("ink",INK))
+	label.add_theme_color_override("font_shadow_color",_colors.get("shadow",SHADOW))
+	label.add_theme_constant_override("shadow_offset_x",1)
+	label.add_theme_constant_override("shadow_offset_y",1)
+	label.text = value
+	_canvas.add_child(label)
+	var policy: Dictionary = shell.gameplay_hud.profile.notices
+	var scroll := label.create_tween().set_ignore_time_scale(true)
+	scroll.tween_interval(policy.duration)
+	scroll.tween_property(label,"position:y",-label.get_minimum_size().y-1.0,policy.scroll_seconds)
+	scroll.tween_callback(label.queue_free)
 
 func _recover() -> void:
 	if not current() or not buttons.recover.visible: return
