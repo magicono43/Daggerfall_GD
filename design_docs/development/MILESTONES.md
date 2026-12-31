@@ -612,11 +612,13 @@ assignments covering 18 observations in the [first playtest work list](handoffs/
 through `360051b3`. The user plans further human testing of other M3 features
 and a separate pass on the findings. M3 remains open and M4 stays on hold.
 
-**2026-12-30 · Second playtest list open.** The [second playtest work list](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md)
-groups observations 19–37 into 23 assignments, N through AJ. The user
+**2026-12-31 · Second playtest list open.** The [second playtest work list](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md)
+groups observations 19–37 into 24 assignments, N through AJ including P2. The user
 [accepted N](evidence/M3-PLAYTEST-02-N-FOLIAGE-2026-12-30.md#user-acceptance)
 through `260c9c25` and [accepted O](evidence/M3-PLAYTEST-02-O-2026-12-30.md#user-acceptance)
 through `c82e1d2e`. [P · Town arrival and walking hitches](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#p-town-arrival-and-walking-hitches) has [targeted repairs and an Arkhope retest](evidence/M3-PLAYTEST-02-P-2026-12-31.md) awaiting user review.
+The user placed [P2 · Background World Construction and Streaming](handoffs/M3-PLAYTEST-02-P2-BACKGROUND-WORLD-CONSTRUCTION-AND-STREAMING-PROMPT.md)
+next to address residual street construction hitches before Q measures inn exits and tree pop-in.
 Paid temple treatment and room rentals stay in M4. This list does not change milestone gates.
 
 **World Map and Fast Travel moved into M3 by user direction on 2026-12-22.**
