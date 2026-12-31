@@ -5,6 +5,9 @@ const Paths = preload("res://scripts/mod/package_library.gd")
 var _adapters: Dictionary = {}
 var _candidate: Dictionary = {}
 var _active: Dictionary = {}
+# Only the locked publication owns these resource digests. No payloads,
+# candidate records, mutable ITEM policy or process tickets are retained.
+var _item_content := {}
 var _serial := 0
 var _started := false
 var _loose: Dictionary = {}
@@ -779,6 +782,7 @@ func commit(ticket: int, include_resources := true) -> Dictionary:
 	if _commit_ticket != ticket or _candidate.get("ticket", -1) != ticket or not _active.is_empty():
 		return failure("stale", "definitions", "A current reserved menu commit is required.")
 	# Transfer private ownership; all public projections remain detached.
+	_item_content.clear()
 	_active = _candidate
 	_active.stage = "published"
 	_active.ready = true
@@ -839,6 +843,17 @@ func content_ticket() -> int:
 ## remain process-local freshness guards and must not identify saved content.
 func item_persistence_compatibility() -> Dictionary:
 	if _active.is_empty(): return {"ok":false,"kind":"before_readiness"}
+	var published: bool = _active.get("stage") == "published" and content_ticket() >= 0
+	if published and not _item_content.is_empty():
+		return _item_content.duplicate(true)
+	# ITEM adds rules and tender to its copy. Build lazily so starting a
+	# game without a snapshot does not pay for compatibility.
+	var projection := {"ok":true,"schema":"item-content-v1","resources":_item_content_signatures()}
+	if published:
+		_item_content = projection.duplicate(true)
+	return projection
+
+func _item_content_signatures() -> Dictionary:
 	var signatures := {}
 	for key: String in _active.resources:
 		if key.get_slice(":",0) not in ["item.construction","item.collections","item.capacity-tender","item.loot","item-spell.inputs","actor.baseline","readables.works"]: continue
@@ -856,7 +871,7 @@ func item_persistence_compatibility() -> Dictionary:
 			for source: Dictionary in record.contributors: contributors.append(_durable_item_source(source))
 			records[id] = {"identity":record.identity,"value":record.value,"winner":_durable_item_source(record.winner),"fields":fields,"contributors":contributors}
 		signatures[key] = JSON.stringify(records,"",true,true).sha256_text()
-	return {"ok":true,"schema":"item-content-v1","resources":signatures}
+	return signatures
 
 static func persistence_record(record: Dictionary) -> Dictionary:
 	# Shared durable compatibility projection for one already resolved record.
@@ -893,6 +908,7 @@ func point_query(domain: String, context: Dictionary) -> Dictionary:
 
 func dispose() -> void:
 	_candidate.clear()
+	_item_content.clear()
 	_active.clear()
 	_loose.clear()
 	_omissions.clear()

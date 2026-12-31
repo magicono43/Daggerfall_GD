@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','quest-messages','quest-owner','quest-rewards','quest-execute','quest-fact','quest-fact-growth','quest-membership','quest-membership-growth','quest-membership-repair','quest-time','quest-pack','quest-repair','title','title-write','title-read','title-mod','created-doll','created-outside','created-first','created-return','created-travel','created-market','created-failure','created-changed','created-smoke','created-polish','created-popup','created-fit','created-write','created-read','created-repeat','created-mod','startup-clip','startup-disabled','death-clip','media-marker','startup-missing','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
+    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','quest-messages','quest-owner','quest-rewards','quest-execute','quest-fact','quest-fact-growth','quest-membership','quest-membership-growth','quest-membership-repair','quest-time','quest-pack','quest-repair','title','title-write','title-read','title-mod','created-save','created-doll','created-outside','created-first','created-return','created-travel','created-market','created-failure','created-changed','created-smoke','created-polish','created-popup','created-fit','created-write','created-read','created-repeat','created-mod','startup-clip','startup-disabled','death-clip','media-marker','startup-missing','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
     [ValidateSet('nord','argonian','breton')][string]$DollRace='nord',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -13,6 +13,7 @@ param(
     [string]$TitleSeed,
     [ValidateSet('bear-stairs','first-aggro','prop-tables')][string]$EnemyCourse,
     [switch]$MarkHitch,
+    [ValidateSet('smoke','new','overwrite','kills','illness','combined','looted','wardrobe','quick')][string]$SaveCase,
     [switch]$WriterOnly,
     [ValidateSet('timeout','overdue','meeting','city','active','terminal','warning','early','decline','pack','changed','pointer')][string]$Opening,
     [ValidateSet('installed','loose')][string]$Gate,
@@ -22,6 +23,7 @@ param(
 # The first two timing launches preserve the original setup and direct-menu pair.
 # Two fresh processes then isolate each route with the opposite cache state.
 $ErrorActionPreference='Stop'
+if(($Stage -eq 'created-save') -ne [bool]$SaveCase){throw 'Use -SaveCase with -Stage created-save.'}
 if($WriterOnly -and $Stage -ne 'created-write'){throw 'Use -WriterOnly with created-write to seed a separate Load Game course.'}
 if($EnemyCourse -and ($Mode -ne 'rendered' -or $Stage -ne 'created-read')){throw 'Use -EnemyCourse with rendered created-read.'}
 if($MarkHitch -and !$EnemyCourse){throw 'Choose -EnemyCourse for -MarkHitch.'}
@@ -50,6 +52,11 @@ if($EnemyCourse){
         'tests/ph_back_room_cases.gd','tests/ph_border_slopes.gd','tests/ph_concealment_performance.gd','tests/ph_population_play_cases.gd',
         'tests/ph_population_cases.gd','tests/m2_custody_cases.gd','tests/m2_encounter_cases.gd')){
         $identity.files[$file]=(Get-FileHash -LiteralPath "$project/$file").Hash
+    }
+}
+if($SaveCase){
+    foreach($entry in Get-ChildItem "$project/tests" -File -Filter '*.gd'){
+        $identity.files['tests/'+$entry.Name]=(Get-FileHash -LiteralPath $entry.FullName).Hash
     }
 }
 if($Stage.StartsWith('created') -or $Stage.StartsWith('traits-')){
@@ -214,7 +221,7 @@ try {
         $guards+=,[IO.File]::Open($source,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
         if((Get-FileHash -LiteralPath $source).Hash -ine $entry.Value){throw "Launch audit source changed: $($entry.Name)"}
     }
-    $stages=switch ($Stage){ 'created-doll'{@('created-doll','created-doll-read')} 'timing'{@('fresh','saved','saved-miss','setup-hit')} 'pair'{@('fresh','saved')} 'title'{@('title-write','title-read')} 'created-fit'{@('created-fit','created-fit-reopen')} 'created-write'{if($WriterOnly){'created-write'}else{@('created-write','created-read')}} 'traits-write'{@('traits-write','traits-read')} 'created-mod'{@('created-mod','created-read')} 'capture'{@('fresh','capture')} 'misses'{@('fresh','saved-miss')} 'setup'{'fresh'} 'cache'{@('cache-seed','cache-hit','cache-fault','cache-recover')} default {$Stage} }
+    $stages=switch ($Stage){ 'created-save'{if($SaveCase -eq 'wardrobe'){@('created-save','created-invalid','created-read','created-empty')}elseif($SaveCase -eq 'combined'){@('created-save','created-read')}else{'created-save'}} 'created-doll'{@('created-doll','created-doll-read')} 'timing'{@('fresh','saved','saved-miss','setup-hit')} 'pair'{@('fresh','saved')} 'title'{@('title-write','title-read')} 'created-fit'{@('created-fit','created-fit-reopen')} 'created-write'{if($WriterOnly){'created-write'}else{@('created-write','created-read')}} 'traits-write'{@('traits-write','traits-read')} 'created-mod'{@('created-mod','created-read')} 'capture'{@('fresh','capture')} 'misses'{@('fresh','saved-miss')} 'setup'{'fresh'} 'cache'{@('cache-seed','cache-hit','cache-fault','cache-recover')} default {$Stage} }
     $scripts=@($identity.files.Keys | Where-Object {$_ -like 'scripts\*.gd'} | ForEach-Object {'res://'+$_.Replace('\','/')})
     foreach($course in $stages){
         $caseRoot=$run
@@ -240,6 +247,7 @@ try {
             default {"launch audit $course"}
         }
         $fixture=@{sandbox=$caseRoot.Replace('\','/');mode='m2-entry';fixture='launch-audit-v1';stage=$course;scripts=$scripts;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence=$sequence}}
+        if($SaveCase){ $fixture.save_case=$SaveCase }
         if($Stage -eq 'created-mod' -or ($Stage -eq 'created-read' -and (Test-Path -LiteralPath "$TitleSeed/created-mod-result.json"))){$fixture.created_mod=$true}
         if($EnemyCourse){$fixture.enemy_course=$EnemyCourse; $fixture.mark_hitch=[bool]$MarkHitch; $fixture.inputs=@{input_sequence="Load Game then $EnemyCourse";seed="from slot";clock="from slot"}}
         if($Stage -eq 'created-doll'){ $fixture.doll_race=$DollRace }

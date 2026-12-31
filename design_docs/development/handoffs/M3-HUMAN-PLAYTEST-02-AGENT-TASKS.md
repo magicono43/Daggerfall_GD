@@ -2,7 +2,7 @@
 
 **Open · Updated December 31, 2026 EST.** These 24 assignments cover the player’s 19 numbered observations (19–37). P2 follows up on report 31. Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
 
-**Q is next.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4` and P2 through `f72505d2` on December 31.
+**[R awaits player review](../evidence/M3-PLAYTEST-02-R-2026-12-31.md).** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2` and Q through `f5333037` on December 31.
 
 ## Assignment queue
 
@@ -14,8 +14,8 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 | Complete | First | [O · Blocked stair descent](#o-blocked-stair-descent) | 20 | [Accepted movement fix and measured flights](../evidence/M3-PLAYTEST-02-O-2026-12-30.md#user-acceptance) |
 | Complete | High | [P · Town arrival and walking hitches](#p-town-arrival-and-walking-hitches) | 31a, 31b | [Accepted arrival and repeat walk results](../evidence/M3-PLAYTEST-02-P-2026-12-31.md#user-acceptance) |
 | Complete | High | [P2 · Background World Construction and Streaming](#p2-background-world-construction-and-streaming) | 31a, 31b follow-up | [Accepted background construction and follow-up](../evidence/M3-PLAYTEST-02-P2-2026-12-31.md#user-acceptance) |
-| Open | High | [Q · Inn exit and tree pop-in](#q-inn-exit-and-tree-pop-in) | 36 | Keep the return to a town playable and visually continuous. |
-| Open | High | [R · Save time and size](#r-save-time-and-size) | 27 | Separate save growth from slot and menu overhead. |
+| Complete | High | [Q · Inn exit and tree pop-in](#q-inn-exit-and-tree-pop-in) | 36 | [Accepted inn return and foliage results](../evidence/M3-PLAYTEST-02-Q-2026-12-31.md#user-acceptance) |
+| Player review | High | [R · Save time and size](#r-save-time-and-size) | 27 | [Measured waits, bytes and continuation](../evidence/M3-PLAYTEST-02-R-2026-12-31.md) |
 | Open | High | [S · Outdoor water and shorelines](#s-outdoor-water-and-shorelines) | 19 | Make real water affect traversal at the correct depth. |
 | Open | High | [T · Potion identity and remote use](#t-potion-identity-and-remote-use) | 21a | Show potion names and allow drinking directly from loot. |
 | Open | High | [U · Contextual loot actions](#u-contextual-loot-actions) | 22 | Let Equip collect gold and route other items by context. |
@@ -37,15 +37,15 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 
 ## How to assign the work
 
-For Q, use this request.
+For R, use this request.
 
-> Read AGENTS.md and implement Assignment Q from `design_docs/development/handoffs/M3-PLAYTEST-02-Q-INN-EXIT-AND-TREE-POP-IN-PROMPT.md`. Measure the inn exit slowdown and tree pop-in separately on the current build. Fix confirmed issues, follow the integration and targeted testing policy, and finish with the mod support review.
+> Read AGENTS.md and implement Assignment R from `design_docs/development/handoffs/M3-PLAYTEST-02-R-SAVE-TIME-AND-SIZE-PROMPT.md`. Measure save time and size, separate slot count from gameplay state, fix confirmed defects, follow the integration and targeted testing policy, and finish with the mod support review.
 
-For other assignments, replace Q with the chosen letter in this request.
+For other assignments, replace R with the chosen letter in this request.
 
-> Review the current repository and handle Assignment Q from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
+> Review the current repository and handle Assignment R from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
 
-- **Town work.** Use the post-P2 build for Q. N, P, P2 and Q can share one documented town, date, camera and hardware setup. Preserve independent results for the crash, arrival, walking and inn return. Capture timings before AE or AH changes presentation. Do not overlap measurements.
+- **Town work.** Keep the independent N, P, P2 and Q results for the crash, arrival, walking and inn return. Use the recorded town, date, camera and hardware for matched comparisons if AE or AH changes shared presentation. Do not overlap measurements.
 - **Shared code.** Coordinate O and S around movement. Start T before U and AB to settle potion identity and remote use. V can use a known cast independently. Coordinate Y and Z on Status and HUD access. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
 - **Player decisions.** H always opens the Status messages. Stock disease icons stay hidden and mods may show disclosed ones. Paid temple treatment and room rentals stay in M4. The default World Map gets outlined location pixels. Preserve these decisions even where older evidence or DFU settings differ.
 
@@ -115,15 +115,21 @@ A private, ignored copy survives log rotation at `main_project/tests/.checks/m3-
 
 [Standalone implementation prompt for Assignment Q](M3-PLAYTEST-02-Q-INN-EXIT-AND-TREE-POP-IN-PROMPT.md)
 
-**Player clarification.** P and P2 may already have resolved the slowdown when leaving interiors. Check the timing and tree pop-in separately on the current build. A symptom that no longer reproduces needs evidence of the tested route and limits, with no speculative repair.
+[User confirmed Q complete](../evidence/M3-PLAYTEST-02-Q-2026-12-31.md#user-acceptance) on December 31, 2026 EST through `f5333037`. The player had flagged that P or P2 might already have resolved the slowdown.
 
-Measure the inn return independently on the P2 build. Use the [refreshed exterior comparison](../evidence/M3-PLAYTEST-02-P2-2026-12-31.md#follow-up-results) alongside [P’s original inn approach](../evidence/M3-PLAYTEST-02-P-2026-12-31.md#walking-and-inn-control).
+The investigation used the [refreshed exterior comparison](../evidence/M3-PLAYTEST-02-P2-2026-12-31.md#follow-up-results) and [P’s original inn approach](../evidence/M3-PLAYTEST-02-P-2026-12-31.md#walking-and-inn-control).
 
-- [ ] **36 · [Investigated and repaired, awaiting player review](../evidence/M3-PLAYTEST-02-Q-2026-12-31.md).** At The Devil's Barbarian in Arkhope the sustained slowdown did not reproduce on the current build. Distant street trees and generated canopy appeared late at a fixed pose. The return now uses existing covered waits for nearby foliage. Compare first reveal, control and settled detail again at the reported inn if identified. No attribution to P or P2.
+- [x] **36 · [Inn return and foliage](../evidence/M3-PLAYTEST-02-Q-2026-12-31.md).** At The Devil's Barbarian in Arkhope the sustained slowdown did not reproduce on the current build. Distant street trees and generated canopy appeared late at a fixed pose. The return now uses existing covered waits for nearby foliage. The original inn remains unidentified. The measurements do not attribute the timing change to P or P2.
 
 **Trace and check.** Compare the already-resident route with indoor retirement, `world/exterior_residency.gd`, `av/terrain_display.gd`, `av/terrain_foliage.gd` and billboard publication. Count retained, rebuilt and late resources, including lights and civilians. Distinguish a valid distance cutoff from missing or late trees. Adapt `town_pace_cases.gd` and `town_night_cases.gd` for an actual inn door. Use `exterior_retirement_cases.gd` for isolated cancellation checks. Check placement, collision, clock, seasonal selection, restored interaction and bounded resources on another crossing. Verify both stall duration and visible pop-in again after any shared repair.
 
 ## R Save time and size
+
+[Standalone implementation prompt for Assignment R](M3-PLAYTEST-02-R-SAVE-TIME-AND-SIZE-PROMPT.md)
+
+[Targeted results and player retest](../evidence/M3-PLAYTEST-02-R-2026-12-31.md) · 2026-12-31 EST.
+Reuse DATA's locked ITEM resource signatures. The fixed wait improved.
+Current remains account for most of the measured growth. Player acceptance stays open.
 
 - [ ] **27 · Investigate.** The fourth save for “World Map Tester” felt slow after many PH kills and a disease. Use a disposable equivalent. Compare saves one through four of the same state in new slots versus one reused slot. Then vary kills and remaining loot, disease, and both together at a matched slot count.
 

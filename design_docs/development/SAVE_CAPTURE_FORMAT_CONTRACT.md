@@ -164,6 +164,12 @@ not broaden any ITEM collection clock/source or activity support domain.
 
 Compatibility preserves the actual ITEM DATA/RULE/provider projection, including
 resolved values/identity/contributor provenance signatures from existing owners.
+As of [playtest R](evidence/M3-PLAYTEST-02-R-2026-12-31.md), DATA may
+reuse the finished ITEM resource digests within one locked publication.
+Compute on first demand, return detached copies and release on disposal
+or replacement. Never reuse a candidate, ticket as durable identity, or
+any prior game's owner facts. ITEM still resolves RULE and money providers
+and checks compatibility on capture and preflight.
 No whole-catalog point-query copy is added. Other participants retain their
 own required compatibility/provenance in their schema. The controlled character,
 movement, world, rules and mod payloads do not establish those real integrations.
