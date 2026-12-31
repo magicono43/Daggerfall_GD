@@ -30,6 +30,14 @@ func rgba(image: Dictionary, colors: Dictionary, alpha_index: int, spectral := f
 	var indices: PackedByteArray = image.indices
 	var rgb: PackedByteArray = colors.rgb
 	if rgb.size() != 768: return failure("Invalid decoded palette.")
+	var palette_pixels := _palette_pixels(rgb,alpha_index,spectral)
+	var output := PackedInt32Array()
+	output.resize(indices.size())
+	for index in indices.size():
+		output[index] = palette_pixels[indices[index]]
+	return {"ok":true,"rgba":output.to_byte_array(),"width":image.width,"height":image.height,"alpha_index":alpha_index}
+
+func _palette_pixels(rgb: PackedByteArray, alpha_index: int, spectral: bool) -> PackedInt32Array:
 	# Pack each palette entry once, then copy one whole pixel per index.
 	# Both conversions use the same byte order. Transparent RGB is retained.
 	var table := PackedByteArray()
@@ -46,12 +54,14 @@ func rgba(image: Dictionary, colors: Dictionary, alpha_index: int, spectral := f
 			var mapped := 247 if entry == 14 else (96-entry)&255
 			for channel in 3: table[entry*4+channel] = rgb[mapped*3+channel]
 			table[entry*4+3] = 255 if mapped == 247 else 0 if mapped == 0 else 180
-	var palette_pixels := table.to_int32_array()
-	var output := PackedInt32Array()
-	output.resize(indices.size())
-	for index in indices.size():
-		output[index] = palette_pixels[indices[index]]
-	return {"ok":true,"rgba":output.to_byte_array(),"width":image.width,"height":image.height,"alpha_index":alpha_index}
+	return table.to_int32_array()
+
+## Presentation-only frame. Expand transparent runs directly into RGBA
+## when possible. Indexed DATA users always receive the original indices.
+func civilian_texture(bytes: PackedByteArray, name: String, record: int, frame: int, colors: Dictionary) -> Dictionary:
+	if record < 0 or frame < 0 or name in ["TEXTURE.000","TEXTURE.001"] or not colors.get("ok",false) or colors.rgb.size() != 768:
+		return decode(bytes,name,record,frame)
+	return _texture(bytes,record,frame,_palette_pixels(colors.rgb,0,false))
 
 func _header(cursor: RefCounted) -> Dictionary:
 	var at: int = cursor.position
@@ -197,7 +207,7 @@ func _weapon(bytes: PackedByteArray, name: String, record: int, frame: int) -> D
 	result["converter"] = "classic-weapon-cif-v1"
 	return result
 
-func _texture_animation(bytes: PackedByteArray, start: int, data: int, length: int, frames: int, frame: int, width: int, height: int, records: int) -> Dictionary:
+func _texture_animation(bytes: PackedByteArray, start: int, data: int, length: int, frames: int, frame: int, width: int, height: int, records: int, palette_pixels: PackedInt32Array) -> Dictionary:
 	# classic-texture-transparent-runs-v1. Unlike interleaved single-frame terrain,
 	# these records carry a bounded frame-offset table and transparent/literal runs.
 	var end := start+length
@@ -223,27 +233,44 @@ func _texture_animation(bytes: PackedByteArray, start: int, data: int, length: i
 	if not cursor.reason.is_empty() or cx != width or cy != height: return failure("Unsupported animated texture frame dimensions.",at)
 	if width*height > (frame_end-at-4)*129: return failure("Animated texture dimensions exceed possible run output.",at)
 	var output := PackedByteArray()
-	output.resize(width*height)
+	var pixels := PackedInt32Array()
+	var direct := not palette_pixels.is_empty()
+	if direct:
+		pixels.resize(width*height)
+		pixels.fill(palette_pixels[0])
+	else:
+		output.resize(width*height)
 	# The cursor is bounded by the next frame, even when records share
 	# storage. Check each pair and literal span before reading directly into
 	# the zero-filled image. No per-run slice or second header check.
 	var dest := 0
+	var pos := cursor.position
 	for y in height:
 		var row_end := (y+1)*width
 		while dest < row_end:
-			if not cursor.has(2): return failure(cursor.reason,cursor.position)
-			var transparent := bytes[cursor.position]
-			var literal := bytes[cursor.position+1]
-			if transparent+literal == 0 or transparent+literal > row_end-dest: return failure("Invalid animated texture zero-progress/overflow run.",cursor.position)
-			cursor.position += 2
+			if frame_end-pos < 2:
+				cursor.position = pos
+				cursor.has(2)
+				return failure(cursor.reason,pos)
+			var transparent := bytes[pos]
+			var literal := bytes[pos+1]
+			if transparent+literal == 0 or transparent+literal > row_end-dest: return failure("Invalid animated texture zero-progress/overflow run.",pos)
+			pos += 2
 			dest += transparent
 			if literal == 0: continue
-			if not cursor.has(literal): return failure(cursor.reason,cursor.position)
-			var source := cursor.position
-			for i in literal: output[dest+i] = bytes[source+i]
-			cursor.position += literal
+			if literal > frame_end-pos:
+				cursor.position = pos
+				cursor.has(literal)
+				return failure(cursor.reason,pos)
+			if direct:
+				for i in literal: pixels[dest+i] = palette_pixels[bytes[pos+i]]
+			else:
+				for i in literal: output[dest+i] = bytes[pos+i]
+			pos += literal
 			dest += literal
-	return {"ok":true,"indices":output,"animation_profile":"classic-texture-transparent-runs-v1","frame_source_extent":[at,cursor.position],"frame_storage_extent":[at,frame_end],"unused_frame_tail":cursor.take(frame_end-cursor.position).hex_encode()}
+	if direct: return {"ok":true,"rgba":pixels.to_byte_array()}
+	cursor.position = pos
+	return {"ok":true,"indices":output,"animation_profile":"classic-texture-transparent-runs-v1","frame_source_extent":[at,pos],"frame_storage_extent":[at,frame_end],"unused_frame_tail":cursor.take(frame_end-pos).hex_encode()}
 
 func _solid_texture(bytes: PackedByteArray, name: String, record: int, frame: int) -> Dictionary:
 	# DFU TextureFile.ReadSolid (MIT): 32x32 palette-index swatches. The source
@@ -263,7 +290,7 @@ func _solid_texture(bytes: PackedByteArray, name: String, record: int, frame: in
 	result.profile = "classic-solid-swatches-v1"
 	return result
 
-func _texture(bytes: PackedByteArray, record: int, frame: int) -> Dictionary:
+func _texture(bytes: PackedByteArray, record: int, frame: int, palette_pixels := PackedInt32Array()) -> Dictionary:
 	var cursor := Cursor.new(bytes)
 	var records := cursor.s16()
 	if records < 0 or records > (bytes.size() - 26) / 20: return failure("Invalid texture directory count.")
@@ -302,8 +329,10 @@ func _texture(bytes: PackedByteArray, record: int, frame: int) -> Dictionary:
 			cursor.seek(start + data + row * 256)
 			indices.append_array(cursor.take(width))
 	elif compression in [0,0x900] and frames > 1:
-		animation = _texture_animation(bytes,start,data,length,frames,frame,width,height,records)
+		animation = _texture_animation(bytes,start,data,length,frames,frame,width,height,records,palette_pixels)
 		if not animation.ok: return animation
+		if animation.has("rgba"):
+			return {"ok":true,"width":width,"height":height,"scale_x":scale_x,"scale_y":scale_y,"frame_count":frames,"rgba":animation.rgba}
 		indices = animation.indices
 	elif compression in [0x108,0x1108]:
 		var table := start + data + height * frame * 4

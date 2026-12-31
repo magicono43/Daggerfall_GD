@@ -13,7 +13,7 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 | Complete | First | [N · Nighttime town crash](#n-nighttime-town-crash) | 37 | [Accepted repair and limits](../evidence/M3-PLAYTEST-02-N-FOLIAGE-2026-12-30.md#user-acceptance) |
 | Complete | First | [O · Blocked stair descent](#o-blocked-stair-descent) | 20 | [Accepted movement fix and measured flights](../evidence/M3-PLAYTEST-02-O-2026-12-30.md#user-acceptance) |
 | Review | High | [P · Town arrival and walking hitches](#p-town-arrival-and-walking-hitches) | 31a, 31b | [Arrival and repeat walk results](../evidence/M3-PLAYTEST-02-P-2026-12-31.md) · Retest residual spikes. |
-| Review | High | [P2 · Background World Construction and Streaming](#p2-background-world-construction-and-streaming) | 31a, 31b follow-up | [Measured worker and fallback results](../evidence/M3-PLAYTEST-02-P2-2026-12-31.md) · Retest residual spikes. |
+| Review | High | [P2 · Background World Construction and Streaming](#p2-background-world-construction-and-streaming) | 31a, 31b follow-up | [Frame spikes and daylight follow-up](../evidence/M3-PLAYTEST-02-P2-2026-12-31.md#frame-spikes-and-daylight-follow-up) · Retest arrival and both walks. |
 | Open | High | [Q · Inn exit and tree pop-in](#q-inn-exit-and-tree-pop-in) | 36 | Keep the return to a town playable and visually continuous. |
 | Open | High | [R · Save time and size](#r-save-time-and-size) | 27 | Separate save growth from slot and menu overhead. |
 | Open | High | [S · Outdoor water and shorelines](#s-outdoor-water-and-shorelines) | 19 | Make real water affect traversal at the correct depth. |
@@ -106,7 +106,7 @@ A private, ignored copy survives log rotation at `main_project/tests/.checks/m3-
 
 **December 31, 2026 EST · User-directed follow-up to P.** Start from [P’s remaining construction costs](../evidence/M3-PLAYTEST-02-P-2026-12-31.md#why-the-frame-costs-changed). Measure the current build first. Move detached street preparation to a bounded background worker and stage installation on the main thread. Preserve required collision, deterministic publication, mod winners and a safe fallback.
 
-[Implementation, comparisons and player retest](../evidence/M3-PLAYTEST-02-P2-2026-12-31.md) · **Awaiting player review.** No Q entry or exit work.
+[Implementation and original comparison](../evidence/M3-PLAYTEST-02-P2-2026-12-31.md) · [Frame spikes and daylight follow-up](../evidence/M3-PLAYTEST-02-P2-2026-12-31.md#frame-spikes-and-daylight-follow-up) · **Awaiting player review.** No Q entry or exit work.
 
 - [x] **31a · Arrival.** Reduce slow frames as optional streets fill in after Fast Travel. Verify first movement, time to full detail and unchanged travel settlement.
 - [x] **31b · Walking.** Reduce spikes on repeat street admission. Verify promotion, retirement, stale results, interaction and resource release. Give Q a fresh settled Arkhope comparison.

@@ -398,7 +398,7 @@ const PEOPLE_EDITION := "40c67eb3ec4c93dfe035dfc7b8fabc7d9529329782803689d60cd89
 
 func civilian_frame(archive: int, record: int, frame: int) -> Dictionary:
 	if archive not in range(381,400) and archive not in range(451,457): return {"ok":false}
-	return _mobile_image(archive,record,frame,_civilian_sources)
+	return _mobile_image(archive,record,frame,_civilian_sources,false,true)
 
 func civilian_portrait(record: int) -> Dictionary:
 	if not ready() or record<0 or record>=360: return {"ok":false}
@@ -511,7 +511,7 @@ func preview_mobile_animation(archive: int, record: int, pixels: int, max_frames
 		provenance.append(frame.provenance)
 	return {"ok":true,"images":images,"provenance":provenance}
 
-func _mobile_image(archive: int, record: int, frame: int, sources: Dictionary, spectral := false) -> Dictionary:
+func _mobile_image(archive: int, record: int, frame: int, sources: Dictionary, spectral := false, civilian := false) -> Dictionary:
 	if not ready() or archive < 0 or archive > 999 or record < 0 or record > 4095 or frame < 0 or frame > 255: return {"ok":false,"kind":"visual_source_unavailable"}
 	var file := "TEXTURE.%03d" % archive
 	var key := _active_source+"/"+file
@@ -525,9 +525,9 @@ func _mobile_image(archive: int, record: int, frame: int, sources: Dictionary, s
 		_mobile_palette = preload("res://scripts/data/classic_image.gd").new().palette(palette_bytes)
 		_mobile_palette["sha256"] = ActorFormats.sha256(palette_bytes)
 	var decoder := preload("res://scripts/data/classic_image.gd").new()
-	var pixels := decoder.decode(sources[key],file,record,frame)
+	var pixels := decoder.civilian_texture(sources[key],file,record,frame,_mobile_palette) if civilian else decoder.decode(sources[key],file,record,frame)
 	if not pixels.ok: return pixels.merged({"source":file,"record":record,"frame":frame},true)
-	var rgba := decoder.rgba(pixels,_mobile_palette,0,spectral)
+	var rgba := pixels if pixels.has("rgba") else decoder.rgba(pixels,_mobile_palette,0,spectral)
 	if not rgba.ok: return rgba
 	return {"ok":true,"resource":{"image":Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba)},"metadata":{"width":pixels.width,"height":pixels.height,"scale_x":pixels.scale_x,"scale_y":pixels.scale_y,"frames":pixels.frame_count},"provenance":{"source":key,"record":record,"frame":frame,"alpha_index":0,"palette":"ART_PAL.COL","converter":decoder.VERSION}}
 

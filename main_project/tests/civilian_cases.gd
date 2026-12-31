@@ -91,6 +91,25 @@ class Interrupted:
 	extends RefCounted
 	func bounded(_count): return {"ok":false}
 
+# The two Arkhope arrival archives include both idle and moving directions.
+# Use the indexed DATA path as an independent palette expansion oracle.
+func _arrival_frames(classic: RefCounted) -> bool:
+	var codec := preload("res://scripts/data/classic_image.gd").new()
+	for archive in [456,386]:
+		var file := "TEXTURE.%03d" % archive
+		for record in 6:
+			for frame in (4 if record<5 else 2):
+				var actual: Dictionary = classic.civilian_frame(archive,record,frame)
+				if not actual.ok: return false
+				var bytes: PackedByteArray = classic._civilian_sources[actual.provenance.source]
+				var indexed := codec.decode(bytes,file,record,frame)
+				if not indexed.ok: return false
+				var expected := codec.rgba(indexed,classic._mobile_palette,0)
+				if not expected.ok or actual.resource.image.get_data()!=expected.rgba: return false
+				if actual.metadata!={"width":indexed.width,"height":indexed.height,"scale_x":indexed.scale_x,
+					"scale_y":indexed.scale_y,"frames":indexed.frame_count}: return false
+	return true
+
 func inputs(h: RefCounted) -> void:
 	preload("res://tests/talk_cases.gd").vectors(h)
 	var registry: RefCounted = h.host.controller.providers.definitions
@@ -151,6 +170,7 @@ func inputs(h: RefCounted) -> void:
 					return
 	h.check("watch idle record 15",true,art.prepare({"archive":399,"portrait":0}))
 	h.observations.assets_us = Time.get_ticks_usec()-at
+	h.check("44 arrival frames match indexed pixels and metadata",true,_arrival_frames(h.host.controller.providers.classic))
 	art.clear()
 
 class Outcomes:

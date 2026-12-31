@@ -106,8 +106,9 @@ func _run() -> void:
 			_lock.unlock()
 			var began := Time.get_ticks_usec()
 			var result := _compute(input,interrupt)
-			result.worker = [began-queued,Time.get_ticks_usec()-began,OS.get_thread_caller_id(),input.bytes]
+			var bytes: int = input.bytes
 			input = {}
+			result.worker = [began-queued,Time.get_ticks_usec()-began,OS.get_thread_caller_id(),bytes]
 			_lock.lock()
 			_running = 0
 			if slot.has("cancelled"): _slots.erase(next)
@@ -143,11 +144,11 @@ static func prepare(input: Dictionary, interrupt: Semaphore) -> Dictionary:
 		if r.type!="model" or (r.record_context!="exterior" and not needed.has(r.id)): continue
 		var id: int = r.model_id
 		if not decoded.has(id):
-			var resource := Model.new().decode(input.models[id])
-			if not resource.ok: return resource
-			if id==162 and resource.value.provenance().sha256!=Doors.ambiguous_model(input.placement.id,r.id).sha256:
+			var result := Model.new().decode_projection(input.models[id])
+			if not result.ok: return result
+			if id==162 and result.projection.provenance.sha256!=Doors.ambiguous_model(input.placement.id,r.id).sha256:
 				return Layouts.F.fail("Guarded street model source changed.",Layouts.DOMAIN,r.id)
-			decoded[id] = {"resource":resource,"projection":resource.value.projection()}
+			decoded[id] = {"projection":result.projection}
 		if r.record_context!="exterior" or decoded[id].has("compiled"): continue
 		var compiled := Geometry.compile_projection(decoded[id].projection)
 		if not compiled.ok: return compiled
@@ -156,8 +157,32 @@ static func prepare(input: Dictionary, interrupt: Semaphore) -> Dictionary:
 		if vertices>VERTEX_LIMIT: return {"ok":true,"cooperative":true}
 		if not points.is_empty(): compiled.climb = preload("res://scripts/loc/climb_mesh.gd").new(points)
 		decoded[id].compiled = compiled
-	return {"ok":true,"unit":unit,"block":block,"models":decoded,"placement":input.placement,
+	# A model can occur as both a room exit and an exterior. Finish all
+	# compilation first, then release polygon/UV trees here on the worker.
+	for item: Dictionary in decoded.values():
+		var source: Dictionary = item.projection
+		var doors: Array = source.planes.filter(is_door_plane)
+		# Type-3 exit poses need the bottom of the entire model.
+		item.resource = {"ok":true,"street_doors":{"plane_count":source.planes.size(),"planes":doors,"provenance":source.provenance,
+			"points_source":source.points_source if not doors.is_empty() else []}}
+		item.erase("projection")
+	# Only generated exteriors reach this worker. Derivation above consumed
+	# the complete validated room inventory (including staff). Keep every
+	# matching row for exit guards so ambiguous IDs still fail on main.
+	var exterior := block.duplicate()
+	exterior.definition = block.definition.duplicate()
+	# The source subrecord lists also reference the complete room trees.
+	# layout_inputs has already resolved them into building_inputs and IDs.
+	exterior.definition.erase("subrecords")
+	exterior.definition.records = block.definition.records.filter(func(r: Dictionary):
+		return r.record_context == "exterior" or needed.has(r.id))
+	return {"ok":true,"unit":unit,"block":exterior,"models":decoded,"placement":input.placement,
 		"version":input.version,"vertices":vertices,"ground":ground_arrays(block.definition.ground.tiles)}
+
+static func is_door_plane(plane: Dictionary) -> bool:
+	var archive := int(plane.texture_archive)
+	var base := archive % 100 if archive > 100 and archive not in [331,156] else archive
+	return base in [74,56,95] or (archive == 331 and plane.texture_record > 0)
 
 static func ground_arrays(raw: PackedByteArray) -> Dictionary:
 	var groups := {}

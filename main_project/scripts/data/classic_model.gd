@@ -22,6 +22,13 @@ static func source_provenance(raw: Dictionary) -> Dictionary:
 	return {"provider":"classic","source":raw.source,"record":raw.record,"classic_id":raw.identity,"ordinal":raw.get("ordinal",-1),"offset":raw.offset,"converter":VERSION,"sha256":hash.finish().hex_encode()}
 
 func decode(raw: Dictionary) -> Dictionary:
+	var decoded := decode_projection(raw)
+	if not decoded.ok: return decoded
+	return {"ok":true,"kind":"ready","value":Value.new(decoded.projection)}
+
+## Fresh CPU data for a single consumer. No shared DATA value or cache entry
+## is exposed. Published media still goes through the detached Value above.
+func decode_projection(raw: Dictionary) -> Dictionary:
 	if not raw.get("ok",false):
 		var rejected := raw.duplicate(true)
 		rejected.converter = VERSION
@@ -112,9 +119,9 @@ func decode(raw: Dictionary) -> Dictionary:
 			"uv_profile":"dfu-packed-uv-first-three-pre905-v1" if int(raw.identity) < 905 else "source-delta-affine-v1",
 			"texture_archive":texture >> 7,"texture_record":texture & 127,"unknown":unknown,"flags":flags,"position":at})
 	if not cursor.reason.is_empty(): return _failure(raw,cursor.reason,cursor.position)
-	return {"ok":true,"kind":"ready","value":Value.new({"schema":Value.SCHEMA,"domain":"model",
+	return {"ok":true,"projection":{"schema":Value.SCHEMA,"domain":"model",
 		"identity":{"origin":"classic","domain":"model","local_id":"%s/record/%d" % [str(raw.identity),int(raw.get("ordinal",-1))]},
 		"provenance":source_provenance(raw),
 		"source_version":version,"source_frame":"arch3d-native","coordinate_units":"signed-int32-1/256-classic-unit",
 		"world_conversion":"unavailable","points_source":source_points,"planes":output,"radius_source":radius,
-		"plane_data_offset":plane_data,"object_data_offset":object_data,"object_count":objects,"patch_policy":"none"})}
+		"plane_data_offset":plane_data,"object_data_offset":object_data,"object_count":objects,"patch_policy":"none"}}

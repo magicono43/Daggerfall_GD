@@ -58,8 +58,15 @@ func animated_texture() -> PackedByteArray:
 func texture_negatives() -> void:
 	var decoder := preload("res://scripts/data/classic_image.gd").new()
 	var bytes := animated_texture()
+	var rgb := PackedByteArray()
+	for i in 256: rgb.append_array(PackedByteArray([255-i,i,63]))
+	var colors := decoder.palette(rgb)
 	for compression in [0,0x900]:
 		bytes.encode_u16(54,compression)
+		for frame in 2:
+			var direct := decoder.civilian_texture(bytes,"TEXTURE.999",0,frame,colors)
+			var original := decoder.rgba(decoder.decode(bytes,"TEXTURE.999",0,frame),colors,0)
+			check("direct frame %d/%d retains transparent RGB" % [compression,frame],true,direct.get("rgba")==original.rgba)
 		check("transparent-run profile %d first pixels" % compression,[1,2,3,0,4,5],Array(decoder.decode(bytes,"TEXTURE.999",0,0).indices))
 		check("transparent-run profile %d last pixels" % compression,[0,0,0,6,7,8],Array(decoder.decode(bytes,"TEXTURE.999",0,1).indices))
 	var bad := bytes.duplicate()
@@ -88,6 +95,7 @@ func texture_negatives() -> void:
 	bad = bytes.duplicate(); bad.encode_u16(66,0); vectors.append(["zero frames has no fabricated image",bad])
 	for vector: Array in vectors:
 		var rejected := decoder.decode(vector[1],"TEXTURE.999",0,0)
+		check("direct frame rejects identically "+vector[0],true,rejected==decoder.civilian_texture(vector[1],"TEXTURE.999",0,0,colors))
 		check("animated texture rejects "+vector[0],false,rejected.ok)
 		check("animated texture no partial pixels "+vector[0],false,rejected.has("indices"))
 	check("animated texture absent frame","record_not_found",decoder.decode(bytes,"TEXTURE.999",0,2).kind)

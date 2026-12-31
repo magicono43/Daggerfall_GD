@@ -185,7 +185,20 @@ func _check_stages(h, report: Dictionary, count: int) -> void:
 	ordered.sort()
 	h.check("ordered street installation",true,activated==ordered and activated.size()==count and bounded)
 	h.check("real worker or forced fallback",true,workers.size()==(0 if fallback else count*2) and report.stages.filter(func(row):return row[1]=="fallback").size()==(count if fallback else 0))
-	if not fallback: h.check("mailbox drained",0,h.shell.dungeon_assembly.street_thread.count())
+	if not fallback:
+		h.check("mailbox drained",0,h.shell.dungeon_assembly.street_thread.count())
+		h.check("only exterior records and door geometry delivered",count,report.compact_streets)
+
+# Outside the timing windows only. Verify complete triangle order, including
+# terrain cutouts and the separate, replaceable street patches.
+func _terrain_faces(surface: RefCounted) -> bool:
+	var expected := PackedVector3Array()
+	if surface.mesh.get_surface_count(): expected = surface.mesh.get_faces()
+	for patch: MeshInstance3D in surface.street_floors.values():
+		# Street patches have always appended the unsnapped source vertices.
+		var arrays := patch.mesh.surface_get_arrays(0)
+		for index: int in arrays[Mesh.ARRAY_INDEX]: expected.append(arrays[Mesh.ARRAY_VERTEX][index])
+	return expected == surface.bed.get_faces()
 
 func _compare_streets(h,label: String) -> void:
 	if mode=="plain": return
@@ -345,7 +358,14 @@ func _arrive(h) -> void:
 			var work: Dictionary = logbook.arrival.terrain
 			h.check("one terrain window",true,work.builds==9 and work.installed==9 and work.decorated==9 and work.shed==0)
 		if walk: h.check("accepted W and moved",true,logbook.arrival.marks.has("accepted") and logbook.arrival.marks.has("movement"))
+	if mode=="visual" or not h.rendered:
+		for surface: RefCounted in w.residency._window.coverage.active.values():
+			h.check("terrain matches rendered faces "+str(surface.pixel),true,_terrain_faces(surface))
 	if not day: h.check("night population",0,c.civilians.actors.size())
+	if mode=="day":
+		if h.rendered: h.check("both landing civilians ready at reveal",2,logbook.reveal.people)
+		h.check("daylight population fills during prompt",24,logbook.after[2])
+		h.check("population finished preparing",false,c.civilians.visuals.preparing())
 	if logbook.has("arrival") and mode!="retry": _check_stages(h,logbook.arrival,8)
 	_compare_streets(h,"street_output")
 	logbook.blocks = w.residency._districts(PIXEL)[0].blocks

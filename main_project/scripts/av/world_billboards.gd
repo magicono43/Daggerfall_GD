@@ -140,18 +140,30 @@ func _publish(candidate: Dictionary, replacing_view: bool) -> void:
 	_root.visible = true
 	if is_instance_valid(old): old.free()
 
-static func _batch_material(texture: Texture2DArray, nearest: bool, shadows: bool) -> ShaderMaterial:
+# Main-thread batches share only immutable shader code. The four filter/shadow
+# combinations do not depend on a profile, preset ID, content epoch or texture.
+# Materials own the shader lifetime, including across a staged replacement.
+static var _batch_shaders := {}
+
+static func _batch_shader(nearest: bool, shadows: bool) -> Shader:
+	var variant := int(nearest) + 2 * int(shadows)
+	if _batch_shaders.has(variant):
+		var existing: Shader = _batch_shaders[variant].get_ref()
+		if existing != null: return existing
 	var filtering := "filter_nearest" if nearest else "filter_linear_mipmap_anisotropic"
 	var shader := Shader.new()
-	var material: ShaderMaterial
 	if shadows:
 		# Keep the opaque cutout path for profiles that cast silhouette shadows.
 		shader.code = "shader_type spatial; render_mode unshaded, cull_disabled;" + BATCH % [filtering,"if (pixel.a < 0.5) { discard; }"]
-		material = ShaderMaterial.new()
-		material.shader = shader
 	else:
 		shader.code = Cutout.DOUBLE_SIDED + BATCH % [filtering,Cutout.COVERAGE]
-		material = Cutout.material(shader)
+	_batch_shaders[variant] = weakref(shader)
+	return shader
+
+static func _batch_material(texture: Texture2DArray, nearest: bool, shadows: bool) -> ShaderMaterial:
+	var shader := _batch_shader(nearest,shadows)
+	var material := ShaderMaterial.new() if shadows else Cutout.material(shader)
+	if shadows: material.shader = shader
 	material.set_shader_parameter("frames",texture)
 	return material
 

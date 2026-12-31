@@ -9,11 +9,28 @@ var steps := []
 var draws := []
 var jobs := []
 var stages := []
+var compact_streets := 0
+
+func _compact(prepared: Dictionary) -> bool:
+	if prepared.is_empty() or prepared.block.definition.has("subrecords"): return false
+	var exits := {}
+	for link: Dictionary in prepared.unit.doorways.links:
+		if link.has("exit"): exits[link.exit.record] = true
+	for row: Dictionary in prepared.block.definition.records:
+		if row.record_context!="exterior" and not exits.has(row.id): return false
+	for model: Dictionary in prepared.models.values():
+		if model.has("projection") or model.resource.has("value"): return false
+		for plane: Dictionary in model.resource.street_doors.planes:
+			if not preload("res://scripts/loc/street_preparation.gd").is_door_plane(plane): return false
+	return true
 
 func street(id: int, stage: String, start: int, end: int, detail: Array) -> void:
 	if stages.size()>=LIMIT:
 		dropped = true
 		return
+	if stage=="area":
+		for job: Dictionary in harness.core.world.residency._jobs.values():
+			if job.lease.assignment==id and _compact(job.unit.prepared): compact_streets += 1
 	stages.append([id,stage,start-began,end-start,Engine.get_process_frames(),Engine.get_physics_frames(),detail])
 var changes := []
 var previous := {}
@@ -64,7 +81,7 @@ func finish(h) -> Dictionary:
 	h.core.civilians.motion.probe = {}
 	var window: RefCounted = h.core.world.residency._window
 	watch_boards([])
-	var report := {"stages":stages,"main":OS.get_main_thread_id(),"submissions":submissions,"marks":marks,"ticks":steps,"draws":draws,"jobs":jobs,"claims":changes,
+	var report := {"compact_streets":compact_streets,"stages":stages,"main":OS.get_main_thread_id(),"submissions":submissions,"marks":marks,"ticks":steps,"draws":draws,"jobs":jobs,"claims":changes,
 		"terrain":window.metrics,"display":window.coverage.display.metrics,"people":actors,"phases":phase_counts}
 	window.metrics = {}
 	window.coverage.display.metrics = {}

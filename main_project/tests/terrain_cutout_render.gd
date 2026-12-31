@@ -166,6 +166,21 @@ func _separate(plane: MeshInstance3D) -> bool:
 	art.value.durations = [0.25,0.25]
 	art.value.frames = [{},{}]
 	boards._profiles = {"tree":{"value":art.value,"images":[art.pixels,next],"extent":Vector2i(2,1)}}
+	# Share only code, even across separate builds of the same profile.
+	var variants := []
+	for shadow in [false,true]:
+		art.value.shadows = shadow
+		for filter in ["nearest","linear-mipmap"]:
+			var pair := []
+			for copy in 2:
+				var batch := boards.build({"plant":{"profile":"tree","anchor":Vector3.ZERO,"visible":true}},boards._profiles,false,{"filter":filter})
+				if not batch.ok: return false
+				pair.append(batch.batches.tree.node.multimesh.mesh.material)
+				batch.root.free()
+			if pair[0]==pair[1] or pair[0].shader!=pair[1].shader or variants.has(pair[0].shader): return false
+			if pair[0].get_shader_parameter("frames")==pair[1].get_shader_parameter("frames"): return false
+			variants.append(pair[0].shader)
+	art.value.shadows = false
 	var instances := {"plant":{"profile":"tree","anchor":Vector3(0,0,-4),"visible":true}}
 	var overlap := display.decorate(Cell.new(),Vector3(0,0,-3),{"combined":QuadMesh.new(),"trees":{12:tinted.mesh}})
 	view.add_child(overlap)

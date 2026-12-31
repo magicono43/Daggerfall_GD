@@ -10,6 +10,9 @@ const STEP := Cell.STEP
 const PROBE_LAYER := 1 << 26
 const GROUND_LAYER := PROBE_LAYER | 1
 const TOLERANCE := 0.002
+# Godot 4.7.2 TriangleMesh snaps the mesh.get_faces() output to this
+# metre grid. Preserve those coordinates for contact and slope queries.
+const FACE_STEP := Vector3.ONE * 0.0001
 const QUAD := [0,1,2,0,2,3]
 var pixel: Vector2i
 var cell: RefCounted
@@ -206,8 +209,14 @@ func build() -> bool:
 	if not _triangles.is_empty():
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		mesh.surface_set_material(0,art.material)
-		faces = mesh.get_faces()
-		if faces.size() != _triangles.size(): return false
+		if mesh.get_surface_count()!=1 or mesh.surface_get_array_index_len(0)!=_triangles.size(): return false
+		# Reading back the uploaded mesh can stall on the render thread.
+		# Use the identical indexed triangles, before appending street patches.
+		var snapped := PackedVector3Array()
+		snapped.resize(_vertices.size())
+		for index in _vertices.size(): snapped[index] = _vertices[index].snapped(FACE_STEP)
+		faces.resize(_triangles.size())
+		for index in _triangles.size(): faces[index] = snapped[_triangles[index]]
 	bed = ConcavePolygonShape3D.new()
 	bed.backface_collision = true
 	body = StaticBody3D.new()

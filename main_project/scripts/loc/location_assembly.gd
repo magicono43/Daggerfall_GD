@@ -113,9 +113,6 @@ func install_prepared_street(prepared: Dictionary) -> bool:
 	_stage.blocks[p.block] = prepared.block
 	_stage.block_versions[p.block] = _block_version(p.block,prepared.block.definition)
 	_stage.street_models = prepared.models
-	_stage.door_models = {}
-	for item: Dictionary in prepared.models.values():
-		_stage.door_models[item.resource.value] = item.projection
 	_stage.street_ground = prepared.ground
 	return true
 
@@ -212,8 +209,8 @@ static func _rmb_record_pose(record: Dictionary, block: Dictionary, area: Dictio
 			result.origin += parent.origin
 		else: result = parent * result
 	# DFU Interior.AddModels: type-3 props use encoded positive Y, bottom aligned.
-	if area.kind == "interior" and block.definition.get("mode") != "authored" and record.type == "model" and record.get("object_type",0) == 3 and resource.has("value"):
-		var source: Dictionary = resource.value.projection()
+	if area.kind == "interior" and block.definition.get("mode") != "authored" and record.type == "model" and record.get("object_type",0) == 3 and (resource.has("value") or resource.has("street_doors")):
+		var source: Dictionary = resource.street_doors if resource.has("street_doors") else resource.value.projection()
 		var bottom := INF
 		for point: Array in source.points_source: bottom = minf(bottom,Frame.model_point(point).y)
 		result.origin.y = float(record.transform.position[1])*Frame.CLASSIC_METRES-bottom
@@ -238,12 +235,10 @@ func _after_record(binding: Dictionary, resource: Dictionary, p: Dictionary) -> 
 	if r.type == "door":
 		_stage.location_action_doors[record_key(p.id,r.id)] = {"identity":binding.identity.duplicate(true),"record":r.duplicate(true),"transform":binding.transform,"gameplay_owner_ready":false}
 		if r.get("door_metadata",{}).get("candidate",false): return {"ok":true}
-	if not resource.has("value"): return {"ok":true} # Replacement needs explicit qualified regions.
+	if not resource.has("value") and not resource.has("street_doors"): return {"ok":true} # Replacement needs explicit qualified regions.
 	var source := _door_model(resource)
 	for plane: Dictionary in source.planes:
-		var archive := int(plane.texture_archive)
-		var base_archive := archive % 100 if archive > 100 and archive not in [331,156] else archive
-		if base_archive not in [74,56,95] and not (archive == 331 and plane.texture_record > 0): continue
+		if not StreetPreparation.is_door_plane(plane): continue
 		var id := "%s/%s/plane-%d" % [p.id,r.id,plane.source_plane]
 		var triangles := PackedVector3Array()
 		for at: int in plane.triangles:
@@ -539,11 +534,11 @@ func _hit_region_exists(id: String) -> bool:
 	if records.size() != 1 or records[0].type != "model": return false
 	var r: Dictionary = records[0]
 	var resource := _link_resource(r,block)
-	if not resource.get("ok",false) or not resource.has("value"): return false
+	if not resource.get("ok",false) or not (resource.has("value") or resource.has("street_doors")): return false
 	var published: Dictionary = layouts.lookup(registry,p.block)
 	if not published.ok: return false
 	var payload: String = published.record.value.get("input",{}).get("payload_sha256","") if published.record.value.data.mode == "classic-source" else ""
-	var guard := {"payload_sha256":payload,"transform":r.transform,"model_sha256":resource.value.projection().provenance.sha256}
+	var guard := {"payload_sha256":payload,"transform":r.transform,"model_sha256":_door_model(resource).provenance.sha256}
 	return _link_door({"placement":p.id,"record":r.id,"plane":int(parts[2].trim_prefix("plane-")),"guard":guard},r.get("building_id",""),r.get("record_context","exterior"),placements).ok
 
 func _bind_location_doors(candidate: Dictionary) -> void:
@@ -708,6 +703,7 @@ func _link_resource(r: Dictionary, block: Dictionary) -> Dictionary:
 # Repeated instances and entry/exit links share the same checked model.
 # Only the active preparation owns the detached projection.
 func _door_model(resource: Dictionary) -> Dictionary:
+	if resource.has("street_doors"): return resource.street_doors
 	if not _stage.has("street"): return resource.value.projection()
 	if not _stage.has("door_models"): _stage.door_models = {}
 	if not _stage.door_models.has(resource.value):
@@ -724,15 +720,17 @@ func _link_door(endpoint: Dictionary, building: String, context: String, placeme
 	if r.type != "model": return _result("incompatible_binding","Action doors cannot substitute for static traversal exits.")
 	var resource := _link_resource(r,checked.block)
 	if not resource.ok: return resource
-	if not resource.has("value"): return _result("incompatible_binding","Replacement needs qualified static-door topology.")
+	if not resource.has("value") and not resource.has("street_doors"): return _result("incompatible_binding","Replacement needs qualified static-door topology.")
 	var model := _door_model(resource)
 	if model.provenance.sha256 != endpoint.guard.model_sha256: return _result("incompatible_binding","Static-door model changed.")
 	var planes: Array = model.planes.filter(func(plane: Dictionary): return int(plane.source_plane) == int(endpoint.plane))
+	# Classic source planes are numbered consecutively. A compact worker
+	# result omits non-door polygons, preserving the distinct refusal.
+	if planes.is_empty() and model.has("plane_count") and int(endpoint.plane) >= 0 and int(endpoint.plane) < model.plane_count:
+		return _result("incompatible_binding","Plane is not a source static doorway.")
 	if planes.size() != 1: return _result("missing","Required original model plane absent.")
 	var plane: Dictionary = planes[0]
-	var archive := int(plane.texture_archive)
-	var base := archive % 100 if archive > 100 and archive not in [331,156] else archive
-	if base not in [74,56,95] and not (archive == 331 and plane.texture_record > 0): return _result("incompatible_binding","Plane is not a source static doorway.")
+	if not StreetPreparation.is_door_plane(plane): return _result("incompatible_binding","Plane is not a source static doorway.")
 	var occurrence := Transform3D.IDENTITY if context == "interior" and p.context == "exterior" else _rmb_placement(p)
 	var pose := occurrence * _rmb_record_pose(r,checked.block,{"kind":context},resource)
 	var points := PackedVector3Array()
@@ -864,9 +862,7 @@ func _prepare_doorways() -> Dictionary:
 			if not resource.has("value"): return _link_failure("incompatible_binding",interior.id,r.id,"Unqualified replacement exit topology.")
 			var model: Dictionary = resource.value.projection()
 			for plane: Dictionary in model.planes:
-				var archive := int(plane.texture_archive)
-				var base := archive % 100 if archive > 100 and archive not in [331,156] else archive
-				if base not in [74,56,95] and not (archive == 331 and plane.texture_record > 0): continue
+				if not StreetPreparation.is_door_plane(plane): continue
 				var id := "%s/%s/plane-%d" % [p.id,r.id,plane.source_plane]
 				if not _stage.doorway_links.values().any(func(link: Dictionary): return link.interior.id == interior.id and link.exit.id == id): return _link_failure("missing_binding",interior.id,id,"Usable static interior exit has no explicit exterior destination.")
 	for link: Dictionary in _stage.doorway_links.values():

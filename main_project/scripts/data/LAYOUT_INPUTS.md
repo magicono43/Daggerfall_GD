@@ -302,7 +302,16 @@ No cursor, registry, mutable plan, mod or scene object travels with it.
 At delivery recheck the locked winner and source before consuming the
 derived templates. Only DATA assigns MAPS metadata, resolves dungeon
 portals and publishes a unit. Only a matching unmodified placement can
-reuse the private decoded block during LOC assembly.
+reuse the private exterior records during LOC assembly.
+
+The worker checks the full RMB and derives the unit before narrowing the
+delivery. Return exterior records and every match for each generated exit
+ID. Keep building metadata and guarded links. Omit raw subrecord trees.
+Compile full exterior geometry once per source model, then keep only the
+door planes, original plane count, provenance and points needed for door
+transforms, including type-3 bottom alignment. The worker releases other
+polygon data. This private delivery cannot supply a room or replace a
+public decoded model. Room entry still reads the complete layout.
 
 Limit each capture to a 128 KiB RMB, 2,048 mapped records, 256 distinct
 models and 1 MiB of ARCH3D bytes. Limit accepted compiled models to

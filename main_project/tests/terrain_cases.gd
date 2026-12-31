@@ -362,6 +362,7 @@ static func _seams(h, w: RefCounted, root: Node3D) -> void:
 	var delta := Vector3(-256,0,128)
 	var previous: Dictionary = w.handle(HOME)
 	var pending: RefCounted = w._slots[east].candidate
+	h.check("pending terrain preserves indexed winding",true,pending.mesh.get_faces()==pending.bed.get_faces())
 	root.position = delta
 	root.force_update_transform()
 	h.check("move ready bindings exactly once",true,c.recheck() and w.bind_frame(ANCHOR,delta,14,HOME) and w._slots[east].candidate == pending and not w.inspect(previous).ok)

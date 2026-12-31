@@ -57,7 +57,12 @@ residency add `installed` only for a validated binding.
 [WORLD coverage](terrain_coverage.gd) owns a separate active table,
 bilateral links and pending optional decoration. [One binding](terrain_surface.gd)
 builds a clockwise NW–NE–SE, NW–SE–SW indexed mesh. Its faces also create
-the concave Jolt bed. Use the exact triangle for height and normal.
+the concave Jolt bed. Expand the same CPU indices in order before releasing
+the buffers. Apply the 0.0001 m vector snap used by Godot 4.7.2 for
+Mesh.get_faces() to the terrain vertices. Append each fitted street patch
+in its original order with unsnapped coordinates. Check both against the
+render meshes outside timed gameplay when changing engine or generation.
+Use the exact triangle for height and normal.
 Bilinear interpolation is confined to the flat fitting stencil. Gameplay
 and water pick the nearest vertex, ties east and south. The opaque bed
 occludes water below it. Equal wet quadrants share a plane. Mixed quads
