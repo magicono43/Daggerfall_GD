@@ -87,6 +87,7 @@ const NAMES := ["bed","shore","meadow","stone"]
 var water := StandardMaterial3D.new()
 const Foliage = preload("res://scripts/av/terrain_foliage.gd")
 var _foliage := Shader.new()
+var _profile_cutout: Shader
 var _distant := Shader.new()
 var _shader := Shader.new()
 var _av: RefCounted
@@ -353,17 +354,30 @@ func _tree(selected: Dictionary, record: int) -> Dictionary:
 	var mesh := QuadMesh.new()
 	mesh.size = Vector2(v.size[0],v.size[1])
 	mesh.center_offset = Vector3((0.5-v.pivot[0])*mesh.size.x,(v.pivot[1]-0.5)*mesh.size.y,0)
-	var material := StandardMaterial3D.new()
-	material.albedo_texture = ImageTexture.create_from_image(result.image)
-	material.albedo_color = Color(selected.tint[0],selected.tint[1],selected.tint[2])
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR if v.alpha=="cutout" else BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y if v.facing=="fixed-y" else BaseMaterial3D.BILLBOARD_ENABLED
-	material.billboard_keep_scale = true
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	mesh.material = material
-	if v.alpha=="cutout" and v.facing=="fixed-y":
-		material.set_meta("cutout",result.image)
+	var texture := ImageTexture.create_from_image(result.image)
+	var tint := Color(selected.tint[0],selected.tint[1],selected.tint[2])
+	if v.alpha=="cutout":
+		if _profile_cutout==null:
+			_profile_cutout = Shader.new()
+			_profile_cutout.code = Foliage.PROFILE
+		var material := ShaderMaterial.new()
+		material.shader = _profile_cutout
+		material.render_priority = Material.RENDER_PRIORITY_MIN
+		material.set_shader_parameter("plant",texture)
+		material.set_shader_parameter("tint",tint)
+		material.set_shader_parameter("fixed_y",v.facing=="fixed-y")
+		if v.facing=="fixed-y": material.set_meta("cutout",result.image)
+		mesh.material = material
+	else:
+		var material := StandardMaterial3D.new()
+		material.albedo_texture = texture
+		material.albedo_color = tint
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y if v.facing=="fixed-y" else BaseMaterial3D.BILLBOARD_ENABLED
+		material.billboard_keep_scale = true
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		mesh.material = material
 	_meshes[id] = {"size":mesh.size,"offset":mesh.center_offset,"material":weakref(mesh.material)}
 	_count("tree_uploads")
 	return {"ok":true,"mesh":mesh}

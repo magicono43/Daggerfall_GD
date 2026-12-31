@@ -266,9 +266,11 @@ static func inspect(h, label: String) -> void:
 				if bank.omissions.has(record): continue
 				var selected: Dictionary = av.nature_profile(bank.selection.nature,record,coverage.display._options.nature_archive)
 				var flat: Dictionary = av.image(selected.value.frames[0],0)
-				var tree: StandardMaterial3D = bank.trees[record].material
+				var tree: Material = bank.trees[record].material
+				var texture_art: Texture2D = tree.get_shader_parameter("plant") if tree is ShaderMaterial else tree.albedo_texture
+				var color: Color = tree.get_shader_parameter("tint") if tree is ShaderMaterial else tree.albedo_color
 				var tint: Array = bank.selection.tint
-				valid = valid and tree.albedo_color.is_equal_approx(Color(tint[0],tint[1],tint[2])) and tree.albedo_texture.get_image().get_data()==flat.image.get_data()
+				valid = valid and color.is_equal_approx(Color(tint[0],tint[1],tint[2])) and texture_art.get_image().get_data()==flat.image.get_data()
 		cells.append([surface.pixel,bank.context,bank.selection,bank.trees.size(),surface.cell.summary().placements,image.provenance])
 	for ref_: WeakRef in coverage._views.values():
 		var art: RefCounted = ref_.get_ref()

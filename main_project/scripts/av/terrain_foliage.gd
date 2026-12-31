@@ -35,6 +35,38 @@ void fragment() {
 	DEPTH = FRAGCOORD.z * covered;
 }"""
 
+# One incompatible record can put every site in the bank into profile
+# batches. Use the same reverse-Z coverage there, without the atlas split
+# or its distance tests. Keep the quad's pivot and per-instance scrub scale.
+const PROFILE := """shader_type spatial;
+render_mode unshaded, depth_draw_always;
+uniform sampler2D plant : source_color, filter_nearest, repeat_disable;
+uniform vec3 tint : source_color;
+uniform bool fixed_y;
+void vertex() {
+	vec3 right = INV_VIEW_MATRIX[0].xyz;
+	vec3 up = INV_VIEW_MATRIX[1].xyz;
+	if (fixed_y) {
+		up = vec3(0.0, 1.0, 0.0);
+		vec3 horizontal = cross(up, INV_VIEW_MATRIX[2].xyz);
+		if (dot(horizontal, horizontal) > 0.000001) {
+			right = normalize(horizontal);
+		}
+	}
+	vec2 scale = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz));
+	vec2 offset = VERTEX.xy * scale;
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(right, 0.0), vec4(up, 0.0),
+		vec4(cross(right, up), 0.0), MODEL_MATRIX[3]);
+	VERTEX.xy = offset;
+}
+void fragment() {
+	vec4 pixel = textureLod(plant, UV, 0.0);
+	float covered = step(0.5, pixel.a);
+	ALBEDO = pixel.rgb * tint;
+	ALPHA = covered;
+	DEPTH = FRAGCOORD.z * covered;
+}"""
+
 # Distant cutouts share the sector's existing transforms and atlas. Keep
 # their soft fade separate from the binary depth-writing pass.
 const DISTANCE_M := 819.2

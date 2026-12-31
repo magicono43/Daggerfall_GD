@@ -167,7 +167,11 @@ and resident coverage can reduce visibility before these thresholds.
 Seasonal publication keeps transforms and swaps both materials together.
 See the [range comparison](../../../design_docs/development/evidence/M3-TERRAIN-RANGE-2026-12-29.md). Custom
 lists, oversized art, blended or full-camera sprites use separate profile
-batches. The v1 plant pool retains its 520 m batch range and 18% scale
+batches. A single incompatible record can switch the entire bank. In those
+batches, cutouts use the same binary coverage, far depth for holes and
+minimum priority as the near pass. They keep their own texture, facing
+and range without the sector distance split. Blended profiles retain
+ordinary alpha blending. The v1 plant pool retains its 520 m batch range and 18% scale
 for scrub and off-bed anchors. Vegetation stays decorative.
 
 **PH scenery submission, 2026-12-12.** Each published AV binding indexes

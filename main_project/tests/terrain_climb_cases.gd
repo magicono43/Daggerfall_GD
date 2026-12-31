@@ -397,7 +397,7 @@ func _check_map(h: RefCounted, binding: RefCounted, display: RefCounted) -> void
 		if tree.material==null:
 			exact = exact and sizes[i]==Vector4.ZERO and binding.art.omissions.has(i+1)
 			continue
-		var original: Image = tree.material.albedo_texture.get_image()
+		var original: Image = tree.material.get_shader_parameter("plant").get_image()
 		var at := Vector2i(roundi(regions[i].x*sheet.get_width()),roundi(regions[i].y*sheet.get_height()))
 		var pixels := sheet.get_region(Rect2i(at,original.get_size()))
 		exact = exact and pixels.get_data()==original.get_data() and Vector2(sizes[i].x,sizes[i].y)==tree.size

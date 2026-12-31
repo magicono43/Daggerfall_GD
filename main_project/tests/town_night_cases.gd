@@ -47,6 +47,8 @@ static func variant(h) -> String:
 
 static func install_schedule(h) -> bool:
 	var selected := variant(h)
+	if selected.begins_with("snapshot-boards"):
+		return preload("res://tests/town_foliage_probe.gd").install_boards(h.host.controller.mods,selected=="snapshot-boards-invalid")
 	if selected in ["snapshot-tint","snapshot-invalid"]:
 		return preload("res://tests/town_foliage_probe.gd").install(h.host.controller.mods,selected)
 	if selected not in ["installed","loose","invalid"]: return true
@@ -65,7 +67,7 @@ static func _hours(hour: int) -> Dictionary:
 
 static func recover_schedule(h) -> bool:
 	var selected := variant(h)
-	if selected not in ["invalid","snapshot-invalid"]: return true
+	if selected not in ["invalid","snapshot-invalid","snapshot-boards-invalid"]: return true
 	var foliage := selected=="snapshot-invalid"
 	var controller: RefCounted = h.host.controller
 	var registry: RefCounted = controller.providers.definitions
@@ -76,7 +78,9 @@ static func recover_schedule(h) -> bool:
 	h.observations.rejected = issue
 	var file: String = issue.get("provider",{}).get("file","")
 	if file.is_empty() and issue.get("source","").begins_with("{"): file = JSON.parse_string(issue.source).file
-	if foliage:
+	if selected=="snapshot-boards-invalid":
+		h.check("attributed board size",true,file=="size.json" and issue.omittable and issue.reason.contains("Bounded dimensions") and issue.record==preload("res://tests/town_foliage_probe.gd").PROFILE)
+	elif foliage:
 		h.check("attributed tint error",true,file=="tint.json" and issue.omittable and issue.reason.contains("Invalid foliage multiplier") and issue.record=="exterior-woodlands")
 	else:
 		h.check("attributed equal on/off",true,file=="lamps.json" and issue.omittable and issue.reason.contains("Invalid dawn, dusk or city lights") and issue.record=="entrance")
@@ -291,6 +295,8 @@ func snapshot(h, identity: Dictionary) -> void:
 	await _walk_snapshot(h)
 	probe.phase(h,"finished")
 	probe.detach(h)
+	if variant(h).begins_with("snapshot-boards") and h.result().ok:
+		await preload("res://tests/town_foliage_probe.gd").release_street(h)
 
 # Count CPU-side candidates only, outside the measured intervals. Frustum
 # inclusion says nothing about occlusion, alpha coverage or GPU completion.
@@ -330,7 +336,8 @@ func _walk_snapshot(h) -> void:
 	h.check("night street input",true,h.core.climate.view.city_lights and h.core.gates.gameplay_input())
 	if not h.result().ok: return
 	h.observations.landscape = {"initial":_landscape(h)}
-	if variant(h).begins_with("snapshot-"):
+	var selected := variant(h)
+	if selected.begins_with("snapshot-") and not selected.begins_with("snapshot-boards"):
 		var foliage := preload("res://tests/town_foliage_probe.gd").new()
 		foliage.begin(h,variant(h))
 		if h.result().ok: await _edges(h,start,foliage)
@@ -343,6 +350,8 @@ func _walk_snapshot(h) -> void:
 	h.key(KEY_W,false)
 	if not await _settle_streets(h,"walked"): return
 	_phase(h,"walk-end")
+	preload("res://tests/town_foliage_probe.gd").street(h,selected)
+	if not h.result().ok: return
 	h.observations.landscape.walked = _landscape(h)
 	var after := _position(h)
 	var closest := 45.0

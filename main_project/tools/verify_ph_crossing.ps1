@@ -40,7 +40,7 @@ param(
     [ValidateSet('installed','loose')][string]$IndoorMap,
     [switch]$QuestRecovery,
     [ValidateSet('summer','edge','desert','shift','snow','art','room','return','incompatible','repair','fault','mixed','invalid','boundary')][string]$Seasonal,
-    [ValidateSet('stock','plain','capture','installed','loose','invalid','refusal','snapshot','snapshot-edge','snapshot-ground','snapshot-far','snapshot-tint','snapshot-invalid')][string]$NightCase='stock',
+    [ValidateSet('stock','plain','capture','installed','loose','invalid','refusal','snapshot','snapshot-edge','snapshot-ground','snapshot-far','snapshot-tint','snapshot-invalid','snapshot-boards','snapshot-boards-invalid')][string]$NightCase='stock',
     [switch]$SlopeProbe,
     [switch]$AutomapArch,
     [switch]$VerboseEngine

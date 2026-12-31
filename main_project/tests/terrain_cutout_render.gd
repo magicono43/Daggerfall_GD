@@ -8,13 +8,26 @@ class Detail extends RefCounted:
 	var count := 1
 	var groups := [PackedVector4Array([Vector4.ZERO])]
 
+class Cell extends RefCounted:
+	var detail := Detail.new()
+
+class Art extends RefCounted:
+	var pixels: Image
+	var value := {"frames":[{}],"static_frame":0,"size":[4,4],"pivot":[0.5,0.5],
+		"alpha":"cutout","facing":"fixed-y","shadows":false,"independent":false,
+		"durations":[0.25],"phase":"synchronized"}
+	func nature_profile(_archive, _record, _original) -> Dictionary:
+		return {"ok":true,"value":value}
+	func image(_frame, _key) -> Dictionary:
+		return {"ok":true,"image":pixels}
+
 func _initialize() -> void:
 	run.call_deferred()
 
-func _sample(label: String, left: Color, right: Color) -> void:
+func _sample(label: String, left: Color, right: Color, y := 64, spread := 32) -> void:
 	for i in 3: await RenderingServer.frame_post_draw
 	var image := view.get_texture().get_image()
-	var actual := [image.get_pixel(32,64),image.get_pixel(96,64)]
+	var actual := [image.get_pixel(64-spread,y),image.get_pixel(64+spread,y)]
 	print(label," ",actual)
 	for i in 2:
 		var goal: Color = [left,right][i]
@@ -95,5 +108,79 @@ func run() -> void:
 	await _sample("overlapping cutouts",Color.BLUE,Color.GREEN)
 	other.position.z = -3
 	await _sample("reversed overlap",Color.BLUE,Color.BLUE)
+	other.free()
+	grove.free()
+	plane.position.z = -6
+	plane.show()
+	if not await _separate(plane): failed = true
 	view.free()
 	quit(1 if failed else 0)
+
+func _separate(plane: MeshInstance3D) -> bool:
+	var art := Art.new()
+	art.pixels = Image.create_empty(2,1,false,Image.FORMAT_RGBA8)
+	art.pixels.set_pixel(0,0,Color(0,1,0,127.0/255))
+	art.pixels.set_pixel(1,0,Color(0,1,0,128.0/255))
+	var display := preload("res://scripts/av/terrain_display.gd").new()
+	display._av = art
+	display._options = {"nature_archive":504}
+	display._records = [12]
+	var camera := view.get_camera_3d()
+	for facing in ["fixed-y","camera"]:
+		art.value.facing = facing
+		var built := display._tree({"nature":505,"tint":[1,1,1]},12)
+		var bank := {"combined":QuadMesh.new(),"trees":{12:built.mesh}}
+		var plants := display.decorate(Cell.new(),Vector3(0,0,-4),bank)
+		view.add_child(plants)
+		await _sample("fallback "+facing,Color.BLUE,Color.GREEN)
+		plane.hide()
+		camera.rotation.x = -PI/3
+		camera.position = Vector3(0,0,-4)+camera.basis.z*4
+		await _sample("pitched "+facing,Color.RED,Color.GREEN if facing=="camera" else Color.RED,16)
+		camera.transform = Transform3D.IDENTITY
+		plane.show()
+		var multi: MultiMesh = plants.get_child(0).multimesh
+		multi.set_instance_transform(0,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*0.18),Vector3(0,0,-4)))
+		await _sample("scrub scale "+facing,Color.BLUE,Color.BLUE)
+		await _sample("scrub center "+facing,Color.BLUE,Color.GREEN,64,6)
+		plants.free()
+		display._meshes.clear()
+	var tinted := display._tree({"nature":505,"tint":[1,0.5,1]},12)
+	var patch := display.decorate(Cell.new(),Vector3(0,0,-4),{"combined":QuadMesh.new(),"trees":{12:tinted.mesh}})
+	view.add_child(patch)
+	await _sample("fallback tint",Color.BLUE,Color(0,0.5,0))
+	patch.free()
+	art.value.alpha = "blend"
+	var blended := display._tree({"nature":505,"tint":[1,1,1]},12)
+	patch = display.decorate(Cell.new(),Vector3(0,0,-4),{"combined":QuadMesh.new(),"trees":{12:blended.mesh}})
+	view.add_child(patch)
+	var cyan := Color(0,0.5,0.5).linear_to_srgb()
+	await _sample("blended profile",cyan,cyan)
+	patch.free()
+	art.value.alpha = "cutout"
+	var boards := preload("res://scripts/av/world_billboards.gd").new()
+	view.add_child(boards)
+	var next := art.pixels.duplicate()
+	next.fill(Color.YELLOW)
+	art.value.static_frame = -1
+	art.value.durations = [0.25,0.25]
+	art.value.frames = [{},{}]
+	boards._profiles = {"tree":{"value":art.value,"images":[art.pixels,next],"extent":Vector2i(2,1)}}
+	var instances := {"plant":{"profile":"tree","anchor":Vector3(0,0,-4),"visible":true}}
+	for filter in ["nearest","linear-mipmap"]:
+		var built := boards.build(instances,boards._profiles,false,{"filter":filter})
+		boards.add_child(built.root)
+		boards.elapsed = 0.0
+		boards._publish(built,false)
+		await _sample("batch "+filter,Color.BLUE,Color.GREEN)
+		plane.position.z = -2
+		await _sample("transparent foreground "+filter,Color.BLUE,Color.BLUE)
+		plane.position.z = -6
+		boards.elapsed = 0.25
+		boards.render(Vector3.ZERO,Basis.IDENTITY)
+		await _sample("frame change "+filter,Color.YELLOW,Color.YELLOW)
+		boards.set_culled("plant",true)
+		boards.render(Vector3.ZERO,Basis.IDENTITY)
+		await _sample("culled "+filter,Color.BLUE,Color.BLUE)
+	boards.free()
+	return true

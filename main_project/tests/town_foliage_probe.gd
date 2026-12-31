@@ -3,6 +3,73 @@ extends RefCounted
 ## it alive when the near node drops its reference. Leave light masks alone.
 const Mods = preload("res://tests/ph_crossing_mods.gd")
 const DOMAIN := "av.world-presentation"
+const PROFILE := "classic-scenery-504-12"
+
+static func install_boards(mods: RefCounted, invalid: bool) -> bool:
+	var folder: String = mods.root.path_join("Mods/Grove")
+	var manifest := {"manifest_version":1,"id":"grove","version":"1.0.0","name":"Grove",
+		"content":["winter.json","camera.json"],"capabilities":["data.world-presentation-v1"]}
+	var selector := {"schema":"world-presentation-v1","kind":"scenery","archive":505,"record":12,
+		"profile":PROFILE,"provenance":{"source":"Test winter substitution"}}
+	if not Mods._put(folder.path_join("mod.json"),manifest): return false
+	if not Mods._put(folder.path_join("winter.json"),Mods.envelope(DOMAIN,"catalog","add",[{"id":"winter-tree","value":selector}])): return false
+	var patch := {"facing":"camera","size":[6,7]}
+	if not Mods._put(folder.path_join("camera.json"),Mods.envelope(DOMAIN,"catalog","patch",[{"id":PROFILE,"value":patch}])): return false
+	var loose := {"size":[0 if invalid else 12,7]}
+	if not Mods._put(mods.root.path_join("Overrides/size.json"),Mods.envelope(DOMAIN,"catalog","patch",[{"id":PROFILE,"value":loose}])): return false
+	return Mods._enable(mods,"grove")
+
+## Count bindings once outside the street timing samples. These are resident
+## placements, not a claim that every quad survived culling or depth testing.
+static func street(h, selected: String) -> void:
+	var coverage: RefCounted = h.core.world.residency._window.coverage
+	var profiles := {}
+	var batches := 0
+	var sizes := {}
+	for ref_: WeakRef in coverage._views.values():
+		var art: RefCounted = ref_.get_ref()
+		if art == null: continue
+		for group in art.scenery:
+			for id in group.view._batches:
+				var batch: MultiMeshInstance3D = group.view._batches[id].node
+				batches += 1
+				profiles[id] = profiles.get(id,0)+batch.multimesh.instance_count
+				if id==PROFILE: sizes[batch.multimesh.mesh.size] = true
+	var fallback := 0
+	var sites := 0
+	var trees := 0
+	var protected_sites := 0
+	var camera_sites := 0
+	for binding: RefCounted in coverage.active.values():
+		if not is_instance_valid(binding.scenery) or binding.scenery.has_meta("combined"): continue
+		for batch: MultiMeshInstance3D in binding.scenery.get_children():
+			fallback += 1
+			sites += batch.multimesh.instance_count
+			var art: Material = batch.multimesh.mesh.material
+			if art is ShaderMaterial and art.render_priority==Material.RENDER_PRIORITY_MIN:
+				protected_sites += batch.multimesh.instance_count
+				if not art.get_shader_parameter("fixed_y"): camera_sites += batch.multimesh.instance_count
+			if batch.multimesh.mesh==binding.art.trees.get(12):
+				trees += batch.multimesh.instance_count
+				sizes[batch.multimesh.mesh.size] = true
+	h.observations.street_art = {"town":profiles,"batches":batches,"fallback":fallback,"sites":sites}
+	if not selected.begins_with("snapshot-boards"): return
+	var registry: RefCounted = h.host.controller.providers.definitions
+	var row: Dictionary = registry.query(DOMAIN,"catalog",PROFILE).record
+	var recovered := selected=="snapshot-boards-invalid"
+	h.observations.street_art.record12 = [trees,sizes.keys(),row.fields.size.provider]
+	h.check("camera profile and size provider",["grove","grove" if recovered else "@loose"],[row.fields.facing.provider,row.fields.size.provider])
+	h.check("street and fallback both bound",true,profiles.get(PROFILE,0)>0 and trees>0)
+	h.check("same winning size",[Vector2(6 if recovered else 12,7)],sizes.keys())
+	h.check("all cutouts resolve first, only substituted plants face camera",[sites,trees],[protected_sites,camera_sites])
+
+static func release_street(h) -> void:
+	var window: RefCounted = h.core.world.residency._window
+	var material: WeakRef = weakref(window.coverage.active[window._center].art.trees[12].material)
+	window = null
+	await h.return_title()
+	await h.frames(3)
+	h.check("street material released",true,material.get_ref()==null)
 
 static func _tint(rgb: Array) -> Dictionary:
 	return Mods.envelope(DOMAIN,"catalog","patch",[{"id":"exterior-woodlands","value":{"tint":{"winter":rgb}}}])
