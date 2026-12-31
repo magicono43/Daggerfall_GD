@@ -35,6 +35,16 @@ func save_capture(request: Dictionary) -> Dictionary:
 	if not c._save_capture or request.get("session") != c.snapshot().session: return fail("Actual capture fence required.")
 	return capture_records(c.provider,request.session)
 func capture_records(owner: Object, scope: String) -> Dictionary:
+	var result := _collect(owner,scope)
+	if not result.ok: return result
+	var checked := save_validate(result.payload)
+	return result if checked.ok else checked
+
+func collect_for_save(owner: Object, scope: String) -> Dictionary:
+	if not _owner.get_ref()._core.get_ref()._save_capture: return fail("Actual capture fence required.")
+	return _collect(owner,scope)
+
+func _collect(owner: Object, scope: String) -> Dictionary:
 	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref()
 	if owner != c.provider or scope != c.snapshot().session or not c.snapshot().ready or c.gates.simulation() or a._busy or a.ambient.summons.pending() or not a._operations.is_empty() or not a._banishment.is_empty(): return fail("Finish NPC construction/cancellation/banishment before saving.")
 	var records := {}
@@ -50,8 +60,7 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 			if s.has(field): r[field] = Context.geometry_records(s[field],scope,content)
 		records[key] = r
 	var payload := {"schema":VERSION,"serial":a._serial,"records":records,"actors":a._actors.duplicate(true),"defeated":Context.geometry_records(a._defeated,scope,content),"banished":Context.geometry_records(a._banished,scope,content)}
-	var checked := save_validate(payload)
-	return {"ok":true,"payload":payload,"labels":{}} if checked.ok else checked
+	return {"ok":true,"payload":payload,"labels":{}}
 func save_validate(p: Dictionary) -> Dictionary:
 	if not Plain.plain(p) or p.size() != 6 or p.get("schema") != VERSION or not N.integer(p.get("serial"),0,9007199254740991) or not p.get("records") is Dictionary or not p.get("actors") is Dictionary or not p.get("defeated") is Dictionary or not p.get("banished") is Dictionary: return fail("Complete current NPC native schema required; older formats have no implicit migration.")
 	var a: RefCounted = _owner.get_ref()

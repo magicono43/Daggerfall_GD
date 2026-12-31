@@ -131,6 +131,7 @@ func writer() -> bool:
 		slot = await save_case(slot if overwrite else {},1 if overwrite else n+1,course=="quick" and n==3)
 		if slot.is_empty(): return false
 	if course=="new" and not await browse(): return false
+	if course=="smoke" and not await capture_rejections(slot): return false
 	if course=="growth":
 		var live: Dictionary = catalog.selected(slot).reference
 		write(sandbox.path_join("survivor.json"),Bundle.json_bytes({"ref":live,"subject":subject,"state":note_facts()}).get_string_from_utf8())
@@ -710,3 +711,96 @@ func restore_notes(ref: Dictionary, saved: Dictionary, hold: int) -> bool:
 	check("only allocation cursors remain",[NOTE_COUNT,2*NOTE_COUNT,[],[]],[current.last,current.revision,current.notes,current.order])
 	check("no deleted payloads",true,observations.saves.back().sizes["base/notebook.json"]<256)
 	return await movement()
+
+# Controlled corruption in the disposable smoke writer only. Restore the
+# live field immediately after each rejected attempt, before play resumes.
+func capture_rejections(slot: Dictionary) -> bool:
+	var scope: String = core.gates.session
+	var items: RefCounted = core.items.persistence
+	var npc: RefCounted = core.enemies.persistence
+	var world: RefCounted = core.world
+	var saves: RefCounted = core.saves
+	var reference: Dictionary = catalog.selected(slot).reference
+	var revision: String = catalog.revision()
+	var source: Dictionary = items.capture_native_checkpoint(core.provider,scope)
+	check("standalone ITEM checkpoint",true,source.ok)
+	if not source.ok: return false
+	var p: Dictionary = source.payload
+	var inputs: Dictionary = items._record_inputs(core.items)
+	var profiles := {}
+	var policies := {}
+	var records := 0
+	var constructed := {}
+	for item: Dictionary in p.possessions:
+		if not items._record(item,p,inputs).ok: return false
+		if item.has("money"): continue
+		records += 1
+		profiles[item.profile] = true
+		policies[item.stack_type] = true
+		if item.has("visual"): constructed = item
+	check("one input per used definition",true,inputs.profiles.size()==profiles.size() and inputs.policies.size()==policies.size() and profiles.size()<records)
+	observations.validation_inputs = [records,profiles.size(),policies.size(),inputs.materials.size()]
+	var edited := constructed.duplicate(true)
+	edited.visual.record += 1
+	check("same profile still checks each appearance","invalid_reference",items._record(edited,p,inputs).get("kind"))
+	inputs.ticket = -1
+	inputs.profiles[constructed.profile] = {"ok":false}
+	check("stale definition inputs cannot affect validation",true,items._record(constructed,p,inputs).ok)
+	var second: Dictionary = items._record_inputs(core.items)
+	check("next pass starts empty",true,second.profiles.is_empty() and second.appearance.is_empty())
+	# Lookup by inventory key must still compare the complete typed identity.
+	var malformed := p.duplicate(true)
+	var inventory: Dictionary = malformed.native.equipment.actors.values().front().inventory
+	inventory["extra"] = "invalid"
+	check("same key with foreign fields fails","invalid_identity",items.validate_payload(malformed).get("kind"))
+	inventory.erase("extra")
+	var other: Dictionary = p.containers.filter(func(c): return c.id!=inventory).front()
+	inventory.number = other.id.number
+	check("valid container of wrong actor fails","invalid_item_native",items.validate_payload(malformed).get("kind"))
+	var owners := {"base/item":items,"base/npc":npc,"base/world":world}
+	for key in owners:
+		var owner: RefCounted = owners[key]
+		check("native collection "+key,true,saves.native_collector(key,owner))
+		check("intermediate requires SAVE fence",false,owner.collect_for_save(core.provider,scope).ok)
+	check("alternate scripts retain capture interface",false,saves.native_collector("base/world",self))
+	var original: String = world.save_revision(scope)
+	var spatial: RefCounted = world.spatial
+	check("WORLD revision matches canonical tree",original,world.Hash.digest([spatial.generation(),spatial.durable(),
+		spatial.point() if spatial.active() else {},world._state,world.fixtures.records,world.piles.snapshot(),
+		world.treasure.snapshot(),world.population.state,world.visit.dormant]))
+	var possession: Dictionary = core.items._possessions.values().front()
+	for id in ["item","npc","world"]:
+		var target: Dictionary = saves.new_target("Rejected",slot)
+		if not target.ok: return false
+		var old: Variant
+		var local: Dictionary
+		match id:
+			"item":
+				old = possession.quantity
+				possession.quantity = 0
+				local = items.capture_native_checkpoint(core.provider,scope)
+			"npc":
+				old = core.enemies._serial
+				core.enemies._serial = -1
+				local = npc.capture_records(core.provider,scope)
+			"world":
+				old = world._state.definition
+				world._state.definition = "wrong-layout"
+				check("revision catches live change",true,world.save_revision(scope)!=original)
+				local = world.capture_records(core.provider,scope)
+		sample = {"start":Time.get_ticks_usec(),"gap_us":0}
+		var failed: Dictionary = await saves.publish(saves.save_request(target.target))
+		match id:
+			"item": possession.quantity = old
+			"npc": core.enemies._serial = old
+			"world": world._state.definition = old
+		check("standalone rejects "+id,false,local.ok)
+		check("WORLD revision restored",original,world.save_revision(scope))
+		check("failed capture "+id,"invalid_record" if id=="item" else "required_capture_failed",failed.kind)
+		check("no handoff "+id,true,not failed.ok and not failed.committed and not sample.has("encoding") and not saves.pending()
+			and not core._save_capture and not saves.storage.adapter.owns_save_work(saves)
+			and catalog.revision()==revision and catalog.selected(slot).reference==reference
+			and FileAccess.get_sha256(catalog.root.path_join(reference.file))==reference.sha256)
+		sample = {}
+		if not result().ok: return false
+	return true

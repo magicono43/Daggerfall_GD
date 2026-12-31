@@ -111,6 +111,18 @@ never hydrate or grant anything. Base `rules` must eventually supply actual RNG
 and cadence state through their owners; the controlled participant is not that
 delivery. CORE's entry provider is trusted composition, not a mod script grant.
 
+**[R3, 2026-12-31](evidence/M3-PLAYTEST-02-R3-2026-12-31.md).**
+With the full required native profile and active CORE capture fence,
+SAVE can request intermediate ITEM, NPC and WORLD data directly
+through the exact native owners' `collect_for_save`. The returned data
+has no checkpoint or publication authority. The coordinator validates
+both the detached original and the normalized copy through the same
+owners, then checks links and the final revision fence. No handoff
+before success. This removes a third validation from gathering.
+Standalone exports still validate before return. Replacements and
+other participants retain their existing capture interfaces. CHAR
+continues to invoke its formula providers in the same order.
+
 CORE checks ready/alive/safe/current state, lifecycle notification/replacement
 exclusion and existing save restrictions, then acquires only `save:capture`'s
 simulation/input token. Concurrent/reentrant capture and session replacement

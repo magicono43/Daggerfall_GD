@@ -63,14 +63,6 @@ func capture(scope: String) -> Dictionary:
 	if not a.outdoor._clocks.is_empty(): payload.outdoor = a.outdoor.snapshot()
 	return {"ok":true,"value":payload}
 
-func _definition(keys: Dictionary, key: String) -> Dictionary:
-	var a: RefCounted = _owner.get_ref()
-	if keys.has(key): return {"ok":true}
-	var read: Dictionary = a.definitions.query("item.equipment","profiles",key)
-	if not read.ok: return fail("Missing selected equipment definition: "+key)
-	keys[key] = Hash.digest(read.record.value)
-	return {"ok":true}
-
 func _definitions(component: Dictionary, possessions: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var selected := {}
@@ -92,14 +84,16 @@ func _definitions(component: Dictionary, possessions: Dictionary) -> Dictionary:
 		var key: String = keys[cursor]
 		cursor += 1
 		if selected.has(key): continue
-		var checked := _definition(selected,key)
-		if not checked.ok: return checked
 		var read: Dictionary = a.definitions.query("item.equipment","profiles",key)
+		if not read.ok: return fail("Missing selected equipment definition: "+key)
+		selected[key] = Hash.digest(read.record.value)
 		for field in ["condition","protection"]:
 			if read.record.value.has(field): keys.append(read.record.value[field])
 	return {"ok":true,"value":selected}
 
-func validate(component: Variant, p: Dictionary) -> Dictionary:
+# ITEM has already checked uniqueness, category and high-water bounds.
+# The indexes belong only to this pass over this exact detached payload.
+func validate(component: Variant, p: Dictionary, records: Dictionary, containers: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	if not component is Dictionary or component.size() != 5+int(component.has("outdoor")) or component.get("schema") != VERSION: return fail("Complete versioned ITEM native component required.")
 	var outdoor: Dictionary = a.outdoor.validate(component.get("outdoor",{}))
@@ -111,6 +105,8 @@ func validate(component: Variant, p: Dictionary) -> Dictionary:
 	for field in ["receipts","episodes","profiles","retired","outcomes","combat_requests"]:
 		if not component.condition.get(field) is Dictionary: return fail("Missing condition ledger: "+field)
 	if component.requesters.size() != p.contexts.size(): return fail("Every custody context needs a native requester.")
+	var npc_methods: Array[Dictionary] = []
+	var inspected: Object
 	for key in p.contexts:
 		if component.requesters.get(key) not in ["entry","npc","world"]: return fail("Unknown native requester.")
 		var context: Dictionary = p.contexts[key]
@@ -122,9 +118,17 @@ func validate(component: Variant, p: Dictionary) -> Dictionary:
 		if context.has("equipment"):
 			var core: RefCounted = a._core.get_ref()
 			var requester: Object = core.enemies if component.requesters[key] == "npc" else core.provider
-			if not is_instance_valid(requester) or not a.equipment.binding_valid(requester,context.equipment): return fail("Actual native requester cannot bind equipment declaration.")
-	var records := {}
-	for record: Dictionary in p.possessions: records[a.collections._key(record.id)] = record
+			if not is_instance_valid(requester): return fail("Actual native requester cannot bind equipment declaration.")
+			var valid: bool
+			var script: Script = requester.get_script()
+			if requester == core.enemies and script != null and script.resource_path == "res://scripts/npc/enemy_construction.gd" and a.equipment.get_script() == preload("res://scripts/item/equipment.gd"):
+				if requester != inspected:
+					inspected = requester
+					npc_methods = requester.get_method_list()
+				valid = a.equipment._binding_valid(requester,context.equipment,npc_methods)
+			else:
+				valid = a.equipment.binding_valid(requester,context.equipment)
+			if not valid: return fail("Actual native requester cannot bind equipment declaration.")
 	var selected := _definitions(component,records)
 	if not selected.ok: return selected
 	if component.definitions != selected.value: return fail("Selected equipment/condition definitions changed.")
@@ -132,10 +136,8 @@ func validate(component: Variant, p: Dictionary) -> Dictionary:
 	for actor in component.equipment.actors:
 		var state: Variant = component.equipment.actors[actor]
 		if not state is Dictionary or state.size() != 5 or not N.integer(state.get("revision"),1,9007199254740991) or not state.get("items") is Dictionary or not state.get("inventory") is Dictionary or not state.get("context") is String or not state.get("layout") is String: return fail("Malformed native equipment arrangement.")
-		var container := {}
-		for candidate: Dictionary in p.containers:
-			if candidate.id == state.inventory: container = candidate
-		if container.is_empty(): return fail("Equipment inventory is missing.")
+		var container: Dictionary = containers.get(a._id_key(state.inventory),{})
+		if container.is_empty() or container.id != state.inventory: return fail("Equipment inventory is missing.")
 		var context: Dictionary = p.contexts.get(container.owner+":"+state.context,{})
 		if context.get("equipment",{}).get("actor") != actor or context.equipment.get("layout") != state.layout or container.context != state.context: return fail("Equipment requester differs from the saved actor/layout.")
 		var occupied := {}

@@ -449,16 +449,31 @@ func money_intake(request: Dictionary) -> Dictionary:
 	return {"ok":true,"authorized":true} if not treasure._work.is_empty() and _core.get_ref().visit_entry_current(_core.get_ref().provider,treasure._entry) and _core.get_ref().items.loot.coin_request_current(self,request) else fail("Only selected unfinished dungeon gold may be issued.")
 func collection_intake(_request: Dictionary) -> Dictionary: return fail("Pile contents require a checked transfer.")
 func collection_state(_request: Dictionary) -> Dictionary: return fail("Special pile state requires its real owner.")
-func save_revision(scope: String) -> String: return Hash.digest([spatial.generation(),spatial.durable(),spatial.point() if spatial.active() else {},_state,fixtures.records,piles.snapshot(),treasure.snapshot(),population.state,visit.dormant]) if scope == _scope else ""
+func save_revision(scope: String) -> String:
+	if scope != _scope: return ""
+	# A synchronous read of owner data. Sort keys in the writer instead of
+	# building a second tree for every capture and preview freshness check.
+	return Hash.digest_plain([spatial.generation(),spatial.durable(),spatial.point() if spatial.active() else {},
+		_state,fixtures.records,piles.snapshot(),treasure.records,population.state,visit.dormant])
+
 func save_capture(request: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if not core._save_capture: return fail("Actual SAVE capture fence required.")
 	return capture_records(core.provider,request.get("session",""))
 
 func capture_records(owner: Object, scope: String) -> Dictionary:
+	return _collect_records(owner,scope,false)
+
+func collect_for_save(owner: Object, scope: String) -> Dictionary:
+	if not _core.get_ref()._save_capture: return fail("Actual SAVE capture fence required.")
+	return _collect_records(owner,scope,true)
+
+func _collect_records(owner: Object, scope: String, coordinated: bool) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if owner != core.provider or scope != _scope or not core.snapshot().ready or core.gates.simulation() or geometry(scope).is_empty(): return fail("Settled gated local WORLD context required.")
 	if readables.busy(): return fail("Finish reading the map before saving.")
+	if not _state.get("knowledge") is Dictionary or not _state.knowledge.get("label") is String: return fail("Explicit discovery label required.")
+	if not _state.get("area") is Dictionary or not _state.area.get("kind") is String or not _state.get("traversal",{}) is Dictionary: return fail("Stable visit and site required.")
 	if _state.knowledge.has("discovery") and _state.knowledge.discovery.character != core.saves.current_character(): return fail("Discovery character differs from SAVE.")
 	var payload := _state.duplicate(true)
 	if residency.waiting(): return fail("Wait for the surrounding area to load before saving.")
@@ -485,8 +500,9 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	if not treasure.records.is_empty(): payload["treasure"] = treasure.snapshot()
 	if payload.schema == FRESH_DUNGEON: payload.schema = VERSION
 	payload = Plain.normalize(payload)
-	var checked := save_validate(payload)
-	if not checked.ok: return checked
+	if not coordinated:
+		var checked := save_validate(payload)
+		if not checked.ok: return checked
 	var label: String = payload.knowledge.label
 	if payload.get("traversal",{}).has("site") and payload.area.kind == "dungeon":
 		label = status_context(_scope).get("name","").left(256)

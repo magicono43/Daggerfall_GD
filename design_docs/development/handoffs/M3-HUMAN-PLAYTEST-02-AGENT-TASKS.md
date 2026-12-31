@@ -15,7 +15,7 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 | Complete | High | [P · Town arrival and walking hitches](#p-town-arrival-and-walking-hitches) | 31a, 31b | [Accepted arrival and repeat walk results](../evidence/M3-PLAYTEST-02-P-2026-12-31.md#user-acceptance) |
 | Complete | High | [P2 · Background World Construction and Streaming](#p2-background-world-construction-and-streaming) | 31a, 31b follow-up | [Accepted background construction and follow-up](../evidence/M3-PLAYTEST-02-P2-2026-12-31.md#user-acceptance) |
 | Complete | High | [Q · Inn exit and tree pop-in](#q-inn-exit-and-tree-pop-in) | 36 | [Accepted inn return and foliage results](../evidence/M3-PLAYTEST-02-Q-2026-12-31.md#user-acceptance) |
-| Player review | High | [R · Save time and size](#r-save-time-and-size) | 27 | [R](../evidence/M3-PLAYTEST-02-R-2026-12-31.md) · [R2 latency and growth](../evidence/M3-PLAYTEST-02-R2-2026-12-31.md) |
+| Player review | High | [R · Save time and size](#r-save-time-and-size) | 27 | [R](../evidence/M3-PLAYTEST-02-R-2026-12-31.md) · [R2 latency and growth](../evidence/M3-PLAYTEST-02-R2-2026-12-31.md) · [R3 live capture](../evidence/M3-PLAYTEST-02-R3-2026-12-31.md) |
 | Open | High | [S · Outdoor water and shorelines](#s-outdoor-water-and-shorelines) | 19 | Make real water affect traversal at the correct depth. |
 | Open | High | [T · Potion identity and remote use](#t-potion-identity-and-remote-use) | 21a | Show potion names and allow drinking directly from loot. |
 | Open | High | [U · Contextual loot actions](#u-contextual-loot-actions) | 22 | Let Equip collect gold and route other items by context. |
@@ -134,6 +134,9 @@ Current remains account for most of the measured growth. Player acceptance stays
 [R2](../evidence/M3-PLAYTEST-02-R2-2026-12-31.md) reduces copying during
 capture and preflight and repeated work in the bounded reader and encoder.
 It also measures 2,048 current notes, fresh restore and deletion.
+
+[R3](../evidence/M3-PLAYTEST-02-R3-2026-12-31.md) separates gathering from
+standalone checkpoint validation and reduces repeated ITEM lookups.
 
 - [ ] **27 · Investigate.** The fourth save for “World Map Tester” felt slow after many PH kills and a disease. Use a disposable equivalent. Compare saves one through four of the same state in new slots versus one reused slot. Then vary kills and remaining loot, disease, and both together at a matched slot count.
 

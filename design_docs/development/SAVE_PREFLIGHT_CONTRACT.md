@@ -48,6 +48,16 @@ The stock provider has no native CHAR/MOVE/WORLD/RULE validators and rejects wit
 
 ## Runtime participant declarations
 
+**[R3, 2026-12-31](evidence/M3-PLAYTEST-02-R3-2026-12-31.md).**
+Each ITEM validation builds its own exact possession and container
+indexes. Native equipment references still compare complete identities,
+layout, custody, flags and placement. The stock resolver may reuse
+detached profile, appearance, material and state policy inputs for a
+single pass against the same registry and content ticket. The stock
+NPC requester's method declarations may be inspected once per pass.
+Validate every binding and record. Release all such inputs on return,
+including rejection. No reuse between capture forms, restores or jobs.
+
 **[R2, 2026-12-31](evidence/M3-PLAYTEST-02-R2-2026-12-31.md).**
 Capture and preflight use the same `generation_bundle.gd` link inputs.
 Each known native validator gets a separate deep copy of its own record

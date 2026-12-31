@@ -4,6 +4,7 @@ const VERSION := "item-state-v2"
 const IDs = preload("res://scripts/item/identity_allocator.gd")
 const A = preload("res://scripts/item/accounting.gd")
 const State = preload("res://scripts/data/item_collections.gd")
+const Plain = preload("res://scripts/save/bounded_json.gd")
 var _authority: WeakRef
 var _candidate := {}
 var _serial := 0
@@ -120,12 +121,22 @@ func capture(owner: Object, scope: String, references: Array = [], profile: Dict
 	if native.profile_current(profile):
 		if not references.is_empty(): return failure("unsupported_native_reference","Native links must come from actual declared owner records.")
 		return capture_native_checkpoint(owner,scope)
-	return _capture(owner,scope,references,{})
+	return _checkpoint(_collect(owner,scope,references,{}))
 
 ## Owner-local development checkpoint, not a complete SAVE generation. The
 ## production coordinator keeps its cross-owner gates until all real providers
 ## have native contracts; a caller cannot supply a Boolean readiness promise.
 func capture_native_checkpoint(owner: Object, scope: String) -> Dictionary:
+	var result := _checkpoint(_collect_native(owner,scope))
+	result.native_generation_ready = false
+	return result
+
+## Only SAVE's held native path defers validation to its two mandatory passes.
+func collect_for_save(owner: Object, scope: String) -> Dictionary:
+	if not _authority.get_ref()._core.get_ref()._save_capture: return failure("unauthorized","Actual SAVE capture fence required.")
+	return _collect_native(owner,scope)
+
+func _collect_native(owner: Object, scope: String) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
 	var core: SessionLifecycle = authority._core.get_ref()
 	if not _coordinator(owner) or scope != core.snapshot().session or not core.snapshot().ready or core.gates.simulation(): return failure("unauthorized","Current gated owner checkpoint required.")
@@ -141,11 +152,9 @@ func capture_native_checkpoint(owner: Object, scope: String) -> Dictionary:
 	# re-equip and native decoding. References are a set, emitted canonically so
 	# capture/restore/capture preserves the same owner projection.
 	references.sort_custom(func(a: Dictionary,b: Dictionary): return a.owner < b.owner if a.owner != b.owner else a.slot < b.slot)
-	var result := _capture(owner,scope,references,component.value)
-	result.native_generation_ready = false
-	return result
+	return _collect(owner,scope,references,component.value)
 
-func _capture(owner: Object, scope: String, references: Array, component: Dictionary) -> Dictionary:
+func _collect(owner: Object, scope: String, references: Array, component: Dictionary) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
 	var core: SessionLifecycle = authority._core.get_ref()
 	if not _coordinator(owner) or not core.formula_owner_valid(scope,authority,"item.value"): return failure("unauthorized","Capture requires the current composed coordinator and ready ITEM scope.")
@@ -173,16 +182,21 @@ func _capture(owner: Object, scope: String, references: Array, component: Dictio
 	if not authority.loot._states.is_empty(): return failure("pending_loot","Assignment must finish before native capture.")
 	if not authority.loot._assigned.is_empty(): payload.loot = authority.loot._assigned.duplicate(true)
 	if not component.is_empty(): payload.native = component.duplicate(true)
-	payload = _encoded(payload)
+	if authority._serial != captured_revision: return failure("unsettled","ITEM changed during capture.")
+	return {"ok":true,"payload":_encoded(payload),"revision":str(captured_revision)}
+
+func _checkpoint(result: Dictionary) -> Dictionary:
+	if not result.ok: return result
+	var payload: Dictionary = result.payload
 	var checked := _validate(payload)
-	if authority._serial != captured_revision: return failure("unsettled","ITEM changed during capture validation.")
+	if capture_revision() != result.revision: return failure("unsettled","ITEM changed during capture validation.")
 	if not checked.ok:
 		checked.fields = payload.size()
 		checked.non_plain = []
 		for field in payload:
 			if not _plain(payload[field],0,[],[0]): checked.non_plain.append(_bad_path(payload[field],field))
 		return checked
-	return {"ok":true,"payload":payload,"revision":str(captured_revision)}
+	return result
 
 func capture_revision() -> String:
 	return str(_authority.get_ref()._serial)
@@ -278,7 +292,19 @@ func _claims(v: Variant, counters: Dictionary) -> bool:
 			if not _claims(entry,counters): return false
 	return true
 
-func _record(r: Variant, p: Dictionary) -> Dictionary:
+# Private to one validation of the possession array. Share detached, read-only
+# definition inputs, never a possession, authorization or validation result.
+# Overrides of the resolver or registry must observe every original call.
+func _record_inputs(authority: RefCounted) -> Dictionary:
+	var registry: RefCounted = authority.definitions
+	var script: Script = authority.get_script()
+	if script == null or script.resource_path != "res://scripts/item/construction_owner.gd": return {}
+	if registry == null or registry.get_script() != preload("res://scripts/data/definition_registry.gd"): return {}
+	var ticket: int = registry.content_ticket()
+	if ticket < 0: return {}
+	return {"registry":registry,"ticket":ticket,"profiles":{},"appearance":{},"materials":{},"policies":{}}
+
+func _record(r: Variant, p: Dictionary, inputs: Dictionary = {}) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
 	if not r is Dictionary or not _id(r.get("id"),"",p.counters) or r.get("identity_category") != r.id.category: return failure("invalid_identity","Possession requires a typed identity at or below its high-water mark.")
 	for field in ["quantity","revision","condition","maximum_condition","value","weight_nanokg"]:
@@ -318,7 +344,14 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 		if not r.state.get("provenance") is Dictionary: return failure("invalid_state","Missing provenance.")
 		if r.state.provenance.has("contained-soul") and not authority.utility.valid_trap_value(r):
 			return failure("invalid_state","Invalid generated soul, capacity or value.")
-		var profile: Dictionary = authority._profile(r.profile)
+		var reuse: bool = not inputs.is_empty() and authority.definitions == inputs.registry and inputs.registry.content_ticket() == inputs.ticket
+		var profile: Dictionary
+		if reuse and inputs.profiles.has(r.profile):
+			profile = inputs.profiles[r.profile]
+		else:
+			profile = authority._profile(r.profile)
+			if reuse and profile.ok:
+				inputs.profiles[r.profile] = {"ok":true,"profile":profile.profile,"key":profile.key}
 		if not profile.ok or r.get("definition") != profile.key: return failure("missing_definition","Required original definition identity is unavailable: "+r.profile)
 		if r.category == "semantic":
 			if r.kind in ["light","oil"] or profile.profile.get("type") in ["light","oil"]:
@@ -334,17 +367,26 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 			var template: Dictionary = profile.profile
 			if not r.get("body") is String or r.body not in template.bodies or r.kind != template.type or not template.styles.has(r.category) or not template.styles[r.category].has(r.style) or r.dye not in template.dyes or not r.get("visual") is Dictionary: return failure("invalid_reference","Required body/style/visual definition is missing or incompatible.")
 			if r.identity_category != template.identity or r.stack_type != ("arrow" if r.kind == "ammo" else r.kind): return failure("invalid_reference","Required template identity/stack category differs.")
-			var appearance: Dictionary = authority.definition("policy")
+			var appearance: Dictionary = inputs.appearance if reuse else {}
+			if appearance.is_empty():
+				appearance = authority.definition("policy")
+				if reuse and appearance.ok: inputs.appearance = appearance
 			if not appearance.ok or not appearance.record.value.dye_adapters.has(r.dye): return failure("missing_definition","Required dye projection unavailable.")
 			var material_mode: bool = r.category == "weapon" or (template.type == "ammo" and not template.materials.is_empty()) or appearance.record.value.categories.get(r.category,{}).get("mode") == "material"
 			if material_mode:
-				var material: Dictionary = authority.definition(r.material)
+				var material: Dictionary = inputs.materials.get(r.material,{}) if reuse else {}
+				if material.is_empty():
+					material = authority.definition(r.material)
+					if reuse and material.ok: inputs.materials[r.material] = material
 				if r.material not in template.materials or not material.ok or material.record.value.kind != "material": return failure("missing_definition","Required compatible material definition unavailable.")
 			elif not r.material.is_empty(): return failure("invalid_reference","Neutral construction cannot retain a material binding.")
 			var variant: int = int(template.styles[r.category][r.style])
 			var visual := {"provider":template.visual.provider,"archive":int(template.visual.archives[r.body]),"record":int(template.visual.record)+variant,"variant":variant,"dye_adapter":appearance.record.value.dye_adapters[r.dye]}
 			if not preload("res://scripts/data/actor_input_formats.gd").equal_input(r.visual,visual): return failure("invalid_reference","Visual projection differs from authoritative body/style/dye definitions.")
-		var policy: Dictionary = authority.definitions.query(State.DOMAIN,"policies",r.stack_type)
+		var policy: Dictionary = inputs.policies.get(r.stack_type,{}) if reuse else {}
+		if policy.is_empty():
+			policy = authority.definitions.query(State.DOMAIN,"policies",r.stack_type)
+			if reuse and policy.ok: inputs.policies[r.stack_type] = policy
 		if not policy.ok or policy.record.value.kind != "type": return failure("missing_provider","Required stack/state type provider unavailable.")
 		var reason := State.state_reason(r.state,policy.record.value,r)
 		if not reason.is_empty(): return failure("invalid_state",reason)
@@ -429,7 +471,7 @@ func validate_quest_work(work: Dictionary, p: Dictionary, claims: Dictionary, cl
 	return {"ok":true}
 
 func _validate(p: Variant) -> Dictionary:
-	if not _plain(p,0,[],[0]) or not p is Dictionary or p.get("schema") != VERSION: return failure("unsupported_schema","Bounded complete item-state-v2 required; no legacy migration is registered.")
+	if not Plain.plain(p) or not p is Dictionary or p.get("schema") != VERSION: return failure("unsupported_schema","Bounded complete item-state-v2 required; no legacy migration is registered.")
 	if p.size() != 15+int(p.has("loot"))+int(p.has("native")): return failure("unsupported_schema","Only declared loot/native components are supported.")
 	var authority: RefCounted = _authority.get_ref()
 	if p.get("compatibility") != _compatibility(): return failure("incompatible_content","Required ITEM definitions/providers differ; an explicit migration is required.")
@@ -478,8 +520,9 @@ func _validate(p: Variant) -> Dictionary:
 	var possessions := {}
 	var loads := {}
 	var lit := false
+	var inputs := _record_inputs(authority)
 	for r in p.possessions:
-		var checked := _record(r,p)
+		var checked := _record(r,p,inputs)
 		if not checked.ok: return checked
 		var key: String = authority._id_key(r.id)
 		if possessions.has(key): return failure("duplicate_identity","Duplicate possession claim: "+key)
@@ -562,7 +605,7 @@ func _validate(p: Variant) -> Dictionary:
 		for kind in r.state.bindings:
 			if kind not in ["equipment","light","quest","service","effect"] or not linked_claims.has(item_key+":"+kind+":"+r.state.bindings[kind]): return failure("invalid_reference","Required durable binding needs its explicit supported owner reference: "+kind)
 	if p.has("native"):
-		var checked: Dictionary = native.validate(p.native,p)
+		var checked: Dictionary = native.validate(p.native,p,possessions,containers)
 		if not checked.ok: return checked
 	return {"ok":true}
 

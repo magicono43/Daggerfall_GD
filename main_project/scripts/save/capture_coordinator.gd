@@ -490,6 +490,20 @@ func capture_with_preview(request: Dictionary) -> Dictionary:
 		if not guard.call(): result = fail("stale_context","Owner capture changed during render/readback.").merged({"context":request})
 	return _finish_capture(result)
 
+# Only these required native owners can supply an intermediate record.
+# Standalone checkpoints and replacement scripts retain their own checks.
+# SAVE validates every assembled original and normalized record below.
+const COLLECTORS := {
+	"base/item":"res://scripts/item/persistence.gd",
+	"base/npc":"res://scripts/npc/native_persistence.gd",
+	"base/world":"res://scripts/world/local_session.gd",
+}
+
+static func native_collector(id: String, owner: Object) -> bool:
+	if not COLLECTORS.has(id): return false
+	var script: Script = owner.get_script()
+	return script != null and script.resource_path == COLLECTORS[id]
+
 func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, request: Dictionary) -> Dictionary:
 	if not core._save_capture or _fence.is_empty() or not _busy: return fail("unsettled","Missing capture fence.")
 	var root: String = storage.context.root
@@ -524,14 +538,22 @@ func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, reques
 		if not revisions[id] is String: return fail("unsettled","A stable owner revision is required.")
 	var clock: Dictionary = core.calendar.capture_payload()
 	if not clock.ok: return fail("unsupported_time_capture",clock.get("reason","Clock is unsettled."))
-	var item: Dictionary = core.items.persistence.capture(provider,request.session,[],profile)
+	var items: RefCounted = core.items.persistence
+	var native: bool = native_collector("base/item",items) and items.native.profile_current(profile)
+	var collected := {}
+	var item: Dictionary = items.collect_for_save(provider,request.session) if native else items.capture(provider,request.session,[],profile)
 	if not item.ok: return item
 	var records := {"base/item":{"schema":"item-state-v2","required":true,"recovery":"","payload":item.payload},"base/time":{"schema":"calendar-clock-json-v1","required":true,"recovery":"","payload":clock.payload}}
 	var labels := {"slot_name":target.slot_name}
 	var disclosures := []
 	for id in profile:
 		var d: Dictionary = profile[id]
-		var captured: Variant = d.owner.save_capture({"session":request.session,"identity":target.identity.duplicate(true)})
+		var captured: Variant
+		if native and d.required and native_collector(id,d.owner):
+			collected[id] = true
+			captured = d.owner.collect_for_save(provider,request.session)
+		else:
+			captured = d.owner.save_capture({"session":request.session,"identity":target.identity.duplicate(true)})
 		if not captured is Dictionary or typeof(captured.get("ok")) != TYPE_BOOL or not captured.ok or not captured.get("payload") is Dictionary or not Plain.plain(captured.payload):
 			if d.required or d.recovery.is_empty(): return fail("required_capture_failed",("Participant capture rejected: "+id+". "+str(captured.get("reason","") if captured is Dictionary else "Invalid owner result.")).left(2048))
 			records[id] = {"schema":d.schema,"required":false,"recovery":d.recovery,"payload":null}
@@ -562,7 +584,12 @@ func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, reques
 	for id in records:
 		if records[id].payload == null: continue # Explicit optional omission above.
 		var checked: Variant = validation[id].validate.call(records[id].payload.duplicate(true))
-		if not checked is Dictionary or typeof(checked.get("ok")) != TYPE_BOOL or not checked.ok: return fail("invalid_payload",("Owner validation failed: "+id+" "+str(checked.get("reason","") if checked is Dictionary else "")).left(2048))
+		if not checked is Dictionary or typeof(checked.get("ok")) != TYPE_BOOL or not checked.ok:
+			# Preserve native checkpoint failure kinds at the original check.
+			if checked is Dictionary and checked.get("ok") == false:
+				if native and id == "base/item": return checked
+				if collected.has(id): return fail("required_capture_failed",("Participant capture rejected: "+id+". "+str(checked.get("reason",""))).left(2048))
+			return fail("invalid_payload",("Owner validation failed: "+id+" "+str(checked.get("reason","") if checked is Dictionary else "")).left(2048))
 		# Validate the actual JSON numeric/type projection on the owner thread too.
 		# Worker attestation proves byte equality, not that a float-only schema
 		# accepts an integral JSON number normalized to an int by the reader.

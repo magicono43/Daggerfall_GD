@@ -252,6 +252,11 @@ func player_transition_source_changed(t: Dictionary, captured: Dictionary) -> Di
 	if captured.kind == "weapon" and t.get("source_changes",{}).has(_authority.get_ref().collections._key(captured.id)): changed = true
 	return {"ok":true,"changed":changed}
 func binding_valid(owner: Object, v: Variant) -> bool:
+	return _binding_valid(owner,v,[])
+
+# Native validation may already have inspected the same requester in this
+# synchronous pass. A method list never substitutes for checking a binding.
+func _binding_valid(owner: Object, v: Variant, declarations: Array[Dictionary]) -> bool:
 	if not v is Dictionary or v.size() != 4+int(v.has("removal_providers"))+int(v.has("power_providers"))+int(v.has("property_provider"))+int(v.has("condition_providers"))+int(v.has("condition_participants")) or v.get("contract") != TRANSITION: return false
 	if v.has("condition_participants") and not Data.keys(v.condition_participants,true): return false
 	if v.has("condition_providers") and not _authority.get_ref().condition.binding_valid(owner,v.condition_providers): return false
@@ -263,7 +268,7 @@ func binding_valid(owner: Object, v: Variant) -> bool:
 	var methods := ["equipment_prepare","equipment_complete"]
 	if not v.get("power_providers",[]).is_empty(): methods.append_array(["equipment_powers_prepare","equipment_powers_complete"])
 	if v.has("property_provider"): methods.append("equipment_source_prepare")
-	var declarations: Array[Dictionary] = _authority.get_ref().visit_custody._binding_methods(owner)
+	if declarations.is_empty(): declarations = _authority.get_ref().visit_custody._binding_methods(owner)
 	for method in methods:
 		if not owner.has_method(method): return false
 		var valid := false
