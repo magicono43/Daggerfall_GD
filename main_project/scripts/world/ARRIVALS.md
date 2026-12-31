@@ -149,6 +149,15 @@ occurrence's immutable uploads. [P](../../../design_docs/development/evidence/M3
 and [P2](../../../design_docs/development/evidence/M3-PLAYTEST-02-P2-2026-12-31.md)
 cover live demand, retirement and paid retry.
 
+On an occupied building return, [Q](../../../design_docs/development/evidence/M3-PLAYTEST-02-Q-2026-12-31.md)
+uses existing private waits to decorate the installed landing. Preview
+only same-site automatic scenery on visible fitted patches in the sight
+envelope. One attempt per process frame, no optional job admission,
+activation or added wait. The registered occurrence hides its patch and
+replaces the preview in one call. Rejection, demand loss or removal also
+releases it. Keep the complete normal preparation and registration path
+even when a patch looks finished. No preview in SAVE or indoors.
+
 This provider supports dry static additions. The underlying owner keeps
 moving supports, actors and unsettled deliveries. Supplemental triggers,
 population, treasure and action bindings without their providers fail closed.

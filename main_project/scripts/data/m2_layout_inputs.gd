@@ -57,6 +57,34 @@ func street_models(block: Dictionary) -> Dictionary:
 		if addresses.size()>256: return {"ok":true,"cooperative":true}
 	return classic.street_models(addresses,1048576)
 
+## Decorative fallback on an already fitted bed. Only automatic, unmodified
+## grid semantics can use the header alone. Never infer an authored layout,
+## accept a different payload or resolve building metadata out of order.
+func street_scenery(registry: RefCounted, variants: RefCounted, site: String, placement: String, version: String) -> Dictionary:
+	if registry!=_publication.get_ref() or registry.content_ticket()!=_ticket: return {}
+	var grid := point_query(_ticket,{"op":"classic-grid","site":site})
+	if not grid.ok or grid.version!=version: return {}
+	var plan: Dictionary = _sites._plans[site]
+	var input: Dictionary = plan.input
+	if not input.derived_art or not plan.by_id.has(placement): return {}
+	if variants!=null:
+		var choices: Dictionary = variants.assembly_choices(registry,input)
+		if not choices.ok or choices.needed: return {}
+	var block: Dictionary = plan.by_id[placement]
+	var read := lookup(registry,block.block)
+	if not read.ok or block.payload.is_empty(): return {}
+	var v: Dictionary = read.record.value
+	if v.kind!="block" or v.data.mode!="classic-source" or v.data.format!="RMB" or v.input.payload_sha256!=block.payload: return {}
+	var raw := _classic_block(read,block.block)
+	if not raw.ok or raw.bytes.size()<F.RMB_HEADER or raw.bytes.size()>131072 or raw.bytes[0]>32: return {}
+	# The scenery layer immediately precedes the automap in F.rmb.
+	const IMAGE := F.RMB_HEADER-429-4096
+	for p: Dictionary in input.data.placements:
+		if p.id==placement and p.block==block.block:
+			return {"identity":input.identity.duplicate(),"placement":p.duplicate(true),
+				"archive":input.data.location_assembly.nature_archive,"bytes":raw.bytes.slice(IMAGE-256,IMAGE)}
+	return {}
+
 func accept_street(registry: RefCounted, area: Dictionary, prepared: Dictionary) -> Dictionary:
 	if registry != _publication.get_ref() or registry.content_ticket()!=_ticket or prepared.block.content_context.ticket!=_ticket:
 		return F.fail("Stale street delivery.",area.site)

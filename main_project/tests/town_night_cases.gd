@@ -47,6 +47,8 @@ static func variant(h) -> String:
 
 static func install_schedule(h) -> bool:
 	var selected := variant(h)
+	if selected in ["inn-loose","inn-invalid"]:
+		return preload("res://tests/town_foliage_probe.gd").install_boards(h.host.controller.mods,selected=="inn-invalid")
 	if selected in ["street","street-fallback"]:
 		var library: RefCounted = h.host.controller.mods
 		var path: String = library.root.path_join("Mods/Street")
@@ -80,7 +82,7 @@ static func _hours(hour: int) -> Dictionary:
 
 static func recover_schedule(h) -> bool:
 	var selected := variant(h)
-	if selected not in ["invalid","snapshot-invalid","snapshot-boards-invalid"]: return true
+	if selected not in ["invalid","snapshot-invalid","snapshot-boards-invalid","inn-invalid"]: return true
 	var foliage := selected=="snapshot-invalid"
 	var controller: RefCounted = h.host.controller
 	var registry: RefCounted = controller.providers.definitions
@@ -91,7 +93,7 @@ static func recover_schedule(h) -> bool:
 	h.observations.rejected = issue
 	var file: String = issue.get("provider",{}).get("file","")
 	if file.is_empty() and issue.get("source","").begins_with("{"): file = JSON.parse_string(issue.source).file
-	if selected=="snapshot-boards-invalid":
+	if selected in ["snapshot-boards-invalid","inn-invalid"]:
 		h.check("attributed board size",true,file=="size.json" and issue.omittable and issue.reason.contains("Bounded dimensions") and issue.record==preload("res://tests/town_foliage_probe.gd").PROFILE)
 	elif foliage:
 		h.check("attributed tint error",true,file=="tint.json" and issue.omittable and issue.reason.contains("Invalid foliage multiplier") and issue.record=="exterior-woodlands")

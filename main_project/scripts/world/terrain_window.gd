@@ -353,12 +353,27 @@ func complete(lease: Dictionary, result: Dictionary) -> bool:
 	if _required.has(p): required_status = status(_required)
 	return true
 
+## A private building return can overlap a few optional bitmap dispatches
+## with a street wait. Keep the mesh submission on a separate frame.
+func decorate_landing() -> void:
+	if coverage==null or coverage._decorations.is_empty() or not _queue.is_empty() or not _current(): return
+	if not coverage.art_error.is_empty() or not coverage.display.failure.is_empty(): return
+	var deadline := Time.get_ticks_usec()+1500
+	for i in 4:
+		if coverage.display.ready():
+			coverage.decorate()
+			_count("decorated")
+			return
+		# A failed upload still belongs to the ordinary streaming error
+		# path. It cannot change this operation's landing qualification.
+		if not coverage.display.failure.is_empty() or coverage.display._pending.is_empty() or Time.get_ticks_usec()>=deadline: return
+
 ## One scheduler dispatch. Only an explicitly required landing may consume
 ## every stage at once. A yielded completion spends the next dispatch.
 func advance(immediate := false) -> void:
 	if not _current(): return
 	if coverage != null and not coverage._decorations.is_empty() and (_queue.is_empty() or not _required.has(_queue.front())):
-		if not coverage.display.ready():
+		if not coverage.display.failure.is_empty() or not coverage.display.ready():
 			if not coverage.display.failure.is_empty(): coverage.art_error = coverage.display.failure
 			return
 		coverage.decorate()

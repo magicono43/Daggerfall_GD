@@ -26,6 +26,7 @@ var rendered := false
 var last_frame := 0
 var measure_next := false
 var fade_read := false
+var lightweight_sample := false
 var origin_cases: RefCounted
 var terrain_candidate: WeakRef
 var terrain_window: WeakRef
@@ -266,7 +267,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage=="town-pace":
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		check("Arkhope source","town-pace-writer",expected.mode)
-		if result().ok: await load("res://tests/town_pace_cases.gd").new().run(self,expected.slot)
+		if result().ok:
+			if load("res://tests/town_night_cases.gd").variant(self).begins_with("inn"):
+				await load("res://tests/inn_exit_cases.gd").new().inn(self)
+			else: await load("res://tests/town_pace_cases.gd").new().run(self,expected.slot)
 	elif FileAccess.file_exists(sandbox.path_join("resume-quest.json")):
 		await load("res://tests/quest_entry_cases.gd").new().read_player(self)
 	elif DirAccess.dir_exists_absolute(sandbox.path_join("payloads")):
@@ -394,7 +398,7 @@ func _finished(value: Dictionary) -> void:
 		disposition.observe_failure(self)
 	outcomes.append(value.merged({"time":core.calendar.query().timestamp}))
 	measure_next = value.ok and not current_sample.is_empty()
-	_progress("terminal "+str(value))
+	if not lightweight_sample: _progress("terminal "+str(value))
 	if not current_sample.is_empty(): samples.append(current_sample)
 	current_sample = {}
 
@@ -501,6 +505,7 @@ func _observe_frames(label: String) -> void:
 	observations[label] = {"frames":30,"elapsed":last-first,"worst":worst,"settled":_counts()}
 
 func _counts() -> Dictionary:
+	if lightweight_sample: return {"nodes":Performance.get_monitor(Performance.OBJECT_NODE_COUNT)}
 	var loc: Node = shell.dungeon_assembly
 	var roots := 0
 	var bodies := 0

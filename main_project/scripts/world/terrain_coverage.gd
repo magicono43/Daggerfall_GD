@@ -25,9 +25,17 @@ func register_view(view: Node3D) -> bool:
 	var art: RefCounted = view.get_meta("exterior_art")
 	if not art.preview(display._season).ok: return false
 	art.publish()
-	_views[view.get_instance_id()] = weakref(art)
-	if view != root: view.tree_exiting.connect(_unregister.bind(view.get_instance_id()),CONNECT_ONE_SHOT)
+	var id := view.get_instance_id()
+	_remember(id,weakref(art))
+	# The provisional host leaves its viewport before joining live space.
+	# Rollback also detaches and restores the source. Keep neither alive.
+	if view != root and not view.tree_exiting.is_connected(_unregister):
+		view.tree_exiting.connect(_unregister.bind(id))
+		view.tree_entered.connect(_remember.bind(id,weakref(art)))
 	return true
+
+func _remember(id: int, art: WeakRef) -> void:
+	_views[id] = art
 
 func _unregister(id: int) -> void:
 	_views.erase(id)
@@ -67,6 +75,7 @@ func _init(window: RefCounted, host: Node3D, route: Dictionary, floor_fit: Dicti
 
 func close() -> void:
 	for p: Vector2i in active.keys(): remove(p)
+	_views.clear()
 	if is_instance_valid(root): root.remove_meta("terrain_owner")
 	root = null
 	display = null

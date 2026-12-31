@@ -263,18 +263,24 @@ static func static_flat(placed: Node3D, pixels: Dictionary, anchor: Vector3) -> 
 	placed.add_child(sprite)
 	return sprite
 
-static func nature(owner: Node, stage: Dictionary, ground: Dictionary, placed: Node3D, key: String) -> Dictionary:
-	var archive: int = stage.input.data.location_assembly.nature_archive
-	var bytes: PackedByteArray = ground.scenery if ground.scenery is PackedByteArray else str(ground.scenery).hex_decode()
-	if bytes.size() != 256: return failure("Complete RMB ground scenery required.")
+static func seasonal_plants(identity: Dictionary, key: String, archive: int, bytes: PackedByteArray) -> Array:
 	var placements := []
 	for slot in bytes.size():
 		var record := (int(bytes[slot])>>2)-1
 		if bytes[slot] == 255 or record < 1: continue
-		if stage.has("exterior_art"):
-			placements.append({"id":"nature-"+Hash.digest([stage.input.identity,key,slot]),"original":archive,"record":record,
-				"anchor":Frame.point([256*(slot%16),2,256*(16-floori(slot/16.0))])})
-			continue
+		placements.append({"id":"nature-"+Hash.digest([identity,key,slot]),"original":archive,"record":record,
+			"anchor":Frame.point([256*(slot%16),2,256*(16-floori(slot/16.0))])})
+	return placements
+
+static func nature(owner: Node, stage: Dictionary, ground: Dictionary, placed: Node3D, key: String) -> Dictionary:
+	var archive: int = stage.input.data.location_assembly.nature_archive
+	var bytes: PackedByteArray = ground.scenery if ground.scenery is PackedByteArray else str(ground.scenery).hex_decode()
+	if bytes.size() != 256: return failure("Complete RMB ground scenery required.")
+	var seasonal := stage.has("exterior_art")
+	var placements := seasonal_plants(stage.input.identity,key,archive,bytes) if seasonal else []
+	for slot in (0 if seasonal else bytes.size()):
+		var record := (int(bytes[slot])>>2)-1
+		if bytes[slot] == 255 or record < 1: continue
 		var selector: Dictionary = owner.registry.point_query("av.world-presentation",{"archive":archive,"record":record})
 		if selector.ok and selector.profile.is_empty() and stage.input.get("automatic",false):
 			var pixels: Dictionary = stage.materials.image(archive,record,0)

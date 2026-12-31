@@ -34,6 +34,7 @@ var _bed_revision := -1
 var _street_point := Vector3.INF
 var _street_reach := -1.0
 var _stationary := {}
+var _patch_scenery := {}
 const SIGHT := 128.0
 var _presence := {}
 var revision := 0 # Live activation membership, invalidates passive observations.
@@ -413,6 +414,7 @@ func _reject(job: Dictionary, reason: String) -> void:
 	# Keep the refusal for required demand. An optional failure can stay
 	# in range indefinitely, even after activation attached the root.
 	job.phase = "failed"
+	_clear_patch(job.area.id)
 	job.reason = reason
 	job.erase("started")
 	_release_occurrence(job)
@@ -444,6 +446,9 @@ func _apply(demand: Dictionary, prune: bool) -> Dictionary:
 			var job: Dictionary = _jobs[id]
 			if job.has("bed") and (not is_instance_valid(job.bed) or job.bed != street_floor(job.area)): _drop(id)
 	if prune:
+		if not _patch_scenery.is_empty():
+			for id: String in _patch_scenery.keys():
+				if not demand.has(id) or not is_instance_valid(_patch_scenery[id]): _clear_patch(id)
 		for id: String in _jobs.keys():
 			if not demand.has(id): _drop(id)
 	if _streets:
@@ -533,6 +538,7 @@ func _apply(demand: Dictionary, prune: bool) -> Dictionary:
 					_reject(job,"Unregistered live geometry.")
 				else:
 					if job.area.kind == "settlement": _street_attachment_frame = Engine.get_process_frames()
+					_clear_patch(id)
 					job.phase = "ready"
 					revision += 1
 					job.erase("started")
@@ -569,6 +575,43 @@ func _sweep(p: Vector3, radius: float, cells: Dictionary, paths: Array) -> bool:
 	paths.append(path)
 	cells.merge(path)
 	return cells.size() <= _window.policy.capacity
+
+func _clear_patch(id: String) -> void:
+	if not _patch_scenery.has(id): return
+	if is_instance_valid(_patch_scenery[id]): _patch_scenery[id].free()
+	_patch_scenery.erase(id)
+
+## Spend only existing covered waits on the installed landing. Never wait
+## for art, touch the optional ring or put a patch in the live job table.
+func decorate_return(street: Dictionary, point: Vector3, work: Dictionary) -> void:
+	if _live or _window==null or not _jobs.has(street.id) or not _valid(): return
+	var frame := Engine.get_process_frames()
+	if work.get("frame")==frame: return
+	work.frame = frame
+	var job: Dictionary = _jobs[street.id]
+	if job.phase not in ["requested","building","prepared"]: return
+	var start := Time.get_ticks_usec()
+	_window.decorate_landing()
+	if not job.has("grid_version") or not _loc().has_method("patch_scenery"): return
+	if not work.has("queue"):
+		var demand := {}
+		_streets_at(point,IMMEDIATE,LOOKAHEAD,demand)
+		work.queue = []
+		for id: String in demand:
+			if not _jobs.has(id) and id.begins_with(job.area.site+"/"): work.queue.append(id)
+	if not work.queue.is_empty() and Time.get_ticks_usec()-start<2000:
+		var id: String = work.queue.pop_front()
+		var surface: RefCounted = _window.coverage.active.get(Vector2i(job.area.pixel[0],job.area.pixel[1]))
+		if surface==null: return
+		var patch: Node3D = surface.street_floors.get(id)
+		if not is_instance_valid(patch) or not patch.visible: return
+		var view: Node3D = _loc().patch_scenery(job.area.site,id.get_file(),job.grid_version,_window._season)
+		if view!=null:
+			view.position += Frame.vector(job.area.center)-surface.body.position
+			patch.add_child(view)
+			if _window.coverage.register_view(view): _patch_scenery[id] = view
+			else: view.free()
+	_trace(job,"decoration",start,[_patch_scenery.size()])
 
 func destination(p: Vector3, radius := IMMEDIATE, ticket := {}, dependencies := []) -> Dictionary:
 	if _live and ticket.is_empty(): return _error("Live arrival requires an exclusive ticket.")
@@ -798,6 +841,7 @@ func _release() -> void:
 
 func retire() -> void:
 	if _window != null: _window.retire()
+	_patch_scenery.clear()
 	_window = null
 	_anchor = {}
 	_motion = {}

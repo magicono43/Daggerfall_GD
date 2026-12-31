@@ -2,6 +2,12 @@
 
 ## Seasonal exterior art
 
+Fitted [return patches](../world/ARRIVALS.md#bounded-exterior-residency)
+use the same stable slot IDs and seasonal profile lookup as full RMB
+views. Coverage tracks the weak art binding again when a provisional
+or suspended host re-enters the tree. Retiring the patch removes its
+binding. No separate preview selectors or saved presentation state.
+
 [Shipped rules](../../content/av/exterior.json) use the existing
 `data.world-presentation-v1` capability and catalog. See the
 [installed examples and gameplay checks](../../tests/seasonal_cases.gd).

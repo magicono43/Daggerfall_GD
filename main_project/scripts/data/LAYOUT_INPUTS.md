@@ -270,6 +270,13 @@ geometry or original marker role/position. See `loc/LOCATION_DOORWAYS.md`.
 
 ## Published street occurrences
 
+For [building returns](../world/ARRIVALS.md#bounded-exterior-residency),
+`street_scenery` projects only the 256 scenery bytes preceding the
+automap, the matching placement, layout identity and nature archive.
+Require the current locked automatic grid, version and mapped classic
+payload. Omit this preview for authored assemblies or blocks, selected
+variants or failed guards. It cannot qualify a street or consume metadata.
+
 The [settlement declaration and installed example](../../content/scenarios/DUNGEON_CROSSINGS.md#geographic-settlements)
 qualify a grid through the existing layout winner. Compare every resolved
 exterior placement, grid transform and block reference before staging.

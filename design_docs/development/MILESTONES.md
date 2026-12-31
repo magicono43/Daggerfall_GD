@@ -616,9 +616,9 @@ and a separate pass on the findings. M3 remains open and M4 stays on hold.
 groups observations 19–37 into 24 assignments, N through AJ including P2. The user
 [accepted N](evidence/M3-PLAYTEST-02-N-FOLIAGE-2026-12-30.md#user-acceptance)
 through `260c9c25` and [accepted O](evidence/M3-PLAYTEST-02-O-2026-12-30.md#user-acceptance)
-through `c82e1d2e`. [P · Town arrival and walking hitches](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#p-town-arrival-and-walking-hitches) has [targeted repairs and an Arkhope retest](evidence/M3-PLAYTEST-02-P-2026-12-31.md) awaiting user review.
-The user placed [P2 · Background World Construction and Streaming](handoffs/M3-PLAYTEST-02-P2-BACKGROUND-WORLD-CONSTRUCTION-AND-STREAMING-PROMPT.md)
-next to address residual street construction hitches before Q measures inn exits and tree pop-in.
+through `c82e1d2e`. On December 31 the user [accepted P](evidence/M3-PLAYTEST-02-P-2026-12-31.md#user-acceptance)
+through `2c4bebc4` and [P2](evidence/M3-PLAYTEST-02-P2-2026-12-31.md#user-acceptance) through `f72505d2`.
+[Q · Inn exit and tree pop-in](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#q-inn-exit-and-tree-pop-in) is next.
 Paid temple treatment and room rentals stay in M4. This list does not change milestone gates.
 
 **World Map and Fast Travel moved into M3 by user direction on 2026-12-22.**

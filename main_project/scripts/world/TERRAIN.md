@@ -120,9 +120,17 @@ An unrecoverable requirement goes to CORE. Speculation cannot stall play.
 An admitted mapped exterior has one [WORLD window](terrain_window.gd).
 It reads the [locked policy and extent](../../content/geography/TERRAIN.md#provisional-terrain-window)
 once. The current paired arch has only one exterior side. A private
-standalone candidate has its own budget and builds only required data
+standalone candidate has its own budget and builds only required cells
 before publication. With one such candidate, peak retained slots are
 bounded by twice the configured capacity. There is no global pixel table.
+
+[Building returns](ARRIVALS.md#bounded-exterior-residency) may spend
+existing private street waits decorating installed ground when the queue
+is empty. Check elapsed time between up to four record dispatches (1.5 ms
+target), submit the mesh separately and try one fitted patch only if
+under 2 ms so far. No individual upload time guarantee. Optional progress
+never qualifies a cell or adds a wait. Ordinary streaming retains unfinished
+work and error handling. A closing coverage releases its weak view index.
 
 1. [Exterior residency](exterior_residency.gd) holds the original host
    only for fitting. Transfer physical demand to the destination, then

@@ -15,6 +15,24 @@ var shared_street := {}
 const StreetPreparation = preload("res://scripts/loc/street_preparation.gd")
 var street_thread: RefCounted
 
+## The terrain patch carries only the current decorative view until its
+## occurrence replaces it. No geometry, door, actor or gameplay bindings.
+func patch_scenery(site: String, placement: String, version: String, season: String) -> Node3D:
+	if presentation==null or not layouts.has_method("street_scenery"): return null
+	var layer: Dictionary = layouts.street_scenery(registry,variants,site,placement,version)
+	if layer.is_empty(): return null
+	var items := Traversal.seasonal_plants(layer.identity,record_key(placement,"@ground"),layer.archive,layer.bytes)
+	if items.is_empty(): return null
+	var art := preload("res://scripts/av/exterior_view.gd").new()
+	if not art.configure(presentation,core.gates,site,season).ok: return null
+	var root := Node3D.new()
+	root.transform = _rmb_placement(layer.placement)
+	if not art.nature(root,items).ok:
+		root.free()
+		return null
+	root.set_meta("exterior_art",art)
+	return root
+
 func street_preparation() -> RefCounted:
 	if not _supports_model_reuse() or layouts.get_script()!=preload("res://scripts/data/m2_layout_inputs.gd"): return null
 	if street_thread == null: street_thread = StreetPreparation.new()

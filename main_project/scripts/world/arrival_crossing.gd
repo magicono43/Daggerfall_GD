@@ -511,6 +511,7 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	if not coverage.ok: return _fail(coverage.reason)
 	if _work.kind == "exterior":
 		if not _work.has("street") and not _work.building and not Routes.geography(_work.route,candidate.position).ok: return _fail("Door marker outside authored floor.")
+	var scenery := {}
 	while true:
 		if Time.get_ticks_msec() >= _work.deadline_ms: return _fail("Destination preparation timed out.")
 		coverage = areas.destination(candidate.position,5.0)
@@ -518,6 +519,8 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 		if not current(ticket): return _fail("Area assignment changed.")
 		if not coverage.ok: return _fail(coverage.reason)
 		if not coverage.pending: break
+		if _work.building and _work.has("street"):
+			areas.decorate_return(_work.street,candidate.position,scenery)
 		await loc.get_tree().physics_frame
 		if phase() != "checking" or _work.lease != lease: return
 		if not current(ticket): return _fail("Area assignment changed.")

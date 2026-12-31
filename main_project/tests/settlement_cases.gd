@@ -945,7 +945,7 @@ func _leave(h, departure_review := false) -> void:
 	h.check("effective matched street offset",true,absf(_position(h).x-expected_x)<0.02 and absf(_position(h).z-856.625)<0.02)
 	if h.rendered: await h.capture(h.host,"returned")
 
-func _trip(h, interact, side: String, greeting := true) -> bool:
+func _trip(h, interact, side: String, greeting := true, sample := Callable()) -> bool:
 	var w: RefCounted = h.core.world
 	var count: int = h.outcomes.size()
 	var start: int = h.core.calendar.query().timestamp
@@ -955,6 +955,7 @@ func _trip(h, interact, side: String, greeting := true) -> bool:
 	var audio: Node = h.shell.local_audio
 	var submissions: int = audio.submissions
 	var serial: int = audio._serial
+	if sample.is_valid(): sample.call(h,"click")
 	var attempt: Dictionary = await interact._click_entrance(h)
 	h.observations[side+"_click"] = attempt
 	if side=="building" and greeting:
@@ -973,6 +974,7 @@ func _trip(h, interact, side: String, greeting := true) -> bool:
 		if not w.crossing.busy() or w.crossing.phase() == "recovery": break
 		await h.frames(1)
 	h.observations[side+"_phase"] = w.crossing.phase()
+	if sample.is_valid(): await sample.call(h,"after")
 	h.check("single "+side+" activation",count+1,h.outcomes.size())
 	if h.outcomes.size() == count+1:
 		h.observations[side+"_trip"] = h.outcomes.back()
