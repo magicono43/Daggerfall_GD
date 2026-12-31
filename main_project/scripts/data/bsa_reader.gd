@@ -88,29 +88,48 @@ func read_record(record: Variant) -> Dictionary:
 	if file.get_length() != _length:
 		file.close()
 		return failure("malformed_or_unsupported", "Source length changed; restart required.", record)
+	var result := _read_from(file,record)
+	file.close()
+	return result
+
+## One cursor for one synchronous, bounded street capture. No persistent
+## file state. Apply the ordinary identity and extent checks to every read.
+func street_records(addresses: Dictionary, limit: int) -> Dictionary:
+	if not _initialized: return failure("before_readiness","Reader is not initialized.",null)
+	var file := FileAccess.open(_path,FileAccess.READ)
+	if file == null: return failure("source_unavailable","Required source is no longer available.",null)
+	if file.get_length()!=_length: return failure("malformed_or_unsupported","Source length changed; restart required.",null)
+	var models := {}
+	var size := 0
+	for id: int in addresses:
+		var raw := _read_from(file,addresses[id],limit-size)
+		if not raw.ok or raw.has("cooperative"): return raw
+		if raw.identity!=id: return failure("malformed_or_unsupported","Street model identity changed.",id)
+		models[id] = raw
+		size += raw.bytes.size()
+	file.close()
+	return {"ok":true,"stage":"models","models":models,"bytes":size}
+
+func _read_from(file: FileAccess, record: Variant, remaining := -1) -> Dictionary:
 	var entry: Dictionary
 	var key: Variant = record.to_upper() if record is String and _kind == 0x100 else record
 	if record is Dictionary and record.size() == 1 and record.get("ordinal") is int:
 		var ordinal: int = record.ordinal
 		if ordinal < 0 or ordinal >= _records.size():
-			file.close()
 			return failure("record_not_found", "Physical record ordinal is absent.", record)
 		entry = _records[ordinal]
 	elif (_kind == 0x100 and not key is String) or (_kind == 0x200 and not key is int):
-		file.close()
 		return failure("malformed_or_unsupported", "Record identity does not match directory type.", record)
 	elif not _index.has(key):
-		file.close()
 		return failure("record_not_found", "Record is absent from the initialized index.", record)
 	else:
 		if _index[key].size() != 1:
-			file.close()
 			return failure("malformed_or_unsupported", "Ambiguous ID query; use physical ordinal. Domain mappings belong to adapters.", record)
 		entry = _records[_index[key][0]]
+	if remaining>=0 and entry.size>remaining: return {"ok":true,"cooperative":true}
 	file.seek(entry.offset)
 	var bytes := file.get_buffer(entry.size)
 	var error := file.get_error()
-	file.close()
 	if bytes.size() != entry.size or error != OK:
 		return failure("source_unavailable", "Record read was incomplete.", record)
 	return {"ok": true, "kind": "ready", "source": _path, "record": record, "identity": entry.identity, "ordinal": entry.ordinal, "offset": entry.offset, "bytes": bytes}

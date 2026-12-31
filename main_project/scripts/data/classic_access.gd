@@ -208,6 +208,11 @@ func inventory() -> Array:
 		view.append(reader.inventory())
 	return view
 
+func street_models(addresses: Dictionary, limit: int) -> Dictionary:
+	if not ready() or not _active.has("ARCH3D.BSA"):
+		return {"ok":false,"kind":"source_unavailable","reason":"Street model reader unavailable."}
+	return _active["ARCH3D.BSA"].street_records(addresses,limit)
+
 func read_record(file: String, record: Variant) -> Dictionary:
 	var path := (_active_source if ready() else _prepared_source).path_join(file)
 	if not ready():

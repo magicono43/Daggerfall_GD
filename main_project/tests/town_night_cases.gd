@@ -47,6 +47,19 @@ static func variant(h) -> String:
 
 static func install_schedule(h) -> bool:
 	var selected := variant(h)
+	if selected in ["street","street-fallback"]:
+		var library: RefCounted = h.host.controller.mods
+		var path: String = library.root.path_join("Mods/Street")
+		var record := {"id":"place-04469","value":{"data":{"mode":"classic-source","mapping":"place-04469",
+			"location":"packs/classic#place-04469","location_assembly":{"schema":"location-assembly-declarations-v1",
+			"ground_archive":302,"nature_archive":504,"seasonal_art":true,"nature_border":[2],"required_bindings":[],"hit_rules":[]}}}}
+		var patch: Dictionary = Mods.envelope("layout.inputs","packs/classic","patch",[record])
+		if not Mods._put(path.path_join("mod.json"),{"manifest_version":1,"id":"street","version":"1.0.0",
+				"name":"Street","capabilities":["data.layout-inputs-v1"],"content":["street.json"]}): return false
+		if not Mods._put(path.path_join("street.json"),patch): return false
+		record.value.data.location_assembly.nature_border = [3]
+		if not Mods._put(library.root.path_join("Overrides/street.json"),patch): return false
+		return Mods._enable(library,"street")
 	if selected.begins_with("snapshot-boards"):
 		return preload("res://tests/town_foliage_probe.gd").install_boards(h.host.controller.mods,selected=="snapshot-boards-invalid")
 	if selected in ["snapshot-tint","snapshot-invalid"]:
@@ -102,6 +115,10 @@ static func published_schedule(h) -> bool:
 	var selected := variant(h)
 	var expected: String = {"installed":"coast","loose":"@loose","invalid":"coast"}.get(selected,"")
 	h.observations.publication = [provider,ticket,read.policy.schedules,registry.timings.validators.get(Mods.DOMAIN)]
+	if selected in ["street","street-fallback"]:
+		var layout: Dictionary = registry.query("layout.inputs","packs/classic","place-04469").record
+		h.observations.street_winner = [layout.winner,layout.contributors]
+		h.check("installed then loose layout",true,layout.winner.provider=="@loose" and layout.contributors.map(func(x): return x.provider)==["@shipped/layout-inputs-v1","street","@loose"] and preload("res://scripts/data/actor_input_formats.gd").equal_input(layout.value.data.location_assembly.nature_border,[3]))
 	h.check("schedule provider",expected,provider)
 	h.check("publication locked",true,controller.mods.locked and ticket>0 and registry.preparation_gate().kind=="locked" and registry.prepare(controller.mods,false).get("kind")=="locked" and registry.content_ticket()==ticket)
 	h.check("same policy after refusal",read.policy.schedules,registry.point_query(Mods.DOMAIN,query).policy.schedules)
@@ -550,9 +567,13 @@ var fault := ""
 func _admit(lease: Dictionary, admit: Callable) -> void:
 	var r: RefCounted = admit.get_object()
 	var job: Dictionary = r._jobs[lease.id]
+	var original: Callable = r.street_probe
 	if fault=="build":
-		job.area = job.area.merged({"bounds":AABB(Vector3.ZERO,Vector3.ONE)},true)
+		# Corrupt the private footprint after the locked occurrence resolves.
+		r.street_probe = func(serial,stage,_start,_end,_detail):
+			if serial==lease.assignment and stage=="begin": job.area.bounds = AABB(Vector3.ZERO,Vector3.ONE)
 	await admit.call(lease,true)
+	if fault=="build": r.street_probe = original
 	if fault=="registration" and job.phase=="prepared" and r._jobs.get(lease.id,{}).get("lease")==lease:
 		# Fail the final physics registration check after reparenting.
 		job.unit.bodies[0].collision_layer = 0

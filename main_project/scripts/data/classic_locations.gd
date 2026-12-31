@@ -63,7 +63,7 @@ func regional_banks(owner: RefCounted, registry: RefCounted, region: Variant) ->
 	_banks = records
 	return {"ok":true,"records":records}
 
-func query(owner: RefCounted, registry: RefCounted, request: Dictionary) -> Dictionary:
+func query(owner: RefCounted, registry: RefCounted, request: Dictionary, prepared := {}) -> Dictionary:
 	var site: Variant = request.get("site")
 	if not Geo.valid_ref(site) or not owner._locations.has(site.get_slice("#",1)) or site.get_slice("#",0) != owner.BASE_PATH:
 		return {"ok":false,"kind":"not_classic"}
@@ -91,7 +91,13 @@ func query(owner: RefCounted, registry: RefCounted, request: Dictionary) -> Dict
 	if not placement is String or not plan.by_id.has(placement): return failure("Unknown placed RMB.",site)
 	var key: String = site+"/"+placement
 	if not _units.has(key):
-		var unit: Dictionary = _doors.build(owner,registry,plan,plan.by_id[placement])
+		var unit: Dictionary
+		if prepared.is_empty():
+			unit = _doors.build(owner,registry,plan,plan.by_id[placement])
+		else:
+			if plan.by_id[placement] != prepared.placement or plan.header.version != prepared.version:
+				return failure("Changed street placement.",key)
+			unit = Doors.assign_metadata(owner,registry,plan,prepared.placement,prepared.block.definition,prepared.unit)
 		if not unit.ok: return unit
 		if not unit.portals.is_empty():
 			if not plan.has("dungeon"):

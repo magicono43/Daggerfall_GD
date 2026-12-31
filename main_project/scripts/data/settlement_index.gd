@@ -118,6 +118,10 @@ func query(q: Dictionary) -> Dictionary:
 				var index: int = g.blocks.find_custom(func(p: Dictionary): return p.id == placement)
 				if index < 0 or q.id != site+"/"+placement: return read
 				area.merge({"placement":placement,"settlement":site,"id":q.id,"bounds":_box(area,g,index)},true)
+				# Explicit areas already returned above. Reserve this generated
+				# occurrence before doing any per-building work.
+				if q.get("reserve",false)==true:
+					return {"ok":true,"area":area,"block":g.blocks[index],"grid_version":g.version}
 			return _with_unit(area,q)
 	return read
 

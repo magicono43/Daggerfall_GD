@@ -119,14 +119,35 @@ can start one full LOC assembly or a small batch of simple boxes. Demand
 has priority over lookahead. The host floor and boundary remain live.
 
 For mapped streets, local landing uses the required envelope only. Ordinary
-play adds 128 m of sight demand. A prepared street takes the optional
-construction slot through attachment, including catch-up ticks of that frame.
-Required demand can still start a second worker. A single automatic street
-yields between area resolution, block decoding, record batches, ground and
-door qualification. Recheck the lease after each wait and keep both physics
-registration ticks. Only the private worker owns its record index and model
-projections. Initial ground materials use their own occurrence's immutable
-albedo uploads. WORLD still supplies the fitted bed. [Arkhope measurements](../../../design_docs/development/evidence/M3-PLAYTEST-02-P-2026-12-31.md) cover both live demand and retry.
+play adds 128 m of sight demand. WORLD resolves the cheap header and bed
+on main, charging that work to the 30 s deadline. For an automatic block,
+reserve the assignment before full unit generation. Check the resolved
+host, site, placement, bounds, tile origin, version and pixel against the
+reservation. The fitted height belongs to WORLD. Reject a replaced bed,
+frame, season, content or operation on resume. The prepared result cannot
+move the player, open a gate or make an occurrence live.
+
+One installing street can overlap one optional capture. Keep a further
+admission for mandatory contact. Promote a matching lease in place.
+A single sleeping low-priority thread on the LOC host handles detached
+[DATA inputs](../data/LAYOUT_INPUTS.md#streamed-classic-locations).
+At most three mailbox entries include waiting, running, cancelled and
+completed work together. Take results by required status then assignment
+serial, allowing the next source capture during installation. Cancel by
+handle before releasing a unit. A retired handle has no delivery path even
+when the same footprint returns. Only host teardown joins the worker.
+
+One main-thread installation slice per process frame spans any catch-up
+ticks. Yield between batches of records, scenery, ground, door preparation,
+registration and activation. Check time between indivisible operations
+(3.5 ms records, 3 ms flats or textures, up to a 10.5 ms target while
+mandatory prepared contact blocks play). This limits work, with no hard
+wall-time bound on an individual upload, registration or scene operation.
+Keep both physics registration ticks and verify the attached bodies in
+their actual space before publication. Ground materials retain their
+occurrence's immutable uploads. [P](../../../design_docs/development/evidence/M3-PLAYTEST-02-P-2026-12-31.md)
+and [P2](../../../design_docs/development/evidence/M3-PLAYTEST-02-P2-2026-12-31.md)
+cover live demand, retirement and paid retry.
 
 This provider supports dry static additions. The underlying owner keeps
 moving supports, actors and unsettled deliveries. Supplemental triggers,

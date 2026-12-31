@@ -51,7 +51,10 @@ func route(event: InputEvent) -> bool:
 	var child: bool = not view.dialog.layer.is_empty()
 	var key: int = event.physical_keycode if event is InputEventKey else 0
 	if child and focused!=null and focused==view.dialog.editor and event is InputEventKey:
-		if DisplayServer.has_feature(DisplayServer.FEATURE_IME) and not DisplayServer.ime_get_text().is_empty(): return false
+		# GUI focus can outlive native focus. Windows needs a focused window
+		# for the global query, but the LineEdit may still hold a preedit.
+		if view.dialog.editor.has_ime_text(): return false
+		if view.get_window().has_focus() and DisplayServer.has_feature(DisplayServer.FEATURE_IME) and not DisplayServer.ime_get_text().is_empty(): return false
 		if key==KEY_ESCAPE:
 			if not event.echo: view.back()
 			return true

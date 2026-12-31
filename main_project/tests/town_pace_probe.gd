@@ -8,6 +8,13 @@ var marks := {}
 var steps := []
 var draws := []
 var jobs := []
+var stages := []
+
+func street(id: int, stage: String, start: int, end: int, detail: Array) -> void:
+	if stages.size()>=LIMIT:
+		dropped = true
+		return
+	stages.append([id,stage,start-began,end-start,Engine.get_process_frames(),Engine.get_physics_frames(),detail])
 var changes := []
 var previous := {}
 var assignment := -1
@@ -32,6 +39,7 @@ func begin(h, label: String) -> void:
 	before = h.core.travel.phase()
 	prior_observer = w.crossing.observer
 	w.crossing.observer = _crossing
+	w.residency.street_probe = street
 	var window: RefCounted = w.residency._window
 	window.metrics = {"enabled":true}
 	window.coverage.display.metrics = {"enabled":true}
@@ -50,12 +58,13 @@ func finish(h) -> Dictionary:
 	h.core.gates.changed.disconnect(_release)
 	h.core.calendar.committed.disconnect(_calendar)
 	h.core.world.crossing.observer = prior_observer
+	h.core.world.residency.street_probe = Callable()
 	h.host.physics_probe = null
 	h.host.coverage_probe_usec = -1
 	h.core.civilians.motion.probe = {}
 	var window: RefCounted = h.core.world.residency._window
 	watch_boards([])
-	var report := {"submissions":submissions,"marks":marks,"ticks":steps,"draws":draws,"jobs":jobs,"claims":changes,
+	var report := {"stages":stages,"main":OS.get_main_thread_id(),"submissions":submissions,"marks":marks,"ticks":steps,"draws":draws,"jobs":jobs,"claims":changes,
 		"terrain":window.metrics,"display":window.coverage.display.metrics,"people":actors,"phases":phase_counts}
 	window.metrics = {}
 	window.coverage.display.metrics = {}

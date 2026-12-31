@@ -5,6 +5,11 @@ const SITE_ID := "packs/classic#place-04469"
 const PIXEL := Vector2i(117,165)
 var travel := Travel.new()
 
+# Simulate an unavailable thread without adding a production setting.
+class NoThread extends RefCounted:
+	func start() -> bool: return false
+	func shutdown() -> void: pass
+
 func writer(h) -> void:
 	if not await terrain._settle(h): return
 	var c: RefCounted = h.core
@@ -30,8 +35,9 @@ func _find(h) -> bool:
 	if mode!="plain": h.check("controlled deficits",true,h.shell.ground.retry_activity().ok and travel._drain(h.core,"health") and travel._drain(h.core,"magicka"))
 	if not h.result().ok: return false
 	await map.press(h,KEY_F)
-	h.check("Find",true,v.dialog.editor!=null)
+	h.check("Find",true,v.dialog.editor!=null and v.dialog.editor.has_focus())
 	if not h.result().ok: return false
+	logbook.find_native_focus = v.get_window().has_focus()
 	v.dialog.editor.text = "Arkhope"
 	await map.press(h,KEY_ENTER)
 	if v.dialog.kind=="choices":
@@ -48,6 +54,9 @@ func _find(h) -> bool:
 
 func run(h, identity: Dictionary) -> void:
 	mode = variant(h)
+	if mode=="restore":
+		await _restore(h)
+		return
 	if mode=="plain":
 		h.core.world.crossing.observer = Callable()
 		h.host.get_tree().process_frame.disconnect(h._sample_frame)
@@ -69,11 +78,17 @@ func _visit(h, identity: Dictionary) -> void:
 	if mode in ["day","installed","loose","invalid"]:
 		if not Placed.new()._advance(h,55800000,"daylight"): return
 		await h.frames(8)
+	if mode in ["fallback","street-fallback"]: h.shell.dungeon_assembly.street_thread = NoThread.new()
 	if await _find(h):
 		await _arrive(h)
 	if h.shell.place_map.active(): h.shell.place_map.close()
 	if not h.result().ok: return
 	var r: RefCounted = h.core.world.residency
+	if mode=="retry":
+		var slot: Dictionary = await h.save_named("Settled Arkhope")
+		h.check("settled slot",true,not slot.is_empty())
+		if h.result().ok:
+			h.write(h.sandbox.path_join("settled.json"),JSON.stringify({"slot":slot,"funds":Travel.funds(h.core),"point":_position(h),"time":h.core.calendar.query().timestamp}))
 	var root_ids := []
 	for job: Dictionary in r._jobs.values(): root_ids.append(job.unit.root.get_instance_id())
 	await h.return_title()
@@ -82,6 +97,18 @@ func _visit(h, identity: Dictionary) -> void:
 	if mode=="warm" and h.result().ok:
 		h.observations.first_visit = logbook
 		await get_script().new()._repeat(h,identity)
+
+func _restore(h) -> void:
+	var expected: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(h.sandbox.path_join("settled.json")))
+	await h.load_slot(expected.slot)
+	var w: RefCounted = h.core.world
+	h.check("rebuilt exterior before play",true,w.outdoors() and w.playable(w._scope) and w.residency.ready(_position(h)) and not h.core.travel.active())
+	if not h.result().ok: return
+	h.check("no paid trip replay",true,Travel.funds(h.core)==expected.funds and abs(h.core.calendar.query().timestamp-expected.time)<60000 and str(_position(h))==expected.point)
+	if h.shell.windows.top().get("window")=="pause": await h.resume_play()
+	if not await _stable(h,"restored"): return
+	h.check("restored registered inn",true,w.residency._jobs.size()==9 and _lamps(h)==[37,37] and w.residency._jobs[SITE_ID+"/placement-00005"].unit.doors.has("rmb-00005-0001-record-00104-11"))
+	await h.return_title()
 
 func _repeat(h, identity: Dictionary) -> void:
 	mode = "revisit"
@@ -139,6 +166,67 @@ func _close_window(h,label: String) -> void:
 	if probe!=null:
 		logbook[label] = probe.finish(h)
 		probe = null
+
+func _check_stages(h, report: Dictionary, count: int) -> void:
+	var fallback := mode in ["fallback","street-fallback"]
+	var workers := []
+	var activated := []
+	var slices := {}
+	var bounded := true
+	for row in report.stages:
+		if row[1]=="activate": activated.append(row[0])
+		if row[1] in ["rmb","models"]:
+			workers.append(row[0])
+			bounded = bounded and row[6][2]!=report.main and row[6][3]<=1152*1024
+		if row[1] in ["records","block","flats","scenery","ground","nature","doors","register","activate"]:
+			if slices.has(row[4]): bounded = false
+			slices[row[4]] = row[1]
+	var ordered := activated.duplicate()
+	ordered.sort()
+	h.check("ordered street installation",true,activated==ordered and activated.size()==count and bounded)
+	h.check("real worker or forced fallback",true,workers.size()==(0 if fallback else count*2) and report.stages.filter(func(row):return row[1]=="fallback").size()==(count if fallback else 0))
+	if not fallback: h.check("mailbox drained",0,h.shell.dungeon_assembly.street_thread.count())
+
+func _compare_streets(h,label: String) -> void:
+	if mode=="plain": return
+	var rows := []
+	for job: Dictionary in h.core.world.residency._jobs.values():
+		var faces := PackedByteArray()
+		for body: StaticBody3D in job.unit.bodies:
+			for shape in body.get_children():
+				if shape is CollisionShape3D and not shape.disabled and shape.shape is ConcavePolygonShape3D:
+					faces.append_array(shape.shape.get_faces().to_byte_array())
+		rows.append([job.area.id,job.unit.measured.triangles,job.unit.measured.geometry_instances,job.unit.doors.keys(),job.unit.street_tiles.hex_encode(),preload("res://scripts/data/actor_input_formats.gd").sha256(faces)])
+		if mode.begins_with("street"):
+			var art: RefCounted = job.unit.root.get_meta("exterior_art")
+			var border := 0
+			for batch in art.scenery:
+				for item in batch.items:
+					if item.id.begins_with("border-") and item.record==3 and batch.view.is_inside_tree(): border += 1
+			h.check("winning border on "+job.area.id,96,border)
+	logbook[label] = rows
+
+# The same owner resolves the declared Gothway store before generating
+# other buildings. A changed detached guard must never reach the worker.
+func _check_declared(h) -> void:
+	var host: Node = h.shell.dungeon_assembly
+	var registry: RefCounted = host.registry
+	var area := {"site":"packs/classic#place-04328","placement":"placement-00003"}
+	var grid: Dictionary = registry.point_query("layout.inputs",{"op":"classic-grid","site":area.site})
+	h.check("declared site",true,grid.ok)
+	if not grid.ok: return
+	var placement: Dictionary = grid.blocks.filter(func(b): return b.id==area.placement)[0]
+	var dispatch: Dictionary = host.layouts.street_source(registry,area,placement,grid.version)
+	var unit: Dictionary = registry.point_query("layout.inputs",area.merged({"op":"classic-unit"}))
+	h.check("cooperative declared winner",true,dispatch.ok and dispatch.get("cooperative",false) and unit.ok)
+	if not h.result().ok: return
+	var selected: Array = unit.doorways.interiors.filter(func(room): return room.building=="building-0014")
+	h.check("one guarded store",true,selected.size()==1 and selected[0].id=="general-store" and unit.doorways.links.any(func(link): return link.id=="shop-east" and link.interior=="general-store"))
+	var job: Dictionary = h.core.world.residency._jobs.values().front()
+	var changed: Dictionary = job.block.merged({"payload":"incorrect"},true)
+	var refused: Dictionary = host.layouts.street_source(registry,job.area,changed,job.grid_version)
+	logbook.guard_refusal = refused
+	h.check("changed input refused with source",true,not refused.ok and refused.source==job.area.site and refused.record==job.area.placement and refused.provider=="classic" and registry.content_ticket()==job.lease.content)
 
 func _arrive(h) -> void:
 	var c: RefCounted = h.core
@@ -258,6 +346,8 @@ func _arrive(h) -> void:
 			h.check("one terrain window",true,work.builds==9 and work.installed==9 and work.decorated==9 and work.shed==0)
 		if walk: h.check("accepted W and moved",true,logbook.arrival.marks.has("accepted") and logbook.arrival.marks.has("movement"))
 	if not day: h.check("night population",0,c.civilians.actors.size())
+	if logbook.has("arrival") and mode!="retry": _check_stages(h,logbook.arrival,8)
+	_compare_streets(h,"street_output")
 	logbook.blocks = w.residency._districts(PIXEL)[0].blocks
 	logbook.landscape = _landscape(h)
 
@@ -354,6 +444,8 @@ func _walk_lane(h) -> void:
 	_close_window(h,"lane_trace")
 	h.check("only four admit, drop and return",revision+12,r.revision)
 	if logbook.has("lane_trace"):
+		_check_stages(h,logbook.lane_trace,8)
+		_compare_streets(h,"lane_output")
 		h.check("street work alone",true,logbook.lane_trace.terrain.get("builds",0)==0 and not logbook.lane_trace.ticks.any(func(row):return row[11] or row[14]>0 or row[16]>0 or row[17]>0))
 	if not h.result().ok: return
 	await _hold(h,"lane_north")
@@ -397,6 +489,7 @@ func _walk_lane(h) -> void:
 		await Turn.new()._turn(h,yaw,1.2)
 		await h.frames(24)
 	_close_window(h,"inn_trace")
+	logbook.inn_clock = h.core.calendar.query().calendar
 	logbook.inn_view = [_position(h),_landscape(h),_lamps(h)]
 	await _hold(h,"trees")
 	if not h.result().ok: return
@@ -413,6 +506,7 @@ func _walk_lane(h) -> void:
 	logbook.info = [info,_position(h),h.shell.view.facing]
 	h.check("Info hit",true,info.kind=="handled" and not info.get("reason","").is_empty() and w.outdoors() and not w.crossing.busy())
 	if mode=="visual" and h.rendered: await h.capture(h.host,"info")
+	if mode.begins_with("street"): _check_declared(h)
 	if mode in ["installed","loose","invalid"]:
 		var elapsed: int = 960*60000-h.core.calendar.query().timestamp%86400000
 		if not timer._advance(h,elapsed,"16h"): return

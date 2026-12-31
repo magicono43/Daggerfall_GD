@@ -9,7 +9,18 @@ func build(owner: RefCounted, registry: RefCounted, plan: Dictionary, p: Diction
 	var read: Dictionary = owner.decode_block(registry,p.block,true)
 	if not read.ok: return read
 	var block: Dictionary = read.definition
-	var assembly: Dictionary = plan.input.data.location_assembly
+	var result := derive(block,plan.input.data.location_assembly,p,plan.header.dungeon,func(r: Dictionary,g: Dictionary): return planes(owner,r,g))
+	return assign_metadata(owner,registry,plan,p,block,result)
+
+static func assign_metadata(owner: RefCounted, registry: RefCounted, plan: Dictionary, p: Dictionary, block: Dictionary, result: Dictionary) -> Dictionary:
+	if not result.ok: return result
+	var indexed := _index_through(owner,registry,plan,p,block)
+	if not indexed.ok: return indexed
+	for id: String in result.metadata:
+		result.metadata[id] = plan.metadata[p.id][id]
+	return result
+
+static func derive(block: Dictionary, assembly: Dictionary, p: Dictionary, dungeon: int, read_planes: Callable) -> Dictionary:
 	var doors := {"schema":"location-doorways-v1","interiors":[],"links":[]}
 	var result := {"ok":true,"doorways":doors,"people":[],"staff":{},"models":[],"issues":[],"metadata":{},"portals":[]}
 	var declarations: Dictionary = assembly.get("doorways",{})
@@ -27,8 +38,6 @@ func build(owner: RefCounted, registry: RefCounted, plan: Dictionary, p: Diction
 	var guards := {}
 	for guard: Dictionary in assembly.streets.models:
 		if guard.placement == p.id: guards[guard.record] = guard
-	var indexed := _index_through(owner,registry,plan,p,block)
-	if not indexed.ok: return indexed
 	var groups := {}
 	for b: Dictionary in block.building_inputs.values():
 		groups[b.id] = {"exterior":[],"interior":[],"markers":[],"people":[]}
@@ -48,13 +57,10 @@ func build(owner: RefCounted, registry: RefCounted, plan: Dictionary, p: Diction
 		if r.type == "flat" and r.record_context == "interior" and r.texture.archive == 199 and r.texture.record == 8:
 			group.markers.append(Frame.pose(r.transform).origin)
 		if r.type != "model" or r.has("resource"): continue
-		if not guards.has(r.id) and r.model_id == 162:
-			# Ambiguous numeric key. Pin DFU's first directory entry only.
-			guards[r.id] = {"id":162,"ordinal":5610,"placement":p.id,"record":r.id,
-				"sha256":"c677ada332a5193bacda3f4b5c9b18172f8e05596f81a7f5bb85778e3addbe16"}
+		if not guards.has(r.id) and r.model_id == 162: guards[r.id] = ambiguous_model(p.id,r.id)
 		var generated := not group.is_empty() and not declared.has(r.building_id)
-		if not generated and (r.record_context != "exterior" or plan.header.dungeon == 255): continue
-		var model := planes(owner,r,guards.get(r.id,{}))
+		if not generated and (r.record_context != "exterior" or dungeon == 255): continue
+		var model: Dictionary = read_planes.call(r,guards.get(r.id,{}))
 		if not model.ok: return model
 		for plane: Dictionary in model.planes:
 			var endpoint := {"placement":p.id,"record":r.id,"plane":plane.index,
@@ -77,7 +83,7 @@ func build(owner: RefCounted, registry: RefCounted, plan: Dictionary, p: Diction
 			_pair(doors,id,group)
 			for person: Dictionary in group.people:
 				result.people.append(_person(person,id))
-		result.metadata[b.id] = plan.metadata[p.id][b.id]
+		result.metadata[b.id] = true
 	return result
 
 # Consume MAPS names in southwest-first order even when streaming starts
@@ -121,6 +127,11 @@ static func _index_through(owner: RefCounted, registry: RefCounted, plan: Dictio
 			assignments[id] = metadata
 		plan.metadata[prior.id] = assignments
 	return {"ok":true}
+
+static func ambiguous_model(placement: String, record: String) -> Dictionary:
+	# Pin DFU's first directory entry only.
+	return {"id":162,"ordinal":5610,"placement":placement,"record":record,
+		"sha256":"c677ada332a5193bacda3f4b5c9b18172f8e05596f81a7f5bb85778e3addbe16"}
 
 static func _person(r: Dictionary, interior: String) -> Dictionary:
 	return {"record":r.id,"interior":interior,"texture":r.resource if r.has("resource") else [r.texture.archive,r.texture.record],"faction":r.faction_id}
@@ -167,6 +178,11 @@ func planes(owner: RefCounted, r: Dictionary, guard: Dictionary) -> Dictionary:
 	if _models.has(key): return _models[key]
 	var raw: Dictionary = owner.classic.read_record("ARCH3D.BSA",int(r.model_id) if guard.is_empty() else {"ordinal":int(guard.ordinal)})
 	if not raw.ok: return raw
+	var result := inspect_planes(raw,r,guard,key)
+	if result.ok: _models[key] = result
+	return result
+
+static func inspect_planes(raw: Dictionary, r: Dictionary, guard: Dictionary, key: String) -> Dictionary:
 	var bytes: PackedByteArray = raw.bytes
 	var bad := {"ok":false,"kind":"incompatible_binding","reason":"Malformed door source or model guard mismatch "+key}
 	if bytes.size() < 64 or raw.identity != r.model_id: return bad
@@ -202,7 +218,6 @@ func planes(owner: RefCounted, r: Dictionary, guard: Dictionary) -> Dictionary:
 			var forward := Frame.normal([bytes.decode_s32(normal),bytes.decode_s32(normal+4),bytes.decode_s32(normal+8)])
 			result.planes.append({"index":index,"center":center/n,"role":role,"normal":forward})
 		at += n*8
-	if not result.planes.is_empty() or not guard.is_empty(): result.sha = owner.Common.sha256(bytes)
+	if not result.planes.is_empty() or not guard.is_empty(): result.sha = preload("res://scripts/data/actor_input_formats.gd").sha256(bytes)
 	if not guard.is_empty() and result.sha != guard.sha256: return bad
-	_models[key] = result
 	return result

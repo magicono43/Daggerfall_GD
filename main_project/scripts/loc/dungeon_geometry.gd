@@ -16,7 +16,9 @@ static func release(node: Node) -> void:
 ## Only packed, model-local inputs can outlive an incarnation. No engine
 ## resources, transforms, material selections or collision owners are shared.
 static func compile_classic(value: RefCounted) -> Dictionary:
-	var data: Dictionary = value.projection()
+	return compile_projection(value.projection())
+
+static func compile_projection(data: Dictionary) -> Dictionary:
 	if data.get("domain") != "model": return fail("Required decoded model missing.")
 	var triangles := PackedVector3Array()
 	var surface_keys: Array[String] = []
@@ -110,7 +112,7 @@ static func prepare(result: Dictionary, compiled: Dictionary = {}, street := fal
 		normal_probe = arrays[Mesh.ARRAY_NORMAL][0]
 	else:
 		normal_probe = (triangles[2]-triangles[0]).cross(triangles[1]-triangles[0]).normalized()
-	return {"ok":true,"kind":kind,"mesh":mesh,"shape":shape,"bounds":bounds,"points":triangles,"climb_mesh":preload("res://scripts/loc/climb_mesh.gd").new(triangles),"triangle_planes":triangle_planes,"normal_probe":normal_probe,"provenance":provenance,"surface_keys":surface_keys}
+	return {"ok":true,"kind":kind,"mesh":mesh,"shape":shape,"bounds":bounds,"points":triangles,"climb_mesh":compiled.climb if compiled.has("climb") else preload("res://scripts/loc/climb_mesh.gd").new(triangles),"triangle_planes":triangle_planes,"normal_probe":normal_probe,"provenance":provenance,"surface_keys":surface_keys}
 
 static func model(result: Dictionary, prototype: Dictionary = {}, textures: Dictionary = {}, presentation: RefCounted = null, context: Dictionary = {}) -> Dictionary:
 	var reusable := prototype if not prototype.is_empty() else prepare(result)

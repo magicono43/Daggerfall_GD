@@ -426,7 +426,12 @@ func _prepare_model(key: String, request: Dictionary) -> Dictionary:
 	var compiled := {}
 	var resource: Dictionary = _stage.cache.get(key,{})
 	var previous: Dictionary = _stage.previous_models.get(key,{})
-	if resource.is_empty() and not previous.is_empty() and _supports_model_reuse() and layouts.classic_model_matches(request,previous.provenance):
+	var ready: Dictionary = _stage.get("street_models",{}).get(request.get("model_id"),{})
+	if not ready.is_empty() and ready.has("compiled"):
+		resource = ready.resource
+		compiled = ready.compiled
+		_stage.resource_decodes += 1
+	elif resource.is_empty() and not previous.is_empty() and _supports_model_reuse() and layouts.classic_model_matches(request,previous.provenance):
 		compiled = previous
 		_stage.reused_models += 1
 	elif resource.is_empty():
@@ -438,7 +443,7 @@ func _prepare_model(key: String, request: Dictionary) -> Dictionary:
 			if not compiled.ok: return compiled
 	var prototype := Geometry.prepare(resource,compiled,_stage.has("street"))
 	if not prototype.ok: return prototype
-	if not compiled.is_empty(): _stage.map_runtime.models.buffers[key] = compiled
+	if not compiled.is_empty() and _stage.map_runtime.has("models"): _stage.map_runtime.models.buffers[key] = compiled
 	if not resource.is_empty(): _stage.cache[key] = resource
 	if _stage.input.data.has("classic_dungeon"):
 		prototype.exit_surface = prototype.surface_keys.any(func(k: String): return int(k.get_slice("/",0))%100 == 95)
@@ -497,7 +502,7 @@ func step(ticket: Dictionary) -> Dictionary:
 	for record: Dictionary in records:
 		if record.get("action",{}).get("kind",0) != 0 and not record.action.target.is_empty(): protected_targets[record.action.target] = true
 	var progress := {"placed":placed,"body":null,"protected":protected_targets,"records":records,"scoped":[],"next":0}
-	if _stage.has("street"):
+	if _stage.has("street") and not _stage.has("street_deadline"):
 		_stage.slice = progress
 		return {"ok":true,"kind":"staging","destination_ready":false}
 	return _records_step(p,block,progress)
@@ -510,7 +515,7 @@ func _records_step(p: Dictionary, block: Dictionary, progress: Dictionary) -> Di
 	var sliced: bool = _stage.has("street")
 	var start := Time.get_ticks_usec()
 	for i: int in range(progress.next,progress.records.size()):
-		if sliced and i > progress.next and Time.get_ticks_usec()-start >= 3500:
+		if sliced and i > progress.next and Time.get_ticks_usec() >= _stage.get("street_deadline",start+3500):
 			progress.next = i
 			progress.body = fixed_body
 			_stage.slice = progress
@@ -606,7 +611,7 @@ func _records_step(p: Dictionary, block: Dictionary, progress: Dictionary) -> Di
 				var world_point: Vector3 = binding.transform * point
 				points.append(world_point)
 				world_bounds = world_bounds.expand(world_point)
-			if not decoration and not record.get("door_metadata",{}).get("candidate",false):
+			if (not sliced or not _stage.assembly.connections.is_empty()) and not decoration and not record.get("door_metadata",{}).get("candidate",false):
 				for at in range(0,points.size(),3): _stage.support.add(points[at],points[at+1],points[at+2])
 			binding.bounds = world_bounds
 			binding.geometry_probe = {"normal":(binding.transform.basis * geometry.normal_probe).normalized(),"triangle":points.slice(0,3),"material_instances":geometry.material_instances}
@@ -628,10 +633,19 @@ func _records_step(p: Dictionary, block: Dictionary, progress: Dictionary) -> Di
 
 func _finish_block(p: Dictionary, block: Dictionary, placed: Node3D) -> Dictionary:
 	_stage.erase("finishing_block")
-	var scenery := _prepare_scenery(block,p,placed)
-	if not scenery.ok: return _discard(scenery.get("kind","required_asset_failed"),"Declared scenery preparation failed.",p.id,scenery)
+	if not _stage.has("street_scenery"):
+		var scenery := _prepare_scenery(block,p,placed)
+		if not scenery.ok: return _discard(scenery.get("kind","required_asset_failed"),"Declared scenery preparation failed.",p.id,scenery)
+		if _stage.has("street"):
+			_stage.street_scenery = true
+			if Time.get_ticks_usec() >= _stage.get("street_deadline",0):
+				_stage.finishing_block = placed
+				return {"ok":true,"kind":"staging","destination_ready":false}
 	var extra_block := _after_block(block,p,placed)
 	if not extra_block.ok: return _discard(extra_block.get("kind","failed"),extra_block.get("reason","Required block geometry failed."),p.id,extra_block)
+	if extra_block.get("pending",false):
+		_stage.finishing_block = placed
+		return {"ok":true,"kind":"staging","destination_ready":false}
 	_stage.next += 1
 	return {"ok":true,"kind":"staged" if _stage.next == _stage.placements.size() else "staging","blocks":_stage.next,"destination_ready":false}
 
@@ -892,6 +906,15 @@ func _finish_registration(ticket: Dictionary) -> Dictionary:
 	if _stage.map_runtime.has("people"):
 		var placed: Dictionary = _stage.map_runtime.people.qualify(_stage,mechanisms)
 		if not placed.ok: return _discard(placed.kind,placed.reason)
+	# A private automatic street has no persistent layout projection. Keep
+	# all checks above, including the real owner admissions and bindings.
+	if _stage.has("street_models") and not _stage.has("traversal") and _stage.pending_action_bindings.is_empty() and mechanisms.program.is_empty() and mechanisms.ordinary_keys().is_empty():
+		var private_view := {"ok":true,"kind":"assembled","ticket":ticket.duplicate(true),
+			"bindings":_stage.bindings,"area":ticket.request.area,"population":population.sources,
+			"treasure":treasure.sources,"operating_door_bindings":[],"pending_action_bindings":[]}
+		_candidate_extension(private_view)
+		private_view.erase("bindings")
+		return _publish_registration(ticket,private_view,mechanisms)
 	for key: String in _stage.bindings:
 		# The one-block worker transfers only doors, root and collision.
 		# Keep the private record fields shared until this preparation ends.
@@ -947,6 +970,9 @@ func _finish_registration(ticket: Dictionary) -> Dictionary:
 		candidate.context_version = Hash.digest({"layout":candidate.layout_version,"definition":definition,"palette":_stage.palette.version,"assets":_stage.materials.asset_version(),"material_profile":preload("res://scripts/av/replacement_instances.gd").DUNGEON_SURFACE_PROFILE,"variant":candidate.variant_version,"environment":candidate.environment_version})
 	candidate.layout_provenance = {"winner":_stage.input.winner.duplicate(true),"contributors":_stage.input.contributors.duplicate(true),"content_context":_stage.input.content_context.duplicate(true)}
 	_candidate_extension(candidate)
+	return _publish_registration(ticket,candidate,mechanisms)
+
+func _publish_registration(ticket: Dictionary, candidate: Dictionary, mechanisms: Node) -> Dictionary:
 	# Current physics witnesses stay private to the incarnation.
 	_stage.map_runtime.collision = _stage.body_nodes.values()
 	_stage.map_runtime.mechanisms = mechanisms
@@ -973,7 +999,7 @@ func _finish_registration(ticket: Dictionary) -> Dictionary:
 		add_child(_live)
 		_stage.viewport.free()
 		candidate.activation_session = ticket.request.session
-		candidate.activation_version = Hash.digest([candidate.layout_version,candidate.activation_session,ticket.serial])
+		if candidate.has("layout_version"): candidate.activation_version = Hash.digest([candidate.layout_version,candidate.activation_session,ticket.serial])
 		_committed = candidate
 		_map_runtime = _stage.map_runtime
 		_environment = _stage.environment

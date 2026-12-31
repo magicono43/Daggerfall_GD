@@ -28,6 +28,8 @@ var _grid := {}
 var _streets := false
 var _shared := {}
 var _street_attachment_frame := -1
+var _slice_frame := -1
+var street_probe := Callable()
 var _bed_revision := -1
 var _street_point := Vector3.INF
 var _street_reach := -1.0
@@ -190,7 +192,13 @@ func _valid() -> bool:
 	return _core().layout_request_current(_ticket.request.session,_operation) or _core().layout_activation_session(_operation) == _scope
 
 func owns_area(host: Node, lease: Dictionary) -> bool:
-	return host == _loc() and _jobs.get(lease.get("id"),{}).get("lease") == lease and lease.frame == _frame and _valid()
+	if _ticket.is_empty() or host != _loc() or not _valid(): return false
+	var job: Dictionary = _jobs.get(lease.get("id"),{})
+	if job.get("phase")=="failed" or job.get("lease")!=lease: return false
+	if lease.frame!=_frame or lease.content!=_content or lease.session!=_scope: return false
+	if lease.host!=_host or lease.layout!=_ticket.serial or lease.operation!=_operation: return false
+	if not job.has("bed"): return true
+	return is_instance_valid(job.bed) and job.bed == street_floor(job.area) and job.area.version == lease.version and job.season == _window._season
 
 func _error(reason: String) -> Dictionary: return {"ok":false,"reason":reason}
 
@@ -271,6 +279,105 @@ func _collect(p: Vector3, reach: float, ahead: float, demand: Dictionary) -> voi
 				if distance > radius: continue
 				demand[id] = distance <= reach
 
+## Main-thread street work shares one budget across process callbacks
+## and catch-up physics ticks. Queue priority can change without a restart.
+func _street_front(job: Dictionary, capture := false) -> bool:
+	for other: Dictionary in _jobs.values():
+		if other.area.kind!="settlement" or other.phase in ["ready","failed"]: continue
+		if capture and other.get("installing",false) and (job.required or not other.required): continue
+		# Yield one slice to the next model capture so its CPU work can
+		# overlap installation. Never let optional work delay contact.
+		if not capture and other.get("capturing",false) and (other.required or not job.required):
+			# Promotion may have put another pending capture ahead of it.
+			# Only yield to a capture that can actually use this slice.
+			if _street_front(other,true): return false
+		if other.required!=job.required:
+			if other.required: return false
+		elif other.lease.assignment<job.lease.assignment: return false
+	return true
+
+func street_required(lease: Dictionary) -> bool:
+	return _jobs[lease.id].required
+
+func street_slice(lease: Dictionary, capture := false) -> bool:
+	var frame := Engine.get_process_frames()
+	if frame == _slice_frame or not _street_front(_jobs[lease.id],capture): return false
+	_slice_frame = frame
+	return true
+
+func _trace(j: Dictionary, stage: String, start: int, detail := []) -> void:
+	if street_probe.is_valid(): street_probe.call(j.lease.assignment,stage,start,Time.get_ticks_usec(),detail)
+
+func _prepare_street(j: Dictionary, lease: Dictionary) -> Dictionary:
+	var host := _loc()
+	var tree := host.get_tree()
+	var pool: RefCounted = host.street_preparation() if host.has_method("street_preparation") else null
+	var start := Time.get_ticks_usec()
+	var result := {"ok":true,"cooperative":true}
+	if pool != null:
+		var input: Dictionary = host.layouts.street_source(host.registry,j.area,j.block,j.grid_version)
+		_trace(j,"source",start,[input.get("bytes",0)])
+		if not input.ok: return input
+		if not input.has("cooperative"):
+			var dungeon: int = input.dungeon
+			for stage in ["rmb","models"]:
+				j.pool = pool
+				j.handle = pool.submit(input,j.required)
+				if j.handle == 0:
+					result = {"ok":true,"cooperative":true}
+					break
+				input = {}
+				result = {}
+				while result.is_empty():
+					await tree.process_frame
+					if not owns_area(host,lease): return _error("Retired street.")
+					if not _street_front(j,stage=="rmb"): continue
+					result = pool.take(j.handle)
+				j.handle = 0
+				_trace(j,stage,Time.get_ticks_usec(),result.get("worker",[]))
+				result.erase("worker")
+				if not result.ok or result.has("cooperative"): break
+				j.capturing = stage=="rmb"
+				while not street_slice(lease,j.capturing):
+					await tree.process_frame
+					if not owns_area(host,lease): return _error("Retired street.")
+				j.erase("capturing")
+				start = Time.get_ticks_usec()
+				if stage=="rmb":
+					input = host.layouts.street_models(result)
+					_trace(j,"copy",start,[input.get("bytes",0),input.get("models",{}).size()])
+					if not input.ok: return input
+					if input.has("cooperative"):
+						result = input
+						break
+					input.merge({"block":result,"placement":j.block.duplicate(true),"version":j.grid_version,"dungeon":dungeon})
+				else:
+					var accepted: Dictionary = host.layouts.accept_street(host.registry,j.area,result)
+					_trace(j,"metadata",start,[result.vertices])
+					if not accepted.ok: return accepted
+					j.unit.prepared = result
+					j.installing = true
+			j.erase("pool")
+			j.erase("handle")
+	if not result.ok: return result
+	if result.has("cooperative"):
+		_trace(j,"fallback",Time.get_ticks_usec())
+		await tree.process_frame
+		if not owns_area(host,lease): return _error("Retired street.")
+		while not street_slice(lease):
+			await tree.process_frame
+			if not owns_area(host,lease): return _error("Retired street.")
+	start = Time.get_ticks_usec()
+	var read := _read(lease.id)
+	_trace(j,"area",start)
+	if not read.ok: return read
+	var a: Dictionary = read.area
+	for key in ["id","kind","host","layout","version","placement","site","pixel","tile_origin","settlement","bounds"]:
+		if a.get(key)!=j.area.get(key): return _error("Changed street "+lease.id)
+	a.center[1] = j.area.center[1]
+	j.area = a
+	return {"ok":true}
+
 func _start(id: String) -> void:
 	var j: Dictionary = _jobs[id]
 	_serial += 1
@@ -278,7 +385,8 @@ func _start(id: String) -> void:
 		"operation":_operation,"content":_content,"version":j.area.version,"frame":_frame}
 	j.lease = lease
 	j.phase = "requested"
-	j.started = Time.get_ticks_msec()
+	j.started = j.get("reserved",Time.get_ticks_msec())
+	j.erase("reserved")
 	j.unit = Occurrence.new()
 	# A scheduler can delay or fail admission. It cannot certify collision.
 	if _observer.is_valid(): _observer.call(lease.duplicate(true),admit)
@@ -290,7 +398,12 @@ func admit(lease: Dictionary, available: bool) -> void:
 	if j.phase != "requested": return
 	j.phase = "building"
 	var result := _error("Required exterior provider refused.")
-	if available: result = await j.unit.build(self,_loc(),lease,j.area)
+	if available:
+		result = {"ok":true}
+		if j.has("block"):
+			result = await _prepare_street(j,lease)
+			if _ticket.is_empty() or not owns_area(_loc(),lease): return
+		if result.ok: result = await j.unit.build(self,_loc(),lease,j.area)
 	# Retirement can release the world itself before the next frame.
 	if _ticket.is_empty() or not owns_area(_loc(),lease) or j.phase != "building": return
 	if result.get("ok",false): j.phase = "prepared"
@@ -311,6 +424,9 @@ func _drop(id: String) -> void:
 	_release_occurrence(j)
 
 func _release_occurrence(j: Dictionary) -> void:
+	if j.get("handle",0)!=0: j.pool.cancel(j.handle)
+	j.erase("pool")
+	j.erase("handle")
 	if j.has("unit"): j.unit.close()
 	if j.area.kind == "settlement" and _shared.has(j.area.version):
 		for other: Dictionary in _jobs.values():
@@ -330,6 +446,19 @@ func _apply(demand: Dictionary, prune: bool) -> Dictionary:
 	if prune:
 		for id: String in _jobs.keys():
 			if not demand.has(id): _drop(id)
+	if _streets:
+		for id: String in _jobs.keys():
+			var j: Dictionary = _jobs[id]
+			if not j.has("bed") or j.phase in ["ready","failed"]: continue
+			if j.lease.operation!=_operation or j.season!=_window._season:
+				_drop(id)
+				continue
+			if Time.get_ticks_msec()-j.started>=TIMEOUT_MS:
+				_reject(j,"Preparation timed out.")
+				continue
+			if j.required!=demand.get(id,false):
+				j.required = demand.get(id,false)
+				if j.get("handle",0)!=0: j.pool.priority(j.handle,j.required)
 	var waiting := false
 	# Admit one full LOC build per advance. Simple static boxes have
 	# no assets to decode and can share a bounded batch.
@@ -337,24 +466,35 @@ func _apply(demand: Dictionary, prune: bool) -> Dictionary:
 	# Cooperative workers resume every rendered frame. Limit overlapping
 	# decoders, reserving a second slot for a newly required contact.
 	var running := 0
+	var installing := 0
 	# A registration can finish before this call. Don't also decode
 	# an optional street on the same frame, even during catch-up.
 	var attaching := _street_attachment_frame == Engine.get_process_frames()
 	if _streets:
 		for job: Dictionary in _jobs.values():
 			if job.area.kind != "settlement": continue
-			if job.phase in ["requested","building"]: running += 1
+			if job.phase in ["requested","building"]:
+				running += 1
+				if job.get("installing",false): installing += 1
 			elif job.phase == "prepared": attaching = true
 	var boxes := 8
 	for required in [true,false]:
 		for id: String in demand:
 			if demand[id] != required: continue
 			if not _jobs.has(id):
-				if (not required and attaching and not _bounds.has(id)) or budget == 0 or (not _bounds.has(id) and running >= (2 if required else 1)):
+				# One installing occurrence can overlap one detached capture.
+				# A new mandatory contact still owns a separate admission.
+				var capacity := (2 if required else 1)+mini(1,installing)
+				if budget==0 or (not _bounds.has(id) and (running>=capacity or (not required and attaching))):
 					if required: waiting = true
 					continue
-				var definition := _read(id)
-				if not definition.ok: return _error("Missing area "+id)
+				var reserved := Time.get_ticks_msec()
+				var definition: Dictionary = _loc().registry.point_query(Routes.DOMAIN,{"host":_host,"op":"area","id":id,"reserve":true}) if _streets and not _bounds.has(id) else _read(id)
+				if not definition.ok:
+					var reason: String = "Missing area "+id+": "+definition.get("reason","")
+					if required: return _error(reason)
+					_jobs[id] = {"area":{"id":id,"kind":"missing","version":""},"phase":"failed","reason":reason,"lease":{"assignment":-1}}
+					continue
 				var a: Dictionary = definition.area
 				if a.kind == "settlement":
 					var pixel := Vector2i(a.pixel[0],a.pixel[1])
@@ -363,10 +503,19 @@ func _apply(demand: Dictionary, prune: bool) -> Dictionary:
 						if required: waiting = true
 						continue
 					var fit: Dictionary = cell.fit(a.settlement,a.site,{"pixel":a.pixel,"offset":[a.tile_origin[0]*6.4,(128-a.tile_origin[1])*6.4]}, {},_loc().registry)
-					if not fit.ok: return _error(a.site+"/"+id+": "+fit.reason)
+					if not fit.ok:
+						if required: return _error(a.site+"/"+id+": "+fit.reason)
+						_jobs[id] = {"area":a,"phase":"failed","reason":fit.reason,"lease":{"assignment":-1}}
+						continue
 					a.center[1] = fit.floor_m-_fit.floor_m
+					if not is_instance_valid(street_floor(a)):
+						if required: return _error("Missing current terrain patch for "+id)
+						continue
 				_jobs[id] = {"area":a,"phase":"idle"}
-				if a.kind == "settlement": _jobs[id].bed = street_floor(a)
+				if a.kind == "settlement":
+					_jobs[id].merge({"bed":street_floor(a),"season":_window._season,"required":required,"reserved":reserved})
+					if definition.has("grid_version"):
+						_jobs[id].merge({"block":definition.block,"grid_version":definition.grid_version})
 			var job: Dictionary = _jobs[id]
 			if job.phase == "idle" and budget > 0:
 				if job.area.kind == "feature" and boxes > 1:
@@ -376,6 +525,10 @@ func _apply(demand: Dictionary, prune: bool) -> Dictionary:
 				_start(id)
 				if not _valid() or not _jobs.has(id): return _error("Assignment changed during construction.")
 			if job.phase == "prepared":
+				if job.has("bed") and not street_slice(job.lease):
+					if required: waiting = true
+					continue
+				var activated := Time.get_ticks_usec()
 				if not owns_area(_loc(),job.lease) or not job.unit.activate(_loc().area_root(_ticket)):
 					_reject(job,"Unregistered live geometry.")
 				else:
@@ -383,6 +536,7 @@ func _apply(demand: Dictionary, prune: bool) -> Dictionary:
 					job.phase = "ready"
 					revision += 1
 					job.erase("started")
+				_trace(job,"activate",activated)
 			if job.phase == "ready":
 				if required and not job.unit.registered(_loc().area_root(_ticket)): return _error("Lost area "+id)
 				continue

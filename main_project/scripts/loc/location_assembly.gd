@@ -12,6 +12,22 @@ const Streets = preload("res://scripts/data/settlement_inputs.gd")
 var street := {}
 var street_tiles := PackedByteArray() # Assigned only to a private, single-placement worker.
 var shared_street := {}
+const StreetPreparation = preload("res://scripts/loc/street_preparation.gd")
+var street_thread: RefCounted
+
+func street_preparation() -> RefCounted:
+	if not _supports_model_reuse() or layouts.get_script()!=preload("res://scripts/data/m2_layout_inputs.gd"): return null
+	if street_thread == null: street_thread = StreetPreparation.new()
+	return street_thread if street_thread.start() else null
+
+func _exit_tree() -> void:
+	if street_thread != null:
+		street_thread.shutdown()
+		street_thread = null
+
+func dispose() -> void:
+	_exit_tree()
+	super.dispose()
 
 func _layout_input(request: Dictionary) -> Dictionary:
 	var area: Dictionary = request.get("area",{})
@@ -86,6 +102,22 @@ func _select_placements(input: Dictionary, request: Dictionary) -> Dictionary:
 
 func _rmb() -> bool:
 	return not _stage.is_empty() and _stage.ticket.request.has("area")
+
+## Called only by a single-placement WORLD worker, after variant
+## selection and before step. The block is private to this preparation.
+func install_prepared_street(prepared: Dictionary) -> bool:
+	if _stage.variant.has("layout_inputs") or not _stage.variant.get("blocks",{}).is_empty(): return true
+	var p: Dictionary = _stage.placements[0]
+	if p.id!=prepared.placement.id or p.block!=prepared.placement.block or prepared.block.content_context!=_stage.input.content_context:
+		return false
+	_stage.blocks[p.block] = prepared.block
+	_stage.block_versions[p.block] = _block_version(p.block,prepared.block.definition)
+	_stage.street_models = prepared.models
+	_stage.door_models = {}
+	for item: Dictionary in prepared.models.values():
+		_stage.door_models[item.resource.value] = item.projection
+	_stage.street_ground = prepared.ground
+	return true
 
 func _stage_block(block: Dictionary, p: Dictionary) -> Dictionary:
 	if not _rmb(): return super._stage_block(block,p)
@@ -221,6 +253,10 @@ func _after_record(binding: Dictionary, resource: Dictionary, p: Dictionary) -> 
 
 func _after_block(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionary:
 	if not _rmb(): return super._after_block(block,p,placed)
+	if _stage.has("street_nature"):
+		return Traversal.nature(self,_stage,_stage.street_nature,placed,record_key(p.id,"@ground"))
+	if _stage.has("street_flats"): return _ground(block,p,placed)
+	if _stage.has("flat_progress"): return _street_flats(block,p,placed,_stage.ticket.request.area)
 	var area: Dictionary = _stage.ticket.request.area
 	for building: Dictionary in block.definition.building_inputs.values():
 		if area.kind == "interior" and building.id != area.building: continue
@@ -233,6 +269,7 @@ func _after_block(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionar
 			var key := record_key(p.id,r.id)
 			_stage.location_markers[key] = {"identity":_stage.bindings[key].identity.duplicate(true),"interior":area.get("instance",""),"building":r.get("building_id",""),"roles":_marker_roles(r,area.kind),"transform":_stage.bindings[key].transform,"binding_ready":false,"record":r.duplicate(true)}
 	if _stage.input.data.location_assembly.has("streets"):
+		if not street.is_empty(): return _street_flats(block,p,placed,area)
 		var props := _placed_flats(block,p,placed,area)
 		if not props.ok: return props
 	if area.kind == "interior":
@@ -241,18 +278,33 @@ func _after_block(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionar
 	if _floor_host != null and street.is_empty(): return {"ok":true}
 	return _ground(block,p,placed)
 
+func _street_flats(block: Dictionary, p: Dictionary, placed: Node3D, area: Dictionary) -> Dictionary:
+	var result := _placed_flats(block,p,placed,area)
+	if not result.ok or result.has("pending"): return result
+	_stage.street_flats = true
+	return {"ok":true,"pending":true}
+
 ## Stationary placed people are scoped to their actual room. Require the
 ## authored identity, body and image together. No service, dialogue or AI
 ## eligibility is inferred from a classic faction number.
 func _placed_flats(block: Dictionary, p: Dictionary, placed: Node3D, area: Dictionary) -> Dictionary:
 	var grid: Dictionary = _stage.input.data.location_assembly.streets
-	var people := {}
-	for person: Dictionary in grid.people:
-		if person.interior == area.get("instance",""): people[person.record] = person
-	_stage.occupants = {}
+	var progress: Dictionary = _stage.get("flat_progress",{"next":0,"people":{}})
+	var people: Dictionary = progress.people
+	if progress.next==0:
+		for person: Dictionary in grid.people:
+			if person.interior == area.get("instance",""): people[person.record] = person
+		_stage.occupants = {}
 	var sources := {}
 	var props := {}
-	for r: Dictionary in _records(block,p):
+	var records := _records(block,p)
+	var started := Time.get_ticks_usec()
+	for i in range(progress.next,records.size()):
+		if not street.is_empty() and i>progress.next and Time.get_ticks_usec()>=_stage.get("street_deadline",started+3000):
+			progress.next = i
+			_stage.flat_progress = progress
+			return {"ok":true,"pending":true}
+		var r: Dictionary = records[i]
 		if r.type=="model" and area.has("site") and (r.get("object_type")==3 or block.definition.get("mode")=="authored"):
 			props[r.id] = r
 		if r.type not in ["flat","person"]: continue
@@ -333,38 +385,24 @@ func _ground(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionary:
 	var archive: int = _stage.input.data.location_assembly.ground_archive
 	var cache_key := Hash.digest([raw,archive])
 	if not _stage.ground_cache.has(cache_key):
-		var groups := {}
-		var probes: Array = []
-		var points := PackedVector3Array()
-		for z in 16:
-			for x in 16:
-				var tile := int(raw[z*16+x])
-				var record := tile&63
-				if record >= 56: record = 2 # DFU editor-marker grass baseline.
-				if not groups.has(record): groups[record] = {"vertices":PackedVector3Array(),"uv":PackedVector2Array()}
-				var vertices := PackedVector3Array()
-				var uv := PackedVector2Array()
-				var corners := [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,1)]
-				for index in [0,2,1,0,3,2]:
-					var corner: Vector2 = corners[index]
-					vertices.append(Vector3((x+corner.x)*256.0*Frame.CLASSIC_METRES,-Frame.CLASSIC_METRES,-(15-z+corner.y)*256.0*Frame.CLASSIC_METRES))
-					# DFU TextureReader: rotate 90 degrees, flipped is 180
-					# degrees; combined variant rotates the flipped image.
-					if tile&64: corner = Vector2(corner.y,1.0-corner.x)
-					if tile&128: corner = Vector2.ONE-corner
-					# DFU uploads bottom-up image rows. DATA/Godot images retain
-					# top-left-first rows, so invert the final sampled V coordinate.
-					corner.y = 1.0-corner.y
-					uv.append(corner)
-				points.append_array(vertices)
-				groups[record].vertices.append_array(vertices)
-				groups[record].uv.append_array(uv)
-				probes.append({"slot":z*16+x,"record":record,"encoded":tile,"triangle":vertices.slice(0,3),"uv":uv.slice(0,3)})
-		var mesh := ArrayMesh.new()
+		var buffers: Dictionary = _stage.get("street_ground",{})
+		if buffers.is_empty(): buffers = StreetPreparation.ground_arrays(raw)
+		var groups: Dictionary = buffers.groups
+		var probes: Array = buffers.probes
+		var points: PackedVector3Array = buffers.points
+		var mesh: ArrayMesh = _stage.street_mesh if _stage.has("street_mesh") else ArrayMesh.new()
 		var keys: Array = groups.keys()
 		keys.sort()
-		var textures: Array = []
-		for record: int in keys:
+		var textures: Array = _stage.get("street_textures",[])
+		var start := Time.get_ticks_usec()
+		var textures_at_start := textures.size()
+		for i in range(textures_at_start,keys.size()):
+			if not street.is_empty() and i>textures_at_start and Time.get_ticks_usec()>=_stage.get("street_deadline",start+3000):
+				_stage.street_mesh = mesh
+				_stage.street_textures = textures
+				_stage.street_ground = buffers
+				return {"ok":true,"pending":true}
+			var record: int = keys[i]
 			var image: Dictionary = _stage.materials.image(archive,record)
 			if not image.ok: return image
 			if _stage.has("exterior_art"):
@@ -406,7 +444,10 @@ func _ground(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionary:
 	if not street.is_empty():
 		street_tiles = raw
 		# WORLD owns the entire fitted collision bed.
-		return Traversal.nature(self,_stage,ground,placed,record_key(p.id,"@ground")) if presentation != null and _stage.input.data.location_assembly.has("nature_archive") else {"ok":true}
+		if presentation != null and _stage.input.data.location_assembly.has("nature_archive"):
+			_stage.street_nature = ground
+			return {"ok":true,"pending":true}
+		return {"ok":true}
 	var body := StaticBody3D.new()
 	placed.add_child(body)
 	_stage.body_nodes[body.get_instance_id()] = body
@@ -505,16 +546,7 @@ func _hit_region_exists(id: String) -> bool:
 	var guard := {"payload_sha256":payload,"transform":r.transform,"model_sha256":resource.value.projection().provenance.sha256}
 	return _link_door({"placement":p.id,"record":r.id,"plane":int(parts[2].trim_prefix("plane-")),"guard":guard},r.get("building_id",""),r.get("record_context","exterior"),placements).ok
 
-func _candidate_extension(candidate: Dictionary) -> void:
-	if _stage.has("traversal"): candidate.traversal = _stage.traversal
-	if not _rmb():
-		super._candidate_extension(candidate)
-		return
-	candidate.actor_environment = _stage.input.data.location_assembly.get("actor_environment",{}).duplicate(true)
-	candidate.schema = "location-assembly-v1"
-	candidate.placement_policy = preload("res://scripts/data/placement_policy.gd").resolved(_stage.input.data.location_assembly.get("placement_policy",preload("res://scripts/data/placement_policy.gd").baseline()))
-	candidate.area = _stage.ticket.request.area.duplicate(true)
-	candidate.buildings = _stage.location_buildings.duplicate(true)
+func _bind_location_doors(candidate: Dictionary) -> void:
 	candidate.doors = _stage.location_doors.duplicate(true)
 	candidate.action_doors = _stage.location_action_doors.duplicate(true)
 	candidate.pending_door_bindings = candidate.doors.keys()+candidate.action_doors.keys()
@@ -522,15 +554,7 @@ func _candidate_extension(candidate: Dictionary) -> void:
 		if candidate.action_doors.has(key):
 			candidate.action_doors[key].gameplay_owner_ready = true
 			candidate.pending_door_bindings.erase(key)
-	candidate.markers = _stage.location_markers.duplicate(true)
-	candidate.context_ready = true
-	candidate.context_version = Hash.digest({"area":candidate.area,"layout":candidate.layout_version,"profile":PROFILE})
-	candidate.binding_ready = false
-	candidate.pending_providers = ["WORLD-terrain","WORLD-routes","MOVE-placement","entrance-exit-bindings","gameplay-owner-state"]
 	candidate.doorway_links = _stage.get("doorway_links",{}).duplicate(true)
-	candidate.doorway_version = Hash.digest_plain(candidate.doorway_links) if _stage.has("street") else Hash.digest(candidate.doorway_links)
-	candidate.doorway_prepare_usec = _stage.get("doorway_prepare_usec",0)
-	candidate.declared_bindings_ready = not candidate.doorway_links.is_empty()
 	candidate.pending_static_door_bindings = candidate.doors.keys().filter(func(id: String): return candidate.bindings[record_key(candidate.doors[id].identity.placement,candidate.doors[id].identity.record)].record.type == "model")
 	candidate.binding_ready = not candidate.doorway_links.is_empty() and (candidate.area.kind == "exterior" or candidate.doorway_links.values().any(func(link: Dictionary): return link.interior.id == candidate.area.instance and link.interior.placement == candidate.area.placement and link.interior.building == candidate.area.building))
 	for link: Dictionary in candidate.doorway_links.values():
@@ -556,7 +580,30 @@ func _candidate_extension(candidate: Dictionary) -> void:
 		# Never activate an unrelated dungeon through the standing PH route.
 		candidate.dungeon_portals = _stage.input.get("portals",[]).duplicate(true)
 		candidate.binding_ready = candidate.action_doors.is_empty() and candidate.pending_action_bindings.is_empty()
-	elif candidate.area.kind == "interior" and _stage.input.data.location_assembly.has("streets"):
+
+func _candidate_extension(candidate: Dictionary) -> void:
+	if not candidate.has("layout_version") and _stage.has("street_models"):
+		_bind_location_doors(candidate)
+		return
+	if _stage.has("traversal"): candidate.traversal = _stage.traversal
+	if not _rmb():
+		super._candidate_extension(candidate)
+		return
+	candidate.actor_environment = _stage.input.data.location_assembly.get("actor_environment",{}).duplicate(true)
+	candidate.schema = "location-assembly-v1"
+	candidate.placement_policy = preload("res://scripts/data/placement_policy.gd").resolved(_stage.input.data.location_assembly.get("placement_policy",preload("res://scripts/data/placement_policy.gd").baseline()))
+	candidate.area = _stage.ticket.request.area.duplicate(true)
+	candidate.buildings = _stage.location_buildings.duplicate(true)
+	candidate.markers = _stage.location_markers.duplicate(true)
+	candidate.context_ready = true
+	candidate.context_version = Hash.digest({"area":candidate.area,"layout":candidate.layout_version,"profile":PROFILE})
+	candidate.binding_ready = false
+	candidate.pending_providers = ["WORLD-terrain","WORLD-routes","MOVE-placement","entrance-exit-bindings","gameplay-owner-state"]
+	_bind_location_doors(candidate)
+	candidate.doorway_version = Hash.digest_plain(candidate.doorway_links) if _stage.has("street") else Hash.digest(candidate.doorway_links)
+	candidate.doorway_prepare_usec = _stage.get("doorway_prepare_usec",0)
+	candidate.declared_bindings_ready = not candidate.doorway_links.is_empty()
+	if candidate.area.kind == "interior" and _stage.input.data.location_assembly.has("streets"):
 		candidate.environment_version = Hash.digest([PROFILE,candidate.actor_environment])
 		candidate.marker_ready = candidate.binding_ready
 		candidate.marker_version = candidate.doorway_version
@@ -564,7 +611,7 @@ func _candidate_extension(candidate: Dictionary) -> void:
 		candidate.occupants = _stage.get("occupants",{}).duplicate(true)
 		if _stage.map_runtime.has("people"):
 			_stage.map_runtime.people.project(candidate)
-	else:
+	elif street.is_empty():
 		candidate.binding_ready = candidate.binding_ready and candidate.pending_static_door_bindings.is_empty()
 	if candidate.binding_ready: candidate.pending_providers.erase("entrance-exit-bindings")
 	candidate.geometry_version = Hash.digest([candidate.geometry_version,PROFILE,_stage.materials.asset_version()])
@@ -634,7 +681,10 @@ func _link_record(p: Dictionary, building: String, record: String, context: Stri
 	var found: Array = _stage.link_records[p.block].get(record,[]).filter(func(r: Dictionary): return r.get("building_id","") == building and r.get("record_context","") == context)
 	if found.size() != 1: return _result("missing","Required scoped record absent: "+record)
 	var r: Dictionary = found[0]
-	var published: Dictionary = layouts.lookup(registry,p.block)
+	if not _stage.has("link_sources"): _stage.link_sources = {}
+	if not _stage.link_sources.has(p.block):
+		_stage.link_sources[p.block] = layouts.lookup(registry,p.block)
+	var published: Dictionary = _stage.link_sources[p.block]
 	if not published.ok: return published
 	var payload: String = published.record.value.get("input",{}).get("payload_sha256","") if published.record.value.data.mode == "classic-source" else ""
 	if payload != guard.payload_sha256 or not preload("res://scripts/data/actor_input_formats.gd").equal_input(r.transform,guard.transform): return _result("incompatible_binding","Effective source/record pose differs from its explicit guard: "+record)
@@ -646,7 +696,10 @@ func _link_resource(r: Dictionary, block: Dictionary) -> Dictionary:
 		var request: Dictionary = r.duplicate(true)
 		request.definition_identity = block.identity.duplicate(true)
 		request.content_context = block.content_context.duplicate(true)
-		var resource: Dictionary = layouts.street_model(request,_stage.model_guards[r.id]) if _stage.get("model_guards",{}).has(r.id) else layouts.classic_resource(request)
+		var ready: Dictionary = _stage.get("street_models",{}).get(r.get("model_id"),{})
+		var resource: Dictionary = ready.get("resource",{})
+		if resource.is_empty():
+			resource = layouts.street_model(request,_stage.model_guards[r.id]) if _stage.get("model_guards",{}).has(r.id) else layouts.classic_resource(request)
 		if not resource.ok: return resource
 		_stage.cache[key] = resource
 		_stage.resource_decodes += 1

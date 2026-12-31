@@ -292,6 +292,28 @@ LOC's current assembly input. Each returns a detached projection under the
 active publication ticket. DATA can evict a plan or unit and regenerate it
 without saving discovery, access decisions or a scene node.
 
+For automatic occurrences the private area reservation returns the effective
+placement and grid version without generating a unit. DATA checks the
+published grid, mapping, payload and ticket, then sends isolated bytes,
+mappings and value records to LOC's street worker. Use the same checked
+decoder as a direct read. On main, collect one bounded set of ARCH3D
+records with ordinary directory checks and the guarded 162 ordinal.
+No cursor, registry, mutable plan, mod or scene object travels with it.
+At delivery recheck the locked winner and source before consuming the
+derived templates. Only DATA assigns MAPS metadata, resolves dungeon
+portals and publishes a unit. Only a matching unmodified placement can
+reuse the private decoded block during LOC assembly.
+
+Limit each capture to a 128 KiB RMB, 2,048 mapped records, 256 distinct
+models and 1 MiB of ARCH3D bytes. Limit accepted compiled models to
+65,536 vertices combined. Oversize, unsupported providers, authored
+blocks, explicit door, person or model declarations and unavailable
+threads retain the ordinary checked path. Variant overrides take
+precedence over prepared geometry. Malformed bytes, stale tickets,
+changed assignments and failed guards are refusals. Release private
+buffers on consumption, rejection or cancellation. No new mod domain,
+durable cache or save fields.
+
 For generated buildings, take matching MAPS metadata in physical order
 and retain the RMB defaults when the pool is exhausted. A declared entry
 still has to pass its guarded metadata join. Explicit area and layout

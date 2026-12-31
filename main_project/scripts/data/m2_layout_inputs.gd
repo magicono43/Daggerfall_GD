@@ -20,6 +20,54 @@ func point_query(ticket: int, request: Dictionary) -> Dictionary:
 		return F.fail("Unsupported layout query.",DOMAIN)
 	return _sites.query(self,_publication.get_ref(),request)
 
+## Private owner bridge. A declared building graph, changed block format
+## or unsupported provider keeps the ordinary qualified path.
+func street_source(registry: RefCounted, area: Dictionary, block: Dictionary, version: String) -> Dictionary:
+	if registry != _publication.get_ref() or registry.content_ticket()!=_ticket or not _index.get("ok",false):
+		return F.fail("Stale street source.",area.site)
+	var grid: Dictionary = point_query(_ticket,{"op":"classic-grid","site":area.site})
+	if not grid.ok: return grid
+	if grid.version!=version or block not in grid.blocks or block.id!=area.placement:
+		return F.fail("Changed street occurrence.",area.site,area.placement)
+	var assembly: Dictionary = _sites._plans[area.site].input.data.location_assembly
+	if assembly.has("doorways") or not assembly.streets.models.is_empty() or not assembly.streets.people.is_empty():
+		return {"ok":true,"cooperative":true}
+	var read := lookup(registry,block.block)
+	if not read.ok: return read
+	var v: Dictionary = read.record.value
+	if v.kind!="block" or v.data.format!="RMB": return F.fail("Expected an RMB.",block.block)
+	if v.data.mode!="classic-source": return {"ok":true,"cooperative":true}
+	if v.input.payload_sha256!=block.payload: return F.fail("Changed RMB payload.",block.block)
+	var raw := _classic_block(read,block.block)
+	if not raw.ok: return raw
+	var mapping: Dictionary = _blocks[v.data.mapping]
+	if raw.bytes.size()>131072 or mapping.records.size()>2048: return {"ok":true,"cooperative":true}
+	return {"ok":true,"stage":"rmb","raw":raw,"mapping":mapping.duplicate(true),"read":read,
+		"placement":block.duplicate(true),"version":version,"ticket":_ticket,"dungeon":grid.dungeon,"bytes":raw.bytes.size()}
+
+## The file cursor never crosses the thread boundary. Each distinct model
+## supplies one detached read for plane inspection and exact LOC geometry.
+func street_models(block: Dictionary) -> Dictionary:
+	if not _resource_current(block): return F.fail("Stale street models.",DOMAIN)
+	var addresses := {}
+	for record: Dictionary in block.definition.records:
+		if record.type!="model" or addresses.has(record.model_id): continue
+		var id: int = record.model_id
+		addresses[id] = {"ordinal":Sites.Doors.ambiguous_model("",record.id).ordinal} if id==162 else id
+		if addresses.size()>256: return {"ok":true,"cooperative":true}
+	return classic.street_models(addresses,1048576)
+
+func accept_street(registry: RefCounted, area: Dictionary, prepared: Dictionary) -> Dictionary:
+	if registry != _publication.get_ref() or registry.content_ticket()!=_ticket or prepared.block.content_context.ticket!=_ticket:
+		return F.fail("Stale street delivery.",area.site)
+	# Recheck the effective winner and actual archive after the wait.
+	var current := street_source(registry,area,prepared.placement,prepared.version)
+	if not current.ok: return current
+	if current.has("cooperative") or current.read.record.winner!=prepared.block.winner:
+		return F.fail("Changed street winner.",area.site)
+	var unit: Dictionary = _sites.query(self,registry,{"op":"classic-unit","site":area.site,"placement":area.placement},prepared)
+	return {"ok":true} if unit.ok else unit
+
 func location_inputs(registry: RefCounted, ref_: String) -> Dictionary:
 	if registry != _publication.get_ref() or not ref_.begins_with(BASE_PATH+"#place-"):
 		return super.location_inputs(registry,ref_)

@@ -550,6 +550,20 @@ func decode_block(registry: RefCounted, ref_: String, street := false) -> Dictio
 	if not read.ok: return read
 	var v: Dictionary = read.record.value
 	if v.kind != "block": return F.fail("Reference is not a block.",ref_)
+	var raw := {}
+	var mapping := {}
+	var annotation := {}
+	if v.data.mode != "authored":
+		raw = _classic_block(read,ref_)
+		if not raw.ok: return raw
+		mapping = _blocks[v.data.mapping]
+		annotation = _context_annotations.get("special_blocks",{}).get(v.data.mapping,{})
+	return decode_selected(read,ref_,raw,mapping,annotation,_ticket,street)
+
+## No registry, adapter or archive access below this boundary. A private
+## street decode can transfer the fresh tree directly between DATA and LOC.
+static func decode_selected(read: Dictionary, ref_: String, raw: Dictionary, mapping: Dictionary, annotation: Dictionary, ticket: int, street: bool) -> Dictionary:
+	var v: Dictionary = read.record.value
 	var definition: Dictionary
 	var source_mapping := {}
 	if v.data.mode == "authored":
@@ -557,9 +571,6 @@ func decode_block(registry: RefCounted, ref_: String, street := false) -> Dictio
 		for item: Dictionary in definition.records:
 			if item.type == "model" and definition.format == "RDB": item.door_metadata = {"classification":"authored-rdb-door-tags-v1","description":item.get("description",""),"candidate":item.get("model_id",-1) != 72100 and item.get("description","") in ["DOR","DDR","NEW","CAV"]}
 	else:
-		var raw := _classic_block(read,ref_)
-		if not raw.ok: return raw
-		var mapping: Dictionary = _blocks[v.data.mapping]
 		source_mapping = mapping
 		definition = F.decode(raw.bytes,mapping.name)
 		if not definition.ok: return definition.merged({"provider":read.record.winner.duplicate(true),"definition":read.record.identity.duplicate(true),"input":v.input.duplicate(true)},true)
@@ -577,7 +588,7 @@ func decode_block(registry: RefCounted, ref_: String, street := false) -> Dictio
 		definition.environment_observation.source_input = v.input.duplicate(true)
 		if definition.environment_observation.ok:
 			definition.environment_observation.special_roles = ["castle"] if definition.environment_observation.castle else []
-			var special: Dictionary = _context_annotations.get("special_blocks",{}).get(v.data.mapping,{})
+			var special: Dictionary = annotation
 			if not special.is_empty():
 				if special.sha256 != v.input.payload_sha256: return F.fail("Classic special-area annotation input mismatch.",ref_,null,null,"source_changed")
 				definition.environment_observation.special_roles.append_array(special.roles)
@@ -587,7 +598,7 @@ func decode_block(registry: RefCounted, ref_: String, street := false) -> Dictio
 	# each interior record in records and subrecords. Both arrays are local
 	# to this read. Public inventory projections keep their detached fields.
 	var result := definition if street and definition.format=="RMB" else definition.duplicate(true)
-	return {"ok":true,"definition":result,"identity":read.record.identity.duplicate(true),"contributors":read.record.contributors.duplicate(true),"winner":read.record.winner.duplicate(true),"content_context":{"ticket":_ticket,"profile":PROFILE_HASH},"physics_ready":false,"location_ready":false,"save_compatible":false,"unknown_action_owner_ready":pending_unknown.is_empty(),"pending_unknown_action_records":pending_unknown,"action_axis_owner_ready":pending_axes.is_empty(),"pending_action_axis_records":pending_axes}
+	return {"ok":true,"definition":result,"identity":read.record.identity.duplicate(true),"contributors":read.record.contributors.duplicate(true),"winner":read.record.winner.duplicate(true),"content_context":{"ticket":ticket,"profile":PROFILE_HASH},"physics_ready":false,"location_ready":false,"save_compatible":false,"unknown_action_owner_ready":pending_unknown.is_empty(),"pending_unknown_action_records":pending_unknown,"action_axis_owner_ready":pending_axes.is_empty(),"pending_action_axis_records":pending_axes}
 
 ## Narrow selector for AV. The committed WORLD site, including an authored
 ## layout at that site, can refer to the pinned classic location identity.

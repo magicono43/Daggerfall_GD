@@ -2,7 +2,7 @@
 
 **Open · Updated December 31, 2026 EST.** These 24 assignments cover the player’s 19 numbered observations (19–37). P2 follows up on report 31. Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
 
-**[P2 is next](M3-PLAYTEST-02-P2-BACKGROUND-WORLD-CONSTRUCTION-AND-STREAMING-PROMPT.md), before Q.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST. P through `2c4bebc4` awaits player review.
+**[P2 awaits player review](../evidence/M3-PLAYTEST-02-P2-2026-12-31.md). Q remains open.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST. P through `2c4bebc4` awaits player review.
 
 ## Assignment queue
 
@@ -13,7 +13,7 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 | Complete | First | [N · Nighttime town crash](#n-nighttime-town-crash) | 37 | [Accepted repair and limits](../evidence/M3-PLAYTEST-02-N-FOLIAGE-2026-12-30.md#user-acceptance) |
 | Complete | First | [O · Blocked stair descent](#o-blocked-stair-descent) | 20 | [Accepted movement fix and measured flights](../evidence/M3-PLAYTEST-02-O-2026-12-30.md#user-acceptance) |
 | Review | High | [P · Town arrival and walking hitches](#p-town-arrival-and-walking-hitches) | 31a, 31b | [Arrival and repeat walk results](../evidence/M3-PLAYTEST-02-P-2026-12-31.md) · Retest residual spikes. |
-| Open | High | [P2 · Background World Construction and Streaming](#p2-background-world-construction-and-streaming) | 31a, 31b follow-up | Prepare street data in the background and bound main-thread installation during arrival and walking. |
+| Review | High | [P2 · Background World Construction and Streaming](#p2-background-world-construction-and-streaming) | 31a, 31b follow-up | [Measured worker and fallback results](../evidence/M3-PLAYTEST-02-P2-2026-12-31.md) · Retest residual spikes. |
 | Open | High | [Q · Inn exit and tree pop-in](#q-inn-exit-and-tree-pop-in) | 36 | Keep the return to a town playable and visually continuous. |
 | Open | High | [R · Save time and size](#r-save-time-and-size) | 27 | Separate save growth from slot and menu overhead. |
 | Open | High | [S · Outdoor water and shorelines](#s-outdoor-water-and-shorelines) | 19 | Make real water affect traversal at the correct depth. |
@@ -37,7 +37,7 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 
 ## How to assign the work
 
-For P2, start a fresh chat with this request.
+The original P2 request was as follows.
 
 > Read AGENTS.md and implement Assignment P2 in full from `design_docs/development/handoffs/M3-PLAYTEST-02-P2-BACKGROUND-WORLD-CONSTRUCTION-AND-STREAMING-PROMPT.md`. Follow its integration, targeted verification, performance and mod support review requirements. Stop before Q.
 
@@ -106,12 +106,14 @@ A private, ignored copy survives log rotation at `main_project/tests/.checks/m3-
 
 **December 31, 2026 EST · User-directed follow-up to P.** Start from [P’s remaining construction costs](../evidence/M3-PLAYTEST-02-P-2026-12-31.md#why-the-frame-costs-changed). Measure the current build first. Move detached street preparation to a bounded background worker and stage installation on the main thread. Preserve required collision, deterministic publication, mod winners and a safe fallback.
 
-- [ ] **31a · Arrival.** Reduce slow frames as optional streets fill in after Fast Travel. Verify first movement, time to full detail and unchanged travel settlement.
-- [ ] **31b · Walking.** Reduce spikes on repeat street admission. Verify promotion, retirement, stale results, interaction and resource release. Give Q a fresh settled Arkhope comparison.
+[Implementation, comparisons and player retest](../evidence/M3-PLAYTEST-02-P2-2026-12-31.md) · **Awaiting player review.** No Q entry or exit work.
+
+- [x] **31a · Arrival.** Reduce slow frames as optional streets fill in after Fast Travel. Verify first movement, time to full detail and unchanged travel settlement.
+- [x] **31b · Walking.** Reduce spikes on repeat street admission. Verify promotion, retirement, stale results, interaction and resource release. Give Q a fresh settled Arkhope comparison.
 
 ## Q Inn exit and tree pop-in
 
-Measure the inn return independently on the P2 build. Use the refreshed exterior comparison alongside [P’s original inn approach](../evidence/M3-PLAYTEST-02-P-2026-12-31.md#walking-and-inn-control).
+Measure the inn return independently on the P2 build. Use the [refreshed exterior comparison](../evidence/M3-PLAYTEST-02-P2-2026-12-31.md#settled-inn-for-q) alongside [P’s original inn approach](../evidence/M3-PLAYTEST-02-P-2026-12-31.md#walking-and-inn-control).
 
 - [ ] **36 · Investigate both symptoms.** Start just inside a working inn, exit through its door and measure the reported 4–5 second slowdown. Capture frames from the first exterior draw through nearby and distant tree visibility. Compare the same pose before entry, after exit and on a repeat visit.
 
