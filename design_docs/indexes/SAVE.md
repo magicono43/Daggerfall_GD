@@ -5,6 +5,8 @@
 Open the feature ID for its full record. Check the [decision log](../design/GAMEPLAY_DECISIONS.md)
 for amendments and cross-references. The IMP identifies the backlog owner.
 
+[M3 playtest R2 · Save latency and growth](../development/evidence/M3-PLAYTEST-02-R2-2026-12-31.md)
+
 [M3 playtest R · Save time, size, recovery and ITEM compatibility](../development/evidence/M3-PLAYTEST-02-R-2026-12-31.md)
 
 [IMP-036 Increment 1 · Pre-visit native continuation](../development/evidence/IMP-036-1-STARTS-2026-12-27.md#construction-lifetime-and-restore)

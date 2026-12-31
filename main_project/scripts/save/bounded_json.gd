@@ -4,6 +4,9 @@ extends RefCounted
 const MAX_BYTES := 16777216
 const MAX_VALUES := 4000000
 const MAX_DEPTH := 32
+# Godot rounds the decimal source literal for 2^53-1 down by one.
+const MAX_EXACT := 9007199254740991
+const MAX_EXACT_FLOAT := float(MAX_EXACT)
 var source := ""
 var at := 0
 var values := 0
@@ -11,31 +14,40 @@ var error := ""
 var limit := MAX_VALUES
 var number_pattern := RegEx.new()
 var _numbers: Array = []
+# A simple string can be sliced directly. Escaped strings still need the
+# bounded escape walk and JSON decoding before comparing duplicate keys.
+var _special := RegEx.create_from_string(r'[\\\x00-\x1f]')
+var _next_special := -1
 
 func _init() -> void:
 	number_pattern.compile("^-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?$")
 
 static func plain(value: Variant, depth := 0, ancestors: Array = [], budget: Array = [0], owner_keys := false) -> bool:
+	# One private stack for this traversal. It is discarded on failure.
+	return _plain(value,depth,ancestors.duplicate(),budget,owner_keys)
+
+static func _plain(value: Variant, depth: int, ancestors: Array, budget: Array, owner_keys: bool) -> bool:
 	budget[0] += 1
 	if depth > MAX_DEPTH or budget[0] > MAX_VALUES: return false
 	if value is Dictionary or value is Array:
 		if value.size() > 65536: return false
 		for parent in ancestors:
 			if is_same(parent,value): return false
-		var parents := ancestors.duplicate()
-		parents.append(value)
+		ancestors.append(value)
 		if value is Dictionary:
 			for key in value:
-				if not (key is String or (owner_keys and key is StringName)) or str(key).length() > 1024 or not plain(value[key],depth+1,parents,budget,owner_keys): return false
+				if not (key is String or (owner_keys and key is StringName)): return false
+				if str(key).length() > 1024 or not _plain(value[key],depth+1,ancestors,budget,owner_keys): return false
 		else:
 			for entry in value:
-				if not plain(entry,depth+1,parents,budget,owner_keys): return false
+				if not _plain(entry,depth+1,ancestors,budget,owner_keys): return false
+		ancestors.pop_back()
 		return true
 	match typeof(value):
 		TYPE_NIL, TYPE_BOOL: return true
 		TYPE_STRING: return value.length() <= 65536
-		TYPE_INT: return value >= -9007199254740991 and value <= 9007199254740991
-		TYPE_FLOAT: return is_finite(value) and absf(value) <= 9007199254740991.0
+		TYPE_INT: return value >= -MAX_EXACT and value <= MAX_EXACT
+		TYPE_FLOAT: return is_finite(value) and absf(value) <= MAX_EXACT_FLOAT
 	return false
 
 func decode(bytes: PackedByteArray, remaining := MAX_VALUES) -> Dictionary:
@@ -44,6 +56,7 @@ func decode(bytes: PackedByteArray, remaining := MAX_VALUES) -> Dictionary:
 	if source.to_utf8_buffer() != bytes: return fail("malformed_json")
 	at = 0; values = 0; error = ""; _numbers.clear()
 	limit = mini(remaining,MAX_VALUES)
+	_next_special = -1
 	if not scan(0): return fail(error if not error.is_empty() else "malformed_json")
 	space()
 	if at != source.length(): return fail("malformed_json")
@@ -67,7 +80,7 @@ static func fail(kind: String) -> Dictionary:
 static func normalize(value: Variant) -> Variant:
 	# Godot JSON numbers decode as doubles. Exact integral domains are explicitly
 	# normalized; persistent uint64 identities remain strings throughout.
-	if value is float and is_finite(value) and absf(value) <= 9007199254740991.0 and value == floor(value): return int(value)
+	if value is float and is_finite(value) and absf(value) <= MAX_EXACT_FLOAT and value == floor(value): return int(value)
 	if value is Dictionary:
 		for key in value: value[key] = normalize(value[key])
 	elif value is Array:
@@ -75,51 +88,62 @@ static func normalize(value: Variant) -> Variant:
 	return value
 
 func space() -> void:
-	while at < source.length() and source[at] in [" ","\t","\r","\n"]: at += 1
+	while at < source.length():
+		var ch := source.unicode_at(at)
+		if ch != 32 and ch != 9 and ch != 10 and ch != 13: break
+		at += 1
 
-func take(token: String) -> bool:
+func take(token: int) -> bool:
 	space()
-	if source.substr(at,token.length()) != token: return false
-	at += token.length()
+	if at >= source.length() or source.unicode_at(at) != token: return false
+	at += 1
 	return true
 
-func string_token(key: bool) -> Dictionary:
-	space()
-	if at >= source.length() or source[at] != "\"": return {"ok":false}
+func string_token(key: bool) -> Variant:
+	if at >= source.length() or source.unicode_at(at) != 34: return null
 	var start := at
+	# The cursor only advances. A string with escapes must not force every
+	# later key (or all the earlier keys) onto the escape path.
+	if _next_special < start:
+		var special := _special.search(source,start)
+		_next_special = special.get_start() if special != null else source.length()
+	var end := source.find('"',start+1)
+	if end >= 0 and end < _next_special and end-start-1 <= (1024 if key else 65536):
+		at = end+1
+		return source.substr(start+1,end-start-1) if key else ""
 	at += 1
 	while at < source.length():
-		if at-start > (6146 if key else 393218): error = "json_limit"; return {"ok":false}
+		if at-start > (6146 if key else 393218): error = "json_limit"; return null
 		var character := source.unicode_at(at)
 		at += 1
 		if character == 34:
 			var parser := JSON.new()
-			if parser.parse(source.substr(start,at-start)) != OK or not parser.data is String: return {"ok":false}
-			if parser.data.length() > (1024 if key else 65536): error = "json_limit"; return {"ok":false}
-			return {"ok":true,"value":parser.data}
-		if character < 32: return {"ok":false}
+			if parser.parse(source.substr(start,at-start)) != OK or not parser.data is String: return null
+			if parser.data.length() > (1024 if key else 65536): error = "json_limit"; return null
+			return parser.data
+		if character < 32: return null
 		if character == 92:
-			if at >= source.length(): return {"ok":false}
+			if at >= source.length(): return null
 			var escape := source[at]
 			at += 1
 			if escape == "u":
-				if at+4 > source.length(): return {"ok":false}
+				if at+4 > source.length(): return null
 				for i in 4:
-					if not source[at+i] in "0123456789abcdefABCDEF": return {"ok":false}
+					if not source[at+i] in "0123456789abcdefABCDEF": return null
 				at += 4
-			elif escape not in ["\"","\\","/","b","f","n","r","t"]: return {"ok":false}
-	return {"ok":false}
+			elif escape not in ["\"","\\","/","b","f","n","r","t"]: return null
+	return null
 
 func scan(depth: int, path: Array = []) -> bool:
 	values += 1
 	if depth > MAX_DEPTH or values > limit: error = "json_limit"; return false
 	space()
 	if at >= source.length(): return false
-	var c := source[at]
-	if c == "\"": return string_token(false).ok
-	if c in ["{","["]:
+	var c := source.unicode_at(at)
+	if c == 34: return string_token(false) != null
+	if c == 123 or c == 91: # Object or array.
 		at += 1
-		var closing := "}" if c == "{" else "]"
+		var closing := 125 if c == 123 else 93
 		if take(closing): return true
 		var keys := {}
 		var count := 0
@@ -127,26 +151,41 @@ func scan(depth: int, path: Array = []) -> bool:
 			count += 1
 			if count > 65536: error = "json_limit"; return false
 			var child: Variant = count-1
-			if c == "{":
-				var key := string_token(true)
-				if not key.ok: return false
-				if keys.has(key.value): error = "duplicate_json_key"; return false
-				keys[key.value] = true
-				child = key.value
-				if not take(":"): return false
+			if c == 123:
+				space()
+				var key: Variant = string_token(true)
+				if key == null: return false
+				if keys.has(key): error = "duplicate_json_key"; return false
+				keys[key] = true
+				child = key
+				if not take(58): # colon
+					return false
 			path.append(child)
 			var scanned := scan(depth+1,path)
 			path.pop_back()
 			if not scanned: return false
 			if take(closing): return true
-			if not take(","): return false
-	for token in ["true","false","null"]:
-		if take(token): return true
+			if not take(44): return false # comma
+	if c == 116 or c == 102 or c == 110:
+		var literal := "true" if c == 116 else ("false" if c == 102 else "null")
+		if source.substr(at,literal.length()) != literal: return false
+		at += literal.length()
+		return true
 	var start := at
-	while at < source.length() and source[at] in "0123456789eE+.-":
+	var integer := true
+	while at < source.length():
+		var ch := source.unicode_at(at)
+		if ch < 48 or ch > 57:
+			if ch != 45 and ch != 43 and ch != 46 and ch != 69 and ch != 101: break
+			if ch != 45 or at != start: integer = false
 		at += 1
 		if at-start > 64: error = "json_limit"; return false
 	if at == start: return false
+	# At most 15 decimal digits fit exactly. The only canonical zero is 0.
+	# Longer tokens and fractions require the full writer-inverse check.
+	var first := start+1 if c == 45 else start
+	if integer and at-first <= 15:
+		return at > first and (source.unicode_at(first) != 48 or at-start == 1)
 	var number := source.substr(start,at-start)
 	if number_pattern.search(number) == null: return false
 	var decoded := canonical_number(number)
@@ -160,7 +199,7 @@ func scan(depth: int, path: Array = []) -> bool:
 static func canonical_number(number: String) -> Dictionary:
 	var approximate := number.to_float()
 	if not is_finite(approximate): return {"ok":false}
-	if absf(approximate) <= 9007199254740991.0:
+	if absf(approximate) <= MAX_EXACT_FLOAT:
 		var direct := str(int(approximate)) if approximate == floor(approximate) else JSON.stringify(approximate,"",true,true)
 		if direct == number: return {"ok":true,"value":approximate}
 	# The engine's decimal reader also loses significant digits after leading
@@ -192,7 +231,7 @@ static func canonical_number(number: String) -> Dictionary:
 		for offset in [0,-1,1,-2,2,-3,3,-4,4,-5,5,-6,6,-7,7,-8,8]:
 			bytes.encode_s64(0,bits+offset)
 			var candidate := bytes.decode_double(0)
-			if not is_finite(candidate) or absf(candidate) > 9007199254740991.0: continue
+			if not is_finite(candidate) or absf(candidate) > MAX_EXACT_FLOAT: continue
 			var spelling := str(int(candidate)) if candidate == floor(candidate) else JSON.stringify(candidate,"",true,true)
 			if spelling == number: return {"ok":true,"value":candidate}
 	return {"ok":false}

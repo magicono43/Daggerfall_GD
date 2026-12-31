@@ -95,10 +95,56 @@ static func preview_valid(bytes: PackedByteArray) -> bool:
 		if type == "IEND": return length == 0 and at == bytes.size()
 	return false
 
-# QUEST joins need only a few projections of large peers. Do not duplicate
-# unrelated terrain, automaps, spells, combatants or construction catalogs.
-static func link_input(id: String,p: Dictionary) -> Dictionary:
-	if id!=QUEST: return p.duplicate(true)
+# Whole records read by each native save_validate_links implementation,
+# starting with its own. Include conditional and indirect consumers (e.g.
+# CHAR exposure reads MOVE, source support reads LOC, and issued IDs use
+# ITEM counters). A change to those reads must update this list and coverage.
+# The script AND participant must match. Replacements, derived scripts and
+# undeclared participants keep the whole detached packet.
+const LINK_RECORDS := {
+	"res://scripts/char/native_persistence.gd":[
+		"base/character","base/active-effects","base/item","base/movement","base/time","base/world"],
+	"res://scripts/char/notebook.gd":["base/notebook","base/character","base/time"],
+	"res://scripts/combat/archery_native.gd":["base/arrows","base/item","base/rules","base/world"],
+	"res://scripts/combat/corpse_persistence.gd":["base/corpse","base/character","base/item","base/mechanisms","base/npc","base/world"],
+	"res://scripts/combat/native_persistence.gd":["base/rules","base/character","base/movement","base/npc","base/world"],
+	"res://scripts/fact/standing.gd":["base/standing","base/character","base/placed","base/time"],
+	"res://scripts/item/magic_utility_native.gd":["base/item-utility","base/item","base/time"],
+	"res://scripts/loc/automap.gd":["base/automap","base/character","base/world"],
+	"res://scripts/loc/mechanism_persistence.gd":["base/mechanisms","base/world"],
+	"res://scripts/magic/conditions_native.gd":["base/conditions","base/active-effects","base/character","base/item","base/time"],
+	"res://scripts/magic/native_persistence.gd":["base/magic","base/active-effects","base/character","base/item","base/time"],
+	"res://scripts/magic/object_native.gd":["base/object-spells","base/character","base/magic","base/npc","base/time"],
+	"res://scripts/magic/recall.gd":["base/recall","base/character"],
+	"res://scripts/magic/timed_native.gd":["base/active-effects","base/character","base/item","base/time"],
+	"res://scripts/move/interaction_persistence.gd":["base/interaction","base/character","base/corpse","base/item"],
+	"res://scripts/move/native_persistence.gd":[
+		"base/movement","base/active-effects","base/character","base/mechanisms","base/npc","base/rules","base/world"],
+	"res://scripts/npc/civilian_native.gd":["base/civilians","base/character","base/movement","base/npc","base/world"],
+	"res://scripts/npc/native_persistence.gd":[
+		"base/npc","base/character","base/corpse","base/item","base/movement","base/quest","base/world"],
+	"res://scripts/npc/placed_native.gd":[
+		"base/placed","base/character","base/civilians","base/npc","base/quest","base/standing","base/time","base/world"],
+	"res://scripts/npc/spellcasting_native.gd":["base/enemy-spells","base/magic","base/npc"],
+	"res://scripts/quest/dungeon_flags.gd":["base/dungeon-flags","base/character"],
+	"res://scripts/world/local_session.gd":[
+		"base/world","base/economy","base/item","base/item-utility","base/mechanisms","base/movement","base/npc","base/quest","base/rules","base/time"],
+}
+
+static func link_input(id: String, payloads: Dictionary, owner: Object = null) -> Dictionary:
+	var script: Script = owner.get_script() if is_instance_valid(owner) else null
+	if script == null: return payloads.duplicate(true)
+	if id == QUEST and script.resource_path == "res://scripts/quest/native.gd":
+		return _quest_links(payloads)
+	var records: Array = LINK_RECORDS.get(script.resource_path,[])
+	if records.is_empty() or records[0] != id: return payloads.duplicate(true)
+	var selected := {}
+	for record: String in records:
+		if payloads.has(record): selected[record] = payloads[record]
+	return selected.duplicate(true)
+
+# QUEST joins need only a few projections of large peers.
+static func _quest_links(p: Dictionary) -> Dictionary:
 	var result := {QUEST:p[QUEST],"base/time":p["base/time"]}
 	for key in p:
 		if key in result: continue
@@ -121,6 +167,20 @@ static func link_input(id: String,p: Dictionary) -> Dictionary:
 	return result.duplicate(true)
 
 func encode(snapshot: Dictionary, contracts: Dictionary, preview: Dictionary = {}) -> Dictionary:
+	return _encode(snapshot,contracts,preview,false)
+
+## Worker only. SAVE already validated both numeric forms under the hold.
+## Preserve the exact canonical bytes independently of the ZIP buffers.
+## The round trip must still decode every owner and reserialize its value.
+func encode_captured(snapshot: Dictionary, preview: Dictionary) -> Dictionary:
+	return _encode(snapshot,{},preview,true)
+
+static func _attestation(record: Dictionary, bytes: PackedByteArray) -> Dictionary:
+	var expected := bytes.duplicate()
+	return {"schema":record.schema,"required":record.required,"recovery":record.recovery,
+		"validate":func(value: Dictionary): return {"ok":json_bytes(value)==expected}}
+
+func _encode(snapshot: Dictionary, contracts: Dictionary, preview: Dictionary, captured: bool) -> Dictionary:
 	if not Plain.plain(snapshot) or not identity(snapshot.get("identity")) or not metadata(snapshot.get("metadata")) or not snapshot.get("compatibility") is Dictionary or not snapshot.get("records") is Dictionary: return failure("invalid_snapshot","A detached bounded snapshot is required.")
 	if snapshot.records.has("base/notebook") and not snapshot.records.has(QUEST): return failure("missing_required","Native writes require base/quest.")
 	var entries := {}
@@ -134,6 +194,7 @@ func encode(snapshot: Dictionary, contracts: Dictionary, preview: Dictionary = {
 		var path: String = id+".json"
 		var bytes := PackedByteArray() if omitted else json_bytes(record.payload)
 		if bytes.size() > Plain.MAX_BYTES: return failure("json_limit","Owner payload exceeds transport bound.")
+		if captured: contracts[id] = _attestation(record,bytes)
 		if not omitted: entries[path] = bytes
 		declarations[id] = {"schema":record.schema,"required":record.required,"recovery":record.recovery,"path":path,"bytes":str(bytes.size()),"sha256":digest(bytes)}
 	var manifest := {"native":FORMAT,"base_format":QUEST_VERSION if declarations.has(QUEST) else VERSION,"manifest_schema":"generation-manifest-v1","identity":snapshot.identity,"metadata":snapshot.metadata,"compatibility":snapshot.compatibility,"records":declarations,"preview":{"state":"absent"}}

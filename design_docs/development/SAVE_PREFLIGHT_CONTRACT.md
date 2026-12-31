@@ -48,6 +48,17 @@ The stock provider has no native CHAR/MOVE/WORLD/RULE validators and rejects wit
 
 ## Runtime participant declarations
 
+**[R2, 2026-12-31](evidence/M3-PLAYTEST-02-R2-2026-12-31.md).**
+Capture and preflight use the same `generation_bundle.gd` link inputs.
+Each known native validator gets a separate deep copy of its own record
+and the present records it can read, including indirect and conditional
+dependencies. Keep `LINK_RECORDS` and its tests current when any of
+these reads change. The native QUEST validator retains its field
+projection. Unrecognized script and participant pairs, including derived
+scripts, receive the entire detached packet. This selection applies only
+to validator arguments. It never filters what is stored, read, validated
+locally, checked for compatibility or handed to the restore owners.
+
 **IMP-038 Increment 1.** The [native QUEST contract](SAVE_NATIVE_OWNER_CONTRACT.md#imp-038-native-quest-payload)
 declares source-dependent presence. The decoder enforces the format before
 interpreting participants. Validate local payloads and detached joins under

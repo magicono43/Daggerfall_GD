@@ -101,6 +101,13 @@ directly. The worker writes/closes the candidate, reopens with the archive bound
 compares exact bytes and checks archive integrity. A joined worker is the only
 source of a completion; there is no external completion/retarget API.
 
+**R2, 2026-12-31.** For each present captured record the worker retains
+an independent copy of its first canonical encoding for that job alone.
+Decode the assembled ZIP through the full reader and re-encode each
+decoded payload for exact comparison with that copy. Release these bytes
+with the local validators when encoding returns. No reuse across jobs,
+no trust in a digest alone and no change to staged or committed readback.
+
 CORE rejects lifecycle changes while SAVE publication is pending without adding
 a simulation/input hold. Required-service/readiness loss, provider/character,
 session, DATA ticket or root change rejects precommit work. Shutdown waits for

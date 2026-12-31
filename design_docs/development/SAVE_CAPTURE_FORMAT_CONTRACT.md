@@ -211,6 +211,16 @@ The whole input is bounded before UTF-8 conversion. No object/capability/WeakRef
 NodePath, callable, engine identity, cyclic graph or transient UI state is plain
 durable data. Owner schemas still validate ordinary strings and semantics.
 
+**R2, 2026-12-31.** During a single decode the scanner locates escapes
+and raw control characters with a forward cursor. Only a complete,
+in-limit string ending before either may skip the escape walk. Compare
+decoded keys in both cases. Canonical integers with at most 15 digits
+fit exactly after sign and leading-zero checks. Longer and fractional
+tokens still require exact writer inversion. Derive the floating bound
+from the integer constant to include both endpoints in Godot 4.7.2.
+Each plain-data traversal shares a private ancestor stack and counts
+each occurrence of a shared subtree toward its budget.
+
 JSON keys sort deterministically; integral numbers normalize to exact integers,
 nonintegral numbers use Godot's full-precision round-trip form. The reader
 requires the writer's canonical numeric spelling, rejecting decimal fractions

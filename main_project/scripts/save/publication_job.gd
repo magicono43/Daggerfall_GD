@@ -9,12 +9,7 @@ var path := ""
 var fault := ""
 
 func encode() -> Dictionary:
-	var contracts := {}
-	for id in snapshot.records:
-		var record: Dictionary = snapshot.records[id]
-		var attested: PackedByteArray = Bundle.json_bytes(record.payload)
-		contracts[id] = {"schema":record.schema,"required":record.required,"recovery":record.recovery,"validate":func(value: Dictionary): return {"ok":Bundle.json_bytes(value) == attested}}
-	return Bundle.new().encode(snapshot,contracts,preview)
+	return Bundle.new().encode_captured(snapshot,preview)
 
 func stage() -> Dictionary:
 	if fault == "write": return {"ok":false,"kind":"candidate_write","reason":"Controlled candidate write failure."}

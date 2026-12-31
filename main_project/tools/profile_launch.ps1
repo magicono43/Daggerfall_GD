@@ -13,7 +13,7 @@ param(
     [string]$TitleSeed,
     [ValidateSet('bear-stairs','first-aggro','prop-tables')][string]$EnemyCourse,
     [switch]$MarkHitch,
-    [ValidateSet('smoke','new','overwrite','kills','illness','combined','looted','wardrobe','quick')][string]$SaveCase,
+    [ValidateSet('smoke','new','overwrite','kills','illness','combined','looted','wardrobe','quick','growth')][string]$SaveCase,
     [switch]$WriterOnly,
     [ValidateSet('timeout','overdue','meeting','city','active','terminal','warning','early','decline','pack','changed','pointer')][string]$Opening,
     [ValidateSet('installed','loose')][string]$Gate,
@@ -221,7 +221,7 @@ try {
         $guards+=,[IO.File]::Open($source,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
         if((Get-FileHash -LiteralPath $source).Hash -ine $entry.Value){throw "Launch audit source changed: $($entry.Name)"}
     }
-    $stages=switch ($Stage){ 'created-save'{if($SaveCase -eq 'wardrobe'){@('created-save','created-invalid','created-read','created-empty')}elseif($SaveCase -eq 'combined'){@('created-save','created-read')}else{'created-save'}} 'created-doll'{@('created-doll','created-doll-read')} 'timing'{@('fresh','saved','saved-miss','setup-hit')} 'pair'{@('fresh','saved')} 'title'{@('title-write','title-read')} 'created-fit'{@('created-fit','created-fit-reopen')} 'created-write'{if($WriterOnly){'created-write'}else{@('created-write','created-read')}} 'traits-write'{@('traits-write','traits-read')} 'created-mod'{@('created-mod','created-read')} 'capture'{@('fresh','capture')} 'misses'{@('fresh','saved-miss')} 'setup'{'fresh'} 'cache'{@('cache-seed','cache-hit','cache-fault','cache-recover')} default {$Stage} }
+    $stages=switch ($Stage){ 'created-save'{if($SaveCase -eq 'wardrobe'){@('created-save','created-invalid','created-read','created-empty')}elseif($SaveCase -in 'combined','growth'){@('created-save','created-read')}else{'created-save'}} 'created-doll'{@('created-doll','created-doll-read')} 'timing'{@('fresh','saved','saved-miss','setup-hit')} 'pair'{@('fresh','saved')} 'title'{@('title-write','title-read')} 'created-fit'{@('created-fit','created-fit-reopen')} 'created-write'{if($WriterOnly){'created-write'}else{@('created-write','created-read')}} 'traits-write'{@('traits-write','traits-read')} 'created-mod'{@('created-mod','created-read')} 'capture'{@('fresh','capture')} 'misses'{@('fresh','saved-miss')} 'setup'{'fresh'} 'cache'{@('cache-seed','cache-hit','cache-fault','cache-recover')} default {$Stage} }
     $scripts=@($identity.files.Keys | Where-Object {$_ -like 'scripts\*.gd'} | ForEach-Object {'res://'+$_.Replace('\','/')})
     foreach($course in $stages){
         $caseRoot=$run

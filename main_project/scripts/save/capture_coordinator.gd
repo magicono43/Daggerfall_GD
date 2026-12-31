@@ -577,7 +577,7 @@ func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, reques
 	for id in profile:
 		if not payloads.has(id) or not profile[id].owner.has_method("save_validate_links"): continue
 		if not preload("res://scripts/item/accounting.gd").signature(profile[id].owner,"save_validate_links",1,TYPE_DICTIONARY): return fail("invalid_participant","Invalid native cross-owner validator: "+id)
-		var linked: Variant = profile[id].owner.save_validate_links(Bundle.link_input(id,payloads))
+		var linked: Variant = profile[id].owner.save_validate_links(Bundle.link_input(id,payloads,profile[id].owner))
 		if not linked is Dictionary or linked.get("ok") != true: return fail("invalid_owner_links",("Native owner facts do not agree: "+id+" "+str(linked.get("reason","") if linked is Dictionary else "")).left(2048))
 	if not current(core,origin,target,provider,root,ticket) or core.calendar.capture_payload() != clock: return fail("stale_context","Capture validation retired its context.")
 	for id in profile:

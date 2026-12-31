@@ -62,6 +62,7 @@ func exercise(audit: RefCounted) -> void:
 	course = audit.fixture.save_case
 	checks = audit.checks
 	signature_guard()
+	preload("res://tests/save_transport_checks.gd").grammar(self)
 	rendered = DisplayServer.get_name() != "headless"
 	observations = audit.observations
 	observations.course = course
@@ -122,6 +123,7 @@ func writer() -> bool:
 	await settle()
 	observations.initial = [core.calendar.query(),str(shell.placement.snapshot().position),shell.view.capture_facing(core.gates.session)]
 	observations.idle_memory = OS.get_static_memory_usage()
+	preload("res://tests/save_transport_checks.gd").links(self)
 	var slot := {}
 	for n in (1 if course=="smoke" else 4):
 		if n == 3 and not await branch(): return false
@@ -129,6 +131,9 @@ func writer() -> bool:
 		slot = await save_case(slot if overwrite else {},1 if overwrite else n+1,course=="quick" and n==3)
 		if slot.is_empty(): return false
 	if course=="new" and not await browse(): return false
+	if course=="growth":
+		var live: Dictionary = catalog.selected(slot).reference
+		write(sandbox.path_join("survivor.json"),Bundle.json_bytes({"ref":live,"subject":subject,"state":note_facts()}).get_string_from_utf8())
 	if course in ["combined","wardrobe"] and not await survivor(slot): return false
 	return await movement()
 
@@ -355,6 +360,7 @@ func movement() -> bool:
 
 
 func branch() -> bool:
+	if course=="growth": return change_notes(true)
 	var scope: String = core.gates.session
 	var actors: Array = core.world.population.state.sources.values().filter(func(s): return s.status=="assigned")
 	var thieves := actors.filter(func(s): return s.archetype=="dungeon-thief")
@@ -497,6 +503,7 @@ func restore_case() -> bool:
 	check("fresh load consumed no draws",true,
 		not observations.draws.is_empty()
 		and observations.draws.values().all(func(r): return r.raw_count==0 and r.logical_count==0))
+	if course=="growth": return await restore_notes(ref,saved.state,hold)
 	var current := facts()
 	for id in saved.state:
 		check("fresh "+id,true,Equal.equal_input(saved.state[id],current[id]))
@@ -659,3 +666,47 @@ func rejected_wardrobe(audit: RefCounted) -> void:
 		storage.selected(live.identity).get("reference")==live
 		and FileAccess.get_sha256(storage.root.path_join(live.file))==live.sha256)
 	observations.created_complete = true
+
+# Control only the editor interaction, outside timed publication. The real
+# notebook allocates IDs, clock, place, revision, order and deletion.
+const NOTE_COUNT := 2048
+
+class NoteEditor extends Control:
+	var request := {}
+	func editing(token: Dictionary) -> bool: return token==request
+	func locale() -> String: return "en"
+
+func change_notes(add: bool) -> bool:
+	var journal: RefCounted = core.quests.journal
+	if is_instance_valid(journal.view): return false
+	var editor := NoteEditor.new()
+	journal.view = editor
+	var notes: RefCounted = core.notebook
+	var done := 0
+	for index in NOTE_COUNT:
+		editor.request = {"action":"add" if add else "delete","session":core.gates.session,
+			"character":core.saves.current_character(),"revision":notes.revision,"id":0 if add else index+1}
+		var reply: Dictionary = notes.change(editor,editor.request,"Field note %d — \"west\" near the stone steps."%index)
+		if not reply.ok: break
+		done += 1
+	journal.view = null
+	editor.free()
+	check("owner accepted note changes",NOTE_COUNT,done)
+	return done==NOTE_COUNT
+
+func note_facts() -> Dictionary:
+	return core.notebook.snapshot(core.saves.current_character(),core.player_actor)
+
+func restore_notes(ref: Dictionary, saved: Dictionary, hold: int) -> bool:
+	var restored := note_facts()
+	check("all current notes and order survived",true,restored.notes.size()==NOTE_COUNT and Equal.equal_input(saved,restored))
+	core.gates.release(hold,"save-observe")
+	shell.pause()
+	shell.render()
+	if not result().ok or not change_notes(false): return false
+	var next := await save_case(ref.identity,4)
+	if next.is_empty(): return false
+	var current := note_facts()
+	check("only allocation cursors remain",[NOTE_COUNT,2*NOTE_COUNT,[],[]],[current.last,current.revision,current.notes,current.order])
+	check("no deleted payloads",true,observations.saves.back().sizes["base/notebook.json"]<256)
+	return await movement()
