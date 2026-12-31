@@ -292,16 +292,29 @@ func admit(lease: Dictionary, available: bool) -> void:
 	if available: result = await j.unit.build(self,_loc(),lease,j.area)
 	# Retirement can release the world itself before the next frame.
 	if _ticket.is_empty() or not owns_area(_loc(),lease) or j.phase != "building": return
-	j.phase = "prepared" if result.get("ok",false) else "failed"
-	if j.phase == "failed": j.reason = result.get("reason","Exterior construction failed.")
+	if result.get("ok",false): j.phase = "prepared"
+	else: _reject(j,result.get("reason","Exterior construction failed."))
+
+func _reject(job: Dictionary, reason: String) -> void:
+	# Keep the refusal for required demand. An optional failure can stay
+	# in range indefinitely, even after activation attached the root.
+	job.phase = "failed"
+	job.reason = reason
+	job.erase("started")
+	_release_occurrence(job)
 
 func _drop(id: String) -> void:
 	var j: Dictionary = _jobs[id]
 	if j.phase == "ready": revision += 1
 	_jobs.erase(id)
+	_release_occurrence(j)
+
+func _release_occurrence(j: Dictionary) -> void:
 	if j.has("unit"): j.unit.close()
-	if j.area.kind == "settlement":
-		if not _jobs.values().any(func(other: Dictionary): return other.area.version == j.area.version): _shared.erase(j.area.version)
+	if j.area.kind == "settlement" and _shared.has(j.area.version):
+		for other: Dictionary in _jobs.values():
+			if other.phase != "failed" and other.area.version == j.area.version: return
+		_shared.erase(j.area.version)
 
 func _apply(demand: Dictionary, prune: bool) -> Dictionary:
 	if not _valid(): return _error("Stale exterior assignment.")
@@ -358,8 +371,7 @@ func _apply(demand: Dictionary, prune: bool) -> Dictionary:
 				if not _valid() or not _jobs.has(id): return _error("Assignment changed during construction.")
 			if job.phase == "prepared":
 				if not owns_area(_loc(),job.lease) or not job.unit.activate(_loc().area_root(_ticket)):
-					job.phase = "failed"
-					job.reason = "Unregistered live geometry."
+					_reject(job,"Unregistered live geometry.")
 				else:
 					job.phase = "ready"
 					revision += 1

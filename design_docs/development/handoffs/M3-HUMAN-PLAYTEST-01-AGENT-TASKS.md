@@ -1,16 +1,12 @@
 # M3 human playtest 01 · Agent assignments
 
-December 28, 2026 · Repository reviewed at `db48f667` · **13 assignments covering 18 player observations. Assignments A through L are complete. M awaits player review.** The numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). [M3 stays open for playtesting](../MILESTONES.md#m3) and M4 is on hold.
+**First playtest list closed December 30, 2026 EST.** The user accepted all 13 assignments covering 18 player observations through `360051b3`. [M3 stays open for further human testing](../MILESTONES.md#m3) and M4 is on hold.
 
-## How to assign the work
+## Completed assignments
 
-Give one agent one letter and the shared rules below. Use the original item numbers in results. Each checkbox is independently reviewable. Copy this instruction and substitute the letter you want.
+The December 28 review used `db48f667`. Numbers refer to the original report. Item 14 is split into entrance (a), focus (b), note editor (c), camera (d) and door visibility (e). The prompts and shared rules below document this pass. Track new observations in a separate list.
 
-```text
-Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follow the shared rules and carry out assignment M only. Check current code and evidence first. Fix confirmed in-scope defects and implement the requested changes for that assignment. Preserve investigation-only limits. End with focused verification, a mod support review and a short manual retest.
-```
-
-| Order | Assignment | Reports | First decision |
+| Status | Assignment | Reports | Findings and evidence |
 | --- | --- | --- | --- |
 | Complete | [A · Enemy frame drops](#a-enemy-frame-drops) | 2, 17 | Matched baselines available |
 | Complete | [B · Ground pursuit](#b-ground-pursuit) | 18 | See the room and hit response traces |
@@ -24,9 +20,7 @@ Read design_docs/development/handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md. Follo
 | Complete | [J · Parchment and skill text](#j-parchment-and-skill-text) | 6, 7 | [Fitting Info and seven-pixel skill rows](../evidence/M3-PLAYTEST-01-J-2026-12-30.md) |
 | Complete | [K · Book reader](#k-book-reader) | 10 | [Continuous stock reader, illustrated flow and optional pages](../evidence/M3-PLAYTEST-01-K-2026-12-30.md) |
 | Complete | [L · Paperdoll background](#l-paperdoll-background) | 12 | [Geographic default and doorway comparison](../evidence/M3-PLAYTEST-01-L-2026-12-30.md) |
-| Review | [M · Two UI removals](#m-two-ui-removals) | 11, 15 | [Targeted checks and player retests](../evidence/M3-PLAYTEST-01-M-2026-12-30.md) |
-
-**Coordination.** M is the last assignment in this list. Preserve L’s geographic backgrounds, K’s reader, G’s focus behavior and F’s shortcut handling. Serialize timing, desktop focus and rendered input.
+| Complete | [M · Two UI removals](#m-two-ui-removals) | 11, 15 | [Targeted checks and player retests](../evidence/M3-PLAYTEST-01-M-2026-12-30.md) |
 
 ### Shared rules for every assignment
 
@@ -178,7 +172,7 @@ notebook rejects declared text-only v1 saves.
 
 [Standalone implementation prompt for Assignment M](M3-PLAYTEST-01-M-TWO-UI-REMOVALS-PROMPT.md)
 
-[Implementation and focused evidence](../evidence/M3-PLAYTEST-01-M-2026-12-30.md) are ready for player review. Both checkboxes below await user acceptance.
+**User confirmed Assignment M complete on December 30, 2026 EST through `360051b3`.** See the [implementation and focused evidence](../evidence/M3-PLAYTEST-01-M-2026-12-30.md).
 
-- [ ] **11 · Blank empty spellbook.** `ui/spellbook_view.gd` draws `messages.empty` for an empty list. Leave that area blank in stock. Preserve the localization key for overrides, nonempty selection, real cost and error text. Open with zero, then one learned spell. Check keyboard focus and dismissal in `physical_spellbook_cases.gd`.
-- [ ] **15 · Remove “Vitals and effects” from Pause.** Remove its button and obsolete navigation slot from the pause branch in `session/session_shell.gd`. Preserve the vitals service, HUD, active-effect detail and status paths. Check Pause and Resume, save/load access and focus order with and without an active effect. Extend `ph_status_cases.gd` where appropriate.
+- [x] **11 · Blank empty spellbook.** The stock selector leaves the details area blank when no spells are listed. Mods can still supply `messages.empty`. Populated selection, costs and refusals remain available.
+- [x] **15 · Remove “Vitals and effects” from Pause.** The Pause menu omits the button. Status and the Labeled HUD retain their existing routes to details.

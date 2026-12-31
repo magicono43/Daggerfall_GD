@@ -56,7 +56,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage.begins_with("terrain-"):
 		terrain = load("res://tests/terrain_cases.gd").new()
 		if not terrain.install(self): return result()
-	if stage=="town-placed-quest-read" or stage.begins_with("area-") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-world-read","town-world-grab","town-world-guard","town-world-many","town-world-away","town-world-picked","town-world-expire","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","rdb-changed","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-book-read","town-placed-read","town-crowd-mod-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
+	if stage=="town-placed-quest-read" or stage.begins_with("area-") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-world-read","town-world-grab","town-world-guard","town-world-many","town-world-away","town-world-picked","town-world-expire","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","rdb-changed","town-auto-read","town-map-read","town-map-mod-read","town-night","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-book-read","town-placed-read","town-crowd-mod-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
 	if stage=="rdb-gate" and FileAccess.file_exists(sandbox.path_join("quest-sites")):
@@ -84,6 +84,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			check("street content setup",true,load("res://tests/civilian_mod_cases.gd").install(self))
 		elif seasonal!="":
 			check("seasonal content setup",true,load("res://tests/seasonal_cases.gd").install(self))
+		elif stage=="town-night":
+			var snapshot: bool = load("res://tests/town_night_cases.gd").variant(self) in ["snapshot","snapshot-edge"]
+			check("compatible street source","town-night-snapshot" if snapshot else "town-night-writer",case_mode)
+			if result().ok: check("schedule fixture",true,load("res://tests/town_night_cases.gd").install_schedule(self))
 		elif stage.begins_with("town-fast"):
 			check("travel content setup",true,load("res://tests/fast_travel_cases.gd").install(self))
 		else:
@@ -164,6 +168,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	if stage in ["origin-review","origin-areas-review","origin-areas-invalid"] and not origin_cases.recover(self): return result()
 	if stage == "book-info-mod" and not preload("res://tests/reading_inventory_cases.gd").repair_info(self): return result()
+	if stage=="town-night" and not load("res://tests/town_night_cases.gd").recover_schedule(self): return result()
 	if stage == "terrain-review" and not terrain.recover(self): return result()
 	if stage == "origin-slopes-mod" and not load("res://tests/terrain_slope_cases.gd").repair(self): return result()
 	if seasonal=="invalid":
@@ -187,7 +192,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	shell.synchronize_startup()
 	# These non-interactive courses send viewport input. A background launch
 	# can start unfocused. Simulate one focus return before the session starts.
-	if rendered and (stage.begins_with("book-") or stage in ["discovery-stock","area-map","town-map","town-map-read","town-crowd-walk"] or FileAccess.file_exists(sandbox.path_join("quest-knowledge")) or FileAccess.file_exists(sandbox.path_join("work"))):
+	if rendered and (stage.begins_with("book-") or stage in ["discovery-stock","area-map","town-map","town-map-read","town-crowd-walk","town-night"] or FileAccess.file_exists(sandbox.path_join("quest-knowledge")) or FileAccess.file_exists(sandbox.path_join("work"))):
 		observations.focus_return = shell._focus_hold!=0
 		if shell._focus_hold!=0: shell.focus_changed(true)
 	if stage.begins_with("town-"):
@@ -202,6 +207,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("repaired custom frame remains selected","classic-scenery-504-1",active.point_query("av.world-presentation",profile).get("profile",""))
 		check("rejected reload retains active ticket",true,prior>0 and not active.prepare(host.controller.mods,false).ok and active.content_ticket()==prior)
 		return result()
+	if stage=="town-night" and not load("res://tests/town_night_cases.gd").published_schedule(self): return result()
 	if stage=="town-map-invalid":
 		load("res://tests/map_mod_cases.gd").new().providers(self)
 		return result()
@@ -287,7 +293,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		await frames(6)
 		check("book Load",true,core.snapshot().ready)
 		if core.snapshot().ready: check("restored reader",true,await load("res://tests/book_reader_cases.gd").new().books(self))
-	elif stage=="town-placed-quest-read" or (stage.begins_with("area-") and stage != "area-policy") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-world-read","town-world-grab","town-world-guard","town-world-many","town-world-away","town-world-picked","town-world-expire","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-book-read","town-placed-read","town-crowd-mod-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
+	elif stage=="town-placed-quest-read" or (stage.begins_with("area-") and stage != "area-policy") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-world-read","town-world-grab","town-world-guard","town-world-many","town-world-away","town-world-picked","town-world-expire","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","town-auto-read","town-map-read","town-map-mod-read","town-night","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-book-read","town-placed-read","town-crowd-mod-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
 		var restore_started := Time.get_ticks_usec()
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
@@ -724,6 +730,9 @@ func _play() -> void:
 		if seasonal!="":
 			await load("res://tests/seasonal_cases.gd").new().outside(self,false)
 			return
+		if stage == "town-night-writer":
+			await load("res://tests/town_night_cases.gd").new().writer(self)
+			return
 		if stage.begins_with("town-fast"):
 			await load("res://tests/fast_travel_cases.gd").new().outside(self,false)
 			return
@@ -1125,7 +1134,7 @@ func _save(label: String) -> bool:
 				invalid.traversal[field] = 2 if field == "serial" else "wrong"
 				check("reject forged traversal "+field,false,core.world.save_validate(invalid).ok)
 		if stage.begins_with("town-"):
-			var town := "Crossroads" if case_mode in ["town-mod","town-loose"] else ("Burgley" if case_mode in ["town-auto","town-map-mod","town-fast-writer","town-fast-mod"] else "Gothway Garden")
+			var town := "Crossroads" if case_mode in ["town-mod","town-loose"] else ("Burgley" if case_mode in ["town-auto","town-map-mod","town-fast-writer","town-fast-mod","town-night-writer"] else "Gothway Garden")
 			if stage in ["town-world-read","town-world-many"] and label=="outside": town = "Privateer's Hold"
 			if seasonal!="": town = "Gothway Garden"
 			check("public save label "+label,town,captured.labels.known_location)
@@ -1190,6 +1199,9 @@ func history_trim(state: Dictionary) -> void:
 		state.maps.erase(oldest)
 
 func _reader() -> void:
+	if stage=="town-night" and case_mode=="town-night-snapshot":
+		await load("res://tests/town_night_cases.gd").new().snapshot(self,expected.outside.identity)
+		return
 	if stage in ["rdb-actions","rdb-strike"] and expected.has("rdb-read"): expected[stage] = expected["rdb-read"]
 	if stage == "rdb-markers": expected[stage] = expected["rdb-read"]
 	if stage in ["rdb-markers-mod","rdb-markers-repair"]: expected[stage] = expected["rdb-markers-read"]
@@ -1335,6 +1347,9 @@ func _reader() -> void:
 			return
 		if seasonal!="":
 			if result().ok: await load("res://tests/seasonal_cases.gd").new().outside(self,true)
+			return
+		if stage == "town-night":
+			if result().ok: await load("res://tests/town_night_cases.gd").new().street(self)
 			return
 		if stage.begins_with("town-fast"):
 			if result().ok: await load("res://tests/fast_travel_cases.gd").new().outside(self,true)

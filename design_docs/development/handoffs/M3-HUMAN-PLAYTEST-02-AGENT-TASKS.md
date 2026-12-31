@@ -1,0 +1,219 @@
+# M3 human playtest 02 · Agent assignments
+
+**Open · December 30, 2026 EST.** These 23 assignments cover the player’s 19 numbered observations (19–37). Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
+
+**Start with N and O.** N has a timestamped crash. O blocks ordinary movement on multiple staircases. Capture the town baseline before changing rendering. If N needs more evidence, proceed with O and the independent investigations while keeping N open.
+
+## Assignment queue
+
+Priorities are recommendations. Each row links to one agent assignment. Suffixes split a report across symptoms so evidence for one cannot close the others. **First** covers the crash and blocked movement. **High** covers costly stalls, traversal and gameplay. **Check** means establish the behavior before deciding on a fix. **Polish** covers presentation and interaction.
+
+| Status | Priority | Assignment | Reports | Expected result |
+| --- | --- | --- | --- | --- |
+| Open | First | [N · Nighttime town crash](#n-nighttime-town-crash) | 37 | Isolate the fatal failure before tuning the town. |
+| Open | First | [O · Blocked stair descent](#o-blocked-stair-descent) | 20 | Restore walking and running down every reported flight. |
+| Open | High | [P · Town arrival and walking hitches](#p-town-arrival-and-walking-hitches) | 31a, 31b | Measure the two stalls separately and fix confirmed costs. |
+| Open | High | [Q · Inn exit and tree pop-in](#q-inn-exit-and-tree-pop-in) | 36 | Keep the return to a town playable and visually continuous. |
+| Open | High | [R · Save time and size](#r-save-time-and-size) | 27 | Separate save growth from slot and menu overhead. |
+| Open | High | [S · Outdoor water and shorelines](#s-outdoor-water-and-shorelines) | 19 | Make real water affect traversal at the correct depth. |
+| Open | High | [T · Potion identity and remote use](#t-potion-identity-and-remote-use) | 21a | Show potion names and allow drinking directly from loot. |
+| Open | High | [U · Contextual loot actions](#u-contextual-loot-actions) | 22 | Let Equip collect gold and route other items by context. |
+| Open | High | [V · Levitation controls](#v-levitation-controls) | 21b | Check unwanted ascent and slow directional flight. |
+| Open | Check | [W · Potion loot odds](#w-potion-loot-odds) | 21c | Verify humans and imps before changing drop rates. |
+| Open | High | [X · Armed enemy damage](#x-armed-enemy-damage) | 26 | Check regular orcs and the shared weapon attack path. |
+| Open | High | [Y · Status always opens the messages](#y-status-always-opens-the-messages) | 25a | Make H consistent with or without disclosed effects. |
+| Open | High | [Z · Disease visibility and spell icons](#z-disease-visibility-and-spell-icons) | 25b, 25c | Hide diseases by default and show meaningful spell art. |
+| Open | High | [AA · Stomach Rot and available cures](#aa-stomach-rot-and-available-cures) | 25d, 25e | Verify the health rule and real player access to cures. |
+| Open | Polish | [AB · Use Magic Item window](#ab-use-magic-item-window) | 24 | Match the DFU picker and preserve real quick use. |
+| Open | Check | [AC · Swing and miss audio](#ac-swing-and-miss-audio) | 23 | Find out whether the static is in the source or playback. |
+| Open | Check | [AD · Exterior music and loop timing](#ad-exterior-music-and-loop-timing) | 28a, 28b | Check the PH boundary and measure silence independently. |
+| Open | Polish | [AE · Outdoor fog and nighttime trees](#ae-outdoor-fog-and-nighttime-trees) | 29, 33 | Match distance haze and foliage brightness independently. |
+| Open | Polish | [AF · World Map opening and controls](#af-world-map-opening-and-controls) | 30a, 30b, 32a | Restore the overview and markers, and fix pointer feedback on both maps. |
+| Open | Polish | [AG · Settlement Local Map tiles](#ag-settlement-local-map-tiles) | 32b | Identify and remove incorrect light-brown wet areas. |
+| Open | Polish | [AH · Fast travel quote and blackout](#ah-fast-travel-quote-and-blackout) | 30c, 30d | Simplify the quote and use a plain black transition. |
+| Open | Check | [AI · Tavern NPC animation](#ai-tavern-npc-animation) | 34 | Establish which placed people should animate. |
+| Open | Check | [AJ · Innkeeper interaction](#aj-innkeeper-interaction) | 35 | Make current service availability clear and keep rentals in M4. |
+
+## How to assign the work
+
+For a fresh chat, replace N with the chosen letter in this request.
+
+> Review the current repository and handle Assignment N from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
+
+- **Town work.** N, P and Q can reuse one documented town, date, camera and hardware setup. Preserve independent results for the crash, arrival, walking and inn return. Capture timings before AE or AH changes presentation. Do not overlap measurements.
+- **Shared code.** Coordinate O and S around movement. Start T before U and AB to settle potion identity and remote use. V can use a known cast independently. Coordinate Y and Z on Status and HUD access. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
+- **Player decisions.** H always opens the Status messages. Stock disease icons stay hidden and mods may show disclosed ones. Paid temple treatment and room rentals stay in M4. The default World Map gets outlined location pixels. Preserve these decisions even where older evidence or DFU settings differ.
+
+## Shared rules for every assignment
+
+1. **Review current work first.** Check Git status, diffs, history, [AGENTS.md](../../../AGENTS.md), relevant [specifications](../../indexes/README.md), [decisions](../../design/GAMEPLAY_DECISIONS.md), owner contracts and later fixes. Use the relevant repository skills for [regressions](../../../.agents/skills/diagnose-regression/SKILL.md), [performance](../../../.agents/skills/review-performance/SKILL.md), [DFU traces](../../../.agents/skills/trace-dfu-behavior/SKILL.md) and [UI comparisons](../../../.agents/skills/fast-ui-polish/SKILL.md). Paths like `move/…` start under `main_project/scripts/`, case files under `main_project/tests/`, and runner names under `main_project/tools/`. DFU refers to the [pinned source](../../../reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/). Keep references and classic data read-only.
+2. **Trace before changing behavior.** Reproduce the observation, check the real trigger, owner, consumer and rejection path, and compare the applicable DFU source, assets and approved differences. Investigations may conclude “matches” or “inconclusive.” Give evidence and the smallest missing check. Fix demonstrated defects. For requested changes implement the specified default, keep optional behavior replaceable and update affected decisions, tests and contracts with history intact. Ask before changing material gameplay or milestone scope beyond direction.
+3. **Integrate into play.** Use Godot 4.7.2 on Windows first. Build a short disposable setup at the stair, corpse, shore, town or inn as needed. Exercise normal input and production owners from there. **No full PH walkthrough.** Fixtures can arrange state, but the repaired route must work in ordinary play. Never use the player’s live saves or settings as test targets. Preserve [state lifetime](../STATE_LIFETIME_POLICY.md), owner boundaries, validation, RNG, save coherence and release.
+4. **Keep checks targeted.** Follow [verification and evidence](../TARGETED_VERIFICATION.md). Named cases and selectors below are suggestions for finding a small test. Bare `town-*` and `quick-*` selectors refer to `verify_ph_crossing.ps1 -Focus`. Check current parameters and setup first. Reuse still-valid evidence with its limits. Run independent headless and rendered checks as applicable and separate-process restores for persistence. Add focused coverage for escaped regressions, including failure or retry where relevant. Comprehensive qualification, broad sweeps, PH-25 and Windows exports remain deferred, awaiting explicit user instruction and authorization.
+5. **Measure costs where relevant.** For recurring or expensive work, establish a matched baseline before edits. Compare identical state, workload, settings, cache warmth and content. Report attempts, frame times in ms including spikes, work counts, resource growth, readiness and time until input works. Separate worker, main-thread, rendering and waiting costs where measurable. Verify the fix with probes off and check for costs shifted to startup or first use. Keep gameplay, visibility and interactions intact. For a [play hitch](../PERFORMANCE_ENGINEERING.md#investigate-a-hitch-in-ordinary-play), the optional `--profile-play` path uses ordinary settings and saves. Isolate the profile first. F6 marks the hitch, then allow four draws and use F5 to write if available. A crash may leave no profile.
+6. **Check player-facing results.** Trace DFU entry through dismissal, actual resources, wording, sounds, timing, commands and focus. Compare settled stock renders at like scale with available references and source measurements. Test pointer, keyboard and controller paths where applicable. State what remains visually or audibly unverified.
+7. **Finish with a [mod support review](../../../.agents/skills/review-mod-support/SKILL.md).** Keep public IDs stable, defaults localized and policies replaceable. Follow a relevant installed override and loose winner through validation, actual use, rejection, fallback and restore where applicable. Repair in-scope gaps. Report each observation separately with reproduction, evidence, before/after outcome, residual risks, mod findings and a short player retest. Link the evidence here, check documentation and follow [cleanup](../RUN_ARTIFACT_CLEANUP.md#default-retention-policy) for exact new output roots. Leave changes uncommitted and acceptance to the player.
+
+## N Nighttime town crash
+
+[Standalone implementation prompt for Assignment N](M3-PLAYTEST-02-N-NIGHTTIME-TOWN-CRASH-PROMPT.md)
+
+[Investigation, targeted repair and reusable Burgley route for P/Q](../evidence/M3-PLAYTEST-02-N-2026-12-30.md). A copied outdoor save reproduced device loss and the terminal crash on a different view. The worst gap likely predates terrain turnover. Avoid repeating the rendered edge test. Fixed a separate street cleanup defect. The original trigger remains open.
+
+- [ ] **37 · Investigate.** While facing a lamp post during the nighttime town visit, the player saw about 15 seconds of intermittent hangs, then the game closed. Preserve the first error and inspect resource lifetime before changing anything. The settlement and exact lamp are unknown.
+
+**Incident evidence.** The local Windows log closest to the report starts at 22:37:54 UTC on December 30 with official Godot 4.7.2 and an empty enabled-mod list. At **7:32:19 PM EST on December 30, 2026** (00:32:19 UTC, December 31), D3D12 `texture_create` reports `CreateResource failed with error 0x887a0005` at `rendering_device_driver_d3d12.cpp:1404`. Invalid texture/RID errors and signal 11 follow in that second. The first script stack runs through `startup/startup_shell.gd:438`, `session/session_shell.gd:2464` and `show_language_settings` at `startup/startup_shell.gd:714`.
+
+At that line the current code creates an `OptionButton`. The session renderer can append language controls whenever a presentation provider exists. Check what triggered the redraw and whether the device had already failed before that request. The stack does not establish that the player opened Settings or that the lamp caused the crash.
+
+A private, ignored copy survives log rotation at `main_project/tests/.checks/m3-playtest-02-37-20261230-193219/Player.log` (SHA-256 `10C65C21053E2A060CD307474DA6CAB788C774D09540857AD7A8032A05A35CB7`). Preserve it as unique evidence. Do not commit it or depend on it being present on another machine.
+
+**Check.** Start from a disposable night arrival. Compare standing still facing toward/away from an active lamp, crossing the same boundary, and a daylight control. Inspect `loc/location_assembly.gd::_placed_flats` (archive 210 lights), `time/exterior_climate.gd`, UI rebuilds, resource creation/retirement and CPU/render waits. The logged session lasted nearly two hours. Check for growth over a few representative transitions against a fresh session, without forcing repeated crashes or changing drivers. Distinguish a game-side defect from an unresolved engine/device failure. If unresolved, document the first error, the shortest route tried and which measurement would distinguish the remaining causes. A clean short run alone cannot close this.
+
+## O Blocked stair descent
+
+- [ ] **20 · Repair.** Reproduce from the top of the first rat-room stairs, the descent toward the first thief and both flights by the branch with two humans in adjacent rooms. Record actual block, pose, lane and direction for each. Verify the first tread and every subsequent tread without jumping, then reverse the route.
+
+**Trace.** Follow `move/ground_coordinator.gd::physics_step` into `move/placement_authority.gd` ground following and step routes. Capture the first rejected sweep, contact normal, clearance, floor support and resulting motion. Compare low and high ceilings. Check history around [the outdoor slope work](../evidence/M3-PLAYTEST-01-D-2026-12-29.md) before attributing a regression.
+
+**Check.** Extend `ph_stair_feel_cases.gd` and `source_stair_cases.gd` using real stair geometry (`verify_ph_stair_feel.ps1 -Route stairs`). Cover walk/run, centered and offset approaches, ascent, a genuine drop, a blocked ceiling and an outdoor descent control. Keep headroom, wall, ledge, landing and slope protections. Reject a per-stair exception or global snap increase.
+
+## P Town arrival and walking hitches
+
+- [ ] **31a · Arrival.** Recreate a medium-sized town at night through real fast travel. Measure the reported 3–4 seconds of low FPS after the loading screen. Timestamp travel commitment, exterior readiness, first visible draw, first accepted movement and stable play.
+- [ ] **31b · Walking.** Start already settled in that town. Trace the reported roughly two-second drops along a short repeatable walk. Mark the actual block, terrain cell and map-pixel crossings. Include a stationary turn and the same stretch again. Report occurrences per attempt and whether new content or a timed update coincided.
+
+**Trace and check.** Start with `world/arrival_crossing.gd`, `world/exterior_residency.gd`, `world/terrain_window.gd`, `loc/location_assembly.gd`, `npc/civilian_population.gd` and `av/civilian_visuals.gd`. Separate job waits, scene attachment, texture uploads, collisions, lights and population even at night. Use `fast_travel_cases.gd` and `exterior_area_cases.gd` (`town-fast-live`, `town-walk`). Compare cold and warm passes and one matched day control. Preserve arrivals, doors, residents and interactions. Share the route and measurements with Q. [Earlier location evidence](../evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md) predates this session.
+
+## Q Inn exit and tree pop-in
+
+- [ ] **36 · Investigate both symptoms.** Start just inside a working inn, exit through its door and measure the reported 4–5 second slowdown. Capture frames from the first exterior draw through nearby and distant tree visibility. Compare the same pose before entry, after exit and on a repeat visit.
+
+**Trace and check.** Compare P’s already-resident route with indoor retirement, `world/exterior_residency.gd`, `av/terrain_display.gd`, `av/terrain_foliage.gd` and billboard publication. Count retained, rebuilt and late resources, including lights and civilians. Distinguish a valid distance cutoff from missing or late trees. Extend `exterior_retirement_cases.gd` with the real door (`town-door`, `town-return`). Check placement, collision, clock, seasonal selection, restored interaction and bounded resources on another crossing. Verify both stall duration and visible pop-in again after any shared repair.
+
+## R Save time and size
+
+- [ ] **27 · Investigate.** The fourth save for “World Map Tester” felt slow after many PH kills and a disease. Use a disposable equivalent. Compare saves one through four of the same state in new slots versus one reused slot. Then vary kills and remaining loot, disease, and both together at a matched slot count.
+
+**Trace and check.** Time request, thumbnail, owner capture, validation, encoding, disk publication, slot probing and return to input separately in `save/capture_coordinator.gd`, `save/generation_bundle.gd` and `save/bundle_probe.gd`. Compare bytes and counts by owner, current generation, retained recovery files and transient work. Check [payload evidence](../evidence/IMP-038-1-PAYLOADS-2026-12-27.md), `save_slot_cases.gd` and `save_generation_cases.gd`. Restore an affected generation in a fresh process. Verify unique corpses, loot, illness and deadlines, and that failed publication leaves the prior save usable. Preserve valid facts and atomic recovery. Identify excess retained work before proposing any format change.
+
+## S Outdoor water and shorelines
+
+- [ ] **19 · Investigate.** The player could walk across apparent exterior water. Locate a reproducible example in the open world and check a settlement water tile separately. Identify terrain data, ground height, water plane, depth, visual tile and any bridge, shallow ford or decorative wet surface first.
+
+**Trace and check.** Follow `world/terrain_cell.gd`, the RMB ground in `loc/location_assembly.gd`, `move/placement_authority.gd::traversal_water_context` and `move/traversal_motor.gd::inspect` through the actual body. Compare the [existing lake check](../evidence/IMP-057-3-PUBLICATION-2026-12-22.md) with `player_water_policy_cases.gd` and `magic_water_cases.gd`. Verify dry → shallow → deep → shore, a seam or rebase, water walking on/off and restore in water. Fix missing data, publication, detection or presentation at its source. Preserve supported surface swimming, dry roads and bridges. Document any deeper swimming feature outside the current contract.
+
+## T Potion identity and remote use
+
+- [ ] **21a · Change.** Start with a potion on an archer corpse. Stock ordinary potions should show their proper localized identity without identification and work from an eligible remote inventory. Check found, bought or created and already-held examples, including an existing unknown potion after load. Keep identification rules replaceable. Preserve separate enchanted-item rules, including use while unidentified, and ingredient, recipe and drug behavior.
+
+**Trace and check.** Compare DFU `DaggerfallInventoryWindow` remote selection, `UseItem` and `DrinkPotion` with `item/construction_owner.gd::resolve_use`, `data/alchemy.gd`, `magic/potion_use.gd`, inventory and quick-use eligibility. The remote allowlist and dose policy are separate checks. Follow the [retrieval contract](../WORLD_RETRIEVAL_CONTRACT.md) and `move/world_interaction.gd`. Apply the effect once and consume one dose from its true owner, including the last dose, with correct empty-pile cleanup. Check stale/closed access, reserved or forbidden stock, failed effect, retry, refresh and restore. No free purchases, implicit transfer through a full pack or extra consumption. Compare the same carried dose via inventory and quick use.
+
+## U Contextual loot actions
+
+- [ ] **22 · Change.** Equip on corpse gold currently says “Take this item before equipping it.” Match the normal gold pickup result in Equip and Remove. Trace DFU remote action ordering, including gold before equipment checks, and write a small action table for gold, real gear, consumables and non-equippable goods under Equip, Remove, Use and Info. Correct demonstrated mismatches.
+
+**Trace and check.** Work from `ui/inventory_view.gd` through `move/world_interaction.gd` (`equip_from_loot`, `retrieve_before_equip`), ITEM custody and the normal currency owner. Reuse T’s remote guards. Verify one stack, last stack, failed or stale request, restricted source, real equipment with slot constraints and an Info click. Count value, transfer, message and pickup cue once, refresh both panes and verify persistence. Keep modded restrictions effective and unrelated equipment failures informative.
+
+## V Levitation controls
+
+- [ ] **21b · Investigate.** The player thinks the drink caused continuous ascent. Confirm the actual effect before changing movement. Use a known levitation potion and the same effect from a cast. Inspect input held across the inventory closing frame, camera pitch, Jump/Crouch release and any inherited velocity.
+
+**Trace and check.** Compare pinned `LevitateMotor.cs` with `magic/traversal.gd` and `move/traversal_motor.gd::intent`. In a short room with floor and ceiling, measure no-input height, forward speed looking level/up/down, strafe, intentional ascent/descent, release, obstruction and expiry back to gravity. Extend `magic_traversal_cases.gd` (`verify_magic_traversal.ps1 -Stage basic`). Preserve intentional pitch control, duration, collision, fall handling and replaceable speed. Exercise remote drinking after T if available.
+
+## W Potion loot odds
+
+- [ ] **21c · Audit.** Two humans and one imp in one PH run had potions. Identify the actual enemy loot keys and distinguish carried equipment, guaranteed items, generated treasure and extra rolls. Compare DFU eligibility and per-roll odds with the resolved stock tables, including whether an imp can drop a potion at all.
+
+**Trace and check.** Use `item/loot_assignment.gd`, `data/magic_loot.gd`, `rule/loot_formulas.gd`, `ph_population_loot_cases.gd`, `ph_loot_samples.gd` and `loot_assignment_cases.gd`. Report expected chance per enemy and doses conditional on a drop, with a bounded matched-seed check and a real corpse inspection. Check duplicate generation on revisit/load and a table override. Preserve deterministic draw order. Three finds alone justify no rate reduction.
+
+## X Armed enemy damage
+
+- [ ] **26 · Investigate.** Stage a regular orc against a fixed defender. Compare the same orc with no weapon, a weaker one and a stronger one, another weapon user and a natural-only control. Trace the shared path for all eligible enemy families. Record the exact type, weapon, stats, difficulty, target armor, hit and applied HP change.
+
+**Trace and check.** `combat/physical_settlement.gd` calls `Rule.prefer_natural`. Inspect `combat/physical_numeric.gd`, `combat/enemy_attacks.gd` and their DFU equivalents. Distinguish source selection from added damage, legitimate multiple strikes, attack frequency, bonuses, mitigation and poison ticks. Prove one settlement per legitimate hit with fixed rolls in `physical_settlement_cases.gd` and a live attack. Check a modded source preference. Correct only demonstrated errors, preserving approved multi-hit cases and balance.
+
+## Y Status always opens the messages
+
+- [ ] **25a · Change.** With Stomach Rot active the player got Vitals. `session/session_shell.gd::open_status` currently chooses `vitals_details` when there are disclosed groups. Stock Status must always open the normal DFU summary → health → dismiss chain, including H, a remap and controller. Preserve the character sheet Health shortcut and named symptoms when known.
+
+**Trace and check.** Update [Status](../STATUS_INFO_CONTRACT.md), [input defaults](../INPUT_DEFAULTS.md), [HUD](../../../main_project/scripts/ui/GAMEPLAY_HUD.md), [Vitals](../../../main_project/scripts/char/VITALS_VIEW.md) and affected checks to reflect the change to [M’s accepted routing](../evidence/M3-PLAYTEST-01-M-2026-12-30.md). Keep Pause free of Vitals. Keep exact values and full effect details reachable in both Labeled and Minimal through a separate accessible route. Preserve passive indicators, selected providers and an opt-in details-first path. Resolve any new binding or UI decision against current contracts before adding it.
+
+Use `session/status_info.gd`, `ui/status_view.gd`, `ph_status_cases.gd`, `magic_seven_cases.gd` and affected HUD/resource checks. Exercise empty, incubating, disclosed disease, ordinary spell and mixed states. Check input echo, long health text, closing, focus, token release and no action leaking into play. Z must not determine which screen H opens.
+
+## Z Disease visibility and spell icons
+
+- [ ] **25b · Confirmed default.** The player corrected the original note. Hide disease icons on the stock HUD, as in DFU’s `StomachRot.cs` (`ShowSpellIcon = false`). Let mods opt disclosed diseases into the HUD. Preserve illness notices, diagnosis in Status, details permitted by knowledge rules, progression and cure. Never reveal incubation through icons, tooltips or overflow counts. Leave poison rules independent.
+- [ ] **25c · Repair.** Trace the yellow diamonds to their sources. Resolve proper icons for eligible active spells and item effects from actual definitions and approved assets. Use an appropriate fallback for genuinely unavailable art and distinguish expiry highlighting from placeholder art.
+
+**Trace and check.** Follow `magic/conditions.gd::disclosed_effects` (including empty icon keys), `char/vitals_view.gd` and `ui/gameplay_hud.gd`. Compare DFU `HUDActiveSpells` and [existing icon evidence](../evidence/IMP-058-DELIVERY-2026-12-28.md). Extend `ph_hud_cases.gd` and `magic_seven_cases.gd` with a real cast, mixed effects, opt-in disease, missing/overridden icon, overflow, expiry, cure and restore. Check both HUD layouts and Y’s routing independently. Keep visuals separate from live effect lifetime.
+
+## AA Stomach Rot and available cures
+
+- [ ] **25d · Verify.** The player saw current HP fall without losing maximum HP. DFU `DiseaseEffect.cs` calls `DecreaseHealth` for HEA. The stock `disease-stomach-rot` profile in `main_project/content/magic/condition_profiles.json` specifies a 1–5 health roll. Check the actual current and maximum pools before and after a controlled day boundary, across rest or travel, after restore and after cure. If current-health damage matches, record that outcome and leave maximum HP alone.
+- [ ] **25e · Audit and repair existing paths.** For disease and poison separately, identify a genuinely obtainable stock cure, if any, then acquire and use it from the normal interface. Check resolved spells, consumables, targeting, failure, consumption and next scheduled tick. A registered `magic.condition-cure-disease` or `magic.condition-cure-poison` effect alone proves no player access. Document a short route or the precise missing provider.
+
+Use [disease evidence](../evidence/DISEASE-STATUS-2026-12-19.md), [condition rules](../MAGIC_CONDITIONS_CONTRACT.md), `condition_disease_cases.gd`, `disease_profile_cases.gd` and `magic_conditions_cases.gd`. Verify cure stops future harm without silently refunding prior damage. Report absent content separately. **Paid temple disease treatment stays in M4** under [IMP-046](../tasks/IMP-046.md). Do not add a free cure or assume temple poison treatment.
+
+## AB Use Magic Item window
+
+- [ ] **24 · Change.** Compare the open, populated, selected, scrolling and empty states of `DaggerfallUseMagicItemWindow` and `DaggerfallListPickerWindow`. Match stock dimensions, background, title, typography, row pitch, colors, scroll affordance, selection, sounds, confirmation and dismissal. Preserve necessary project actions and make extras optional.
+
+**Trace and check.** Inspect `ui/quick_use_picker.gd`, `ui/quick_use_surface.gd`, `data/quick_use_profile.gd` and [quick-use evidence](../evidence/PH-27-QUICK-USE-2026-12-21.md). Use `quick_use_cases.gd` and `quick-play` with T’s known potion, a still-usable unidentified enchanted item, long localized rows and a replacement view. Test one real dose, targeted item use and cancellation, focus return and no double use. Keep inventory and magic authoritative.
+
+## AC Swing and miss audio
+
+- [ ] **23 · Investigate.** Match weapon, environment and volume. Compare a free swing, a geometric miss, a failed hit roll and a landed strike. Identify which event and clip the player heard before changing sound.
+
+**Trace and check.** Follow `av/combat_feedback.gd`, `av/audio_clip.gd` and `av/local_audio.gd` against pinned DFU selection and source format. Compare the decoded cue with one and then overlapping normal plays. Inspect sample rate, gain, clipping, duplicate submissions, voice cutoff and tails. Use `combat_feedback_cases.gd` and `local_audio_clip_cases.gd` plus a short listening comparison if available. Preserve C’s swing timing, cleave, event counts, volume controls and replacement cues. If the original contains the same noise, document it and avoid speculative filtering.
+
+## AD Exterior music and loop timing
+
+- [ ] **28a · Selection.** Start just outside PH. Compare inside the entrance location bounds, beyond them and in a village at the same time and weather. DFU `SongManager` maps `DungeonExterior` to `NightSongs`. The project’s `data/dungeon_music_policy.gd` also has a night branch. Inspect what `world/local_session.gd::music_context` actually supplies, which fallback wins, and whether `av/dungeon_music.gd::_bind_context` changes playback at the right point.
+- [ ] **28b · Gap.** Separate a repeat of the same track, a playlist change and a location change. Measure end of scheduled events, intended tail, stream end, queued restart and next output. Inspect `av/music_playback.gd` for extra waits, scheduling or preparation delays. Preserve intended rests, fades and valid replacement behavior.
+
+Use `ph_dungeon_music_cases.gd` and `ph_music_fixtures.gd` with timing metadata and synthetic test signals. Check pause, resume, context churn and a replacement provider. Report the actual category and gap in milliseconds. Fix confirmed routing or added delays without reconstructing, sourcing or redistributing music.
+
+## AE Outdoor fog and nighttime trees
+
+- [ ] **29 · Fog.** Compare a fixed landmark at several measured distances against pinned DFU under matched clear daylight and a relevant weather change. Trace `av/exterior_lighting.gd::_fog` and `av/classic_sky.gd`. Separate fog curve/density, sky contribution, tint, exposure and visibility distance. Check horizons while turning toward and away from the light.
+- [ ] **33 · Trees.** At the same night hour, compare trees near and far, inside and outside lamp influence, against ground, walls and other flats. Follow `av/terrain_foliage.gd` and `av/world_billboards.gd` through material, shading, tint and distance changes. Hold fog fixed while testing the tree path.
+
+Use [seasonal evidence](../evidence/M3-SEASONAL-EXTERIOR-2026-12-28.md), `seasonal_cases.gd` and `climate_cases.gd`. Keep matched stills and sample brightness at identifiable points. Preserve regional and seasonal variants, weather changes, day/night transitions, light sources and modded palettes. Avoid global darkening to compensate for one material. Recheck cost and pop-in against Q if shared rendering changes.
+
+## AF World Map opening and controls
+
+- [ ] **30a · Change.** Ordinary World Map opening starts on the full region-selection overview. Flash the current region red, then support normal selection and return. Use red “You are here” bars in the region view. Enable DFU’s optional thin black outline around location pixels by default and keep it configurable. Keep start-in-region behavior available to mods.
+- [ ] **30b · Change.** Compare the extra World Map controls with DFU, preserve needed access and move extras behind replaceable opt-ins. Remove the yellow pointer focus borders from stock buttons. Verify both hover and post-click paint.
+- [ ] **32a · Change.** Apply the same pointer rule to the settlement Local Map. Check keyboard/controller focus stays visible and follows the last actual input method on both maps, including after closing a child window.
+
+**Trace and check.** Compare DFU `DaggerfallTravelMapWindow` opening, identification and region close, palette 244 (RGB 163, 39, 15), half-second cadence, current versus selected counts and `TravelMapLocationsOutline`. Inspect `ui/place_map_view.gd::open`, `ui/place_surface.gd::paint`, `ui/place_map_input.gd` and `data/place_map_profile.gd`. Trace both focus and hover artwork with [G’s input rules](../evidence/M3-PLAYTEST-01-G-2026-12-29.md).
+
+Use [map evidence](../evidence/IMP-026-2-MAPS-2026-12-23.md), `map_cases.gd` and `map_mod_cases.gd` (`town-map`, `town-auto`). Capture flash on/off and settled states. Verify pan, zoom, search, filters, crowded markers, selection, routing to travel, cancellation and return. Preserve explicit destination links, public discovery limits and F’s stock indoor refusal with opt-in browsing. AG owns tile colors. AH owns the travel popup.
+
+## AG Settlement Local Map tiles
+
+- [ ] **32b · Investigate and repair.** Pin a wet-looking patch to the exact town, block, ground index, rotation/flip and map pixel. Compare dry and rainy views with the same location in DFU `DaggerfallExteriorAutomapWindow`. Determine whether the display comes from water, rain state, roads, footprints or a palette fallback.
+
+**Trace and check.** `ui/place_tiles.gd` classifies masked indices 4 and 19–22 as road candidates. Check the source classification before changing it. Compare the offending patch alongside a real road, building, bridge or water edge at two zoom levels in `town-auto`. Match DFU’s default and preserve a mod override, coordinate alignment, building colors and player marker. Keep physical water behavior in S.
+
+## AH Fast travel quote and blackout
+
+- [ ] **30c · Change.** Remove the extra lower parchment from the stock travel quote. Compare the actual DFU travel options, totals, layout and cancel/confirm behavior. Keep the enhanced breakdown opt-in and preserve correct cost, duration, required disclosures and warnings.
+- [ ] **30d · Change.** For ordinary travel loading, show black without “Preparing Your Arrival…” or other decorative progress text. Keep progress presentation replaceable. Preserve visible interruptions, actionable failures and recovery. Show the destination when it is ready and release input exactly once.
+
+**Trace and check.** Follow `ui/travel_popup.gd`, `time/fast_travel.gd` and `session/session_shell.gd::travel_progress` against [travel evidence](../evidence/IMP-059-FAST-TRAVEL-2026-12-23.md). Use `fast_travel_cases.gd` with one short real trip from the map, changed terms, rejection, cancellation and a failed arrival. Capture the quote, transition frames and first controllable draw. Verify one charge and time advance on success. Keep P’s timings comparable and avoid extending the blackout to disguise a stall.
+
+## AI Tavern NPC animation
+
+- [ ] **34 · Investigate.** The precise tavern flat is unknown. Identify representative people in an actual inn by town, building, placement, archive and record. Verify frame counts and whether DFU actually animates each one. Distinguish an authored static pose from an animated sequence or directional frames.
+
+**Trace and check.** Inspect `loc/location_assembly.gd::_placed_flats`, `npc/placed_people.gd` and `av/world_billboards.gd` against [placed-person evidence](../evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md). Separate placed service NPCs from roaming civilians. Compare a known animated record with a static control over a full cycle. Check cadence, pause, interaction target, return visit, resource release and a replacement flat. Avoid frame work for static or retired records. Document tested identities and leave the exact sighting unverified if it cannot be identified.
+
+## AJ Innkeeper interaction
+
+- [ ] **35 · Audit and repair the existing menu.** The player saw Talk and Inn, then “That interaction is unavailable.” Compare the occupied tavern’s actual innkeeper and a regular patron against DFU `DaggerfallTavernWindow` (Talk, Room, Food and Drink). Identify what each currently delivered capability can really do, including hours and refusal. Explain which differences are pending features.
+
+**Trace and check.** Follow `npc/placed_people.gd::_offer`, `data/placed_policy.gd` and `ui/dungeon_message.gd::_service_menu` through the selected provider. Correct misleading generic or dead options using the established unavailable-service convention. Keep Talk, working routes and authorized mod providers reachable. Verify open, cancel, return to play, off-hours and a missing provider with `placed_cases.gd` and `town-placed-hours`. No charge or claimed benefit on failure.
+
+**Boundary.** The user accepts unfinished services for now. Leave property and room entitlements to [IMP-060](../tasks/IMP-060.md) and paid service routing to [IMP-046](../tasks/IMP-046.md). Record missing food/drink support for later scoping. Do not invent meals, beds or paid services, or treat travel lodging costs as room ownership.

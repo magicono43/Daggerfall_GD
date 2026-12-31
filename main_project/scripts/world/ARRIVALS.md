@@ -136,7 +136,12 @@ and local serial. A scheduler can only admit or refuse work. LOC must
 actually construct, attach and prove registration in the parent's physics
 space. A rebase translates the host once and discards unfinished old-frame
 preparations. A changed frame invalidates external handles even when the
-body remains. Dropping demand first removes the lookup, then releases the
+body remains. A rejected build or activation immediately closes its LOC
+occurrence, including staged or attached geometry and lamp connections.
+Closing restores the street patch. Keep the failed assignment and reason
+while demanded so required contact still fails closed. Shared preparation
+ends with the last nonfailed user of that version. Re-entering after demand
+drops gets a new lease. Dropping demand first removes the lookup, then releases the
 occurrence and any private preparation. Static entrances hold no open
 container or gameplay lease. Host pile custody and expiry do not depend
 on their presence. No activation counter, stale result or job is durable.

@@ -607,8 +607,15 @@ address issues as they arise. Keep M3 open and M4 on hold until the user
 confirms they are satisfied and directs progression. The joint checks
 below retain their existing status.
 
-The [first playtest work list](handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md) groups
-18 player observations into 13 assignments for investigation and repair.
+**2026-12-30 · First playtest list complete.** The user accepted all 13
+assignments covering 18 observations in the [first playtest work list](handoffs/M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md)
+through `360051b3`. The user plans further human testing of other M3 features
+and a separate pass on the findings. M3 remains open and M4 stays on hold.
+
+**2026-12-30 · Second playtest list open.** The [second playtest work list](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md)
+groups observations 19–37 into 23 assignments, N through AJ. Start with
+the nighttime town crash and blocked stair descent. Paid temple treatment
+and room rentals stay in M4. This list does not change milestone gates.
 
 **World Map and Fast Travel moved into M3 by user direction on 2026-12-22.**
 The [delivery plan](M3_WORLD_LOCATIONS_AND_TRAVEL.md) orders discovery,
