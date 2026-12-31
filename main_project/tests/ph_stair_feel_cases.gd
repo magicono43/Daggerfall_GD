@@ -5,11 +5,19 @@ var trace := []
 # Controlled admission surrounds the real encounter velocity consumer. This is
 # not NPC placement/hostility/stealth qualification; the MOVE producer is checked
 # independently against actual PH travel in continuous().
-class MotionWorld extends RefCounted:
-	func encounter_context(_scope: String) -> Dictionary: return {"visit":"controlled-motion"}
+class MotionFacts extends RefCounted:
+	func encounter_context(scope: String) -> Dictionary: return {"ok":scope == "controlled-motion","visit":scope}
+	func ordinary_encounter_state(scope: String) -> Dictionary: return {"ok":scope == "controlled-motion"}
+	func encounter_capabilities(scope: String, actor: String) -> Dictionary:
+		return {"ok":scope == "controlled-motion" and actor in ["observer","player"],"living":true}
+	func concealment(_target: String) -> Dictionary: return {"invisibility":false,"chameleon":false,"shadow":false}
 class MotionCore extends RefCounted:
 	var player_actor := "player"
-	var world := MotionWorld.new()
+	var world := MotionFacts.new()
+	var items := world
+	var actors := world
+	var timed_effects := {"utility":world}
+	func snapshot() -> Dictionary: return {"session":"controlled-motion"}
 class MotionGround extends RefCounted:
 	var last := {"session":"controlled-motion","gait":{"reference_metres_per_second":4.0},"performed_velocity":Vector3.ZERO}
 class MotionPlacement extends RefCounted:
@@ -17,8 +25,7 @@ class MotionPlacement extends RefCounted:
 class MotionShell extends RefCounted:
 	var ground := MotionGround.new()
 	var placement := MotionPlacement.new()
-class PerceptionProbe extends "res://scripts/session/m2_encounter_facts.gd":
-	func _actor(_request: Dictionary, _key := "actor") -> Dictionary: return {"ok":true,"living":true}
+const PerceptionProbe = preload("res://scripts/session/m2_encounter_facts.gd")
 func result() -> Dictionary:
 	var r := super.result(); r.fixture = "ph-stair-feel-v1"; return r
 func observe_motion(m: Dictionary) -> void:
@@ -105,6 +112,25 @@ func continuous(label: String, target: Vector3, running := false, jumping := fal
 	check(label+" camera has no large step",true,camera_jump < 0.18)
 	check(label+" no incidental stair damage",health_before,core.actors.vital_projection(core.snapshot().session,"player").get("current",{}).get("health",-1))
 	print("PH FEEL ",label," reached=",reached," air=",air_frames," stalled=",longest_still," camera=",camera_jump)
+
+const Descent = preload("res://tests/ph_stair_descent.gd")
+func run(h: Control, fixture: Dictionary) -> Dictionary:
+	movement_focus = fixture.get("movement_focus","")
+	if not movement_focus.begins_with("descent"): return await super.run(h,fixture)
+	host = h
+	shell = h.session_shell
+	core = shell.core
+	sandbox = fixture.sandbox
+	stage = fixture.stage
+	var course := Descent.new()
+	if not course.prepare(self,fixture.classic_source): return result()
+	perception_boundary_check()
+	h.get_tree().physics_frame.connect(observe_capsule)
+	shell.ground.landed.connect(record_landing)
+	await course.run(self)
+	shell.ground.landed.disconnect(record_landing)
+	h.get_tree().physics_frame.disconnect(observe_capsule)
+	return result()
 
 func movement_review() -> void:
 	if movement_focus == "probes":
@@ -222,22 +248,27 @@ func air_codec_roundtrip() -> bool:
 
 func support_boundary_checks() -> void:
 	var root := Node3D.new(); host.add_child(root)
-	var body := CharacterBody3D.new(); body.collision_layer = 0; body.collision_mask = 1
-	var collider := CollisionShape3D.new(); var capsule := CapsuleShape3D.new(); capsule.height = 1.8; capsule.radius = 0.3
-	collider.shape = capsule; body.add_child(collider); root.add_child(body); body.position = Vector3(200,0.91,200)
-	var motor := preload("res://scripts/move/actor_motor.gd").new(); root.add_child(motor)
-	motor.configure(body,collider,shell.dungeon_assembly,shell.dungeon_assembly._committed.ticket)
+	# NPC footing has its own centre-only solver. Exercise the actual player
+	# support and camera owners at the detached test positions.
+	var motor: Node3D = shell.placement
 	var tuning: Dictionary = shell.ground.profile.surface
+	# The preceding route can finish crouched. Keep this witness standing.
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.3
+	capsule.height = 1.8
+	var position := Vector3(200,0.91,200)
+	var space := motor._actor.get_world_3d().direct_space_state as PhysicsDirectSpaceState3D
+	var policy := {"margin":tuning.motion_margin}
 	var plank := fixture_box(root,Vector3(6,0.2,0.2),Vector3(200,-0.1,200))
 	await frames(2)
-	check("long narrow support has real capsule and opposing footprint",true,motor.certify_ground_support(body.get_world_3d().direct_space_state,body.position,tuning,0.03).ok)
+	check("long narrow support has real capsule and opposing footprint",true,motor._ground_support(space,position,policy,tuning,0.03,1.0,capsule).ok)
 	plank.shape.size.x = 0.2; await frames(2)
-	check("isolated tiny post cannot provide footprint",false,motor.certify_ground_support(body.get_world_3d().direct_space_state,body.position,tuning,0.03).ok)
+	check("isolated tiny post cannot provide footprint",false,motor._ground_support(space,position,policy,tuning,0.03,1.0,capsule).ok)
 	plank.get_parent().free()
 	fixture_box(root,Vector3(2.9,0.2,3),Vector3(198.45,-0.1,200)); fixture_box(root,Vector3(2.9,0.2,3),Vector3(201.55,-0.1,200))
 	await frames(2)
-	check("capsule cannot bridge missing centre ground",false,motor.certify_ground_support(body.get_world_3d().direct_space_state,body.position,tuning,0.03).ok)
-	var owner := RefCounted.new(); motor.bind_ground(owner)
+	check("capsule cannot bridge missing centre ground",false,motor._ground_support(space,position,policy,tuning,0.03,1.0,capsule).ok)
+	var owner: RefCounted = shell.ground
 	fixture_box(root,Vector3(4,0.2,3),Vector3(200,2.4,200)); await frames(2)
 	var eye := Vector3(200,1.61,200); var high := eye+Vector3.UP
 	var fraction: float = motor.ground_view_fraction(owner,eye,high,tuning.camera_radius)

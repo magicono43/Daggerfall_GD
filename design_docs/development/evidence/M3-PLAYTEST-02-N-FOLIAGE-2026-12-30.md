@@ -1,5 +1,11 @@
 # M3 playtest 02 · N · Terrain and vegetation isolation
 
+## User acceptance
+
+The user confirmed [Assignment N, report 37](../handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#n-nighttime-town-crash) complete on December 30, 2026 EST through `260c9c25`, including the town batch follow-up. This supersedes the earlier requests for confirmation below. The original faulting instruction and exact view remain unknown. P and Q remain separate. M3 stays open.
+
+## Investigation
+
 Follow-up to [report 37](M3-PLAYTEST-02-N-2026-12-30.md#device-loss-on-a-different-view), December 30, 2026 EST, starting from clean `a63f2c1d`. Same private single-slot copy, engine, adapter, driver, 1152×648, 60 FPS cap and stock content unless noted. Original and prior logs preserved. No change to terrain generation, placement, streaming, collision, settings or rendering backend.
 
 **Near foliage is the strongest lead.** The stalled process had not yet requested the next terrain cells. Terrain alone and terrain with distant trees completed. After replacing the near cutout path, two fresh stock processes crossed the same seam with the full scene. This is a targeted mitigation. No faulting GPU instruction or exact original player route is known. Keep report 37 open for human confirmation.

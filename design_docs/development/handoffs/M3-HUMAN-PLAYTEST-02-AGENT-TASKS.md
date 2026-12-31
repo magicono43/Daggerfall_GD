@@ -2,7 +2,7 @@
 
 **Open · December 30, 2026 EST.** These 23 assignments cover the player’s 19 numbered observations (19–37). Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
 
-**Start with N and O.** N has a timestamped crash. O blocks ordinary movement on multiple staircases. Capture the town baseline before changing rendering. If N needs more evidence, proceed with O and the independent investigations while keeping N open.
+**O is ready for player retest.** The user confirmed N complete on December 30, 2026 EST through `260c9c25`. O addresses blocked movement on multiple staircases. P and Q can reuse N’s town route and need their own measurements on the current build.
 
 ## Assignment queue
 
@@ -10,8 +10,8 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 
 | Status | Priority | Assignment | Reports | Expected result |
 | --- | --- | --- | --- | --- |
-| Open | First | [N · Nighttime town crash](#n-nighttime-town-crash) | 37 | Isolate the fatal failure before tuning the town. |
-| Open | First | [O · Blocked stair descent](#o-blocked-stair-descent) | 20 | Restore walking and running down every reported flight. |
+| Complete | First | [N · Nighttime town crash](#n-nighttime-town-crash) | 37 | [Accepted repair and limits](../evidence/M3-PLAYTEST-02-N-FOLIAGE-2026-12-30.md#user-acceptance) |
+| Player retest | First | [O · Blocked stair descent](#o-blocked-stair-descent) | 20 | Restore walking and running down every reported flight. |
 | Open | High | [P · Town arrival and walking hitches](#p-town-arrival-and-walking-hitches) | 31a, 31b | Measure the two stalls separately and fix confirmed costs. |
 | Open | High | [Q · Inn exit and tree pop-in](#q-inn-exit-and-tree-pop-in) | 36 | Keep the return to a town playable and visually continuous. |
 | Open | High | [R · Save time and size](#r-save-time-and-size) | 27 | Separate save growth from slot and menu overhead. |
@@ -36,9 +36,9 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 
 ## How to assign the work
 
-For a fresh chat, replace N with the chosen letter in this request.
+For a fresh chat, replace O with the chosen letter in this request.
 
-> Review the current repository and handle Assignment N from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
+> Review the current repository and handle Assignment O from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
 
 - **Town work.** N, P and Q can reuse one documented town, date, camera and hardware setup. Preserve independent results for the crash, arrival, walking and inn return. Capture timings before AE or AH changes presentation. Do not overlap measurements.
 - **Shared code.** Coordinate O and S around movement. Start T before U and AB to settle potion identity and remote use. V can use a known cast independently. Coordinate Y and Z on Status and HUD access. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
@@ -58,9 +58,9 @@ For a fresh chat, replace N with the chosen letter in this request.
 
 [Standalone implementation prompt for Assignment N](M3-PLAYTEST-02-N-NIGHTTIME-TOWN-CRASH-PROMPT.md)
 
-[Investigation, targeted repair and reusable Burgley route for P/Q](../evidence/M3-PLAYTEST-02-N-2026-12-30.md). A copied outdoor save reproduced device loss and the terminal crash on a different view. The [follow-up](../evidence/M3-PLAYTEST-02-N-FOLIAGE-2026-12-30.md) confirmed the stall preceded terrain turnover and replaced the near vegetation cutout path. Two fresh stock crossings passed. Avoid the old rendered variants. The original town incident remains open for human review.
+[Investigation and reusable Burgley route for P/Q](../evidence/M3-PLAYTEST-02-N-2026-12-30.md) · [Foliage and town batch follow-up](../evidence/M3-PLAYTEST-02-N-FOLIAGE-2026-12-30.md) · **User confirmed complete on December 30, 2026 EST through `260c9c25`.** The reproduced device loss occurred in a different view. Two fresh stock crossings passed after the near foliage repair. The exact original trigger remains uncertain. Avoid the old rendered variants.
 
-- [ ] **37 · Investigate.** While facing a lamp post during the nighttime town visit, the player saw about 15 seconds of intermittent hangs, then the game closed. Preserve the first error and inspect resource lifetime before changing anything. The settlement and exact lamp are unknown.
+- [x] **37 · Investigate.** While facing a lamp post during the nighttime town visit, the player saw about 15 seconds of intermittent hangs, then the game closed. Preserve the first error and inspect resource lifetime before changing anything. The settlement and exact lamp are unknown.
 
 **Incident evidence.** The local Windows log closest to the report starts at 22:37:54 UTC on December 30 with official Godot 4.7.2 and an empty enabled-mod list. At **7:32:19 PM EST on December 30, 2026** (00:32:19 UTC, December 31), D3D12 `texture_create` reports `CreateResource failed with error 0x887a0005` at `rendering_device_driver_d3d12.cpp:1404`. Invalid texture/RID errors and signal 11 follow in that second. The first script stack runs through `startup/startup_shell.gd:438`, `session/session_shell.gd:2464` and `show_language_settings` at `startup/startup_shell.gd:714`.
 
@@ -72,7 +72,11 @@ A private, ignored copy survives log rotation at `main_project/tests/.checks/m3-
 
 ## O Blocked stair descent
 
-- [ ] **20 · Repair.** Reproduce from the top of the first rat-room stairs, the descent toward the first thief and both flights by the branch with two humans in adjacent rooms. Record actual block, pose, lane and direction for each. Verify the first tread and every subsequent tread without jumping, then reverse the route.
+[Standalone implementation prompt for Assignment O](M3-PLAYTEST-02-O-BLOCKED-STAIR-DESCENT-PROMPT.md)
+
+[Movement fix, measured flights and player retest](../evidence/M3-PLAYTEST-02-O-2026-12-30.md). The connected branch and its east turn are covered. Confirmation of the reported pair remains with the player.
+
+- [x] **20 · Repair.** Reproduce from the top of the first rat-room stairs, the descent toward the first thief and both flights by the branch with two humans in adjacent rooms. Record actual block, pose, lane and direction for each. Verify the first tread and every subsequent tread without jumping, then reverse the route.
 
 **Trace.** Follow `move/ground_coordinator.gd::physics_step` into `move/placement_authority.gd` ground following and step routes. Capture the first rejected sweep, contact normal, clearance, floor support and resulting motion. Compare low and high ceilings. Check history around [the outdoor slope work](../evidence/M3-PLAYTEST-01-D-2026-12-29.md) before attributing a regression.
 

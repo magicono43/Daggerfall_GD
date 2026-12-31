@@ -66,10 +66,12 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 			if contacts: shell.session_shell.view.place_facing(scope,{"version":1,"yaw":-angle,"pitch":0.0})
 			key(KEY_S,true)
 			stagnant = 0
+			var measured := true
 			for index in 1800:
 				var before: Vector3 = body.snapshot().position
 				result = step(0.02)
 				if not result.get("ok",false) or result.get("suspended",false) or result.get("handoff_pending",false): break
+				measured = measured and preload("res://tests/ph_stair_descent.gd").measured_motion(result,body.snapshot().position-before,0.02)
 				var actual_horizontal: Vector3 = body.snapshot().position-before
 				actual_horizontal.y = 0
 				input_consistent = input_consistent and actual_horizontal.dot(result.get("requested_displacement",Vector3.ZERO)) >= -0.0000001
@@ -77,6 +79,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 				stagnant = stagnant+1 if before.distance_to(body.snapshot().position) < 0.000001 else 0
 				if body.snapshot().position.z >= origin.z-0.05 or stagnant >= 12: break
 			key(KEY_S,false)
+			check(label+"return reports actual velocity and bounded voluntary distance",true,measured)
 			check(label+"return stays grounded",true,result.get("ok",false) and not result.get("suspended",false) and not result.get("handoff_pending",false))
 			check(label+"returns from stairs across ramp",true,body.snapshot().position.z >= origin.z-0.05 and absf(body.snapshot().position.y-origin.y) < 0.002)
 			check(label+"surface gait speed bounded",true,bounded)

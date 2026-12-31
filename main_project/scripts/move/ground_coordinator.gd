@@ -1391,7 +1391,8 @@ func _present_origin(motion: Dictionary, delta: float) -> void:
 	# A one-step clamp repeatedly snapped accumulated lag at every next riser.
 	_view_base_y = clampf(_view_base_y,base_y-tuning.step_up*3.0,base_y+tuning.step_down*3.0)
 	_view_height = move_toward(_view_height,target_height,absf(tuning.standing_eye-tuning.crouched_eye)*delta/tuning.posture_seconds)
-	_view_base_y = base_y+(_view_base_y-base_y)*exp(-delta/tuning.stair_seconds)
+	var decay := exp(-delta/tuning.stair_seconds)
+	_view_base_y = base_y+(_view_base_y-base_y)*decay
 	var safe := Vector3(motion.position.x,base_y+target_height,motion.position.z)
 	var visual := Vector3(motion.position.x,_view_base_y+_view_height,motion.position.z)
 	if delta > 0 and not placement.air.airborne and absf(visual.y-safe.y) > tuning.contact_gap:
@@ -1403,7 +1404,12 @@ func _present_origin(motion: Dictionary, delta: float) -> void:
 			# arch/ceiling. This is only a bounded presentation clearance probe.
 			var future_clear: float = placement.ground_view_fraction(self,safe+ahead,visual+ahead,tuning.camera_radius)
 			var limit: float = lerpf(safe.y,visual.y,future_clear)
-			visual.y = lerpf(visual.y,limit,1.0-exp(-delta/tuning.stair_seconds))
+			if visual.y > safe.y and _view_height == target_height:
+				# On a fast descent the eye can lag several risers behind.
+				# Start closing excess lag before reaching an arch. Blend in
+				# the forecast instead of applying a second full drop there.
+				limit = minf(lerpf(visual.y,limit,0.5),safe.y+tuning.step_down*0.5)
+			visual.y = lerpf(visual.y,limit,1.0-decay)
 	# A full enclosing-sphere route, rather than collider height, bounds the
 	# temporary visual eye. Open-room crouching can therefore remain smooth.
 	var clear: float = placement.ground_view_fraction(self,safe,visual,tuning.camera_radius)

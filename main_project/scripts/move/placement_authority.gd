@@ -1126,8 +1126,17 @@ func _ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, p: Dic
 			if radial.y > p.margin*2 and absf(radial.length()-radius) <= p.margin*3:
 				radial = radial.normalized()
 				if radial.dot(face) < 0.99999: result.tangent_normal = radial
+	# A rear lip can still carry the cap above a *sloping* lower tread.
+	# At a continuous convex join the edge lies on the downhill plane.
+	# Require a distinct height discontinuity and keep its direction so a
+	# hollow or an approach into the higher face cannot grant free lift.
+	if not connector and (physical_contact or cap_contact_support) and contact.point.y > centre.position.y+tuning.contact_gap:
+		var gap: Vector3 = contact.point-centre.position
+		if _walkable(centre.normal,tuning) and gap.dot(centre.normal) > tuning.contact_gap and gap.dot(result.normal) > tuning.contact_gap:
+			result.step_away = Vector3(-gap.x,0,-gap.z)
 	if ground_sample != null and ground_sample.has("contacts"):
 		ground_sample.contacts.append([position,depth*fractions[0],contact.get("normal"),contact.get("point"),centre.normal,footprint,result.normal,_walkable(result.normal,tuning),connector,result.get("tangent_normal",result.normal)])
+		if ground_sample.has("detail"): ground_sample.detail.append([centre.position,result,query.transform.origin-Vector3.UP*(height*0.5-radius)-contact.get("point",Vector3.ZERO)])
 	if centre.collider.has_meta("terrain_pixel") or centre.collider.has_meta("rmb_floor"):
 		var owner: RefCounted = assembly.terrain_owner(ticket if not ticket.is_empty() else _state.ticket)
 		if owner == null and centre.collider.has_meta("rmb_floor"): return result
@@ -1365,7 +1374,8 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 			budget *= scale
 			distance = minf(budget,distance)
 			horizontal = contour/scale
-		var tangent := _surface_tangent(horizontal,support.get("tangent_normal",normal))
+		var leaving_step: bool = support.has("step_away") and horizontal.dot(support.step_away) > 0.000001
+		var tangent := _surface_tangent(horizontal,normal if leaving_step else support.get("tangent_normal",normal))
 		if tangent.length_squared() < 1e-12: break
 		tangent = tangent.normalized()*distance
 		var start := _actor.position
@@ -1417,6 +1427,7 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 		# discards this prefix entirely. Only pure queries may defer the
 		# candidate's support until we know the prefix will be considered.
 		var deferred_support := blocked and prepared_player_queries()
+		if ground_sample != null and ground_sample.has("detail"): ground_sample.detail.append([start,tangent,budget,distance,blocked,candidate,contact_normal])
 		var target_support: Dictionary
 		if not deferred_support:
 			target_support = _ground_support(space,candidate,p,tuning,tuning.step_down+tuning.contact_gap*2,float(support.get("support_ny",1.0)))
@@ -1495,10 +1506,15 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 			target_support = following.support
 		var connector_motion: bool = not stepped and (support.get("connector",false) or target_support.get("connector",false))
 		var slope_motion: bool = not stepped and (support.has("tangent_normal") or target_support.has("tangent_normal"))
+		if slope_motion and candidate.y < before_following.y and (leaving_step or (target_support.has("step_away") and horizontal.dot(target_support.step_away) > 0.000001)):
+			# Keep the qualified across and down sweeps. A shorter diagonal
+			# can cut straight through the lip. Only the tangent is voluntary.
+			slope_motion = false
 		if (connector_motion or slope_motion) and candidate.distance_to(start) > distance+(0.0 if connector_motion else 0.00001):
 			# Following a continuous incline consumes the same gait budget
 			# as the tangent. Recheck the shortened chord independently.
 			var bounded := start+(candidate-start).limit_length(distance)
+			if ground_sample != null and ground_sample.has("detail"): ground_sample.detail.append(["bounded",before_following,candidate,bounded,slope_motion,connector_motion])
 			if not _clear_route(space,start,bounded,p): break
 			var bounded_support := _ground_support(space,bounded,p,tuning,tuning.contact_gap*3,minf(float(support.get("support_ny",1.0)),float(target_support.get("support_ny",1.0))))
 			if not bounded_support.ok:

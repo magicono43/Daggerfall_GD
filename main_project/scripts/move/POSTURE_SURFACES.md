@@ -180,6 +180,16 @@ the lip. The radius cannot authorize ascent. Remove a blocked uphill
 component without transferring its speed to the contour. Preserve
 source-qualified connectors separately.
 
+An inclined tread can end at a vertical riser. When the lower cap still
+touches the upper lip, require its point above the centre hit and above
+both measured floor planes by more than the contact gap. Keep the horizontal
+direction away from that point only for this support result. Moving away
+can then follow the tread tangent and separately sweep the bounded step
+down. Charge the tangent to gait and the remaining descent to stair
+correction. Never replace that qualified corner with a diagonal through
+the lip. The centre-height drop limit, full clearance, actor occupancy
+and connector rules still apply. See [report 20](../../../design_docs/development/evidence/M3-PLAYTEST-02-O-2026-12-30.md).
+
 Include incline following in the actual three-dimensional gait budget.
 Recheck a shortened segment for full clearance and nearby support before
 commitment. Sum performed fragment distances. A tick's endpoint chord can
@@ -249,7 +259,10 @@ through this offset; passive carriage and real air travel follow actual motion.
 Both directions have a three-step lag bound using the configured step distances.
 An enclosing sphere is swept from the validated actual eye to the visual
 proposal. Unsafe interpolation shortens to its clear prefix. A bounded horizontal
-lookahead begins reducing excess lag before lower arches. Open-room crouching may keep its
+lookahead begins reducing excess lag before lower arches. At settled posture
+on a moving grounded descent, blend half the forecast correction into the
+target and start converging on excess lag above half a configured down-step.
+The final sphere still clips any unsafe proposal. Open-room crouching may keep its
 visual eye above the shortened capsule while that full sphere route remains clear. The camera's actual
 near-plane corner radius must fit the configured clearance envelope before any
 physical commitment; unsupported projection changes fail checked. Aim tickets now
