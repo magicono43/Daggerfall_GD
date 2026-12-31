@@ -52,7 +52,7 @@ static func compile_classic(value: RefCounted) -> Dictionary:
 	arrays[Mesh.ARRAY_TEX_UV2] = binding_indices
 	return {"ok":true,"arrays":arrays,"surface_keys":surface_keys,"triangle_planes":triangle_planes,"provenance":data.provenance}
 
-static func prepare(result: Dictionary, compiled: Dictionary = {}) -> Dictionary:
+static func prepare(result: Dictionary, compiled: Dictionary = {}, street := false) -> Dictionary:
 	if compiled.is_empty() and not result.get("ok",false): return result
 	var triangles := PackedVector3Array()
 	var mesh: ArrayMesh
@@ -102,7 +102,14 @@ static func prepare(result: Dictionary, compiled: Dictionary = {}) -> Dictionary
 	shape.set_faces(triangles)
 	var bounds := AABB(triangles[0],Vector3.ZERO)
 	for vertex: Vector3 in triangles: bounds = bounds.expand(vertex)
-	var normal_probe: Vector3 = mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL][0] if kind == "classic" else (triangles[2]-triangles[0]).cross(triangles[1]-triangles[0]).normalized()
+	# The CPU already owns the exact normal submitted for this triangle.
+	# Asking RenderingServer for the uploaded arrays synchronizes the GPU.
+	var normal_probe: Vector3
+	if kind == "classic":
+		var arrays: Array = compiled.arrays if street else mesh.surface_get_arrays(0)
+		normal_probe = arrays[Mesh.ARRAY_NORMAL][0]
+	else:
+		normal_probe = (triangles[2]-triangles[0]).cross(triangles[1]-triangles[0]).normalized()
 	return {"ok":true,"kind":kind,"mesh":mesh,"shape":shape,"bounds":bounds,"points":triangles,"climb_mesh":preload("res://scripts/loc/climb_mesh.gd").new(triangles),"triangle_planes":triangle_planes,"normal_probe":normal_probe,"provenance":provenance,"surface_keys":surface_keys}
 
 static func model(result: Dictionary, prototype: Dictionary = {}, textures: Dictionary = {}, presentation: RefCounted = null, context: Dictionary = {}) -> Dictionary:

@@ -6,7 +6,7 @@ const PROVENANCE := {"source":"Published MAPS / BLOCKS / ARCH3D, DFU 1.1.1 RMBLa
 var _models := {}
 
 func build(owner: RefCounted, registry: RefCounted, plan: Dictionary, p: Dictionary) -> Dictionary:
-	var read: Dictionary = owner.decode_block(registry,p.block)
+	var read: Dictionary = owner.decode_block(registry,p.block,true)
 	if not read.ok: return read
 	var block: Dictionary = read.definition
 	var assembly: Dictionary = plan.input.data.location_assembly

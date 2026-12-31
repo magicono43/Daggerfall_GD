@@ -56,40 +56,46 @@ static func claim_extent(mask: PackedByteArray, claims: Dictionary, at: int, cou
 static func building(c: RefCounted) -> Dictionary:
 	return {"name_seed":c.u16(),"service_time_limit":c.u32(),"unknown": [c.u16(),c.u16(),c.u32(),c.u32()],"faction_id":c.u16(),"sector":c.s16(),"location_id":c.u16(),"building_type":c.u8(),"quality":c.u8()}
 
+static func _rmb_position(b: PackedByteArray, at: int) -> Array:
+	return [b.decode_s32(at),b.decode_s32(at+4),b.decode_s32(at+8)]
+
 static func rmb_records(c: RefCounted, count: int, kind: String, scope: String) -> Array:
 	var records: Array = []
 	var stride: int = {"model":66,"flat":17,"section3":16,"person":17,"door":19}[kind]
+	# RMB groups have a fixed stride. Validate the complete bounded group
+	# once, including the building subcursor limit, before indexing fields.
 	if not c.has(count*stride): return records
+	var b: PackedByteArray = c.bytes
 	for i in count:
 		var at: int = c.position
+		c.position += stride
 		var r := {"address":at,"scope":scope,"type":kind,"source_ordinal":i}
 		match kind:
 			"model":
-				r.model_parts = [c.s16(),c.u8()]
+				r.model_parts = [b.decode_s16(at),b[at+2]]
 				r.model_id = r.model_parts[0]*100+r.model_parts[1]
-				r.object_type = c.u8()
-				r.unknown_prefix = c.take(20).hex_encode()
-				r.position1 = xyz(c)
-				r.transform = transform(xyz(c),[0,0,0])
-				r.null2 = c.u32()
-				r.transform.rotation[1] = c.s16()
-				r.unknown_suffix = c.take(12).hex_encode()
+				r.object_type = b[at+3]
+				r.unknown_prefix = b.slice(at+4,at+24).hex_encode()
+				r.position1 = _rmb_position(b,at+24)
+				r.transform = transform(_rmb_position(b,at+36),[0,b.decode_s16(at+52),0])
+				r.null2 = b.decode_u32(at+48)
+				r.unknown_suffix = b.slice(at+54,at+66).hex_encode()
 			"flat", "person":
-				r.transform = transform(xyz(c),[0,0,0])
-				r.texture = flat_texture(c.u16())
-				r.faction_id = c.s16()
-				r.flags = c.u8()
+				r.transform = transform(_rmb_position(b,at),[0,0,0])
+				r.texture = flat_texture(b.decode_u16(at+12))
+				r.faction_id = b.decode_s16(at+14)
+				r.flags = b[at+16]
 				r.marker_purpose = marker(r.texture)
 			"section3":
-				r.transform = transform(xyz(c),[0,0,0])
-				r.uninterpreted = c.take(4).hex_encode()
+				r.transform = transform(_rmb_position(b,at),[0,0,0])
+				r.uninterpreted = b.slice(at+12,at+16).hex_encode()
 			"door":
-				r.transform = transform(xyz(c),[0,c.s16(),0])
-				r.open_rotation = c.s16()
-				r.door_model_index = c.u8()
-				r.unknown = c.u8()
-				r.null_value = c.u8()
-		r.raw = c.bytes.slice(at,at+stride).hex_encode()
+				r.transform = transform(_rmb_position(b,at),[0,b.decode_s16(at+12),0])
+				r.open_rotation = b.decode_s16(at+14)
+				r.door_model_index = b[at+16]
+				r.unknown = b[at+17]
+				r.null_value = b[at+18]
+		r.raw = b.slice(at,at+stride).hex_encode()
 		records.append(r)
 	return records
 

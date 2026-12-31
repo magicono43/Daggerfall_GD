@@ -117,6 +117,17 @@ work to intersecting footprints. The extra 8 m band starts preparation
 early. It grants no authority to enter an unfinished footprint. One advance
 can start one full LOC assembly or a small batch of simple boxes. Demand
 has priority over lookahead. The host floor and boundary remain live.
+
+For mapped streets, local landing uses the required envelope only. Ordinary
+play adds 128 m of sight demand. A prepared street takes the optional
+construction slot through attachment, including catch-up ticks of that frame.
+Required demand can still start a second worker. A single automatic street
+yields between area resolution, block decoding, record batches, ground and
+door qualification. Recheck the lease after each wait and keep both physics
+registration ticks. Only the private worker owns its record index and model
+projections. Initial ground materials use their own occurrence's immutable
+albedo uploads. WORLD still supplies the fitted bed. [Arkhope measurements](../../../design_docs/development/evidence/M3-PLAYTEST-02-P-2026-12-31.md) cover both live demand and retry.
+
 This provider supports dry static additions. The underlying owner keeps
 moving supports, actors and unsettled deliveries. Supplemental triggers,
 population, treasure and action bindings without their providers fail closed.

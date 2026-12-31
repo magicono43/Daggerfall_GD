@@ -391,12 +391,14 @@ func _advance_local(ticket: Dictionary) -> Dictionary:
 			limits.position.y += fit.height
 			target.bounds = limits
 		_work.phase = "placing"
+		if _work.intent=="travel": _mark("travel_collision")
 		var result: Dictionary
 		if _work.intent in ["travel","scripted"]: result = w.spatial.land(self,ticket,target)
 		elif _work.intent == "recall": result = c.placement.recall_arrival(c.recall,target)
 		else: result = c.placement.local_arrival(self,ticket,target)
 		if _work.get("ticket") != ticket: return {"ok":false,"reason":"Arrival scope retired."}
 		if result.ok:
+			if _work.intent=="travel": _mark("travel_pose")
 			result.site = _work.site
 			result.marker = target.get("marker",target.get("id",""))
 			result.backup = _work.index

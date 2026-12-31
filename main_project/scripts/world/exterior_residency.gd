@@ -27,6 +27,7 @@ var _content := -1
 var _grid := {}
 var _streets := false
 var _shared := {}
+var _street_attachment_frame := -1
 var _bed_revision := -1
 var _street_point := Vector3.INF
 var _street_reach := -1.0
@@ -336,15 +337,20 @@ func _apply(demand: Dictionary, prune: bool) -> Dictionary:
 	# Cooperative workers resume every rendered frame. Limit overlapping
 	# decoders, reserving a second slot for a newly required contact.
 	var running := 0
+	# A registration can finish before this call. Don't also decode
+	# an optional street on the same frame, even during catch-up.
+	var attaching := _street_attachment_frame == Engine.get_process_frames()
 	if _streets:
 		for job: Dictionary in _jobs.values():
-			if job.area.kind == "settlement" and job.phase in ["requested","building"]: running += 1
+			if job.area.kind != "settlement": continue
+			if job.phase in ["requested","building"]: running += 1
+			elif job.phase == "prepared": attaching = true
 	var boxes := 8
 	for required in [true,false]:
 		for id: String in demand:
 			if demand[id] != required: continue
 			if not _jobs.has(id):
-				if budget == 0 or (not _bounds.has(id) and running >= (2 if required else 1)):
+				if (not required and attaching and not _bounds.has(id)) or budget == 0 or (not _bounds.has(id) and running >= (2 if required else 1)):
 					if required: waiting = true
 					continue
 				var definition := _read(id)
@@ -373,6 +379,7 @@ func _apply(demand: Dictionary, prune: bool) -> Dictionary:
 				if not owns_area(_loc(),job.lease) or not job.unit.activate(_loc().area_root(_ticket)):
 					_reject(job,"Unregistered live geometry.")
 				else:
+					if job.area.kind == "settlement": _street_attachment_frame = Engine.get_process_frames()
 					job.phase = "ready"
 					revision += 1
 					job.erase("started")

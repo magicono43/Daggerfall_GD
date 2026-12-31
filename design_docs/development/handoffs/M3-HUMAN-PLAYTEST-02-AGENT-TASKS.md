@@ -2,7 +2,7 @@
 
 **Open · December 30, 2026 EST.** These 23 assignments cover the player’s 19 numbered observations (19–37). Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
 
-**O is ready for player retest.** The user confirmed N complete on December 30, 2026 EST through `260c9c25`. O addresses blocked movement on multiple staircases. P and Q can reuse N’s town route and need their own measurements on the current build.
+**P awaits player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST. Q can reuse [P’s settled Arkhope comparison](../evidence/M3-PLAYTEST-02-P-2026-12-31.md#walking-and-inn-control) for the separate inn exit.
 
 ## Assignment queue
 
@@ -11,8 +11,8 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 | Status | Priority | Assignment | Reports | Expected result |
 | --- | --- | --- | --- | --- |
 | Complete | First | [N · Nighttime town crash](#n-nighttime-town-crash) | 37 | [Accepted repair and limits](../evidence/M3-PLAYTEST-02-N-FOLIAGE-2026-12-30.md#user-acceptance) |
-| Player retest | First | [O · Blocked stair descent](#o-blocked-stair-descent) | 20 | Restore walking and running down every reported flight. |
-| Open | High | [P · Town arrival and walking hitches](#p-town-arrival-and-walking-hitches) | 31a, 31b | Measure the two stalls separately and fix confirmed costs. |
+| Complete | First | [O · Blocked stair descent](#o-blocked-stair-descent) | 20 | [Accepted movement fix and measured flights](../evidence/M3-PLAYTEST-02-O-2026-12-30.md#user-acceptance) |
+| Review | High | [P · Town arrival and walking hitches](#p-town-arrival-and-walking-hitches) | 31a, 31b | [Arrival and repeat walk results](../evidence/M3-PLAYTEST-02-P-2026-12-31.md) · Retest residual spikes. |
 | Open | High | [Q · Inn exit and tree pop-in](#q-inn-exit-and-tree-pop-in) | 36 | Keep the return to a town playable and visually continuous. |
 | Open | High | [R · Save time and size](#r-save-time-and-size) | 27 | Separate save growth from slot and menu overhead. |
 | Open | High | [S · Outdoor water and shorelines](#s-outdoor-water-and-shorelines) | 19 | Make real water affect traversal at the correct depth. |
@@ -36,9 +36,9 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 
 ## How to assign the work
 
-For a fresh chat, replace O with the chosen letter in this request.
+For a fresh chat, replace P with the chosen letter in this request.
 
-> Review the current repository and handle Assignment O from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
+> Review the current repository and handle Assignment P from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
 
 - **Town work.** N, P and Q can reuse one documented town, date, camera and hardware setup. Preserve independent results for the crash, arrival, walking and inn return. Capture timings before AE or AH changes presentation. Do not overlap measurements.
 - **Shared code.** Coordinate O and S around movement. Start T before U and AB to settle potion identity and remote use. V can use a known cast independently. Coordinate Y and Z on Status and HUD access. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
@@ -74,7 +74,7 @@ A private, ignored copy survives log rotation at `main_project/tests/.checks/m3-
 
 [Standalone implementation prompt for Assignment O](M3-PLAYTEST-02-O-BLOCKED-STAIR-DESCENT-PROMPT.md)
 
-[Movement fix, measured flights and player retest](../evidence/M3-PLAYTEST-02-O-2026-12-30.md). The connected branch and its east turn are covered. Confirmation of the reported pair remains with the player.
+[Accepted movement fix, measured flights and player retest](../evidence/M3-PLAYTEST-02-O-2026-12-30.md#user-acceptance). The connected branch and its east turn are covered. The exact pair in the report remains uncertain.
 
 - [x] **20 · Repair.** Reproduce from the top of the first rat-room stairs, the descent toward the first thief and both flights by the branch with two humans in adjacent rooms. Record actual block, pose, lane and direction for each. Verify the first tread and every subsequent tread without jumping, then reverse the route.
 
@@ -84,10 +84,16 @@ A private, ignored copy survives log rotation at `main_project/tests/.checks/m3-
 
 ## P Town arrival and walking hitches
 
+[Standalone implementation prompt for Assignment P](M3-PLAYTEST-02-P-TOWN-ARRIVAL-AND-WALKING-HITCHES-PROMPT.md)
+
+**December 31, 2026 EST.** [P measurements, repair and retest](../evidence/M3-PLAYTEST-02-P-2026-12-31.md). Both reports reproduced with current N shaders during optional street admission. The repair reduced the gaps. Short spikes remain. Player acceptance is pending.
+
+**Player clarification.** N’s rendering changes may already have resolved some FPS drops. Measure each symptom independently on the current build. If it no longer reproduces, record the tested conditions and leave that path alone unless there is evidence of a remaining defect.
+
 - [ ] **31a · Arrival.** Recreate a medium-sized town at night through real fast travel. Measure the reported 3–4 seconds of low FPS after the loading screen. Timestamp travel commitment, exterior readiness, first visible draw, first accepted movement and stable play.
 - [ ] **31b · Walking.** Start already settled in that town. Trace the reported roughly two-second drops along a short repeatable walk. Mark the actual block, terrain cell and map-pixel crossings. Include a stationary turn and the same stretch again. Report occurrences per attempt and whether new content or a timed update coincided.
 
-**Trace and check.** Start with `world/arrival_crossing.gd`, `world/exterior_residency.gd`, `world/terrain_window.gd`, `loc/location_assembly.gd`, `npc/civilian_population.gd` and `av/civilian_visuals.gd`. Separate job waits, scene attachment, texture uploads, collisions, lights and population even at night. Use `fast_travel_cases.gd` and `exterior_area_cases.gd` (`town-fast-live`, `town-walk`). Compare cold and warm passes and one matched day control. Preserve arrivals, doors, residents and interactions. Share the route and measurements with Q. [Earlier location evidence](../evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md) predates this session.
+**Trace and check.** Start with `world/arrival_crossing.gd`, `world/exterior_residency.gd`, `world/terrain_window.gd`, `loc/location_assembly.gd`, `npc/civilian_population.gd` and `av/civilian_visuals.gd`. Separate job waits, scene attachment, texture uploads, collisions, lights and population even at night. Adapt `fast_travel_cases.gd`, `settlement_cases.gd` and `town_night_cases.gd` for short, measured routes. `town-fast-live` changes UI pause and `town-walk` includes a long approach. Compare cold and warm passes and one matched day control. Preserve arrivals, doors, residents and interactions. Share the route and measurements with Q. [Earlier location evidence](../evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md) predates this session.
 
 ## Q Inn exit and tree pop-in
 

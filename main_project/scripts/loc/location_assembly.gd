@@ -149,7 +149,11 @@ static func building_pose(building: Dictionary, classic_source: bool) -> Transfo
 func _records(block: Dictionary, p: Dictionary) -> Array:
 	if not _rmb(): return super._records(block,p)
 	var area: Dictionary = _stage.ticket.request.area
+	if _stage.has("street_records"): return _stage.street_records
 	var records: Array = block.definition.records.filter(func(r: Dictionary): return r.get("record_context","exterior") == area.kind and (area.kind == "exterior" or r.get("building_id","") == area.building))
+	if _stage.has("street"):
+		# A street worker owns exactly one exterior placement.
+		_stage.street_records = records
 	if area.kind == "interior" and _stage.input.get("automatic",false):
 		for i in records.size():
 			if records[i].type == "door":
@@ -203,7 +207,7 @@ func _after_record(binding: Dictionary, resource: Dictionary, p: Dictionary) -> 
 		_stage.location_action_doors[record_key(p.id,r.id)] = {"identity":binding.identity.duplicate(true),"record":r.duplicate(true),"transform":binding.transform,"gameplay_owner_ready":false}
 		if r.get("door_metadata",{}).get("candidate",false): return {"ok":true}
 	if not resource.has("value"): return {"ok":true} # Replacement needs explicit qualified regions.
-	var source: Dictionary = resource.value.projection()
+	var source := _door_model(resource)
 	for plane: Dictionary in source.planes:
 		var archive := int(plane.texture_archive)
 		var base_archive := archive % 100 if archive > 100 and archive not in [331,156] else archive
@@ -376,9 +380,11 @@ func _ground(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionary:
 			arrays[Mesh.ARRAY_NORMAL] = normals
 			arrays[Mesh.ARRAY_TEX_UV] = groups[record].uv
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-		var shape := ConcavePolygonShape3D.new()
-		shape.backface_collision = true
-		shape.set_faces(points)
+		var shape: ConcavePolygonShape3D
+		if street.is_empty():
+			shape = ConcavePolygonShape3D.new()
+			shape.backface_collision = true
+			shape.set_faces(points)
 		_stage.ground_cache[cache_key] = {"mesh":mesh,"shape":shape,"textures":textures,"records":keys,"probes":probes,"points":points}
 	var cached: Dictionary = _stage.ground_cache[cache_key]
 	for point: Vector3 in cached.points:
@@ -392,7 +398,7 @@ func _ground(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionary:
 		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		visual.set_surface_override_material(index,material)
 	if presentation != null:
-		var applied: Dictionary = presentation.bind_root(visual,_presentation_context())
+		var applied: Dictionary = presentation.bind_root(visual,_presentation_context(),not street.is_empty())
 		if not applied.ok:
 			Geometry.release(visual)
 			return applied
@@ -522,7 +528,7 @@ func _candidate_extension(candidate: Dictionary) -> void:
 	candidate.binding_ready = false
 	candidate.pending_providers = ["WORLD-terrain","WORLD-routes","MOVE-placement","entrance-exit-bindings","gameplay-owner-state"]
 	candidate.doorway_links = _stage.get("doorway_links",{}).duplicate(true)
-	candidate.doorway_version = Hash.digest(candidate.doorway_links)
+	candidate.doorway_version = Hash.digest_plain(candidate.doorway_links) if _stage.has("street") else Hash.digest(candidate.doorway_links)
 	candidate.doorway_prepare_usec = _stage.get("doorway_prepare_usec",0)
 	candidate.declared_bindings_ready = not candidate.doorway_links.is_empty()
 	candidate.pending_static_door_bindings = candidate.doors.keys().filter(func(id: String): return candidate.bindings[record_key(candidate.doors[id].identity.placement,candidate.doors[id].identity.record)].record.type == "model")
@@ -617,7 +623,15 @@ func _link_block(p: Dictionary) -> Dictionary:
 func _link_record(p: Dictionary, building: String, record: String, context: String, guard: Dictionary) -> Dictionary:
 	var block := _link_block(p)
 	if not block.ok: return block
-	var found: Array = block.definition.records.filter(func(r: Dictionary): return r.id == record and r.get("building_id","") == building and r.get("record_context","") == context)
+	# One lookup per endpoint. Keep duplicate matches so ambiguity still fails.
+	if not _stage.has("link_records"): _stage.link_records = {}
+	if not _stage.link_records.has(p.block):
+		var index := {}
+		for row: Dictionary in block.definition.records:
+			if not index.has(row.id): index[row.id] = []
+			index[row.id].append(row)
+		_stage.link_records[p.block] = index
+	var found: Array = _stage.link_records[p.block].get(record,[]).filter(func(r: Dictionary): return r.get("building_id","") == building and r.get("record_context","") == context)
 	if found.size() != 1: return _result("missing","Required scoped record absent: "+record)
 	var r: Dictionary = found[0]
 	var published: Dictionary = layouts.lookup(registry,p.block)
@@ -638,6 +652,15 @@ func _link_resource(r: Dictionary, block: Dictionary) -> Dictionary:
 		_stage.resource_decodes += 1
 	return _stage.cache[key]
 
+# Repeated instances and entry/exit links share the same checked model.
+# Only the active preparation owns the detached projection.
+func _door_model(resource: Dictionary) -> Dictionary:
+	if not _stage.has("street"): return resource.value.projection()
+	if not _stage.has("door_models"): _stage.door_models = {}
+	if not _stage.door_models.has(resource.value):
+		_stage.door_models[resource.value] = resource.value.projection()
+	return _stage.door_models[resource.value]
+
 func _link_door(endpoint: Dictionary, building: String, context: String, placements: Dictionary) -> Dictionary:
 	if not placements.has(endpoint.placement): return _result("missing","Required placed doorway absent.")
 	var p: Dictionary = placements[endpoint.placement]
@@ -649,7 +672,7 @@ func _link_door(endpoint: Dictionary, building: String, context: String, placeme
 	var resource := _link_resource(r,checked.block)
 	if not resource.ok: return resource
 	if not resource.has("value"): return _result("incompatible_binding","Replacement needs qualified static-door topology.")
-	var model: Dictionary = resource.value.projection()
+	var model := _door_model(resource)
 	if model.provenance.sha256 != endpoint.guard.model_sha256: return _result("incompatible_binding","Static-door model changed.")
 	var planes: Array = model.planes.filter(func(plane: Dictionary): return int(plane.source_plane) == int(endpoint.plane))
 	if planes.size() != 1: return _result("missing","Required original model plane absent.")

@@ -84,6 +84,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			check("street content setup",true,load("res://tests/civilian_mod_cases.gd").install(self))
 		elif seasonal!="":
 			check("seasonal content setup",true,load("res://tests/seasonal_cases.gd").install(self))
+		elif stage=="town-pace":
+			check("schedule fixture",true,load("res://tests/town_night_cases.gd").install_schedule(self))
 		elif stage=="town-night":
 			var snapshot: bool = load("res://tests/town_night_cases.gd").variant(self).begins_with("snapshot")
 			check("compatible street source","town-night-snapshot" if snapshot else "town-night-writer",case_mode)
@@ -168,7 +170,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	if stage in ["origin-review","origin-areas-review","origin-areas-invalid"] and not origin_cases.recover(self): return result()
 	if stage == "book-info-mod" and not preload("res://tests/reading_inventory_cases.gd").repair_info(self): return result()
-	if stage=="town-night" and not load("res://tests/town_night_cases.gd").recover_schedule(self): return result()
+	if stage in ["town-night","town-pace"] and not load("res://tests/town_night_cases.gd").recover_schedule(self): return result()
 	if stage == "terrain-review" and not terrain.recover(self): return result()
 	if stage == "origin-slopes-mod" and not load("res://tests/terrain_slope_cases.gd").repair(self): return result()
 	if seasonal=="invalid":
@@ -192,7 +194,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	shell.synchronize_startup()
 	# These non-interactive courses send viewport input. A background launch
 	# can start unfocused. Simulate one focus return before the session starts.
-	if rendered and (stage.begins_with("book-") or stage in ["discovery-stock","area-map","town-map","town-map-read","town-crowd-walk","town-night"] or FileAccess.file_exists(sandbox.path_join("quest-knowledge")) or FileAccess.file_exists(sandbox.path_join("work"))):
+	if rendered and (stage.begins_with("book-") or stage in ["discovery-stock","area-map","town-map","town-map-read","town-crowd-walk","town-night","town-pace"] or FileAccess.file_exists(sandbox.path_join("quest-knowledge")) or FileAccess.file_exists(sandbox.path_join("work"))):
 		observations.focus_return = shell._focus_hold!=0
 		if shell._focus_hold!=0: shell.focus_changed(true)
 	if stage.begins_with("town-"):
@@ -207,7 +209,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("repaired custom frame remains selected","classic-scenery-504-1",active.point_query("av.world-presentation",profile).get("profile",""))
 		check("rejected reload retains active ticket",true,prior>0 and not active.prepare(host.controller.mods,false).ok and active.content_ticket()==prior)
 		return result()
-	if stage=="town-night" and not load("res://tests/town_night_cases.gd").published_schedule(self): return result()
+	if stage in ["town-night","town-pace"] and not load("res://tests/town_night_cases.gd").published_schedule(self): return result()
 	if stage=="town-map-invalid":
 		load("res://tests/map_mod_cases.gd").new().providers(self)
 		return result()
@@ -261,7 +263,11 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	core.world.crossing.finished.connect(_finished)
 	core.world.crossing.observer = _mark
 	host.get_tree().process_frame.connect(_sample_frame)
-	if FileAccess.file_exists(sandbox.path_join("resume-quest.json")):
+	if stage=="town-pace":
+		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
+		check("Arkhope source","town-pace-writer",expected.mode)
+		if result().ok: await load("res://tests/town_pace_cases.gd").new().run(self,expected.slot)
+	elif FileAccess.file_exists(sandbox.path_join("resume-quest.json")):
 		await load("res://tests/quest_entry_cases.gd").new().read_player(self)
 	elif DirAccess.dir_exists_absolute(sandbox.path_join("payloads")):
 		if start_scenario():
@@ -729,6 +735,9 @@ func _play() -> void:
 	if stage.begins_with("town-"):
 		if seasonal!="":
 			await load("res://tests/seasonal_cases.gd").new().outside(self,false)
+			return
+		if stage == "town-pace-writer":
+			await load("res://tests/town_pace_cases.gd").new().writer(self)
 			return
 		if stage == "town-night-writer":
 			await load("res://tests/town_night_cases.gd").new().writer(self)

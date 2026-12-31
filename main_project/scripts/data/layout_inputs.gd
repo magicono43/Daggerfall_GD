@@ -544,7 +544,7 @@ func street_headers(registry: RefCounted, p: Dictionary) -> Dictionary:
 		headers[id] = {"id":id,"metadata":F.building(c)}
 	return {"ok":true,"definition":{"building_inputs":headers}}
 
-func decode_block(registry: RefCounted, ref_: String) -> Dictionary:
+func decode_block(registry: RefCounted, ref_: String, street := false) -> Dictionary:
 	if not _index.get("ok",false) or registry.content_ticket() != _ticket: return F.fail("Published block index required.",ref_)
 	var read := lookup(registry,ref_)
 	if not read.ok: return read
@@ -583,7 +583,11 @@ func decode_block(registry: RefCounted, ref_: String) -> Dictionary:
 				definition.environment_observation.special_roles.append_array(special.roles)
 	var pending_unknown: Array = definition.records.filter(func(r: Dictionary): return r.has("unused_action")).map(func(r: Dictionary): return r.id)
 	var pending_axes: Array = definition.records.filter(func(r: Dictionary): return r.has("action_axis_metadata")).map(func(r: Dictionary): return r.id)
-	return {"ok":true,"definition":definition.duplicate(true),"identity":read.record.identity.duplicate(true),"contributors":read.record.contributors.duplicate(true),"winner":read.record.winner.duplicate(true),"content_context":{"ticket":_ticket,"profile":PROFILE_HASH},"physics_ready":false,"location_ready":false,"save_compatible":false,"unknown_action_owner_ready":pending_unknown.is_empty(),"pending_unknown_action_records":pending_unknown,"action_axis_owner_ready":pending_axes.is_empty(),"pending_action_axis_records":pending_axes}
+	# An RMB worker needs the single fresh tree, not independent copies of
+	# each interior record in records and subrecords. Both arrays are local
+	# to this read. Public inventory projections keep their detached fields.
+	var result := definition if street and definition.format=="RMB" else definition.duplicate(true)
+	return {"ok":true,"definition":result,"identity":read.record.identity.duplicate(true),"contributors":read.record.contributors.duplicate(true),"winner":read.record.winner.duplicate(true),"content_context":{"ticket":_ticket,"profile":PROFILE_HASH},"physics_ready":false,"location_ready":false,"save_compatible":false,"unknown_action_owner_ready":pending_unknown.is_empty(),"pending_unknown_action_records":pending_unknown,"action_axis_owner_ready":pending_axes.is_empty(),"pending_action_axis_records":pending_axes}
 
 ## Narrow selector for AV. The committed WORLD site, including an authored
 ## layout at that site, can refer to the pinned classic location identity.

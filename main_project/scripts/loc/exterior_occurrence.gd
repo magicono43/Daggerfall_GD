@@ -72,12 +72,25 @@ func build(owner: RefCounted, host: Node, lease: Dictionary, area: Dictionary) -
 		"layout":area.layout,"area":{"kind":"exterior"}}
 	var result: Dictionary = worker.begin(request)
 	var layout: Dictionary = result.get("ticket",{})
+	# WORLD already resolved a whole street unit this tick. Do not stack
+	# the LOC source decode or door pass on another expensive phase.
+	if street and area.get("automatic",false) and result.get("kind")=="staging":
+		# Starts in physics. The first process signal can still be in this
+		# same frame, even after several catch-up ticks.
+		for frame in 2:
+			await host.get_tree().process_frame
+			if _closed or not owner.owns_area(host,lease): return _failed("Retired area.")
+	var steps := 0
 	while result.get("kind") == "staging":
+		steps += 1
 		result = worker.step(layout)
 		if result.get("kind") == "staging":
 			await host.get_tree().process_frame
 			if _closed or not owner.owns_area(host,lease): return _failed("Retired area.")
 	if result.get("kind") == "staged":
+		if street and area.get("automatic",false):
+			await host.get_tree().process_frame
+			if _closed or not owner.owns_area(host,lease): return _failed("Retired area.")
 		result = worker._prepare_registration(layout)
 		if result.kind == "registering":
 			# close() can free the worker at either tick. Waiting on its
@@ -89,6 +102,7 @@ func build(owner: RefCounted, host: Node, lease: Dictionary, area: Dictionary) -
 			result = worker._finish_registration(layout)
 	if _closed or not owner.owns_area(host,lease) or not result.get("ok",false): return result
 	measured = worker.measurements.duplicate()
+	if street: measured.street_steps = steps
 	if not result.get("binding_ready",false) or not result.pending_action_bindings.is_empty() or result.pending_door_bindings != result.get("unavailable_doors",[]) or not result.population.is_empty() or not result.treasure.is_empty():
 		return _failed("Required door, actor, trigger or item owner unavailable.")
 	root = worker.area_root(layout)
@@ -106,11 +120,23 @@ func build(owner: RefCounted, host: Node, lease: Dictionary, area: Dictionary) -
 			if face.get("provenance",{}).get("model",{}).get("sha256") != portal.guard.model_sha256:
 				return _failed("Dungeon portal source changed: "+portal.id)
 			dungeon_portals[portal.id] = portal
+	var extents := {}
 	for node: CollisionShape3D in root.find_children("*","CollisionShape3D",true,false):
 		if node.disabled: continue
 		_shapes.append(node)
 		var local: Transform3D = root.global_transform.affine_inverse()*node.global_transform
-		var extent: AABB = local*node.shape.get_debug_mesh().get_aabb()
+		# Validate the actual registered faces. Rendering a wireframe for
+		# each model just to recover its local extent is unnecessary.
+		if not extents.has(node.shape):
+			if node.shape is ConcavePolygonShape3D:
+				var vertices: PackedVector3Array = node.shape.get_faces()
+				if vertices.is_empty(): return _failed("Empty exterior collision.")
+				var box := AABB(vertices[0],Vector3.ZERO)
+				for vertex in vertices: box = box.expand(vertex)
+				extents[node.shape] = box
+			else:
+				extents[node.shape] = node.shape.get_debug_mesh().get_aabb()
+		var extent: AABB = local*extents[node.shape]
 		extent.position += _offset
 		if not bounds.encloses(extent): return _failed("Town collision exceeds its declared footprint: "+str(extent))
 	for body: StaticBody3D in root.find_children("*","StaticBody3D",true,false): bodies.append(body)

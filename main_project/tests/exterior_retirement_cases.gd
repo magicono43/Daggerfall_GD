@@ -49,7 +49,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	for phase in ["staging","first tick","second tick","missing floor"]:
+	for phase in ["staging","first tick","second tick","missing floor","before decode","before doors"]:
 		if not await _interrupt(phase):
 			push_error("Failed exterior retirement during "+phase)
 			quit(1)
@@ -73,15 +73,23 @@ func _interrupt(phase: String) -> bool:
 	area._window = Floor.new()
 	area._window.coverage = {"active":{Vector2i.ZERO:bed}}
 	area._jobs["block"] = {"area":{"id":"block","pixel":[0,0],"center":[0,0,0],"kind":"settlement","layout":"test","version":"test"}}
+	var automatic := phase in ["before decode","before doors"]
+	area._jobs.block.area.automatic = automatic
 	area._start("block")
 	if phase == "missing floor":
 		var refused: bool = area._jobs.block.phase == "failed" and not is_instance_valid(host.worker)
 		area.retire()
 		host.free()
 		return refused
-	if phase != "staging": await process_frame
+	# Automatic streets defer both the first decode and the door pass.
+	# Stop after the first process signal or after both mock record steps.
+	if phase == "before doors":
+		for frame in 3: await process_frame
+	elif phase != "staging":
+		await process_frame
 	if phase == "second tick": await physics_frame
-	if not is_instance_valid(host.worker) or host.worker._stage.get("finishing") != (phase != "staging"):
+	var expected_steps := {"staging":1,"before decode":0,"before doors":2}
+	if not is_instance_valid(host.worker) or host.worker._stage.get("finishing") != (not expected_steps.has(phase)) or host.worker.steps != expected_steps.get(phase,2):
 		push_error("Did not reach the requested wait.")
 		area.retire()
 		host.free()

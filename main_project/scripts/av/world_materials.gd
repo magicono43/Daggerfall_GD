@@ -214,7 +214,7 @@ func bind_exterior_block(node: MeshInstance3D, tint: Array) -> Dictionary:
 	node.material_override = material
 	return bind_root(node,{"space":"exterior"})
 
-func bind_root(root: Node, context: Dictionary = {}) -> Dictionary:
+func bind_root(root: Node, context: Dictionary = {}, street_floor := false) -> Dictionary:
 	if _applying: return {"ok":false,"kind":"presentation_busy"}
 	if not is_instance_valid(root) or not valid_context(context): return {"ok":false,"kind":"invalid_presentation_context"}
 	var preset := definition(selected,"preset")
@@ -231,7 +231,7 @@ func bind_root(root: Node, context: Dictionary = {}) -> Dictionary:
 			if material == null: material = node.material_override
 			if material == null: material = node.mesh.surface_get_material(surface)
 			originals.append(material)
-		var built := prepare(node,originals,context,preset.value)
+		var built := prepare(node,originals,context,preset.value,{},street_floor and node==root)
 		if not built.ok: return built
 		updates.append({"node":weakref(node),"originals":originals,"context":context.duplicate(true),"materials":built.materials})
 	for update in updates:
@@ -243,7 +243,7 @@ func bind_root(root: Node, context: Dictionary = {}) -> Dictionary:
 		_bindings[node.get_instance_id()] = update
 		if not node.tree_exited.is_connected(_queue_prune): node.tree_exited.connect(_queue_prune)
 	return {"ok":true}
-func prepare(node: MeshInstance3D, originals: Array, context: Dictionary, preset: Dictionary, replacement := {}) -> Dictionary:
+func prepare(node: MeshInstance3D, originals: Array, context: Dictionary, preset: Dictionary, replacement := {}, street_floor := false) -> Dictionary:
 	if node.has_meta("world_palette"):
 		var palette: Dictionary = node.get_meta("world_palette") if replacement.is_empty() else replacement
 		var built := AV.dungeon_material(palette,preset)
@@ -304,7 +304,10 @@ func prepare(node: MeshInstance3D, originals: Array, context: Dictionary, preset
 	var materials: Array = []
 	for original: Material in originals:
 		if original == null: materials.append(null); continue
-		var material: Material = original.duplicate(true)
+		# Initial street floors have one immutable albedo per surface.
+		# Duplicate the material, leaving the original GPU upload in place.
+		# Filtering still creates a private mip chain when selected.
+		var material: Material = original.duplicate(not street_floor)
 		if material is StandardMaterial3D:
 			var result := configure(material,preset,context)
 			if not result.ok: return result

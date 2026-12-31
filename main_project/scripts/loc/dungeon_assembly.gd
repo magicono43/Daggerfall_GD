@@ -436,7 +436,7 @@ func _prepare_model(key: String, request: Dictionary) -> Dictionary:
 		if _stage.map_runtime.has("models") and resource.has("value") and not request.has("resource") and request.type == "model":
 			compiled = Geometry.compile_classic(resource.value)
 			if not compiled.ok: return compiled
-	var prototype := Geometry.prepare(resource,compiled)
+	var prototype := Geometry.prepare(resource,compiled,_stage.has("street"))
 	if not prototype.ok: return prototype
 	if not compiled.is_empty(): _stage.map_runtime.models.buffers[key] = compiled
 	if not resource.is_empty(): _stage.cache[key] = resource
@@ -455,7 +455,12 @@ func step(ticket: Dictionary) -> Dictionary:
 	if _stage.next >= _stage.placements.size(): return {"ok":true,"kind":"staged"}
 	var p: Dictionary = _stage.placements[_stage.next]
 	if not _stage.blocks.has(p.block):
-		_stage.blocks[p.block] = _stage.variant.blocks[p.id] if _stage.variant.get("blocks",{}).has(p.id) else layouts.decode_block(registry,p.block)
+		if _stage.variant.get("blocks",{}).has(p.id):
+			_stage.blocks[p.block] = _stage.variant.blocks[p.id]
+		elif _stage.ticket.request.requester=="world-area" and _supports_model_reuse():
+			_stage.blocks[p.block] = layouts.decode_block(registry,p.block,true)
+		else:
+			_stage.blocks[p.block] = layouts.decode_block(registry,p.block)
 		if _stage.blocks[p.block].ok:
 			# RDB declarations are string-keyed JSON data. The serializer
 			# sorts the same keys without allocating a second record tree.
@@ -464,6 +469,7 @@ func step(ticket: Dictionary) -> Dictionary:
 	var block: Dictionary = _stage.blocks[p.block]
 	if not block.ok: return _discard(block.get("kind","failed"),block.get("reason","Required block failed."),p.id,block)
 	if _stage.has("slice"): return _records_step(p,block,_stage.slice)
+	if _stage.has("finishing_block"): return _finish_block(p,block,_stage.finishing_block)
 	var checked_block := _stage_block(block,p)
 	if not checked_block.ok: return _discard(checked_block.get("kind","unsupported"),checked_block.get("reason","Required block failed."),p.id,checked_block)
 	var expected_environment: Dictionary = _stage.input.data.get("context",{}).get("classic_environment",{})
@@ -490,7 +496,11 @@ func step(ticket: Dictionary) -> Dictionary:
 	var records := _records(block,p)
 	for record: Dictionary in records:
 		if record.get("action",{}).get("kind",0) != 0 and not record.action.target.is_empty(): protected_targets[record.action.target] = true
-	return _records_step(p,block,{"placed":placed,"body":null,"protected":protected_targets,"records":records,"scoped":[],"next":0})
+	var progress := {"placed":placed,"body":null,"protected":protected_targets,"records":records,"scoped":[],"next":0}
+	if _stage.has("street"):
+		_stage.slice = progress
+		return {"ok":true,"kind":"staging","destination_ready":false}
+	return _records_step(p,block,progress)
 
 func _records_step(p: Dictionary, block: Dictionary, progress: Dictionary) -> Dictionary:
 	var placed: Node3D = progress.placed
@@ -611,6 +621,13 @@ func _records_step(p: Dictionary, block: Dictionary, progress: Dictionary) -> Di
 		scoped.append(key)
 	_stage.erase("slice")
 	_stage.occurrences.append({"placement":p.duplicate(true),"definition":block.identity.duplicate(true),"transform":placed.transform,"records":scoped})
+	if sliced:
+		_stage.finishing_block = placed
+		return {"ok":true,"kind":"staging","destination_ready":false}
+	return _finish_block(p,block,placed)
+
+func _finish_block(p: Dictionary, block: Dictionary, placed: Node3D) -> Dictionary:
+	_stage.erase("finishing_block")
 	var scenery := _prepare_scenery(block,p,placed)
 	if not scenery.ok: return _discard(scenery.get("kind","required_asset_failed"),"Declared scenery preparation failed.",p.id,scenery)
 	var extra_block := _after_block(block,p,placed)
@@ -829,6 +846,10 @@ func _prepare_registration(ticket: Dictionary) -> Dictionary:
 				_stage.map_runtime.models.buffers.erase(_model_key(_stage.bindings[key].record))
 	return {"kind":"registering"}
 
+func _layout_digest(inputs: Dictionary) -> String:
+	# The published settlement layout and block/resource keys are JSON strings.
+	return Hash.digest_plain(inputs) if _stage.has("street") else Hash.digest(inputs)
+
 func _finish_registration(ticket: Dictionary) -> Dictionary:
 	if not _valid(ticket) or not _stage.finishing:
 		if not _stage.is_empty() and ticket == _stage.ticket: return _discard("stale")
@@ -872,11 +893,13 @@ func _finish_registration(ticket: Dictionary) -> Dictionary:
 		var placed: Dictionary = _stage.map_runtime.people.qualify(_stage,mechanisms)
 		if not placed.ok: return _discard(placed.kind,placed.reason)
 	for key: String in _stage.bindings:
-		var binding: Dictionary = _stage.bindings[key].duplicate(true)
+		# The one-block worker transfers only doors, root and collision.
+		# Keep the private record fields shared until this preparation ends.
+		var binding: Dictionary = _stage.bindings[key].duplicate(not _stage.has("street"))
 		binding.erase("node")
 		binding.erase("body")
 		bindings[key] = binding
-	var candidate := {"ok":true,"kind":"assembled","schema":"dungeon-assembly-v1","ticket":ticket.duplicate(true),"layout":_stage.input.identity.duplicate(true),"layout_version":Hash.digest({"layout":_stage.input.data,"blocks":_stage.block_versions,"resources":_stage.resource_versions,"frame":Frame.FRAME}),"block_versions":_stage.block_versions.duplicate(true),"frame":Frame.FRAME,"assembly_ready":true,"geometry_ready":true,"collision_ready":true,"destination_ready":false,"owner_state_ready":false,"placement_committed":false,"save_compatible":false,"occurrences":_stage.occurrences.duplicate(true),"bindings":bindings,"connections":connections,"suppressed":_stage.suppressed.duplicate(true)}
+	var candidate := {"ok":true,"kind":"assembled","schema":"dungeon-assembly-v1","ticket":ticket.duplicate(true),"layout":_stage.input.identity.duplicate(true),"layout_version":_layout_digest({"layout":_stage.input.data,"blocks":_stage.block_versions,"resources":_stage.resource_versions,"frame":Frame.FRAME}),"block_versions":_stage.block_versions.duplicate(true),"frame":Frame.FRAME,"assembly_ready":true,"geometry_ready":true,"collision_ready":true,"destination_ready":false,"owner_state_ready":false,"placement_committed":false,"save_compatible":false,"occurrences":_stage.occurrences.duplicate(true),"bindings":bindings,"connections":connections,"suppressed":_stage.suppressed.duplicate(true)}
 	candidate.required_bindings = _stage.assembly.required_bindings.duplicate(true)
 	candidate.treasure = treasure.sources
 	candidate.population = population.sources
@@ -909,7 +932,7 @@ func _finish_registration(ticket: Dictionary) -> Dictionary:
 	geometry_input.erase("context")
 	geometry_input.erase("arrivals")
 	candidate.ground_surface_version = _stage.connector_version
-	candidate.geometry_version = Hash.digest({"layout":geometry_input,"blocks":_stage.block_versions,"resources":_stage.resource_versions,"ground_surfaces":_stage.connector_version,"solidity":_stage.solidity_version,"frame":Frame.FRAME})
+	candidate.geometry_version = _layout_digest({"layout":geometry_input,"blocks":_stage.block_versions,"resources":_stage.resource_versions,"ground_surfaces":_stage.connector_version,"solidity":_stage.solidity_version,"frame":Frame.FRAME})
 	candidate.context_ready = _stage.environment != null
 	candidate.palette = _stage.palette.duplicate(true)
 	candidate.material_assets = _stage.materials.receipts()
@@ -956,10 +979,17 @@ func _finish_registration(ticket: Dictionary) -> Dictionary:
 		_environment = _stage.environment
 		_markers = _stage.markers
 		if prior != null: Geometry.release(prior)
+	var street_unit := _stage.has("street")
 	_stage.clear()
 	var request: Dictionary = ticket.request
 	_receipts[Hash.digest([request.requester,request.id])] = {"request":request.duplicate(true),"result":{"ok":true,"kind":"assembled","ticket":ticket.duplicate(true)}}
 	if ticket.request.core_ticket.is_empty(): geometry_committed.emit(ticket.duplicate(true))
+	if street_unit:
+		var view := _view(ticket)
+		if view.is_empty(): return _result("stale")
+		var transfer := {}
+		for field in ["ok","kind","binding_ready","pending_action_bindings","pending_door_bindings","unavailable_doors","population","treasure","doors","dungeon_portals","doorway_links"]: transfer[field] = view[field]
+		return transfer.duplicate(true)
 	return projection(ticket)
 
 func projection(ticket: Dictionary) -> Dictionary:
