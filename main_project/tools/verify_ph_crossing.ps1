@@ -40,7 +40,7 @@ param(
     [ValidateSet('installed','loose')][string]$IndoorMap,
     [switch]$QuestRecovery,
     [ValidateSet('summer','edge','desert','shift','snow','art','room','return','incompatible','repair','fault','mixed','invalid','boundary')][string]$Seasonal,
-    [ValidateSet('stock','plain','capture','installed','loose','invalid','refusal','snapshot','snapshot-edge')][string]$NightCase='stock',
+    [ValidateSet('stock','plain','capture','installed','loose','invalid','refusal','snapshot','snapshot-edge','snapshot-ground','snapshot-far','snapshot-tint','snapshot-invalid')][string]$NightCase='stock',
     [switch]$SlopeProbe,
     [switch]$AutomapArch,
     [switch]$VerboseEngine
@@ -64,7 +64,6 @@ if($Membership){
     if($Focus -ne $course -or $Standing -or $StandingMismatch -or $QuestSites -or $QuestReview -or $QuestRecovery -or $QuestResources -or $QuestKnowledge -or $QuestDeaths){throw "Use -Membership $Membership with -Focus $course alone."}
 }
 if($PSBoundParameters.ContainsKey('NightCase') -and $Focus -ne 'town-night'){throw 'Select town-night and a compatible disposable save for -NightCase.'}
-if($NightCase -eq 'snapshot-edge' -and $Mode -eq 'rendered'){throw 'Report 37 observed D3D12 device loss on the edge control. Use headless only.'}
 if($SlopeProbe -and $Focus -notlike '*-slopes*'){throw 'Select a slope course for -SlopeProbe.'}
 if($Focus -eq 'origin-view' -and $Mode -ne 'rendered'){throw 'Use rendered mode for the hands-on check.'}
 if($Standing -and ($Focus -notin @('town-placed-quest','town-placed-quest-read','town-fast-quest','town-fast-quest-stop') -or $QuestReview -or $QuestRecovery -or $QuestResources -or $QuestKnowledge)){throw 'Choose standing in the occupied writer/reader or short travel course.'}
@@ -283,7 +282,7 @@ if($Commerce){
 }
 if($Focus -like 'town-placed*'){$extra+=@('tests/fixtures/InnStaff/mod.json','tests/fixtures/InnStaff/staff.json','tests/fixtures/inn_staff_loose.json')}
 if($Focus -like 'town-night*'){
-    $extra+=@('tests/town_night_cases.gd','tests/town_night_probe.gd','tests/held_view_sampler.gd','tests/terrain_climb_cases.gd')
+    $extra+=@('tests/town_night_cases.gd','tests/town_night_probe.gd','tests/town_foliage_probe.gd','tests/held_view_sampler.gd','tests/terrain_climb_cases.gd')
     $NightCase | Set-Content -LiteralPath "$run/night-case" -Encoding ascii
     $identity.night_case=$NightCase
 }

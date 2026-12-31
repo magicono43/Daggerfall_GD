@@ -151,9 +151,14 @@ repeats. Fixed v1 hosts without a border suppress generated artwork.
 Missing optional records appear in bank diagnostics and collapse to zero
 size. Required profiles must load. Sample the resolved static frame, pivot
 and size. [Foliage](terrain_foliage.gd) batches the fixed-Y cutouts in
-102.4 m sectors with a shared sprite sheet per bank. The opaque cutout
-pass culls sectors at 320 m and individual sprites beyond 200 m or
-across the near plane. A second draw uses the same MultiMesh and
+102.4 m sectors with a shared sprite sheet per bank. The near pass
+culls sectors at 320 m and individual sprites beyond 200 m or across
+the near plane. To avoid the [D3D12 timeout](../../../design_docs/development/evidence/M3-PLAYTEST-02-N-FOLIAGE-2026-12-30.md),
+it runs first among transparent draws at minimum material priority.
+Alpha at or above 0.5 writes solid color and fragment depth. Holes
+blend with zero alpha at reverse-Z far depth. Keep this ordering for
+water, effects and distant trees. It does not contribute to earlier
+opaque-only buffers. A second draw uses the same MultiMesh and
 texture with alpha blending and no depth writes. Beyond 200 m, a
 plant fades out at 100 times its height, capped at 819.2 m. The fade
 spans up to the final 80 m. Small plants up to 2 m tall use only the

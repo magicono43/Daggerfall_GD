@@ -2,37 +2,41 @@ extends RefCounted
 ## Fixed-Y terrain cutouts share a climate sheet. Store record indices,
 ## not UV rectangles, on the instances so seasons can swap in place.
 const SOURCE := """shader_type spatial;
-render_mode unshaded, cull_disabled;
+render_mode unshaded, cull_disabled, depth_draw_always;
 uniform sampler2D sheet : source_color, filter_nearest, repeat_disable;
 uniform vec4 regions[32];
 uniform vec4 sizes[32];
 uniform vec3 tint : source_color;
 void vertex() {
-	int slot = int(INSTANCE_CUSTOM.x + 0.5);
+	int slot = clamp(int(INSTANCE_CUSTOM.x + 0.5),0,30);
 	vec4 rect = regions[slot];
 	vec4 bounds = sizes[slot];
 	vec3 right = normalize(vec3(INV_VIEW_MATRIX[0].x,0.0,INV_VIEW_MATRIX[0].z));
 	vec3 delta = MODEL_MATRIX[3].xyz - CAMERA_POSITION_WORLD;
 	vec2 offset = VERTEX.xy * bounds.xy + bounds.zw;
 	float depth = dot(delta, cross(vec3(0.0,1.0,0.0),right));
-	// Discard whole quads before projection, including the near plane
-	// when walking through a billboard. Keep the horizon free of shimmer.
-	if (depth<max(0.35,0.12*bounds.x) || dot(delta,delta)>40000.0) {
-		POSITION = vec4(0.0,0.0,2.0,1.0);
+	// Keep the vertex used by the renderer and the projected billboard
+	// identical. As in the far pass, collapse rejected quads at their anchor.
+	if (depth>=max(0.35,0.12*bounds.x) && dot(delta,delta)<=40000.0) {
+		VERTEX = right*offset.x + vec3(0.0,offset.y,0.0);
 	} else {
-		vec3 point = right*offset.x + vec3(0.0,offset.y,0.0);
-		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(point,1.0);
+		VERTEX = vec3(0.0);
 	}
 	UV = rect.xy + UV * rect.zw;
 }
 void fragment() {
-	vec4 pixel = texture(sheet, UV);
-	if (pixel.a < 0.5) { discard; }
+	// Avoid the discard/scissor depth pass implicated in Intel D3D12
+	// hangs. In reverse Z, an uncovered texel at depth zero cannot
+	// replace nearer depth. Zero alpha also preserves the clear sky.
+	vec4 pixel = textureLod(sheet, UV, 0.0);
+	float covered = step(0.5, pixel.a);
 	ALBEDO = pixel.rgb * tint;
+	ALPHA = covered;
+	DEPTH = FRAGCOORD.z * covered;
 }"""
 
 # Distant cutouts share the sector's existing transforms and atlas. Keep
-# them out of the near depth-writing/discard pass on Intel D3D12.
+# their soft fade separate from the binary depth-writing pass.
 const DISTANCE_M := 819.2
 const DISTANT := """shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
@@ -114,6 +118,8 @@ static func prepare(shader: Shader, trees: Dictionary, tint: Array) -> ShaderMat
 		regions[index] = Vector4(uv.x,uv.y,extent.x,extent.y)
 	var material := ShaderMaterial.new()
 	material.shader = shader
+	# Resolve solid foliage before distant vegetation, water and effects.
+	material.render_priority = Material.RENDER_PRIORITY_MIN
 	material.set_shader_parameter("sheet",ImageTexture.create_from_image(sheet))
 	material.set_shader_parameter("regions",regions)
 	material.set_shader_parameter("sizes",sizes)

@@ -47,6 +47,8 @@ static func variant(h) -> String:
 
 static func install_schedule(h) -> bool:
 	var selected := variant(h)
+	if selected in ["snapshot-tint","snapshot-invalid"]:
+		return preload("res://tests/town_foliage_probe.gd").install(h.host.controller.mods,selected)
 	if selected not in ["installed","loose","invalid"]: return true
 	var mods: RefCounted = h.host.controller.mods
 	var root: String = mods.root.path_join("Mods/Coast")
@@ -62,19 +64,24 @@ static func _hours(hour: int) -> Dictionary:
 	return preload("res://tests/fast_travel_cases.gd")._policy({"schedules":{"default":[6,18,hour,8]}})
 
 static func recover_schedule(h) -> bool:
-	if variant(h)!="invalid": return true
+	var selected := variant(h)
+	if selected not in ["invalid","snapshot-invalid"]: return true
+	var foliage := selected=="snapshot-invalid"
 	var controller: RefCounted = h.host.controller
 	var registry: RefCounted = controller.providers.definitions
 	var failed: Dictionary = controller.prepared_content
-	h.check("malformed hours private",true,not failed.ok and registry.content_ticket()<0 and not failed.get("issues",[]).is_empty() and not registry.check_commit(failed.ticket,controller.mods).ok)
+	h.check("malformed override private",true,not failed.ok and registry.content_ticket()<0 and not failed.get("issues",[]).is_empty() and not registry.check_commit(failed.ticket,controller.mods).ok)
 	if not h.result().ok: return false
 	var issue: Dictionary = failed.issues[0]
 	h.observations.rejected = issue
 	var file: String = issue.get("provider",{}).get("file","")
 	if file.is_empty() and issue.get("source","").begins_with("{"): file = JSON.parse_string(issue.source).file
-	h.check("attributed equal on/off",true,file=="lamps.json" and issue.omittable and issue.reason.contains("Invalid dawn, dusk or city lights") and issue.record=="entrance")
+	if foliage:
+		h.check("attributed tint error",true,file=="tint.json" and issue.omittable and issue.reason.contains("Invalid foliage multiplier") and issue.record=="exterior-woodlands")
+	else:
+		h.check("attributed equal on/off",true,file=="lamps.json" and issue.omittable and issue.reason.contains("Invalid dawn, dusk or city lights") and issue.record=="entrance")
 	if not h.result().ok: return false
-	h.check("omit only bad hours",true,registry.omit(issue.token,failed.ticket,controller.mods).ok)
+	h.check("omit only malformed override",true,registry.omit(issue.token,failed.ticket,controller.mods).ok)
 	if not h.result().ok: return false
 	controller.check_content()
 	h.check("recovered private candidate",true,controller.prepared_content.ok and registry.content_ticket()<0 and not registry.omit(issue.token,failed.ticket,controller.mods).ok)
@@ -323,8 +330,11 @@ func _walk_snapshot(h) -> void:
 	h.check("night street input",true,h.core.climate.view.city_lights and h.core.gates.gameplay_input())
 	if not h.result().ok: return
 	h.observations.landscape = {"initial":_landscape(h)}
-	if variant(h)=="snapshot-edge":
-		await _edges(h,start)
+	if variant(h).begins_with("snapshot-"):
+		var foliage := preload("res://tests/town_foliage_probe.gd").new()
+		foliage.begin(h,variant(h))
+		if h.result().ok: await _edges(h,start,foliage)
+		foliage.finish(h)
 		return
 	if h.rendered: await h.capture(h.host,"saved-view")
 	_phase(h,"walk")
@@ -368,7 +378,7 @@ func _walk_snapshot(h) -> void:
 
 ## A northbound town walk versus a real pixel change. The seam control
 ## starts on installed wilderness ground, not at the reported incident.
-func _edges(h, start: Vector3) -> void:
+func _edges(h, start: Vector3, foliage: RefCounted) -> void:
 	var r: RefCounted = h.core.world.residency
 	var window: RefCounted = r._window
 	var pixel: Vector2i = window._center
@@ -390,12 +400,15 @@ func _edges(h, start: Vector3) -> void:
 	if not await terrain._place(h,west+2,start.z,-90): return
 	if not await terrain._settle(h): return
 	landscape.edge = _landscape(h)
+	foliage.inspect(h,"before_passes")
+	if not h.result().ok: return
 	await h.frames(12)
 	_phase(h,"pixel")
 	# Compare against the interrupted run's phase marker. The first
 	# physics_frame after a change sees the preceding tick's work.
 	var timing := {"start":Engine.get_physics_frames()}
 	h.observations.seam = timing
+	probe.current.seam = timing
 	var sample := func():
 		if window.coverage==null: return
 		var elapsed := Engine.get_physics_frames()-int(timing.start)
@@ -413,8 +426,16 @@ func _edges(h, start: Vector3) -> void:
 	await h.frames(20)
 	_phase(h,"settled")
 	landscape.west = _landscape(h)
+	foliage.inspect(h,"after_passes")
+	if h.rendered:
+		h.observations.west_hold = await Sampler.measure(h.shell.view_camera.get_viewport())
+		h.check("west hold",true,h.observations.west_hold.ok)
+		_phase(h,"capture")
+		await h.capture(h.host,"west")
 	h.check("new pixel and ring",true,window._center==pixel+Vector2i.LEFT and landscape.west.assignments>landscape.edge.assignments)
 	h.check("seam checkpoints",true,timing.has_all(["at_15","center","assignment","exchange"]))
+	h.check("matched walk before turnover",true,timing.has("at_15") and timing.at_15[1]==pixel and not timing.at_15[4] and timing.get("assignment",0)>15)
+	h.check("three replacements settled",true,landscape.west.assignments-landscape.edge.assignments==3 and landscape.west.revision-landscape.edge.revision==6)
 
 func _phase(h, label: String) -> void:
 	if probe!=null: probe.phase(h,label)

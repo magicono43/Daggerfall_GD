@@ -85,7 +85,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		elif seasonal!="":
 			check("seasonal content setup",true,load("res://tests/seasonal_cases.gd").install(self))
 		elif stage=="town-night":
-			var snapshot: bool = load("res://tests/town_night_cases.gd").variant(self) in ["snapshot","snapshot-edge"]
+			var snapshot: bool = load("res://tests/town_night_cases.gd").variant(self).begins_with("snapshot")
 			check("compatible street source","town-night-snapshot" if snapshot else "town-night-writer",case_mode)
 			if result().ok: check("schedule fixture",true,load("res://tests/town_night_cases.gd").install_schedule(self))
 		elif stage.begins_with("town-fast"):

@@ -58,7 +58,7 @@ For a fresh chat, replace N with the chosen letter in this request.
 
 [Standalone implementation prompt for Assignment N](M3-PLAYTEST-02-N-NIGHTTIME-TOWN-CRASH-PROMPT.md)
 
-[Investigation, targeted repair and reusable Burgley route for P/Q](../evidence/M3-PLAYTEST-02-N-2026-12-30.md). A copied outdoor save reproduced device loss and the terminal crash on a different view. The worst gap likely predates terrain turnover. Avoid repeating the rendered edge test. Fixed a separate street cleanup defect. The original trigger remains open.
+[Investigation, targeted repair and reusable Burgley route for P/Q](../evidence/M3-PLAYTEST-02-N-2026-12-30.md). A copied outdoor save reproduced device loss and the terminal crash on a different view. The [follow-up](../evidence/M3-PLAYTEST-02-N-FOLIAGE-2026-12-30.md) confirmed the stall preceded terrain turnover and replaced the near vegetation cutout path. Two fresh stock crossings passed. Avoid the old rendered variants. The original town incident remains open for human review.
 
 - [ ] **37 · Investigate.** While facing a lamp post during the nighttime town visit, the player saw about 15 seconds of intermittent hangs, then the game closed. Preserve the first error and inspect resource lifetime before changing anything. The settlement and exact lamp are unknown.
 
