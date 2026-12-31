@@ -360,9 +360,7 @@ func _tree(selected: Dictionary, record: int) -> Dictionary:
 		if _profile_cutout==null:
 			_profile_cutout = Shader.new()
 			_profile_cutout.code = Foliage.PROFILE
-		var material := ShaderMaterial.new()
-		material.shader = _profile_cutout
-		material.render_priority = Material.RENDER_PRIORITY_MIN
+		var material := Foliage.Cutout.material(_profile_cutout)
 		material.set_shader_parameter("plant",texture)
 		material.set_shader_parameter("tint",tint)
 		material.set_shader_parameter("fixed_y",v.facing=="fixed-y")

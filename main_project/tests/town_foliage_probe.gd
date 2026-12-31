@@ -25,6 +25,7 @@ static func street(h, selected: String) -> void:
 	var coverage: RefCounted = h.core.world.residency._window.coverage
 	var profiles := {}
 	var batches := 0
+	var early_batches := 0
 	var sizes := {}
 	for ref_: WeakRef in coverage._views.values():
 		var art: RefCounted = ref_.get_ref()
@@ -33,6 +34,8 @@ static func street(h, selected: String) -> void:
 			for id in group.view._batches:
 				var batch: MultiMeshInstance3D = group.view._batches[id].node
 				batches += 1
+				if batch.multimesh.mesh.material.render_priority==Material.RENDER_PRIORITY_MIN:
+					early_batches += 1
 				profiles[id] = profiles.get(id,0)+batch.multimesh.instance_count
 				if id==PROFILE: sizes[batch.multimesh.mesh.size] = true
 	var fallback := 0
@@ -52,8 +55,9 @@ static func street(h, selected: String) -> void:
 			if batch.multimesh.mesh==binding.art.trees.get(12):
 				trees += batch.multimesh.instance_count
 				sizes[batch.multimesh.mesh.size] = true
-	h.observations.street_art = {"town":profiles,"batches":batches,"fallback":fallback,"sites":sites}
+	h.observations.street_art = {"town":profiles,"batches":batches,"early_batches":early_batches,"fallback":fallback,"sites":sites}
 	if not selected.begins_with("snapshot-boards"): return
+	h.check("town cutouts resolve before transparency",true,batches>0 and early_batches==batches)
 	var registry: RefCounted = h.host.controller.providers.definitions
 	var row: Dictionary = registry.query(DOMAIN,"catalog",PROFILE).record
 	var recovered := selected=="snapshot-boards-invalid"

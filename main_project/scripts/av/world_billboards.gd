@@ -1,6 +1,18 @@
 extends Node3D
 ## Decorative-only elapsed clock. Placement owners supply stable IDs/anchors.
 const Data = preload("res://scripts/data/world_presentation.gd")
+const Cutout = preload("res://scripts/av/billboard_cutout.gd")
+const BATCH := """
+uniform sampler2DArray frames : source_color, %s, repeat_disable;
+varying flat float frame;
+void vertex() {
+	frame = INSTANCE_CUSTOM.x;
+}
+void fragment() {
+	vec4 pixel = texture(frames, vec3(UV, frame));
+	%s
+	ALBEDO = pixel.rgb;
+}"""
 var resources: RefCounted
 var gates: RefCounted
 var scope := ""
@@ -127,6 +139,22 @@ func _publish(candidate: Dictionary, replacing_view: bool) -> void:
 	render(_camera,_camera_basis)
 	_root.visible = true
 	if is_instance_valid(old): old.free()
+
+static func _batch_material(texture: Texture2DArray, nearest: bool, shadows: bool) -> ShaderMaterial:
+	var filtering := "filter_nearest" if nearest else "filter_linear_mipmap_anisotropic"
+	var shader := Shader.new()
+	var material: ShaderMaterial
+	if shadows:
+		# Keep the opaque cutout path for profiles that cast silhouette shadows.
+		shader.code = "shader_type spatial; render_mode unshaded, cull_disabled;" + BATCH % [filtering,"if (pixel.a < 0.5) { discard; }"]
+		material = ShaderMaterial.new()
+		material.shader = shader
+	else:
+		shader.code = Cutout.DOUBLE_SIDED + BATCH % [filtering,Cutout.COVERAGE]
+		material = Cutout.material(shader)
+	material.set_shader_parameter("frames",texture)
+	return material
+
 func build(instances: Dictionary, profiles: Dictionary, force_independent: bool, selected_preset: Dictionary = {}) -> Dictionary:
 	var root := Node3D.new()
 	var result := {}
@@ -168,10 +196,7 @@ func build(instances: Dictionary, profiles: Dictionary, force_independent: bool,
 					images.append(pixels)
 				var texture := Texture2DArray.new()
 				if texture.create_from_images(images) != OK: root.free(); return {"ok":false,"kind":"billboard_texture_unavailable"}
-				var shader := Shader.new()
-				var filtering := "filter_nearest" if preset.value.filter == "nearest" else "filter_linear_mipmap_anisotropic"
-				shader.code = "shader_type spatial; render_mode unshaded, cull_disabled; uniform sampler2DArray frames : source_color, "+filtering+", repeat_disable; varying flat float frame; void vertex() { frame = INSTANCE_CUSTOM.x; } void fragment() { vec4 pixel = texture(frames,vec3(UV,frame)); if (pixel.a < 0.5) { discard; } ALBEDO = pixel.rgb; }"
-				var material := ShaderMaterial.new(); material.shader = shader; material.set_shader_parameter("frames",texture)
+				var material := _batch_material(texture,preset.value.filter=="nearest",value.shadows)
 				var mesh := QuadMesh.new(); mesh.size = Vector2(value.size[0],value.size[1]); mesh.center_offset = Vector3((0.5-value.pivot[0])*value.size[0],(value.pivot[1]-0.5)*value.size[1],0)
 				mesh.material = material
 				var multi := MultiMesh.new(); multi.transform_format = MultiMesh.TRANSFORM_3D; multi.use_custom_data = true; multi.mesh = mesh

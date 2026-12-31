@@ -167,8 +167,14 @@ func _separate(plane: MeshInstance3D) -> bool:
 	art.value.frames = [{},{}]
 	boards._profiles = {"tree":{"value":art.value,"images":[art.pixels,next],"extent":Vector2i(2,1)}}
 	var instances := {"plant":{"profile":"tree","anchor":Vector3(0,0,-4),"visible":true}}
+	var overlap := display.decorate(Cell.new(),Vector3(0,0,-3),{"combined":QuadMesh.new(),"trees":{12:tinted.mesh}})
+	view.add_child(overlap)
+	overlap.hide()
 	for filter in ["nearest","linear-mipmap"]:
 		var built := boards.build(instances,boards._profiles,false,{"filter":filter})
+		if not built.ok or not built.batches.has("tree"): return false
+		var material: ShaderMaterial = built.batches.tree.node.multimesh.mesh.material
+		if material.render_priority!=Material.RENDER_PRIORITY_MIN or material.shader.code.contains("discard"): return false
 		boards.add_child(built.root)
 		boards.elapsed = 0.0
 		boards._publish(built,false)
@@ -179,8 +185,37 @@ func _separate(plane: MeshInstance3D) -> bool:
 		boards.elapsed = 0.25
 		boards.render(Vector3.ZERO,Basis.IDENTITY)
 		await _sample("frame change "+filter,Color.YELLOW,Color.YELLOW)
+		overlap.show()
+		await _sample("plant before batch "+filter,Color.YELLOW,Color(0,0.5,0))
+		overlap.position.z = -2
+		await _sample("plant behind batch "+filter,Color.YELLOW,Color.YELLOW)
+		overlap.position.z = 0
+		overlap.hide()
 		boards.set_culled("plant",true)
 		boards.render(Vector3.ZERO,Basis.IDENTITY)
 		await _sample("culled "+filter,Color.BLUE,Color.BLUE)
+	overlap.free()
+	# A shadow request needs the opaque material. Independent cutouts and
+	# sorted blends must stay on Sprite3D even after prior batched draws.
+	for mode in ["shadow","independent","blend"]:
+		art.value.shadows = mode=="shadow"
+		art.value.independent = mode=="independent"
+		art.value.alpha = "blend" if mode=="blend" else "cutout"
+		var built := boards.build(instances,boards._profiles,false,{"filter":"nearest"})
+		if not built.ok: return false
+		boards.add_child(built.root)
+		boards.elapsed = 0.0
+		boards._publish(built,false)
+		var instance: Dictionary = built.instances.plant
+		if mode=="shadow":
+			if instance.path!="batch" or instance.batch.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_ON: return false
+			var material: ShaderMaterial = instance.multi.mesh.material
+			if material.render_priority!=0 or not material.shader.code.contains("discard"): return false
+		else:
+			if instance.path!="independent": return false
+			var cut := SpriteBase3D.ALPHA_CUT_DISABLED if mode=="blend" else SpriteBase3D.ALPHA_CUT_DISCARD
+			if instance.sprite.alpha_cut!=cut: return false
+		if mode=="blend": await _sample("independent blend",cyan,cyan)
+		else: await _sample(mode+" cutout",Color.BLUE,Color.GREEN)
 	boards.free()
 	return true

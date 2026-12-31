@@ -366,8 +366,14 @@ headers have zero scale adjustments. Complete file hashes are recorded in
 `world_billboards.gd` stages placement arrays `{id, profile, anchor: Vector3}`
 through `prepare`/`commit` receipts. Every new preparation invalidates old receipts;
 failure leaves committed nodes intact. Compatible cutouts of one profile share a
-MultiMesh and isolated texture-array frame layers. Blended sprites and declared
-individual control use independent Sprite3Ds for sorting. Both paths retain size,
+MultiMesh and isolated texture-array frame layers. Unshadowed batches, including
+town vegetation, share [binary coverage and draw priority](billboard_cutout.gd)
+with near and fallback terrain cutouts. Keep texture-array sampling at the
+selected filter and mip level. Solid texels write depth before ordinary
+transparency. These batches do not populate earlier opaque-only buffers.
+Shadow-casting batches retain opaque alpha rejection for their silhouette.
+Blended sprites and profiles requesting individual control use independent
+Sprite3Ds for sorting. Both paths retain size,
 pivot, facing, frame, provenance and placement identity across rebatching, culling
 and explicit origin shifts. Culling never changes elapsed time or actor authority.
 

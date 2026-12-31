@@ -1,8 +1,8 @@
 extends RefCounted
 ## Fixed-Y terrain cutouts share a climate sheet. Store record indices,
 ## not UV rectangles, on the instances so seasons can swap in place.
-const SOURCE := """shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_always;
+const Cutout = preload("res://scripts/av/billboard_cutout.gd")
+const SOURCE := Cutout.DOUBLE_SIDED + """
 uniform sampler2D sheet : source_color, filter_nearest, repeat_disable;
 uniform vec4 regions[32];
 uniform vec4 sizes[32];
@@ -25,21 +25,14 @@ void vertex() {
 	UV = rect.xy + UV * rect.zw;
 }
 void fragment() {
-	// Avoid the discard/scissor depth pass implicated in Intel D3D12
-	// hangs. In reverse Z, an uncovered texel at depth zero cannot
-	// replace nearer depth. Zero alpha also preserves the clear sky.
 	vec4 pixel = textureLod(sheet, UV, 0.0);
-	float covered = step(0.5, pixel.a);
 	ALBEDO = pixel.rgb * tint;
-	ALPHA = covered;
-	DEPTH = FRAGCOORD.z * covered;
-}"""
+""" + Cutout.COVERAGE + "}"
 
 # One incompatible record can put every site in the bank into profile
 # batches. Use the same reverse-Z coverage there, without the atlas split
 # or its distance tests. Keep the quad's pivot and per-instance scrub scale.
-const PROFILE := """shader_type spatial;
-render_mode unshaded, depth_draw_always;
+const PROFILE := Cutout.SINGLE_SIDED + """
 uniform sampler2D plant : source_color, filter_nearest, repeat_disable;
 uniform vec3 tint : source_color;
 uniform bool fixed_y;
@@ -61,11 +54,8 @@ void vertex() {
 }
 void fragment() {
 	vec4 pixel = textureLod(plant, UV, 0.0);
-	float covered = step(0.5, pixel.a);
 	ALBEDO = pixel.rgb * tint;
-	ALPHA = covered;
-	DEPTH = FRAGCOORD.z * covered;
-}"""
+""" + Cutout.COVERAGE + "}"
 
 # Distant cutouts share the sector's existing transforms and atlas. Keep
 # their soft fade separate from the binary depth-writing pass.
@@ -148,10 +138,7 @@ static func prepare(shader: Shader, trees: Dictionary, tint: Array) -> ShaderMat
 		var uv := Vector2(at)/Vector2(size)
 		var extent := Vector2(pixels.get_size())/Vector2(size)
 		regions[index] = Vector4(uv.x,uv.y,extent.x,extent.y)
-	var material := ShaderMaterial.new()
-	material.shader = shader
-	# Resolve solid foliage before distant vegetation, water and effects.
-	material.render_priority = Material.RENDER_PRIORITY_MIN
+	var material := Cutout.material(shader)
 	material.set_shader_parameter("sheet",ImageTexture.create_from_image(sheet))
 	material.set_shader_parameter("regions",regions)
 	material.set_shader_parameter("sizes",sizes)
