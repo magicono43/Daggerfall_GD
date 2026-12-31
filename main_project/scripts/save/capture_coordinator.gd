@@ -494,6 +494,7 @@ func capture_with_preview(request: Dictionary) -> Dictionary:
 # Standalone checkpoints and replacement scripts retain their own checks.
 # SAVE validates every assembled original and normalized record below.
 const COLLECTORS := {
+	"base/character":"res://scripts/char/native_persistence.gd",
 	"base/item":"res://scripts/item/persistence.gd",
 	"base/npc":"res://scripts/npc/native_persistence.gd",
 	"base/world":"res://scripts/world/local_session.gd",
@@ -502,7 +503,8 @@ const COLLECTORS := {
 static func native_collector(id: String, owner: Object) -> bool:
 	if not COLLECTORS.has(id): return false
 	var script: Script = owner.get_script()
-	return script != null and script.resource_path == COLLECTORS[id]
+	if script == null or script.resource_path != COLLECTORS[id]: return false
+	return id != "base/character" or owner.can_collect_for_save()
 
 func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, request: Dictionary) -> Dictionary:
 	if not core._save_capture or _fence.is_empty() or not _busy: return fail("unsettled","Missing capture fence.")

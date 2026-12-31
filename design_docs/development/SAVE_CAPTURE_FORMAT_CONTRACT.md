@@ -120,8 +120,18 @@ both the detached original and the normalized copy through the same
 owners, then checks links and the final revision fence. No handoff
 before success. This removes a third validation from gathering.
 Standalone exports still validate before return. Replacements and
-other participants retain their existing capture interfaces. CHAR
-continues to invoke its formula providers in the same order.
+other participants retain their existing capture interfaces.
+
+**[R4, 2026-12-31](evidence/M3-PLAYTEST-02-R4-2026-12-31.md).**
+CHAR can also supply an intermediate record under that fence when
+the actual actor owner, DATA registry and RULE registry are stock,
+the player has no required contribution sources or transformation
+and all eight rational actor hooks select their exact stock methods.
+Check again at collection. A builtin provider label alone is insufficient.
+Otherwise use ordinary capture, including its initial validation and
+callbacks. Each mandatory pass still derives every actor independently
+with the selected providers and current operation checks. No cached
+actor results or validation grants. Check metadata before using it.
 
 CORE checks ready/alive/safe/current state, lifecycle notification/replacement
 exclusion and existing save restrictions, then acquires only `save:capture`'s

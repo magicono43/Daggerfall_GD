@@ -23,32 +23,37 @@ func _init() -> void:
 	number_pattern.compile("^-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?$")
 
 static func plain(value: Variant, depth := 0, ancestors: Array = [], budget: Array = [0], owner_keys := false) -> bool:
-	# One private stack for this traversal. It is discarded on failure.
-	return _plain(value,depth,ancestors.duplicate(),budget,owner_keys)
+	# Use one loop for the root and nested values. The wrapper is private
+	# and contributes neither a level nor an extra value to the budget.
+	return _children([value],depth,ancestors.duplicate(),budget,owner_keys)
 
-static func _plain(value: Variant, depth: int, ancestors: Array, budget: Array, owner_keys: bool) -> bool:
-	budget[0] += 1
-	if depth > MAX_DEPTH or budget[0] > MAX_VALUES: return false
-	if value is Dictionary or value is Array:
-		if value.size() > 65536: return false
-		for parent in ancestors:
-			if is_same(parent,value): return false
-		ancestors.append(value)
-		if value is Dictionary:
-			for key in value:
-				if not (key is String or (owner_keys and key is StringName)): return false
-				if str(key).length() > 1024 or not _plain(value[key],depth+1,ancestors,budget,owner_keys): return false
-		else:
-			for entry in value:
-				if not _plain(entry,depth+1,ancestors,budget,owner_keys): return false
-		ancestors.pop_back()
-		return true
-	match typeof(value):
-		TYPE_NIL, TYPE_BOOL: return true
-		TYPE_STRING: return value.length() <= 65536
-		TYPE_INT: return value >= -MAX_EXACT and value <= MAX_EXACT
-		TYPE_FLOAT: return is_finite(value) and absf(value) <= MAX_EXACT_FLOAT
-	return false
+static func _children(value: Variant, depth: int, ancestors: Array, budget: Array, owner_keys: bool) -> bool:
+	var count: int = value.size()
+	if count == 0: return true
+	budget[0] += count
+	if depth > MAX_DEPTH or count > 65536 or budget[0] > MAX_VALUES: return false
+	var dictionary := value is Dictionary
+	for entry: Variant in value:
+		var child: Variant = entry
+		if dictionary:
+			if entry is String:
+				if entry.length() > 1024: return false
+			elif not owner_keys or not entry is StringName or str(entry).length() > 1024: return false
+			child = value[entry]
+		if child is String:
+			if child.length() > 65536: return false
+		elif child is int:
+			if child < -MAX_EXACT or child > MAX_EXACT: return false
+		elif child is float:
+			if not is_finite(child) or absf(child) > MAX_EXACT_FLOAT: return false
+		elif child is Dictionary or child is Array:
+			for parent in ancestors:
+				if is_same(parent,child): return false
+			ancestors.append(child)
+			if not _children(child,depth+1,ancestors,budget,owner_keys): return false
+			ancestors.pop_back()
+		elif not (child is bool or typeof(child) == TYPE_NIL): return false
+	return true
 
 func decode(bytes: PackedByteArray, remaining := MAX_VALUES) -> Dictionary:
 	if bytes.size() > MAX_BYTES: return fail("json_limit")
@@ -80,11 +85,15 @@ static func fail(kind: String) -> Dictionary:
 static func normalize(value: Variant) -> Variant:
 	# Godot JSON numbers decode as doubles. Exact integral domains are explicitly
 	# normalized; persistent uint64 identities remain strings throughout.
-	if value is float and is_finite(value) and absf(value) <= MAX_EXACT_FLOAT and value == floor(value): return int(value)
-	if value is Dictionary:
-		for key in value: value[key] = normalize(value[key])
-	elif value is Array:
-		for i in value.size(): value[i] = normalize(value[i])
+	if value is float and is_finite(value) and absf(value) <= MAX_EXACT_FLOAT and value == floorf(value): return int(value)
+	if value is Dictionary or value is Array:
+		# Only numbers can change type. Nested containers are already updated
+		# in place, so avoid writing every unchanged child back to its parent.
+		for key: Variant in (value if value is Dictionary else value.size()):
+			var child: Variant = value[key]
+			if child is float:
+				if is_finite(child) and absf(child) <= MAX_EXACT_FLOAT and child == floorf(child): value[key] = int(child)
+			elif child is Dictionary or child is Array: normalize(child)
 	return value
 
 func space() -> void:

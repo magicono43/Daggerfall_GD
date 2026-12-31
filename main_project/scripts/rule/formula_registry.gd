@@ -288,6 +288,19 @@ func active() -> Dictionary:
 func item_persistence_compatibility() -> Dictionary:
 	return persistence_compatibility(["item.","trade."],["char.capacity"])
 
+## The native CHAR collector can defer pure derivation to the two SAVE
+## checks. A declared builtin may itself be a replacement, so verify the
+## actual locked methods, including initial health and reward growth.
+func stock_actor_formulas() -> bool:
+	const Actor = preload("res://scripts/rule/actor_formulas.gd")
+	if _disposed or _invoking or _active.is_empty(): return false
+	for hook: String in Actor.HOOKS:
+		var winner: Dictionary = _active.winners.get(hook,{})
+		var owner: Object = _builtin_owners.get(hook)
+		if winner.get("provider") != "@builtin" or _contracts.get(hook) != Actor.CONTRACT or not is_instance_valid(owner) or owner.get_script() != Actor: return false
+		if not winner.callback.is_valid() or winner.callback != Callable(owner,Actor.method_for(hook)): return false
+	return true
+
 func persistence_compatibility(prefixes: Array, exact: Array = []) -> Dictionary:
 	if _active.is_empty(): return {"ok":false,"kind":"before_readiness"}
 	var result := {}

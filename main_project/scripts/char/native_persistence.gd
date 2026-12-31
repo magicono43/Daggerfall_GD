@@ -81,6 +81,32 @@ func save_capture(request: Dictionary) -> Dictionary:
 ## Whole-generation coherence and publication
 ## still belong to SAVE; a local record export is not a native save operation.
 func capture_records(owner: Object, scope: String) -> Dictionary:
+	var result := _collect(owner,scope)
+	if not result.ok: return result
+	var checked := save_validate(result.payload)
+	return result if checked.ok else checked
+
+func can_collect_for_save() -> bool:
+	var a: RefCounted = _owner.get_ref()
+	var core: RefCounted = a._core.get_ref()
+	if core.player_actor.is_empty() or not a._actors.has(core.player_actor): return false
+	return _pure_derivation(a,core,a._actors[core.player_actor].record)
+
+func collect_for_save(owner: Object, scope: String) -> Dictionary:
+	var core: RefCounted = _owner.get_ref()._core.get_ref()
+	if not core._save_capture or not can_collect_for_save(): return fail("A settled native CHAR capture boundary is required.","unsettled_character")
+	return _collect(owner,scope)
+
+func _pure_derivation(a: RefCounted, core: RefCounted, player: Dictionary) -> bool:
+	# Preserve the original callback count and ordering for custom formulas,
+	# live contribution providers, form artwork and replacement owners.
+	if not player.get("required_sources") is Dictionary or not player.required_sources.is_empty() or player.has("transformation"): return false
+	return (a.get_script() != null and a.get_script().resource_path == "res://scripts/char/actor_state.gd"
+		and a.definitions.get_script() != null and a.definitions.get_script().resource_path == "res://scripts/data/definition_registry.gd"
+		and core.formulas.get_script() != null and core.formulas.get_script().resource_path == "res://scripts/rule/formula_registry.gd"
+		and core.formulas.stock_actor_formulas())
+
+func _collect(owner: Object, scope: String) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var core: RefCounted = a._core.get_ref()
 	if a.rewards.active() or not a._lockpick_pending.is_empty() or not a.rest.pending.is_empty() or core.rest.pending() or not a.activity.pending.is_empty() or not a.activity.episodes.is_empty() or not a.resource_consequences.capture_ready() or not a._perception_pending.is_empty(): return fail("Finish and acknowledge current activity before saving.","unsettled_character")
@@ -93,9 +119,9 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	var compatibility := _compatibility(records)
 	if not compatibility.ok: return compatibility
 	var payload := {"schema":VERSION,"player":core.player_actor,"compatibility":compatibility.value,"records":records}
-	var checked := save_validate(payload)
-	if not checked.ok: return checked
-	return {"ok":true,"payload":payload,"labels":{"character_name":records[core.player_actor].record.identity.name}}
+	var player: Dictionary = records[core.player_actor].record
+	if not player.get("identity") is Dictionary or not player.identity.get("name") is String: return fail("Missing character name.")
+	return {"ok":true,"payload":payload,"labels":{"character_name":player.identity.name}}
 
 func save_validate(payload: Dictionary) -> Dictionary:
 	var staged := _stage(payload)

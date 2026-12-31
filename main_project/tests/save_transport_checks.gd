@@ -35,6 +35,21 @@ static func grammar(h: RefCounted) -> void:
 	h.check("cyclic child",false,Plain.plain(graph))
 	shared.erase("cycle")
 	h.check("owner keys",true,Plain.plain({&"key":true},0,[],[0],true) and not Plain.plain({&"key":true}))
+	var budget := [0]
+	h.check("shared aliases charged per occurrence",true,Plain.plain(graph,0,[],budget) and budget==[7])
+	h.check("ancestor supplied by caller",false,Plain.plain(graph,0,[shared]))
+	h.check("empty at depth limit",true,Plain.plain({"leaf":[]},Plain.MAX_DEPTH-1))
+	h.check("scalar beyond depth limit",false,Plain.plain({"leaf":[1]},Plain.MAX_DEPTH-1))
+	var wide := []
+	wide.resize(65536)
+	h.check("full width",true,Plain.plain(wide))
+	wide.append(null)
+	h.check("excess width",false,Plain.plain(wide))
+	for bad: Variant in [NAN,INF,-INF,9007199254740992,-9007199254740992,9007199254740992.0,&"name",Vector2.ZERO,"x".repeat(65537),{"k".repeat(1025):0},{2:0}]:
+		h.check("invalid scalar or key in either container",false,Plain.plain([bad]) or Plain.plain({"leaf":bad}))
+	var numbers := {"a":[0.0,1.25,null,{"id":"98","b":-1.0}]}
+	var expected := {"a":[0,1.25,null,{"id":"98","b":-1}]}
+	h.check("normalize only exact integral numbers",var_to_bytes(expected),var_to_bytes(Plain.normalize(numbers)))
 
 static func round_trip(h: RefCounted) -> void:
 	var bundle := Bundle.new()

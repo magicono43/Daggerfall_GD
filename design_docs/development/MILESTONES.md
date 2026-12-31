@@ -621,8 +621,9 @@ through `2c4bebc4`, [P2](evidence/M3-PLAYTEST-02-P2-2026-12-31.md#user-acceptanc
 and [Q](evidence/M3-PLAYTEST-02-Q-2026-12-31.md#user-acceptance) through `f5333037`.
 [R · Save time and size](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#r-save-time-and-size)
 awaits player review after [R](evidence/M3-PLAYTEST-02-R-2026-12-31.md),
-[R2](evidence/M3-PLAYTEST-02-R2-2026-12-31.md)
-and [R3](evidence/M3-PLAYTEST-02-R3-2026-12-31.md).
+[R2](evidence/M3-PLAYTEST-02-R2-2026-12-31.md),
+[R3](evidence/M3-PLAYTEST-02-R3-2026-12-31.md)
+and [R4](evidence/M3-PLAYTEST-02-R4-2026-12-31.md).
 Paid temple treatment and room rentals stay in M4. This list does not change milestone gates.
 
 **World Map and Fast Travel moved into M3 by user direction on 2026-12-22.**

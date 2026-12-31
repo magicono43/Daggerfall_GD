@@ -15,9 +15,12 @@ static func floor_ratio(numerator: int, denominator: int) -> int:
 static func valid_input(value: Variant) -> bool:
 	return value is Dictionary and value.size() == 3 and integer(value.get("value"),-LIMIT,LIMIT) and integer(value.get("numerator"),0,1000000) and integer(value.get("denominator"),1,1000000)
 
+static func method_for(hook: String) -> String:
+	return hook.trim_prefix("char.").replace("-","_")
+
 func declare(registry: RefCounted) -> Dictionary:
 	for hook: String in HOOKS:
-		var result: Dictionary = registry.declare_actor_hook(hook,Callable(self,hook.trim_prefix("char.").replace("-","_")))
+		var result: Dictionary = registry.declare_actor_hook(hook,Callable(self,method_for(hook)))
 		if not result.ok: return result
 	return {"ok":true}
 

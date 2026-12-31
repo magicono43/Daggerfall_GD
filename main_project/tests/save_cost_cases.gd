@@ -11,6 +11,23 @@ var baseline := {}
 var visit := Visit.new()
 var subject := ""
 var rendered := false
+var captured_damage: Array = []
+
+func fixture_damage(input: Dictionary) -> int:
+	if core._save_capture and core.actors.persistence.busy():
+		captured_damage.append(core.actors._operation.actor)
+	# Distinct result, deliberately mutate the private formula input.
+	input.value = 0
+	return 7
+
+func stage_formula(audit: RefCounted) -> bool:
+	var controller: RefCounted = audit.host.controller
+	var mods: RefCounted = controller.mods
+	var package := preload("res://tests/mod_cases.gd").new().manifest("capture.formula")
+	write(mods.root.path_join("Mods/Capture/mod.json"),JSON.stringify(package))
+	mods.rescan()
+	if not mods.edit(package.id,"toggle").ok or not mods.save_profile().ok: return false
+	return controller.providers.formulas.stage(package.id,package.version,[{"hook":"char.damage","contract":"actor-rational-v1","callback":fixture_damage}]).ok
 
 ## Guard the unit of work, not wall time. Drive publication and disposal on
 ## a separate registry so this test does not warm the playable measurement.
@@ -70,6 +87,7 @@ func exercise(audit: RefCounted) -> void:
 		await rejected_wardrobe(audit)
 		return
 	var reader: bool = audit.fixture.stage in ["created-read","created-empty"]
+	if course=="smoke" and not stage_formula(audit): return
 	if course == "wardrobe" and not reader:
 		var install := Time.get_ticks_usec()
 		if not wardrobe(audit): return
@@ -124,6 +142,11 @@ func writer() -> bool:
 	observations.initial = [core.calendar.query(),str(shell.placement.snapshot().position),shell.view.capture_facing(core.gates.session)]
 	observations.idle_memory = OS.get_static_memory_usage()
 	preload("res://tests/save_transport_checks.gd").links(self)
+	var character: RefCounted = core.actors.persistence
+	check("only pure native gathering",course!="smoke",core.saves.native_collector("base/character",character))
+	check("external contributions retain capture validation",false,character._pure_derivation(core.actors,core,{"required_sources":{"custom":{}}}))
+	check("form provider retains capture validation",false,character._pure_derivation(core.actors,core,{"required_sources":{},"transformation":{}}))
+	captured_damage.clear()
 	var slot := {}
 	for n in (1 if course=="smoke" else 4):
 		if n == 3 and not await branch(): return false
@@ -131,7 +154,12 @@ func writer() -> bool:
 		slot = await save_case(slot if overwrite else {},1 if overwrite else n+1,course=="quick" and n==3)
 		if slot.is_empty(): return false
 	if course=="new" and not await browse(): return false
-	if course=="smoke" and not await capture_rejections(slot): return false
+	if course=="smoke":
+		var ids: Array = core.actors._actors.keys()
+		check("selected formula winner","capture.formula",core.formulas.active().winners["char.damage"])
+		check("custom hooks keep all three passes in actor order",ids+ids+ids,captured_damage)
+		observations.formula_calls = captured_damage.size()
+	if course in ["new","smoke"] and not await capture_rejections(slot): return false
 	if course=="growth":
 		var live: Dictionary = catalog.selected(slot).reference
 		write(sandbox.path_join("survivor.json"),Bundle.json_bytes({"ref":live,"subject":subject,"state":note_facts()}).get_string_from_utf8())
@@ -307,6 +335,9 @@ func inspect_slot(ref: Dictionary, row: Dictionary, fault: bool) -> void:
 	check("intact stored archive",true,archive.ok and archive.corrupt.is_empty())
 	if not archive.ok: return
 	var entries: Dictionary = archive.entries
+	if course=="smoke":
+		var saved: Dictionary = JSON.parse_string(entries["base/character.json"].get_string_from_utf8())
+		check("saved formula compatibility",{"provider":"capture.formula","version":"1.0.0","contract":"actor-rational-v1"},saved.compatibility.rules.hooks["char.damage"])
 	var manifest: Dictionary = JSON.parse_string(entries["manifest.json"].get_string_from_utf8())
 	var sizes := {}
 	var tags := {}
@@ -712,8 +743,8 @@ func restore_notes(ref: Dictionary, saved: Dictionary, hold: int) -> bool:
 	check("no deleted payloads",true,observations.saves.back().sizes["base/notebook.json"]<256)
 	return await movement()
 
-# Controlled corruption in the disposable smoke writer only. Restore the
-# live field immediately after each rejected attempt, before play resumes.
+# Controlled faults in disposable writers, after the measured attempts.
+# Restore each live field before resuming play.
 func capture_rejections(slot: Dictionary) -> bool:
 	var scope: String = core.gates.session
 	var items: RefCounted = core.items.persistence
@@ -769,12 +800,19 @@ func capture_rejections(slot: Dictionary) -> bool:
 		spatial.point() if spatial.active() else {},world._state,world.fixtures.records,world.piles.snapshot(),
 		world.treasure.snapshot(),world.population.state,world.visit.dormant]))
 	var possession: Dictionary = core.items._possessions.values().front()
-	for id in ["item","npc","world"]:
+	var character: RefCounted = core.actors.persistence
+	check("intermediate character needs fence",false,character.collect_for_save(core.provider,scope).ok)
+	var player: Dictionary = core.actors._actors[core.player_actor].record
+	for id in ["character","item","npc","world"]:
 		var target: Dictionary = saves.new_target("Rejected",slot)
 		if not target.ok: return false
 		var old: Variant
 		var local: Dictionary
 		match id:
+			"character":
+				old = player.current.health
+				player.current.health = -1
+				local = character.capture_records(core.provider,scope)
 			"item":
 				old = possession.quantity
 				possession.quantity = 0
@@ -791,6 +829,7 @@ func capture_rejections(slot: Dictionary) -> bool:
 		sample = {"start":Time.get_ticks_usec(),"gap_us":0}
 		var failed: Dictionary = await saves.publish(saves.save_request(target.target))
 		match id:
+			"character": player.current.health = old
 			"item": possession.quantity = old
 			"npc": core.enemies._serial = old
 			"world": world._state.definition = old

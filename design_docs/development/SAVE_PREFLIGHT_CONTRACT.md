@@ -48,6 +48,13 @@ The stock provider has no native CHAR/MOVE/WORLD/RULE validators and rejects wit
 
 ## Runtime participant declarations
 
+**[R4, 2026-12-31](evidence/M3-PLAYTEST-02-R4-2026-12-31.md).**
+The shared bounded value walk charges each container's children together,
+including repeated uses of shared data. It recurses on containers only.
+Each call still checks every scalar, key, ancestor path and limit.
+Numeric projection updates only integral doubles in the exact domain.
+Preflight continues to validate the full decoded records independently.
+
 **[R3, 2026-12-31](evidence/M3-PLAYTEST-02-R3-2026-12-31.md).**
 Each ITEM validation builds its own exact possession and container
 indexes. Native equipment references still compare complete identities,
