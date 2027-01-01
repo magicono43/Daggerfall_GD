@@ -79,6 +79,8 @@ quest/legal adapters require their own real providers; a texture/name is no bypa
 
 ## Identify accounting and knowledge
 
+**[Playtest T](evidence/M3-PLAYTEST-02-T-2026-12-31.md), 2026-12-31.** Public stock bottles never enter Identify choices or billing, including after compatible native load. Resolve disclosure before naming, pricing or choosing art. A mod can keep a dose masked and usable or require identification. Use alone grants no knowledge. Unknown Cast When Used equipment retains its separate base-name rule.
+
 Identify is a self-target player interaction with direct deferred batch debit.
 The casting quote partitions its entry from the other entries. Each nonempty
 partition receives ordinary RULE-018 truncation and minimum; their sum is the

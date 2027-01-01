@@ -103,14 +103,14 @@ func _corpse(h) -> bool:
 	if not h.shell.open_inventory().ok: return false
 	await h.frames(2)
 	var doses: Array = c.items.collections._records(inventory).filter(func(r): return r.profile == BASES.dose)
-	h.check("same unknown contents merge",true,doses.size() == 1 and doses[0].quantity == 2 and not doses[0].state.knowledge.identity)
+	h.check("same known contents merge",true,doses.size() == 1 and doses[0].quantity == 2 and doses[0].state.knowledge.identity)
 	if doses.size() != 1: return false
 	var bottle: Dictionary = doses[0]
 	inv.set_mode("use")
 	await h.frames(2)
 	var target: Dictionary = inv._capture(bottle,inv.context)
 	var used: Dictionary = inv.activate(target)
-	h.check("unknown dose commits","drank",used.get("kind"))
+	h.check("known dose commits","drank",used.get("kind"))
 	if not used.ok:
 		h.observations.drink_failure = used
 		return false

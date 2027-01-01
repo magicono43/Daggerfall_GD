@@ -759,6 +759,12 @@ func _publish(p: Dictionary, ticket: Dictionary, links: Object) -> Dictionary:
 	for r: Dictionary in p.possessions:
 		var key: String = authority._id_key(r.id)
 		possessions[key] = r.duplicate(true)
+		# Only after ordinary SAVE compatibility and exact special_record checks.
+		# Project a public label on the live copy. Leave candidate bytes untouched.
+		if r.kind == "potion" and r.category != "semantic" and not r.state.enchanted and not r.state.quest and r.state.knowledge.get("identity") == false:
+			var read: Dictionary = authority.definition(r.profile)
+			if read.ok and authority.Data.ALCHEMY.public_bottle(read.record):
+				possessions[key].state.knowledge.identity = true
 		if r.custody.has("container"): members[authority._id_key(r.custody.container)][key] = true
 	for key in members:
 		ordered[key] = members[key].keys()

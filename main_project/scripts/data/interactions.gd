@@ -50,6 +50,14 @@ func validate_record(id: String, v: Dictionary) -> String:
 	if v.has("loot_right_click"):
 		fields.append("loot_right_click")
 		if npc or typeof(v.loot_right_click) != TYPE_BOOL: return "Container right-click policy must be boolean."
+	if v.has("drink_from"):
+		fields.append("drink_from")
+		if npc or not v.drink_from is Array: return "Only container policies can declare drink_from."
+		var permissions := {}
+		for source: Variant in v.drink_from:
+			if not source is String or source not in ["corpse","ordinary","owned_storage"] or permissions.has(source):
+				return "Expected unique supported drink_from permissions."
+			permissions[source] = true
 	if v.has("equip_from_loot"):
 		fields.append("equip_from_loot")
 		if npc or not v.equip_from_loot is Array: return "Only container policies can list direct equipment kinds."

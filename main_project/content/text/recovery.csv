@@ -42,6 +42,7 @@ text-catalog-v1,text-token-v1,recovery,en,play.arrival_failed,add,en,false,false
 text-catalog-v1,text-token-v1,recovery,en,play.arrival_title,add,en,false,false,,false,"Discard unsaved progress and return to title"
 text-catalog-v1,text-token-v1,recovery,en,play.service,add,en,false,false,,false,"A required game service stopped. Return to the title screen to start again or load a save."
 text-catalog-v1,text-token-v1,recovery,en,play.remains_pause,add,en,false,false,,false,"Some remains are not ready to inspect."
+text-catalog-v1,text-token-v1,recovery,en,play.retry_drink,add,en,false,false,,false,"Finish drinking"
 text-catalog-v1,text-token-v1,recovery,en,play.retry_remains,add,en,false,false,,false,"Retry remains preparation"
 text-catalog-v1,text-token-v1,recovery,en,play.ready,add,en,false,false,,false,"Remains are ready."
 text-catalog-v1,text-token-v1,recovery,en,play.enemy_death,add,en,false,false,name:string:plain,false,"{name:string:plain} just died."

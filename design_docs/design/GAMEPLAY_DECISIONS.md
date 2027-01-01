@@ -1736,6 +1736,8 @@ The [specification](systems/ITEM/ITEM-018.md) is approved and finalized v1 under
 
 ## ITEM-017 interview decisions
 
+**2026-12-31 · [Report 21a](../development/evidence/M3-PLAYTEST-02-T-2026-12-31.md) clarifies D01, D04 and D05.** The player requested known ordinary stock potions and direct Inventory Use from eligible loot. The stock profile permits corpses, ordinary loot and accessible player-owned storage with current rights. One dose comes from the selected source even at full pack capacity. G remains carried-only. Explicitly unknown bottles retain the independent identification requirement and learn nothing from use alone. The original approvals follow.
+
 - **ITEM-017-A01 — 2026-11-10 — Approved.** The user replied “I approve” to the explicit request to finalize ITEM-017 Draft v1. The [specification](systems/ITEM/ITEM-017.md) is finalized v1, including checked selected-unit potion use, explicit drug doses, reusable recipe actions, carried-source access, unidentified use, valid no-benefit consumption, recipe-access revalidation, declared delayed-consumption rules and no-replay persistence. Documented payload/unit schemas, drug profiles/fixtures, source access/knowledge policies, recipe integration, deferred commitment and native recovery/migration dependencies remain open. Approval does not initiate implementation, coding tasks or another feature review.
 
 - **ITEM-017-D01 — 2026-11-10:** Shared checked MAGIC-014 potion action, selected unit once; technical invalidity preserves, valid no-benefit consumes; no whole-stack removal/current-recipe replacement. User: “1. Yes” to first interview.

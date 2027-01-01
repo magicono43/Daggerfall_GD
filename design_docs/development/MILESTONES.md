@@ -626,7 +626,10 @@ complete through `fd649b1e` on December 31, including the follow-ups
 [R4](evidence/M3-PLAYTEST-02-R4-2026-12-31.md),
 [R5](evidence/M3-PLAYTEST-02-R5-2026-12-31.md)
 and [R6](evidence/M3-PLAYTEST-02-R6-2026-12-31.md).
-[S · Outdoor water and shorelines](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#s-outdoor-water-and-shorelines) is next.
+The user confirmed [S · Outdoor water and shorelines](evidence/M3-PLAYTEST-02-S-2026-12-31.md#user-acceptance)
+complete through `0703bbf0` on December 31.
+[T · Potion identity and remote use](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#t-potion-identity-and-remote-use)
+awaits [player acceptance](evidence/M3-PLAYTEST-02-T-2026-12-31.md).
 Paid temple treatment and room rentals stay in M4. This list does not change milestone gates.
 
 **World Map and Fast Travel moved into M3 by user direction on 2026-12-22.**

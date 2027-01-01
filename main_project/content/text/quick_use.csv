@@ -13,6 +13,7 @@ text-catalog-v1,text-token-v1,quick-use,en,casting_busy,add,en,false,false,,fals
 text-catalog-v1,text-token-v1,quick-use,en,restricted,add,en,false,false,,false,You cannot cast right now.
 text-catalog-v1,text-token-v1,quick-use,en,insufficient_condition,add,en,false,false,,false,The item is too worn to use.
 text-catalog-v1,text-token-v1,quick-use,en,required_followup_pending,add,en,false,false,,false,Finish identifying this item first.
+text-catalog-v1,text-token-v1,quick-use,en,remote_pending,add,en,false,false,,false,Finish drinking in the Pause menu.
 text-catalog-v1,text-token-v1,quick-use,en,drink_pending,add,en,false,false,,false,Use the same potion to finish drinking.
 text-catalog-v1,text-token-v1,quick-use,en,dose_pending,add,en,false,false,,false,Use the same dose in your inventory to finish.
 text-catalog-v1,text-token-v1,quick-use,en,unidentified,add,en,false,false,,false,Identify this item before using it.

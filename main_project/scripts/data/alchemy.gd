@@ -151,6 +151,13 @@ static func issues(resources: Dictionary) -> Array:
 static func _payload(spec: Dictionary) -> String:
 	return JSON.stringify({"potency":spec.potency,"defenses":spec.defenses,"effects":spec.effects},"",true,true)
 
+## The v1 shipped field records initial learning. Ordinary DFU bottles also
+## have a public label. Preserve the signed definition (and old false learning
+## bit at validation). A replacement special owns disclosure outright.
+static func public_bottle(row: Dictionary) -> bool:
+	var source: Dictionary = row.fields.get("special",{})
+	return source.get("provider") == "@shipped/item-construction-v1" and source.get("file") == "alchemy.json" and row.value.template == "dfu-item-083" and row.value.type == "potion"
+
 static func apply(record: Dictionary, v: Dictionary) -> void:
 	if v.type == "ingredient":
 		record.state.contents = {"substance":v.template}

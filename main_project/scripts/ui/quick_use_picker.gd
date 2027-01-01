@@ -429,7 +429,7 @@ func _use(epoch: int) -> void:
 		notice = _text("changed")
 		refresh()
 	else:
-		notice = _text(kind if kind in ["drink_pending","dose_pending","unidentified","silenced","restricted","insufficient_condition","casting_busy","required_followup_pending"] else "unavailable")
+		notice = _text(kind if kind in ["drink_pending","remote_pending","dose_pending","unidentified","silenced","restricted","insufficient_condition","casting_busy","required_followup_pending"] else "unavailable")
 		_present()
 
 func _pointer(event: InputEvent, pressed: bool) -> bool:

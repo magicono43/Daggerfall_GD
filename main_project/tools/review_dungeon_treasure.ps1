@@ -29,8 +29,16 @@ if($Focus.EndsWith('reader') -or $Focus -in @('incompatible','native-provider','
 if($Focus -eq 'incompatible'){
     $override=Join-Path $run 'user/Overrides'
     New-Item -ItemType Directory -Path $override -Force|Out-Null
-    $table=if(Test-Path -LiteralPath "$run/user/Mods/TreasureReview"){'review-ordinary-table'}else{'ph-ordinary-table'}
-    @{domain='item.loot';path='catalog';operation='patch';entries=@(@{id=$table;value=@{gold=@(23,23)}})}|ConvertTo-Json -Depth 8|Set-Content -LiteralPath "$override/zz-treasure-incompatible.json"
+    if(Test-Path -LiteralPath "$source/alchemy-writer-result.json"){
+        $entries=(Get-Content -Raw -LiteralPath "$project/content/items/alchemy.json" | ConvertFrom-Json).entries
+        $special=($entries | Where-Object id -eq 'potion-4975678').value.special
+        $special.potency=2
+        $change=@{domain='item.construction';path='profiles';operation='patch';entries=@(@{id='potion-4975678';value=@{special=$special}})}
+    }else{
+        $table=if(Test-Path -LiteralPath "$run/user/Mods/TreasureReview"){'review-ordinary-table'}else{'ph-ordinary-table'}
+        $change=@{domain='item.loot';path='catalog';operation='patch';entries=@(@{id=$table;value=@{gold=@(23,23)}})}
+    }
+    $change | ConvertTo-Json -Depth 24 | Set-Content -LiteralPath "$override/zz-treasure-incompatible.json"
 }
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $files=@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.csv')})+@(Get-ChildItem "$project/tests" -File -Filter '*.gd')+@(Get-Item -LiteralPath $PSCommandPath)

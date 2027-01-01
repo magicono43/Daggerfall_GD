@@ -28,6 +28,19 @@ var inventory := {}
 var expected := {}
 var started := 0
 
+func run(h: Control, fixture: Dictionary) -> Dictionary:
+	if fixture.stage != "loot-potion": return await super.run(h,fixture)
+	host = h
+	shell = host.session_shell
+	core = shell.core
+	sandbox = fixture.sandbox
+	stage = fixture.stage
+	if await preload("res://tests/ph_potion_cases.gd").enter(self,fixture):
+		await population_gameplay()
+		if shell.inventory_view.active(): await close_inventory()
+		await return_title()
+	return finish_population()
+
 func before_population_entry() -> void: pass
 func population_route() -> String: return ""
 func population_previews() -> void: pass
@@ -162,11 +175,11 @@ func death(fact: Dictionary) -> void:
 
 func population_gameplay() -> void:
 	observations.erase("native") # The title snapshot is only needed by native_boundaries.
-	kind = stage.trim_prefix("loot-")
+	kind = "archer" if stage == "loot-potion" else stage.trim_prefix("loot-")
 	if not SOURCES.has(kind): kind = "thief"
 	var scope: String = core.snapshot().session
 	var p: Dictionary = core.world.population.state
-	check("stock classic assignments at level one",[1,3,6,4,false],[p.context.level,observations.population.by_type.get("dungeon-thief"),observations.population.by_type.get("dungeon-archer"),observations.population.by_type.get("dungeon-rogue"),core.world.population.alternate_random_enemy_selection])
+	if stage != "loot-potion": check("stock classic assignments at level one",[1,3,6,4,false],[p.context.level,observations.population.by_type.get("dungeon-thief"),observations.population.by_type.get("dungeon-archer"),observations.population.by_type.get("dungeon-rogue"),core.world.population.alternate_random_enemy_selection])
 	var sources: Array = p.sources.values().filter(func(s): return s.identity.placement == "placement-"+SOURCES[kind][0] and s.identity.record == "record-"+SOURCES[kind][1])
 	check("one actual placement",1,sources.size())
 	if sources.size() != 1: return
@@ -191,18 +204,44 @@ func population_gameplay() -> void:
 		# real equipment, lethal contact, preparation and pickup intact.
 		check("wounded Orc setup",true,set_population_pool(subject,"health",8).ok)
 		if not checks.back().actual: return
-	await equip_population_weapon("dfu-item-113","daedric")
+	if stage == "loot-potion":
+		check("wounded Archer setup",true,set_population_pool(subject,"health",1).ok)
+		if not core.player_combat._drawn:
+			key(KEY_X,true); await tick(); key(KEY_X,false)
+		await tick(32)
+	else:
+		await equip_population_weapon("dfu-item-113","daedric")
 	observations.contacts = []
 	contact_observer = func(e: Dictionary): observations.contacts.append([e.actor,e.target,e.component.actual_loss])
 	core.physical.component_settled.connect(contact_observer)
 	var movement: Node = shell.placement
-	movement._actor.position = LANE+Vector3.UP*(movement._shape.shape.height*0.5+0.01)
+	var lane := LANE
+	if stage == "loot-potion":
+		var body: Dictionary = core.enemies.placement._bodies[subject]
+		var foot: Vector3 = body.position-Vector3.UP*(float(body.body.height)*0.5-0.01)
+		observations.original_archer = str(body.position)
+		var space: PhysicsDirectSpaceState3D = movement._actor.get_world_3d().direct_space_state
+		var surface: Dictionary = shell.ground.profile.surface
+		var policy := {"margin":surface.motion_margin}
+		var clear := false
+		for n in 16:
+			lane = foot+Vector3.FORWARD.rotated(Vector3.UP,n*PI/8)*1.9
+			var start: Vector3 = lane+Vector3.UP*(movement._shape.shape.height*0.5+0.01)
+			if movement._volume(space,movement._shape.shape,start,policy) and movement._ground_support(space,start,policy,surface,0.08).ok:
+				clear = true
+				break
+		check("clear adjacent archer start",true,clear)
+		if not clear: return
+		observations.lane = str(lane)
+	movement._actor.position = lane+Vector3.UP*(movement._shape.shape.height*0.5+0.01)
 	movement._state.position = movement._actor.position
-	Stronghold.place(self,subject,LANE,2.0)
+	if stage != "loot-potion": Stronghold.place(self,subject,lane,2.0)
+	else: core.sensing.relevance.wake(subject)
 	var b: Dictionary = core.enemies.placement._bodies[subject]
 	b.node.look_at(b.position+Vector3(1,0,1))
 	await tick(2)
 	var origin: Vector3 = movement.snapshot().position
+	observations.pre_attack = [str(origin),shell.windows.top(),core.gates.simulation(),shell.message]
 	for attempt in 30:
 		if core.enemies._defeated.has(subject) or not core.gates.simulation(): break
 		for step in 30:
@@ -273,7 +312,10 @@ func retrieve(corpse: Dictionary, entries: Array) -> void:
 	if DisplayServer.get_name() != "headless": await capture(host,kind+"-aim")
 	activate_edge(true)
 	check("press alone leaves HUD live",false,shell.inventory_view.active())
-	activate_edge(false); shell.render(); await tick(2)
+	var started_open := Time.get_ticks_usec()
+	activate_edge(false); shell.render()
+	observations.first_open_us = Time.get_ticks_usec()-started_open
+	await tick(2)
 	observations.centre_activation = [core.interactions.last_result, shell.inventory_view.active()]
 	if kind == "rat":
 		check("actual unarmed empty control",["The body has no treasure.",false],[core.interactions.last_result.get("reason"),shell.inventory_view.active()])
@@ -285,6 +327,9 @@ func retrieve(corpse: Dictionary, entries: Array) -> void:
 	observations.first = {"lease":core.interactions._lease.duplicate(true),"mode":ui.mode,"filter":ui.category,"visible":possessions(visible)}
 	if DisplayServer.get_name() != "headless": await capture(host,kind+"-loot")
 	check("exact remote and default Remove",[corpse.container,"remove"],[ui.context.remote.inventory,ui.mode])
+	if stage == "loot-potion":
+		await preload("res://tests/ph_potion_cases.gd").exercise(self,ui,entries)
+		return
 	check("first pane shows all actor possessions",expected,possessions(visible))
 	var weapon: Array = visible.filter(func(r): return r.kind == "weapon" and r.id in observations.equipped)
 	check("previously equipped weapon visible on first pane",true,not weapon.is_empty())

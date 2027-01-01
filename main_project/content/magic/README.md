@@ -82,9 +82,43 @@ The four dose mappings are in [drugs.json](../items/drugs.json). In
 `item.construction:profiles`, keep the explicit poison ID and independent
 elemental and save decisions. Inventory consumes one valid dose even on
 immunity or redundancy. Keep potion potency and payload with the bottle.
-For stricter identification supply the full potion `special` object including
-`require_identification: true`. G and Inventory both check it. Recipe text
-uses the actual paper's ingredient IDs. Reading never grants the ingredients.
+Recipe text uses the actual paper's ingredient IDs. Reading never grants
+the ingredients.
+
+**Potion identity and access (2026-12-31).** All 20 shipped ordinary bottles
+start known. The original `identified: false` in the shipped alchemy file
+is part of existing SAVE signatures. ITEM treats the shipped bottle field
+as public, including on compatible load. Editing only provenance preserves
+that rule. A replacement `special` field owns its own disclosure policy.
+
+Patch the stable ID (for example `potion-4975678`) in
+`item.construction:profiles` with `data.item-construction-v1`. Copy the
+complete `special` object from [alchemy.json](../items/alchemy.json).
+Set `"identified":true` for a labelled bottle. For a masked dose set it
+to false and provide neutral localized `unknown` text alongside the real
+`label`. Both maps require English. Inventory and G allow unknown use
+unless you also set `"require_identification":true`. Only booleans work.
+Use does not identify the remaining stack. Keep the same content winners
+for native continuation. A new payload or winner may invalidate a save.
+
+Independently patch `ordinary` in `move.interactions:profiles` with
+`data.world-interaction-v1`. For example, the following file allows
+direct drinking only from otherwise accessible ordinary piles.
+
+```json
+{"domain":"move.interactions","path":"profiles","operation":"patch",
+ "entries":[{"id":"ordinary","value":{"drink_from":["ordinary"]}}]}
+```
+
+The stock list includes `corpse`, `ordinary` and `owned_storage` once each.
+An empty list disables remote use. A complete policy without the field
+also denies it. A patch omitting the field leaves the previous list in place.
+A higher-priority loose field replaces the entire list. Place loose
+files before startup and restart to pick up disk changes. Invalid values, duplicate
+permissions and NPC declarations fail validation. No entry overrides
+ownership, reservations, quest restrictions or unpaid stock. This does
+not grant remote access through G. See [QuickTrial](../../tests/quick_use_mods.gd)
+for a package and recovery checks.
 
 In `magic.objects:profiles`, set `allow_drop: true` inside a creation
 choice's value to allow a player to put the result in a ground pile and

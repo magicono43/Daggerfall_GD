@@ -45,12 +45,17 @@ static func install(t: RefCounted) -> void:
 	if t.stage == "alchemy-writer":
 		var ward: Dictionary = t.stock("items/alchemy.json",WARD).special
 		var paper: Dictionary = t.stock("items/alchemy.json",PAPER).special
+		ward.identified = false
 		ward.potency = 2
 		paper.ingredients["dfu-item-016"] = 2
 		# Real self-delivery under two active restrictions. Only these two
 		# explicit package overrides add harmful secondary effects.
 		var stamina: Dictionary = t.stock("items/alchemy.json",STAMINA).special
 		var freedom: Dictionary = t.stock("items/alchemy.json",FREE).special
+		stamina.identified = true
+		stamina.label = {"en":"Trial Stamina","fr":"Endurance"}
+		freedom.identified = true
+		freedom.label = {"en":"Trial Freedom","fr":"Liberté"}
 		var services := []
 		for effect in ["paralysis","silence"]:
 			var template: Dictionary = t.stock("magic/timed_spells.json",effect)
@@ -66,7 +71,8 @@ static func install(t: RefCounted) -> void:
 			{"id":WARD,"value":{"special":ward}},{"id":PAPER,"value":{"special":paper}},
 			{"id":STAMINA,"value":{"special":stamina}},{"id":FREE,"value":{"special":freedom}}])
 		ward.potency = 3
-		t.patch_file(mods.root.path_join("Overrides/alchemy.json"),"item.construction",[{"id":WARD,"value":{"special":ward}}])
+		freedom.label = {"en":"Loose Freedom","fr":"Libre"}
+		t.patch_file(mods.root.path_join("Overrides/alchemy.json"),"item.construction",[{"id":WARD,"value":{"special":ward}},{"id":FREE,"value":{"special":freedom}}])
 	else:
 		var invalid: Dictionary = t.stock("items/alchemy.json",HEAL).special
 		invalid.effects[0].settings.magnitude.plus_max = 2147483647
@@ -175,18 +181,24 @@ static func _take(t: RefCounted, box: Dictionary) -> bool:
 	if not t.result().ok: return false
 	var remote: Dictionary = ui._capture(bottles[0],ui.context.remote)
 	var owner: Object = ui.requester.get_ref()
-	t.check("Cannot drink from an open pile","retrieve_before_use",items.use_item(owner,remote).kind)
+	t.check("Ordinary treasure permits a direct drink",true,items.resolve_use(owner,remote).ok)
+	for forged: Dictionary in [{"quantity":2},{"world_access":"replaced"},{"content":-1},{"binding":-1},{"actor":"other"},{"remote":false},{"item_revision":-1},{"inventory":ui.context.inventory}]:
+		t.check("Reject forged "+str(forged.keys()[0]),false,items.use_item(owner,remote.merged(forged,true)).ok)
+	t.core.health_effects.faults.before_drink = true
+	var failed: Dictionary = items.use_item(owner,remote)
+	t.check("Failed preparation preserves the exact unit and releases its ticket",true,not failed.ok and t.core.health_effects.capture_ready() and items.inspect(remote.session,remote.id).record == bottles[0])
 	var paper: Dictionary = _matches(t,box,PAPER)[0]
 	var remote_paper: Dictionary = ui._capture(paper,ui.context.remote)
 	t.check("Accessible paper can be selected without taking it",true,Alchemy.possessed_recipe(t.core,owner,remote_paper).ok)
 	for entry: Dictionary in items.collections._records(box):
+		if entry.profile == PURIFY: continue
 		var result: Dictionary = ui.activate(ui._capture(entry,ui.context.remote))
 		t.check("Grab "+entry.profile+" "+entry.id.number,true,result.ok)
 		if not result.ok:
 			t.observations.grab_failure = result
 			return false
 	t.check("Former paper selection is stale",false,Alchemy.possessed_recipe(t.core,owner,remote_paper).ok)
-	t.check("Retrieved contents",0,items.collections._records(box).size())
+	t.check("Only the remote drink remains",[PURIFY],items.collections._records(box).map(func(r): return r.profile))
 	await _paint(t)
 	await t.pointer_button("filter-ingredients")
 	var twigs := _matches(t,ui.context.inventory,TWIGS)
@@ -209,27 +221,29 @@ static func _take(t: RefCounted, box: Dictionary) -> bool:
 	var stack := _matches(t,ui.context.inventory,HEAL)
 	t.check("Three homogeneous doses in one carried stack",true,stack.size() == 1 and stack[0].quantity == 3 and ui.buttons.has(_key(stack[0])))
 	if not t.result().ok: return false
-	t.check("Unidentified name masks contents","Potion of Unknown Powers",items.utility.disclosure(stack[0]).name)
-	var masked := preload("res://scripts/ui/inventory_info.gd").describe(ui,stack[0])
-	t.check("Unknown bottle Info omits identity and price","Potion of Unknown Powers\nWeight: 0.75 kilograms",masked)
-	var visible: Dictionary = stack[0].duplicate(true)
-	visible.state.knowledge.identity = true
+	t.check("Retrieved stock label","Potion of Healing",items.utility.disclosure(stack[0]).name)
+	var visible: Dictionary = stack[0]
+	var hidden_copy := visible.duplicate(true)
+	hidden_copy.state.knowledge.identity = false
 	t.check("Identified Info resolves stack price and weight","Potion of Healing\nWorth: 150 gold\nWeight: 0.75 kilograms",preload("res://scripts/ui/inventory_info.gd").describe(ui,visible))
 	var art: RefCounted = t.host.controller.providers.inventory_art
-	var unknown_icon: Dictionary = art.item_icon(stack[0])
+	var unknown_icon: Dictionary = art.item_icon(hidden_copy)
 	var ward_icon: Dictionary = art.item_icon(_matches(t,ui.context.inventory,WARD)[0])
 	var known_icon: Dictionary = art.item_icon(visible)
-	t.check("Unknown bottles share neutral art",true,unknown_icon.ok and ward_icon.ok and unknown_icon.record == 11 and unknown_icon.texture == ward_icon.texture)
+	if t.stage == "alchemy-writer":
+		var ward: Dictionary = _matches(t,ui.context.inventory,WARD)[0]
+		t.check("Explicitly hidden ward masks price and identity","Potion of Unknown Powers\nWeight: 0.25 kilograms",preload("res://scripts/ui/inventory_info.gd").describe(ui,ward))
+		t.check("Unknown bottles share neutral art",true,unknown_icon.ok and ward_icon.ok and unknown_icon.record == 11 and unknown_icon.texture == ward_icon.texture)
 	t.check("Known Healing bottle uses its own appearance",true,known_icon.ok and known_icon.record == 15 and known_icon.texture != unknown_icon.texture)
 	var changed: Dictionary = stack[0].duplicate(true)
 	var contents: Dictionary = JSON.parse_string(changed.state.contents.payload)
 	contents.potency = 3
 	changed.state.contents.payload = Alchemy._payload(contents)
 	var key: Dictionary = items.collections.compatibility_key(stack[0])
-	t.check("Same profile, different contents or knowledge cannot collapse",true,key != items.collections.compatibility_key(changed) and key != items.collections.compatibility_key(visible))
+	t.check("Same profile, different contents or knowledge cannot collapse",true,key != items.collections.compatibility_key(changed) and key != items.collections.compatibility_key(hidden_copy))
 	await t.pointer_button("mode-info")
 	await t.pointer_button(_key(stack[0]))
-	await t.stock_capture("alchemy-unknown")
+	await t.stock_capture("alchemy-known")
 	await t.pointer_button("notice/dismiss")
 	await t.pointer_button("mode-use")
 	var stale: Dictionary = ui._capture(stack[0],ui.context)
@@ -282,7 +296,8 @@ static func _drink(t: RefCounted) -> bool:
 	broken.state.contents.payload = "{}"
 	t.check("Incompatible actual payload rejected",false,c.items.special_record(broken))
 	var identify: Dictionary = c.object_spells.model("identify")
-	t.check("Real Identify options include this unknown dose",true,identify.ok and c.items.utility._eligible(ward,identify.value.options))
+	t.check("Identify omits known Healing",true,identify.ok and not c.items.utility._eligible(stack,identify.value.options))
+	t.check("Only a deliberately masked ward is billable",t.stage=="alchemy-writer",c.items.utility._eligible(ward,identify.value.options))
 	# Isolate the outstanding paid-batch boundary. No simulated charge or
 	# random Identify result is applied to the player.
 	var prior: Dictionary = c.object_spells._choice
@@ -309,6 +324,7 @@ static func _drink(t: RefCounted) -> bool:
 	await _paint(t)
 	if t.stage == "alchemy-writer":
 		var stamina: Dictionary = _matches(t,inventory,STAMINA)[0]
+		t.check("Installed dose reaches UI and locale fallback",["Trial Stamina","Endurance"],[ui._name(stamina),c.items.utility.disclosure(stamina,"fr-CA").name])
 		var consumed: Dictionary = ui.activate(ui._capture(stamina,ui.context))
 		var restrictions: Dictionary = c.timed_effects.statuses(actor)
 		t.check("Potion chance bypass applies both zero-chance secondaries",true,consumed.ok and not c.items.inspect(scope,stamina.id).ok and restrictions.silenced and restrictions.paralyzed)
@@ -317,19 +333,42 @@ static func _drink(t: RefCounted) -> bool:
 			c.health_effects.applied.disconnect(on_effect)
 			return false
 		await _paint(t)
-	var purification: Dictionary = _matches(t,inventory,PURIFY)[0]
+	var purification: Dictionary = _matches(t,ui.context.remote.inventory,PURIFY)[0]
 	var resolved := []
 	var observe := func(event: Dictionary): resolved.append(event.effect)
 	c.health_effects.resolved.connect(observe)
-	var applied: Dictionary = ui.activate(ui._capture(purification,ui.context))
+	var selected: Dictionary = ui._capture(purification,ui.context.remote)
+	var calls: int = t.shell.local_audio.submissions
+	c.health_effects.faults.after_intake = true
+	var interrupted: Dictionary = ui.activate(selected)
+	t.check("Remote interruption after cure before healing acknowledgement",true,interrupted.kind=="remote_pending" and resolved==["cure-disease"] and c.items.inspect(scope,purification.id).ok and not c.health_effects.capture_ready())
+	t.check("Another click cannot displace it",true,not c.items.use_item(owner,target).ok and t.shell.local_audio.submissions==calls)
+	await t.close_inventory_gold()
+	t.check("No UI lease, capture or simulation",true,c.interactions._lease.is_empty() and not c.gates.simulation() and c.gates.blocked("save"))
+	t.check("Old click after Back rejected",false,ui.activate(selected).ok)
+	t.shell.pause()
+	await _paint(t)
+	c.health_effects.faults.before_retirement = true
+	if not t.select_control("Finish drinking"): return false
+	await _paint(t)
+	t.check("Interrupted at retirement, no replay or cue",true,c.items.inspect(scope,purification.id).ok and not c.health_effects.capture_ready() and resolved.size()==3 and t.shell.local_audio.submissions==calls)
+	if not t.select_control("Finish drinking"): return false
+	await _paint(t)
+	t.check("Pause retry releases the cursor and plays once",true,c.health_effects.capture_ready() and not c.health_effects.potions.resume_remote(c,scope).ok and t.shell.local_audio.submissions==calls+1)
+	t.select_control("Resume")
+	await _paint(t)
+	t.check("Simulation resumes",true,c.gates.simulation() and not c.gates.blocked("save"))
 	c.health_effects.resolved.disconnect(observe)
 	c.health_effects.applied.disconnect(on_effect)
-	t.check("Purification consumed once",true,applied.ok and not c.items.inspect(scope,purification.id).ok)
+	t.check("Purification consumed once",true,not c.items.inspect(scope,purification.id).ok and _matches(t,purification.custody.container,PURIFY).is_empty())
 	t.check("Ordered cure, healing and active concealment",["cure-disease","heal-health","invisibility-normal"],resolved)
 	t.check("Invisibility actually active",true,c.timed_effects.utility.concealment(actor).get("invisibility",false))
 	if t.stage == "alchemy-writer":
 		await _paint(t)
+		if not t.shell.open_inventory().ok: return false
+		await _paint(t)
 		var freedom: Dictionary = _matches(t,inventory,FREE)[0]
+		t.check("Loose winner reaches UI and locale fallback",["Loose Freedom","Libre","@loose"],[ui._name(freedom),c.items.utility.disclosure(freedom,"fr-CA").name,c.items.definition(FREE).record.fields.special.provider])
 		var protection := []
 		var observe_protection := func(event: Dictionary):
 			if event.effect == "paralysis": protection.append(event.kind)
@@ -355,6 +394,38 @@ static func _drink(t: RefCounted) -> bool:
 	t.observations.effects = events
 	return t.result().ok
 
+static func _ground(t: RefCounted) -> void:
+	var c: RefCounted = t.core
+	var ui: RefCounted = t.shell.inventory_view
+	t.check("Open pack for disposable pile",true,t.shell.open_inventory().ok)
+	if not t.result().ok: return
+	ui.set_mode("remove")
+	await _paint(t)
+	var unit: Dictionary = _matches(t,ui.context.inventory,HEAL)[0]
+	var dropped: Dictionary = ui.activate(ui._capture(unit,ui.context),1)
+	t.check("Single bottle on ground",true,dropped.ok and dropped.has("pile"))
+	if not t.result().ok: return
+	ui.set_mode("use")
+	await _paint(t)
+	var bottle: Dictionary = _matches(t,dropped.pile.container,HEAL)[0]
+	var old: Dictionary = ui._capture(bottle,ui.context.remote)
+	var owner: Object = ui.requester.get_ref()
+	var calls: int = t.shell.local_audio.submissions
+	# First gate notification after receiver preparation revokes the lease.
+	c.gates.changed.connect(func(): c.interactions.close_world(owner,old.world_access),CONNECT_ONE_SHOT)
+	var stale: Dictionary = c.items.use_item(owner,old)
+	t.check("Revoked during preparation",true,not stale.ok and c.interactions._lease.is_empty() and c.health_effects.capture_ready() and c.items.inspect(old.session,old.id).record==bottle)
+	var next: Dictionary = c.interactions.dropped_inventory(owner,dropped.pile.id)
+	t.check("Replacement cannot validate old row",true,next.ok and next.world_access!=old.world_access and not c.items.use_item(owner,old).ok and t.shell.local_audio.submissions==calls)
+	if not t.result().ok: return
+	ui.context.remote = next.remote
+	ui.context.world_access = next.world_access
+	await _paint(t)
+	var drank: Dictionary = ui.activate(ui._capture(bottle,ui.context.remote))
+	t.check("Empty leased pile held until close",true,drank.ok and c.world.piles.records.has(dropped.pile.id) and not c.items.inspect(old.session,old.id).ok and t.shell.local_audio.submissions==calls+1)
+	await t.close_inventory_gold()
+	t.check("Closing collects disposable pile and releases pause",true,not c.world.piles.records.has(dropped.pile.id) and c.gates.simulation() and not c.gates.blocked("save"))
+
 static func run(t: RefCounted) -> void:
 	if not verify_sources(t): return
 	var source: Dictionary = t.focus_record()
@@ -367,9 +438,11 @@ static func run(t: RefCounted) -> void:
 	if not await t.open_target(Vector3(source.placement[0],source.placement[1]+0.12,source.placement[2])): return
 	if not await _take(t,source.container) or not await _drink(t): return
 	await t.close_inventory_gold()
+	if t.stage == "alchemy": await _ground(t)
 	if t.stage == "alchemy-writer":
 		var branch: Dictionary = await t.treasure_branch("alchemy")
 		if branch.is_empty(): return
+		branch.drink_source = source.container
 		branch.effects = t.core.timed_effects.persistence.capture_state()
 		branch.status_fixture = true
 		t.write(t.sandbox.path_join("treasure-expected.json"),Bundle.json_bytes({"branches":{"alchemy":branch}}).get_string_from_utf8())
@@ -377,10 +450,31 @@ static func run(t: RefCounted) -> void:
 static func restored(t: RefCounted, saved: Dictionary) -> void:
 	var c: RefCounted = t.core
 	var inventory: Dictionary = t.shell.inventory_view.context.inventory
+	var bottles := _matches(t,inventory,HEAL)
+	t.check("Stock labels survive cold load",true,not bottles.is_empty() and bottles.all(func(row): return row.state.knowledge.identity and c.items.utility.disclosure(row).name=="Potion of Healing"))
 	t.check("Two unspent units remain separated",[1,1],_matches(t,inventory,HEAL).map(func(item): return item.quantity))
 	t.check("No restored spent bottles",true,_matches(t,inventory,WARD).is_empty() and _matches(t,inventory,PURIFY).is_empty())
+	if saved.has("drink_source"):
+		t.check("Depleted persistent treasure survives",true,c.world.treasure.records.values().any(func(r): return r.container==saved.drink_source) and c.items.collections._records(saved.drink_source).is_empty())
+		for pair in [[STAMINA,"Trial Stamina"],[FREE,"Loose Freedom"],[WARD,"Potion of Unknown Powers"]]:
+			var copy: Dictionary = c.items._possessions.values().filter(func(r): return r.profile==pair[0])[0]
+			t.check("Restored exact winner "+pair[0],pair[1],t.shell.inventory_view._name(copy))
 	var flags: Dictionary = c.timed_effects.statuses(c.player_actor)
 	if saved.get("status_fixture",false):
 		t.check("Restored silence and Free Action without duplicate drinking",true,flags.silenced and flags.free_action and not flags.paralyzed and _matches(t,inventory,STAMINA).is_empty() and _matches(t,inventory,FREE).is_empty())
 	t.check("Exact active timed sources after cold load",true,Equal.equal_input(saved.effects,c.timed_effects.persistence.capture_state()))
 	t.check("No replay or pending spending after restore",true,c.health_effects.capture_ready() and c.health_effects.potions.capture_ready())
+
+static func expire(t: RefCounted) -> void:
+	if t.shell.windows.top().get("window")=="pause":
+		t.select_control("Resume")
+		await t.frames(2)
+	var c: RefCounted = t.core
+	var doses: Array = _matches(t,t.shell.inventory_view.context.inventory,HEAL)
+	for step in 240:
+		if c.timed_effects._states.is_empty(): break
+		if not t.shell.ground.retry_activity().ok or not t.shell.advance_calendar(1.0):
+			t.observations.expiry_failure = [step,t.shell.message,c.calendar.query()]
+			break
+	t.check("Restored effects reach normal expiry",{},c.timed_effects._states)
+	t.check("No replay on expiry",doses,_matches(t,t.shell.inventory_view.context.inventory,HEAL))

@@ -24,6 +24,8 @@ own live equipped starting grant. ITEM validates the actual slot, quantity
 one, custody and revisions. Repeated delivery requires the same weapon
 and dose. No generic intake, modification or equip can mint a coating.
 
+**[Playtest T](evidence/M3-PLAYTEST-02-T-2026-12-31.md), 2026-12-31.** The shipped alchemy bottle field supplies a public label. Keep the signed construction value and all native content checks. Set live knowledge at construction and on the detached publication copy of a validated older stock unit. Explicit mod `special` winners control their own boolean. Already learned facts remain learned. Both Inventory and G use the same knowledge and dose eligibility.
+
 **[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** Ordinary neutral
 construction now supports ingredients, potions, recipe papers, actual
 book copies, maps, religious items and accessories alongside equipment.

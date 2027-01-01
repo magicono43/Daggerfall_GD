@@ -5,7 +5,7 @@ const PACKAGE := "quick.trial"
 const IDS := ["regular-014","regular-013","regular-030"]
 
 func install(h) -> bool:
-	if h.stage not in ["quick-strict","quick-loose","quick-review","quick-changed"]: return true
+	if h.stage not in ["quick-strict","quick-loose","quick-review","quick-potion-review","quick-changed"]: return true
 	var mods: RefCounted = h.host.controller.mods
 	var root: String = mods.root.path_join("Mods/QuickTrial")
 	var example := "res://tests/fixtures/IdentifyFirst/"
@@ -14,12 +14,20 @@ func install(h) -> bool:
 	var rows: Array = powers.entries
 	if not Files._put(root.path_join("powers.json"),powers): return false
 	if h.stage == "quick-loose" and not _customize(h,root,manifest): return false
-	if h.stage=="quick-strict":
-		manifest.capabilities.append("data.item-construction-v1")
-		manifest.content.append("strict.json")
-		var special: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/alchemy.json")).entries.filter(func(r):return r.id=="potion-221117")[0].value.special
-		special.require_identification = true
-		if not Files._put(root.path_join("strict.json"),Files.envelope("item.construction","profiles","patch",[{"id":"potion-221117","value":{"special":special}}])): return false
+	if h.stage in ["quick-strict","quick-potion-review"]:
+		manifest.capabilities.append_array(["data.item-construction-v1","data.world-interaction-v1"])
+		manifest.content.append_array(["strict.json","access.json"])
+		var bottles := []
+		var entries: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/alchemy.json")).entries
+		for id in ["potion-221117","potion-221871"]:
+			var special: Dictionary = entries.filter(func(r): return r.id==id)[0].value.special
+			special.identified = false
+			special.require_identification = id=="potion-221117"
+			special.label.en = "Trial Ward" if special.require_identification else "Trial Stamina"
+			bottles.append({"id":id,"value":{"special":special}})
+		if not Files._put(root.path_join("strict.json"),Files.envelope("item.construction","profiles","patch",bottles)): return false
+		var rule := {"id":"ordinary","value":{"drink_from":[]}}
+		if not Files._put(root.path_join("access.json"),Files.envelope("move.interactions","profiles","patch",[rule])): return false
 	if not Files._put(root.path_join("mod.json"),manifest): return false
 	if h.stage == "quick-loose":
 		for row: Dictionary in rows:
@@ -136,6 +144,59 @@ func _customize(h, root: String, manifest: Dictionary) -> bool:
 	var exports := [Media.export_entry("panel","panel.png"),Media.export_entry("click","click.wav","pcm-wav-v1","audio")]
 	var targets := [Media.target("quick-use.frame",PACKAGE,"panel"),Media.target("quick-use.confirm",PACKAGE,"click","audio")]
 	return Files._put(root.path_join("exports.json"),Media.envelope("exports","add",exports)) and Files._put(root.path_join("targets.json"),Media.envelope("targets","add",targets))
+
+func review_potions(h, source: String) -> void:
+	var controller: RefCounted = h.host.controller
+	var registry: RefCounted = controller.providers.definitions
+	var mods: RefCounted = controller.mods
+	var root: String = mods.root.path_join("Mods/QuickTrial")
+	var path: String = root.path_join("strict.json")
+	var valid: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var id: String = valid.entries[0].id
+	var later := {"id":id,"value":{"provenance":{"source":"Later note"}}}
+	Files._put(mods.root.path_join("Overrides/note.json"),Files.envelope("item.construction","profiles","patch",[later]))
+	# Loose inputs are captured once at startup, even through recovery.
+	var loose := {"id":"ordinary","value":{"drink_from":["ordinary"]}}
+	var policy_path: String = mods.root.path_join("Overrides/permission.json")
+	Files._put(policy_path,Files.envelope("move.interactions","profiles","patch",[loose]))
+	var failed_ticket := -1
+	for field in ["identified","require_identification","drink_from"]:
+		var file := "strict.json"
+		var invalid: Dictionary = valid.duplicate(true)
+		if field=="drink_from":
+			file = "access.json"
+			var rule := {"id":"ordinary","value":{"drink_from":["shop"]}}
+			invalid = Files.envelope("move.interactions","profiles","patch",[rule])
+		else:
+			invalid.entries[0].value.special[field] = 1
+		Files._put(root.path_join(file),invalid)
+		mods.rescan()
+		controller.select_folder(source)
+		var failed: Dictionary = controller.prepared_content
+		var issues: Array = failed.get("issues",[])
+		h.observations[field] = issues
+		h.check(field+" attributed to installed source",true,not failed.ok and issues.size()==1 and issues[0].get("provider",{}).get("provider")==PACKAGE and issues[0].provider.file==file and issues[0].omittable)
+		if not h.result().ok: return
+		failed_ticket = failed.ticket
+		h.check(field+" has no partial publication",true,registry.content_ticket()<0 and not registry.check_commit(failed_ticket,mods).ok)
+		Files._put(path,valid)
+	var rule := {"id":"ordinary","value":{"drink_from":[]}}
+	Files._put(root.path_join("access.json"),Files.envelope("move.interactions","profiles","patch",[rule]))
+	# The disk edit is for a future start. Rescanning installed packages
+	# must still commit the initial loose permission.
+	Files._put(policy_path,Files.envelope("move.interactions","profiles","patch",[rule]))
+	mods.rescan()
+	controller.select_folder(source)
+	h.check("Corrected permissions prepare",true,controller.prepared_content.ok)
+	if not h.result().ok: return
+	controller.continue_to_menu("run")
+	var bottle: Dictionary = registry.query("item.construction","profiles",id).record
+	var permission: Dictionary = registry.query("move.interactions","profiles","ordinary").record
+	h.check("Installed hidden identity survives loose note",true,bottle.fields.special.provider==PACKAGE and not bottle.value.special.identified and bottle.value.special.require_identification and bottle.fields.provenance.provider=="@loose")
+	h.observations.permission = [permission.fields.drink_from.provider,permission.value.drink_from]
+	h.check("Initial loose permission wins despite live edit",true,permission.fields.drink_from.provider=="@loose" and permission.value.drink_from==["ordinary"])
+	var ticket: int = registry.content_ticket()
+	h.check("Lock refuses stale plan and rescan",true,ticket>0 and not registry.check_commit(failed_ticket,mods).ok and not mods.rescan().ok and registry.content_ticket()==ticket and registry.query("item.construction","profiles",id).record==bottle)
 
 func review(h, source: String) -> void:
 	var controller: RefCounted = h.host.controller

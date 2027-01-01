@@ -814,6 +814,7 @@ func close_world(owner: Object, id: String) -> void:
 		if target.category=="ordinary": _core.get_ref().world.piles.collect_one(target.id)
 
 func pile_pending(id: String) -> bool:
+	if _core.get_ref().health_effects.potions.pending_pile(id): return true
 	if _busy and _lease.get("target",{}).get("id") == id: return true
 	for move: Dictionary in _moves.values():
 		if move.get("target") == id: return true
@@ -856,6 +857,45 @@ func transfer_feedback(owner: Object, id: String, outcome: Dictionary, available
 	return feedback.unavailable
 func read_lease_current(owner: Object, target: Dictionary) -> bool:
 	return not _lease.is_empty() and target.get("world_access") == _lease.id and target.get("context") == _lease.remote.context and target.get("inventory") == _lease.remote.inventory and lease_current(owner)
+
+## Only classify facts already checked by _access. Controlled containers
+## and placed fixtures both support explicit ownership.
+static func _drink_permission(t: Dictionary, facts: Dictionary, actor: String) -> String:
+	if facts.quest != "none" or facts.inspection != "none" or not facts.required.is_empty(): return ""
+	if facts.property == "owned":
+		if facts.get("owner") != actor: return ""
+		if t.category == "ordinary" or (t.category == "fixture" and t.fixture.role == "storage"):
+			return "owned_storage"
+	if facts.property == "ordinary" and t.category in ["corpse","ordinary"]: return t.category
+	return ""
+
+## A read or equipment lease alone never authorizes drinking. Return just
+## the cleanup address. No camera, permit or UI lease survives commitment.
+func potion_source(owner: Object, selection: Dictionary) -> Dictionary:
+	if _busy or _following or not read_lease_current(owner,selection): return {}
+	var t: Dictionary = _lease.target
+	var facts: Dictionary = _lease.facts
+	var core: RefCounted = _core.get_ref()
+	var permission := _drink_permission(t,facts,_context.actor)
+	if permission.is_empty(): return {}
+	if t.category == "fixture" and facts.authority != core.world.fixtures.revision(): return {}
+	var rule := policy(t.policy)
+	if not rule.ok or permission not in rule.record.value.get("drink_from",[]): return {}
+	if t.category == "corpse":
+		var corpse: Dictionary = core.corpses.access(_scope,t.actor)
+		if not corpse.ok or corpse.corpse != t.id or corpse.container != selection.inventory: return {}
+	if t.category == "ordinary" and core.items.outdoor.has_clock(t.id) and not core.items.outdoor.accessible(t.id): return {}
+	if not _current(t) or _provider.get_ref().interaction_revision() != facts.revision: return {}
+	return {"kind":t.category,"id":t.id,"actor":t.get("actor","")}
+
+func finish_drink(scope: String, source: Dictionary) -> void:
+	if scope != _scope or source.is_empty(): return
+	var core: RefCounted = _core.get_ref()
+	if source.kind == "corpse":
+		core.corpses.refresh_empty(scope,source.actor)
+	elif source.kind == "ordinary":
+		core.items.outdoor.move_released(source.id)
+		core.world.piles.collect_one(source.id)
 
 func lease_current(owner: Object) -> bool:
 	if _lease.is_empty() or _lease.get("invalidated",false) or _player == null or owner != _player.get_ref(): return false

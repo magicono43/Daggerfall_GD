@@ -26,9 +26,35 @@ func dose_current(work: Dictionary) -> bool:
 
 static func _unit(target: Dictionary) -> Dictionary:
 	var unit := {}
-	for key in ["session","actor","context","inventory","id","item_revision"]:
+	for key in ["session","actor","context","inventory","id","item_revision","quantity"]:
 		unit[key] = target.get(key)
 	return unit
+
+func spending(target: Dictionary) -> bool:
+	return _busy and _work.get("delivered",false) and is_same(target,_work.unit)
+
+func reserved(id: Dictionary) -> bool:
+	return _work.get("unit",{}).get("id") == id
+
+func pending_pile(id: String) -> bool:
+	return _work.get("source",{}).get("id") == id
+
+func remote_pending(scope: String) -> bool:
+	return not _busy and _work.get("unit",{}).get("session") == scope and not _work.get("source",{}).is_empty()
+
+## Once committed, recovery finishes this receiver ticket even if Back or a
+## property callback revoked the pane. No new selection, lease or dose.
+func resume_remote(core: RefCounted, scope: String) -> Dictionary:
+	if core.health_effects.potions != self or scope != core.gates.session or not remote_pending(scope) or core.busy() or core._save_capture:
+		return fail("No pending remote drink.")
+	var unit: Dictionary = _work.unit
+	var live: Dictionary = core.items.inspect(scope,unit.id)
+	if not live.ok or live.record.revision != unit.item_revision or live.record.custody.container != unit.inventory or live.record.quantity != unit.quantity:
+		return fail("The committed dose is unavailable.")
+	_busy = true
+	var result: Dictionary = _deliver(core)
+	_busy = false
+	return result
 
 func retry_current(target: Dictionary) -> bool:
 	return not _busy and _work.get("unit") == _unit(target)
@@ -41,6 +67,7 @@ static func drink(core: RefCounted, owner: Object, target: Dictionary, record: D
 	return authority._drink(core,owner,target,record)
 
 func pending_notice() -> Dictionary:
+	if not _work.get("source",{}).is_empty(): return fail("Finish drinking in the Pause menu.","remote_pending")
 	if _work.has("dose"): return fail("Use the same dose in your inventory to finish.","dose_pending")
 	return fail("Use the same potion to finish drinking.","drink_pending")
 
@@ -50,7 +77,9 @@ func _drink(core: RefCounted, owner: Object, target: Dictionary, record: Diction
 	var actor: String = core.player_actor
 	var scope: String = core.snapshot().session
 	var access: Dictionary = core.interactions.player_inventory_context(scope,actor)
-	if not access.ok or access.requester.get_ref() != owner or target.get("actor") != actor or target.get("session") != scope or target.get("context") != access.context.context or target.get("inventory") != access.context.inventory:
+	if not access.ok or access.requester.get_ref() != owner or target.get("actor") != actor or target.get("session") != scope:
+		return fail("Select an available dose.")
+	if record.kind == "drug" and (target.get("context") != access.context.context or target.get("inventory") != access.context.inventory):
 		return fail("Take this potion before drinking it.","retrieve_before_use")
 	var found: Dictionary = core.items.inspect(scope,target.id)
 	if not found.ok or found.record != record or record.kind not in ["potion","drug"] or record.quantity < 1 or record.revision != target.item_revision or record.custody.get("container") != target.inventory or record.state.quest or not core.items.special_record(record):
@@ -60,15 +89,18 @@ func _drink(core: RefCounted, owner: Object, target: Dictionary, record: Diction
 	var result: Variant = _continue(core,owner,target,record)
 	# Back can release the menu pause while a receiver still has a pending
 	# effect. Keep TIME out of that boundary, leaving both retry paths live.
-	if not _work.is_empty() and not _work.has("recovery"):
-		var token: int = core.gates.acquire("potion-recovery",scope,["simulation","save"])
-		if _work.is_empty(): core.gates.release(token,"potion-recovery")
-		else: _work.recovery = {"token":token,"gates":weakref(core.gates)}
+	_hold(core,scope)
 	_busy = false
 	if not result is Dictionary or not result.get("ok",false):
 		if not _work.is_empty(): return pending_notice()
 		return fail("This dose cannot be used right now.")
 	return result
+
+func _hold(core: RefCounted, scope: String) -> void:
+	if _work.is_empty() or _work.has("recovery"): return
+	var token: int = core.gates.acquire("potion-recovery",scope,["simulation","save"])
+	if _work.is_empty(): core.gates.release(token,"potion-recovery")
+	else: _work.recovery = {"token":token,"gates":weakref(core.gates)}
 
 func _continue(core: RefCounted, owner: Object, target: Dictionary, record: Dictionary) -> Dictionary:
 	if record.kind == "drug": return _dose(core,owner,target,record)
@@ -82,16 +114,39 @@ func _continue(core: RefCounted, owner: Object, target: Dictionary, record: Dict
 			_work.clear()
 			return checked
 		_work.ticket = checked.ticket
+		# A remote pane can disappear inside delivery. Hold through source cleanup.
+		if target.get("remote",false):
+			_hold(core,target.session)
+			if _work.is_empty(): return fail("The session ended.")
+		# Last access callbacks precede the pure unit and actor comparison.
+		# Cancel a prepared ticket on rejection. Never cancel a running one.
+		var access: Dictionary = core.items.potion_access(owner,target,record)
+		var actor: Dictionary = core.actors.magic_context(target.session,target.actor,[])
+		if not access.ok or not core.items.use_current(owner,target) or not actor.ok or not actor.living or receiver._fault("before_drink"):
+			receiver.delivery_cancel(checked.ticket)
+			_finish()
+			return fail("The selected dose changed.")
+		_work.source = access.source
+	return _deliver(core)
+
+func _deliver(core: RefCounted) -> Dictionary:
+	var receiver: RefCounted = core.health_effects
 	if not _work.get("applied",false):
 		var result: Dictionary = receiver.delivery_commit(_work.ticket,_work.payload,_work.delivery)
 		if not result.ok: return result
+		if _work.is_empty(): return fail("The session ended.")
 		_work.applied = true
 	if not _work.delivered:
 		var released: Dictionary = receiver.delivery_finish(_work.ticket)
 		if not released.ok: return released
 		_work.delivered = true
-	var spent: Dictionary = core.items.consume_use(owner,target)
+	if receiver._fault("before_retirement"): return fail("Dose retirement pending.")
+	var spent: Dictionary = core.items.consume_use(self,_work.unit)
 	if not spent.ok: return spent
+	var source: Dictionary = _work.source
+	var scope: String = _work.unit.session
+	_work.erase("source")
+	core.interactions.finish_drink(scope,source)
 	_finish()
 	return {"ok":true,"kind":"drank","committed":true,"quantity":1,"action":"drink","inventory":"stay","cue":349}
 

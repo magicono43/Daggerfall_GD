@@ -385,7 +385,7 @@ func _run(state: Dictionary, payload: Dictionary) -> Dictionary:
 	while state.target < state.delivery.targets.size():
 		if payload.session != c.snapshot().session or _pending.get(_active) != state: return fail("The effect delivery's scope retired.")
 		var target: String = state.delivery.targets[state.target]
-		# Drinking validates the living actor and carried unit through CHAR
+		# Drinking validates the living actor and selected unit through CHAR
 		# and ITEM. No spatial sweep or spell contact is involved.
 		if payload.has("return_path") and state.current.is_empty():
 			var path: Dictionary = payload.return_path

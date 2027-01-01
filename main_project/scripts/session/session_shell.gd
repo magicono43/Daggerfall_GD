@@ -162,8 +162,11 @@ func open_spellbook(stock_fallback := false) -> Dictionary:
 ## Shared stock/mod inventory entry. ITEM resolves the declared action and
 ## MAGIC validates the selected source before UI opens the existing selector.
 func inventory_use_current(target: Dictionary) -> bool:
+	return item_window_current(target,"inventory")
+
+func item_window_current(target: Dictionary, window: String) -> bool:
 	var top := windows.top()
-	return not target.is_empty() and top.get("window") == "inventory" and top.id == target.get("layer") and top.scope == target.get("session") and target.get("render_generation") == host.render_generation and target.get("window_generation") == windows.context_generation
+	return not target.is_empty() and top.get("window") == window and top.id == target.get("layer") and top.scope == target.get("session") and target.get("render_generation") == host.render_generation and target.get("window_generation") == windows.context_generation
 
 func use_inventory_item(owner: Object, target: Dictionary, stock_fallback := false) -> Dictionary:
 	if _opening_spellbook: return {"ok":false,"kind":"opening"}

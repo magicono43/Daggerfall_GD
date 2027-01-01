@@ -252,6 +252,8 @@ handling, preserving unrelated custom assignments.
 
 ## Access and ITEM
 
+**[Playtest T](evidence/M3-PLAYTEST-02-T-2026-12-31.md), 2026-12-31.** Inventory potion Use needs the original requester, actor, session, binding, live lease, reach, incarnation, matching access revision, container and explicit `drink_from` permission. Recheck after receiver preparation. No outstanding inspection, LAW or QUEST obligations, private stock or unpaid goods qualify. Owned storage requires the player's current fixture authority. After commitment MAGIC retains only dose work and the source cleanup address. Pause can finish after Back without a new transfer permit. Refresh corpse emptiness and release the ground claim once. Collect empty disposable piles after lease release. Preserve fixtures, treasure and the original outdoor deadline.
+
 A session service explicitly declares the interaction contract, spell facts and
 whether it is controlled. Absence supplies no permission. An ordinary non-spell
 context may declare `spell:none`; a participant declares none/non-touch/touch

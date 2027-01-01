@@ -134,7 +134,8 @@ func _short() -> bool:
 	if q._model.rows.size() != 1: return false
 	var row: Dictionary = q._model.rows[0]
 	var name: String = c.items.utility.disclosure(_record(id)).name
-	h.check("undisclosed dose and no payload",true,row.name == name and not _record(id).state.knowledge.identity and not JSON.stringify(q._visible_page).contains("221871"))
+	h.check("known dose and no payload",true,row.name == name and name == "Potion of Stamina" and _record(id).state.knowledge.identity and not JSON.stringify(q._visible_page).contains("221871"))
+	if h.rendered: await h.capture(h.host,"quick-stamina")
 	q.refresh()
 	var reads := samples.size()
 	var control: Button = q.surface.rows[0]
@@ -171,10 +172,31 @@ func play(test) -> bool:
 	return success
 
 func _course() -> bool:
-	if h.stage == "quick-smoke": return await _empty() and await _short() and await _boundaries()
+	if h.stage == "quick-smoke": return await _empty() and await _compare_drinks() and await _boundaries()
 	if h.stage == "quick-writer": return await _writer()
 	if h.stage in ["quick-strict","quick-loose"]: return await _overrides()
 	return await _navigation()
+
+func _compare_drinks() -> bool:
+	var outcomes := []
+	var record := func(event: Dictionary): outcomes.append([event.effect,event.requested,event.actual])
+	var first: Dictionary = _record(ids.doses[0])
+	var next: Dictionary = _record(ids.doses[1])
+	h.check("Equivalent saved Stamina doses",first.state.contents,next.state.contents)
+	c.health_effects.applied.connect(record)
+	var quick := await _short()
+	c.health_effects.applied.disconnect(record)
+	if not quick or not await _take_id(next.id): return false
+	var cues: int = h.shell.local_audio.submissions
+	c.health_effects.applied.connect(record)
+	var pack := await _inventory(next.id)
+	c.health_effects.applied.disconnect(record)
+	h.observations.drinks = outcomes
+	h.check("Inventory and G resolve one equal component each",true,outcomes.size()==2 and outcomes[0]==outcomes[1])
+	h.check("Inventory spends only its own dose with 349",true,pack.ok and pack.cue==349 and h.shell.local_audio.submissions==cues+1 and _record(next.id).is_empty())
+	h.shell.inventory_view.close()
+	await h.frames(3)
+	return _ok()
 
 func _boundaries() -> bool:
 	var editor := LineEdit.new()
@@ -252,11 +274,33 @@ func _take_set() -> bool:
 		await h.frames(3)
 	return true
 
+func _restricted_source() -> bool:
+	var eye: Vector3 = h.shell.view.committed_eye
+	var facing: Dictionary = h.shell.view.capture_facing(scope)
+	var body: Area3D = h.shell.interaction_targets.instances[selected_pile.id]
+	if not _activate(h,selected_pile.id,body.global_position,{},"",true): return false
+	var inv: RefCounted = h.shell.inventory_view
+	h.shell.render()
+	inv.set_mode("use")
+	var original := _record(ids.doses[0])
+	var result: Dictionary = inv.activate(inv._capture(original,inv.context.remote))
+	h.check("installed policy disables drinking from ordinary loot",true,result.kind=="retrieve_before_use" and original==_record(original.id))
+	inv.dismiss_feedback()
+	inv.close()
+	h.shell.view.place_origin(eye)
+	h.shell.view.place_facing(scope,facing)
+	await h.frames(3)
+	return _ok()
+
 func _strict() -> bool:
 	var binding: Dictionary = c.interactions.player_inventory_context(scope,actor)
 	var owner: Object = binding.requester.get_ref()
 	var wand: Dictionary = ids["regular-014"]
 	if not await _open(): return false
+	h.check("usable hidden dose masked in G",true,q._detail().contains("Potion of Unknown Powers") and not q._detail().contains("Trial"))
+	var art: RefCounted = h.host.controller.providers.inventory_art
+	var icon: Dictionary = art.item_icon(_record(ids.doses[0]))
+	h.check("hidden doses share neutral art",true,icon.ok and icon.record==11 and icon.texture==art.item_icon(_record(ids.ward)).texture)
 	h.check("installed policy hides unknown ward and powers",true,q._model.rows.size() == 1 and _index(ids.ward) < 0 and _index(ids.doses[0]) >= 0)
 	_tap(KEY_ESCAPE)
 	await h.frames(2)
@@ -288,7 +332,7 @@ func _strict() -> bool:
 	await h.frames(3)
 	if not await _candle(true) or not await _identify(): return false
 	if not await _open() or not _highlight(wand): return false
-	h.check("only identified unit becomes eligible",true,q._model.rows.size() == 2 and _index(ids.spares[0]) == -1 and q._detail().contains("Light"))
+	h.check("only identified wand and ward become eligible",true,q._model.rows.size() == 3 and _index(ids.ward) >= 0 and _index(ids.spares[0]) == -1 and q._detail().contains("Light"))
 	_tap(KEY_ENTER)
 	await _settle()
 	h.check("identified power succeeds under stricter rule",true,_record(wand).condition == old.condition-10 and c.timed_effects._states[actor].values().any(func(r): return r.effect == "light"))
@@ -296,6 +340,15 @@ func _strict() -> bool:
 	if not known.ok: return false
 	await _settle()
 	h.check("Inventory uses same identified unit",old.condition-20,_record(wand).condition)
+	if not await _open() or not _highlight(ids.ward): return false
+	h.check("paid identification reveals installed name","Trial Ward",q._model.rows[_index(ids.ward)].name)
+	_tap(KEY_ENTER)
+	await h.frames(3)
+	h.check("identified strict ward consumed",true,_record(ids.ward).is_empty() and c.timed_effects.elemental_chance(actor,"poison")>0)
+	var hidden := await _inventory(ids.doses[0])
+	var left := _record(ids.doses[0])
+	h.check("carried hidden dose usable without discovery",true,hidden.ok and left.quantity==1 and not left.state.knowledge.identity and inv._name(left)=="Potion of Unknown Powers")
+	inv.close()
 	return _ok()
 
 func _overrides() -> bool:
@@ -312,6 +365,7 @@ func _overrides() -> bool:
 		if h.rendered: await h.capture(h.host,"quick-fr-empty")
 		_tap(KEY_ESCAPE)
 		await h.frames(3)
+	if not loose and not await _restricted_source(): return false
 	if not await _take_set(): return false
 	if not loose: return await _strict()
 	var id: Dictionary = ids["regular-014"]
@@ -1042,7 +1096,7 @@ func _identify() -> bool:
 	powers.actor = actor
 	powers.scope = scope
 	powers.ids = ids
-	if not await powers._identify(h,ids.doses[0] if h.stage == "quick-writer" else {}): return false
+	if not await powers._identify(h,ids.ward if h.stage == "quick-strict" else {}): return false
 	h.check("Identify reveals exactly one twin",true,_record(ids["regular-014"]).state.knowledge.identity and not _record(ids["regular-013"]).state.knowledge.identity)
 	return _ok()
 
@@ -1122,7 +1176,7 @@ func _pending_drink() -> bool:
 	if not _ok() or not await _open() or not _highlight(other): return false
 	_tap(KEY_ENTER)
 	await h.frames(2)
-	h.check("one unit remains in unknown stack",true,_record(other).quantity == 1 and not _record(other).state.knowledge.identity)
+	h.check("one unit remains in known stack",true,_record(other).quantity == 1 and _record(other).state.knowledge.identity)
 	return _ok()
 
 func _ready_links(item: Dictionary) -> Dictionary:

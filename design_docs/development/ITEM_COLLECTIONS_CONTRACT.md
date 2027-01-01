@@ -25,6 +25,8 @@ dose prevents stacking regardless of template policy. The short reservation
 blocks mutation or transfer before the acknowledgement of consumption.
 Inspection remains read-only and reveals no new tooltip text.
 
+**[Playtest T](evidence/M3-PLAYTEST-02-T-2026-12-31.md), 2026-12-31.** Direct drinking reserves the exact typed unit, revision, custody and quantity through MAGIC delivery. No intake, destination, pickup credit or capacity check occurs. ITEM decrements that stack after the last acknowledgement and advances its revision or retires it at zero. Conflicting mutations, outdoor claims and visit replacement wait for resolution. Current knowledge still participates in stack matching.
+
 **[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** Homogeneous
 book, ingredient and potion stacks require matching profiles, physical
 fields, current contents, knowledge and resources. Books follow the

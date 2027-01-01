@@ -58,6 +58,13 @@ func enemy_art(scope: String, actor: String, result: Dictionary) -> void:
 
 func render_pause(top: Dictionary) -> void:
 	var host: Control = shell.host
+	var drinks: RefCounted = shell.core.health_effects.potions
+	if drinks.remote_pending(top.scope):
+		host.button(label("retry_drink","Finish drinking"),func():
+			if not _current(top): return
+			var result: Dictionary = drinks.resume_remote(shell.core,top.scope)
+			if result.ok: shell._finish_item_use({"session":top.scope,"request":top.id},result,false)
+			shell.schedule_render())
 	if shell.core.interactions.has_pending_followups():
 		host.label(label("handoff_pause","Items moved. Finish the handoff before saving."))
 		host.button(label("retry_handoff","Retry item handoff"),func():

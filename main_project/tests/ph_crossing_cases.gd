@@ -95,7 +95,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			check("travel content setup",true,load("res://tests/fast_travel_cases.gd").install(self))
 		else:
 			check("ordinary town content setup",true,load("res://tests/settlement_cases.gd").install(self))
-		if FileAccess.file_exists(sandbox.path_join("commerce")) and FileAccess.get_file_as_string(sandbox.path_join("commerce")).strip_edges() in ["mod","invalid","empty","many","fault","seller"]:
+		if FileAccess.file_exists(sandbox.path_join("commerce")) and FileAccess.get_file_as_string(sandbox.path_join("commerce")).strip_edges() in ["mod","invalid","empty","many","fault","seller","potion"]:
 			check("merchant overlays",true,load("res://tests/merchant_cases.gd").install_shop(self))
 		if FileAccess.file_exists(sandbox.path_join("talk-mod")):
 			check("disposable Talk overlays",true,load("res://tests/talk_mod_cases.gd").install(self))
@@ -118,6 +118,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if case_mode.begins_with("quick-"):
 		disposition = load("res://tests/quick_use_cases.gd").new()
 		if not disposition.install_course(self): return result()
+		if stage == "quick-potion-review":
+			disposition.mods.review_potions(self,fixture.classic_source)
+			return result()
 		if stage == "quick-review":
 			disposition.mods.review(self,fixture.classic_source)
 			return result()

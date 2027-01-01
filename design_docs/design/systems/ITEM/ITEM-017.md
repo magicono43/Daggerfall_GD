@@ -47,6 +47,8 @@ MAGIC-014 owns saved potion payload/potency, use restrictions, one-unit consumpt
 
 ### Shared item action and access
 
+**2026-12-31 · D01, D04 and D05 clarification.** [Report 21a](../../../development/evidence/M3-PLAYTEST-02-T-2026-12-31.md) sets ordinary shipped bottles to known on construction and compatible restore. An explicit mod bottle may start unknown. Use can require identification independently. The stock remote potion policy authorizes corpses, ordinary loot and accessible owned storage through a current Inventory lease with consumption permission. A full pack is immaterial. G and drug doses remain carried-only. This preserves the interview decisions above.
+
 Use explicit ITEM-015 Drink, drug-dose or Read recipe actions through ITEM-002 shared authority. Inventory and quick-use reference actual actor/item/unit/context, not current UI order or a same-name substitute. Baseline drinking/drug use requires the unit in the actor's carried inventory. Direct wagon/container consumption requires an explicit validated profile with current access/ownership checks; merely opening storage is insufficient.
 
 Revalidate custody, quantity, original identity, actor eligibility, quest restrictions, providers and session at commitment. Retired/merged references cannot silently redirect under ITEM-001. Known missing/blocked actions reject without consumption; technical failures cannot masquerade as valid no-benefit uses.

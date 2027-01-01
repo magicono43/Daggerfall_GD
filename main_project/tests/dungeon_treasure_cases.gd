@@ -624,6 +624,16 @@ func treasure_reader() -> void:
 			check("Treasure cold equipped generated "+kind,1,worn.size())
 		for owner: String in actual:
 			var wanted: Dictionary = saved.state[owner].duplicate(true); var current: Dictionary = actual[owner].duplicate(true)
+			if stage == "alchemy-reader" and owner == "item" and not saved.has("drink_source"):
+				# Pre-T writer has exactly two shipped profiles in its controlled
+				# draws. Compare every other field and every explicit mod flag.
+				var count := 0
+				for row: Dictionary in wanted.payload.possessions:
+					if row.profile in [Alchemy.HEAL,Alchemy.PURIFY]:
+						check("pre-change unknown "+row.id.number,false,row.state.knowledge.identity)
+						row.state.knowledge.identity = true
+						count += 1
+				check("original input contains all retained stock labels",30,count)
 			wanted.erase("revision"); current.erase("revision")
 			check("Treasure cold exact "+name_+" "+owner,true,Equal.equal_input(wanted,current))
 			if not Equal.equal_input(wanted,current): observations["mismatch-"+name_+"-"+owner] = {"expected":wanted,"actual":current}
@@ -632,3 +642,4 @@ func treasure_reader() -> void:
 		for r: Dictionary in core.world.treasure.records.values():
 			if r.status == "assigned": check("Treasure cold visible only with current contents "+name_+" "+r.identity.record,not core.items.collections._records(r.container).is_empty(),shell.interaction_targets.instances.has(r.id))
 		core.gates.release(hold,"treasure-cold-observation")
+		if stage == "alchemy-reader" and result().ok: await Alchemy.expire(self)

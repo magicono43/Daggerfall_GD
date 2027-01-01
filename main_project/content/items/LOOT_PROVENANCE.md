@@ -173,7 +173,7 @@ ingredient lists overlap intentionally. Companions to the original
 | BK | 90 works, IDs 0–9, 20–22, 25–89, 100–111 on 277 | Named, selected cover and header price, bookmark keyed by work | WORLD and reader |
 | RL | 258–265, 267–271, skipping 266 | Named, template price, 269 has independent 20 fuel and range 10 | ITEM, MOVE water and AV |
 | Map | 287 including aliases | Physical 0.25 kg, explicit effective zero, value 0, outcome unknown until Use | WORLD discovery, notebook |
-| Potion | 20 selected effect recipes | Unidentified, exact per-dose payload, priced 25–500, capture declared potency when drinking | MAGIC and CHAR |
+| Potion | 20 selected effect recipes | Known by default under [report 21a](../../../design_docs/development/evidence/M3-PLAYTEST-02-T-2026-12-31.md), exact per-dose payload, priced 25–500, capture declared potency when drinking | MAGIC and CHAR |
 | Recipe | 278, Misc index 4, 20 classic keys | Named paper, matching recipe price and real ingredient quantities | ITEM, MAGIC |
 
 Stock religious items have no invented devotional effects. The Holy Candle

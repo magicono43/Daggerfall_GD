@@ -82,7 +82,7 @@ func quick_choices(scope: String, actor: String, locale: String) -> Dictionary:
 		if not facts.ok or not facts.get("applicable",false): continue
 		var target := {"session":scope,"actor":actor,"binding":generation,"inventory":context_.inventory.duplicate(true),
 			"context":context_.context,"id":r.id.duplicate(true),"item_revision":r.revision,
-			"use_action":"enchantment" if r.state.enchanted else "potion","content":definitions.content_ticket()}
+			"quantity":r.quantity,"use_action":"enchantment" if r.state.enchanted else "potion","content":definitions.content_ticket()}
 		var row := {"target":target,"name":facts.name,"quantity":r.quantity}
 		if r.state.enchanted:
 			row.condition = r.condition
@@ -122,6 +122,7 @@ func use_item(owner: Object, target: Dictionary, action := "", shell: RefCounted
 		return core.health_effects.potions.pending_notice()
 	if not _using.is_empty() or not _operation.is_empty(): return fail("Finish the current item action.","opening")
 	_using = {"owner":weakref(owner),"target":target.duplicate(true),"spent":false}
+	if shell != null: _using.shell = weakref(shell)
 	var resolved := resolve_use(owner,target,action)
 	if resolved.ok and resolved.window != "spellbook":
 		var c: RefCounted = _core.get_ref()
@@ -148,16 +149,50 @@ func use_item(owner: Object, target: Dictionary, action := "", shell: RefCounted
 func use_current(owner: Object, target: Dictionary) -> bool:
 	return not _using.is_empty() and not _using.spent and _using.owner.get_ref() == owner and _using.target == target and _scope == target.session
 
+## The same admission for Inventory, G and the final pre-delivery fence.
+## Resolve remote facts first. Access callbacks may close the window, rebind
+## the requester or change the unit, so compare live state afterwards.
+func potion_access(owner: Object, target: Dictionary, record: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var stale := fail("Select an available potion.","stale_item")
+	if not target.get("session") is String or not target.get("actor") is String or target.has("merchant"): return stale
+	for field in ["binding","content","quantity","item_revision"]:
+		if not target.get(field) is int: return stale
+	var binding: Dictionary = c.interactions.player_inventory_context(target.session,target.actor)
+	if not binding.ok or binding.requester.get_ref() != owner: return stale
+	var carried: bool = target.inventory == binding.context.inventory and target.context == binding.context.context
+	var source := {}
+	if not carried:
+		if target.get("remote") != true:
+			return fail("Take this potion before drinking it.","retrieve_before_use")
+		source = c.interactions.potion_source(owner,target)
+		if source.is_empty(): return fail("Take this potion before drinking it.","retrieve_before_use")
+	elif target.get("remote",false): return stale
+	if not is_instance_valid(owner) or c.busy() or c._save_capture or _scope != target.session or c.player_actor != target.actor: return stale
+	if target.get("binding") != c.interactions.player_inventory_binding() or target.get("content") != definitions.content_ticket(): return stale
+	if target.get("quantity") != record.quantity or record.quantity < 1 or record.revision != target.item_revision or record.id != target.id: return stale
+	var key := _id_key(record.id)
+	if _possessions.get(key) != record or not collections._members.get(_id_key(target.inventory),{}).has(key): return stale
+	if record.custody.context != target.context or record.custody.container != target.inventory or record.state.quest or record.state.provenance.has("merchandise") or not record.state.bindings.is_empty(): return stale
+	if outdoor.held(key) or coatings.locked(record.id) or utility.identification_pending(record.id) or not condition.mutation_status({},record).ok:
+		return fail("Finish the pending item action first.","required_followup_pending")
+	if _using.has("shell"):
+		var shell: RefCounted = _using.shell.get_ref()
+		if shell == null or not shell.item_window_current(target,"inventory" if target.has("remote") else "magic_item"): return stale
+	return {"ok":true,"source":source}
+
 ## Only the exact checked dose/map may be retired. Publication is callback-free:
 ## decreasing the load has no acquisition, tender or destination admission.
 func consume_use(owner: Object, target: Dictionary) -> Dictionary:
-	if not use_current(owner,target):
+	var drinking: bool = owner == _core.get_ref().health_effects.potions and owner.spending(target)
+	if not drinking and not use_current(owner,target):
 		return fail("No matching item action.","stale_item")
 	var key := _id_key(target.id)
 	var r: Dictionary = _possessions.get(key,{})
 	if r.is_empty() or r.kind not in ["drug","potion","map"] or r.revision != target.item_revision or r.custody.context != target.context or r.custody.get("container") != target.inventory:
 		return fail("The selected unit is no longer available.","stale_item")
-	_using.spent = true
+	if r.kind == "potion" and (not drinking or r.quantity != target.quantity): return fail("No committed drink.","stale_item")
+	if not _using.is_empty(): _using.spent = true
 	retire_used_unit(key)
 	return {"ok":true,"committed":true,"kind":"consumed"}
 
@@ -218,7 +253,10 @@ func resolve_use(owner: Object, target: Dictionary, action := "") -> Dictionary:
 	if not ordinary_encounter_record(item):
 		if not special_record(item): return fail("This item requires its own use behavior.","unsupported_use")
 		var carried: bool = target.inventory == binding.context.inventory and target.context == binding.context.context
-		if not carried:
+		if item.kind == "potion":
+			var admission := potion_access(owner,target,item)
+			if not admission.ok: return admission
+		elif not carried:
 			if item.kind not in ["book","recipe"]: return fail("Take this item before using it.","retrieve_before_use")
 			if not core.interactions.read_lease_current(owner,target): return fail("This item is no longer accessible.","stale_world_access")
 		if item.kind in ["drug","potion"] and not dose_allowed(item): return fail("Identify this item before using it.","unidentified")
@@ -731,6 +769,8 @@ func _profile(id: String) -> Dictionary:
 	var base: Dictionary = definitions.query("item-spell.inputs","catalog",read.record.value.template)
 	if not base.ok: return base
 	var result := {"ok":true,"profile":read.record.value,"key":base.record.identity,"base":base.record.value.data}
+	if read.record.value.get("type") == "potion":
+		result.public_bottle = Data.ALCHEMY.public_bottle(read.record)
 	if inputs != null: inputs.profiles[id] = result.duplicate(true)
 	return result
 
@@ -791,6 +831,7 @@ func _calculate(request: Dictionary, authorization: Dictionary) -> Dictionary:
 	var appearance := {"provider":p.visual.provider,"archive":int(p.visual.archives[body]),"record":int(p.visual.record)+int(p.styles[category][style]),"variant":int(p.styles[category][style]),"dye_adapter":policy.dye_adapters[dye].duplicate(true)}
 	var record := {"definition":loaded.key,"profile":request.profile,"kind":p.type,"category":category,"material":request.get("material",""),"body":body,"style":style,"dye":dye,"quantity":int(quantity),"condition":int(condition),"maximum_condition":calculated.condition,"value":calculated.value,"weight_nanokg":int(calculated.weight)*1000,"weight_kg":float(calculated.weight)/1000000.0,"visual":appearance,"identity_category":p.identity,"pending_consumers":["combat","equipment","save"],"state":preload("res://scripts/data/item_collections.gd").ordinary_state(),"stack_type":"arrow" if p.type == "ammo" else p.type}
 	initialize_contents(record,p)
+	if loaded.get("public_bottle",false): record.state.knowledge.identity = true
 	if quantity > 1:
 		var eligibility: Dictionary = collections._policy(record)
 		if not eligibility.ok: return eligibility

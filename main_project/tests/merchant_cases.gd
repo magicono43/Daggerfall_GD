@@ -8,8 +8,9 @@ var stale_reply: RefCounted
 static func install_shop(h) -> bool:
 	var mods: RefCounted = h.host.controller.mods
 	var variation := FileAccess.get_file_as_string(h.sandbox.path_join("commerce")).strip_edges()
-	if variation in ["empty","many"]:
+	if variation in ["empty","many","potion"]:
 		var edit := {"pairs":[],"guaranteed":[]}
+		if variation=="potion": edit.guaranteed = ["potion-4975678"]
 		if variation=="many":
 			edit.guaranteed = ["dfu-item-094","dfu-item-093"]
 			for i in 8: edit.pairs.append_array([[3,20],[7,10]])
@@ -326,6 +327,40 @@ func stale_shelf(h) -> bool:
 		h.check("no theft or refill at "+cause,true,c.interactions.pending.is_empty() and snapshot(h)==before and c.randomness.snapshot().sources.loot==draws and c.gates.gameplay_input())
 		if not h.result().ok: return false
 	return true
+
+func purchase_potion(h) -> void:
+	var c: RefCounted = h.core
+	var view: RefCounted = h.shell.inventory_view
+	var rows: Array = c.world.trade.list_items(true).filter(func(r): return r.profile=="potion-4975678")
+	h.check("one guaranteed shop bottle",1,rows.size())
+	if rows.size()!=1: return
+	var bottle: Dictionary = rows[0]
+	var target: Dictionary = view._capture(bottle,view.context)
+	var owner: Object = view.requester.get_ref()
+	h.check("labelled stock",true,bottle.state.knowledge.identity and view._name(bottle)=="Potion of Healing" and bottle.state.provenance.has("merchandise"))
+	h.check("unpaid dose cannot be consumed",true,not c.items.use_item(owner,target).ok and c.items.inspect(target.session,target.id).record==bottle)
+	var before := trade_facts(h)
+	view.buttons["item-remote-"+str(bottle.id.category)+"-"+str(bottle.id.number)].pressed.emit()
+	await h.frames(4)
+	await use._press(h,KEY_B)
+	h.observations.offer = view.trade_panel.get("quote",{}).get("price",{})
+	h.check("purchase review",true,view.trade_panel.get("ok",false))
+	if not h.result().ok: return
+	var price: int = view.trade_panel.quote.price.amount
+	view.buttons["trade-yes"].pressed.emit()
+	await h.frames(5)
+	var bought: Dictionary = c.items.inspect(target.session,bottle.id).record
+	h.check("paid for exact bottle",true,price>0 and before!=trade_facts(h) and bought.custody.container==view.context.inventory and not bought.state.provenance.has("merchandise"))
+	h.check("purchase keeps known contents",true,bought.state.contents==bottle.state.contents and bought.state.knowledge.identity and view._name(bought)=="Potion of Healing")
+	await use._press(h,KEY_ESCAPE)
+	h.check("open pack after purchase",true,h.shell.open_inventory().ok)
+	if not h.result().ok: return
+	await h.frames(3)
+	view.set_mode("use")
+	await h.frames(3)
+	var result: Dictionary = view.activate(view._capture(bought,view.context))
+	h.check("consume after purchase",true,result.get("kind")=="drank" and not c.items.inspect(target.session,bottle.id).ok)
+	view.close()
 
 func controls(h) -> bool:
 	var trade: RefCounted = h.core.world.trade
@@ -668,6 +703,9 @@ func shop(h, reader: bool) -> void:
 		h.check("open "+record,true,response.ok and w.trade.active() and w.fixtures.records.has(id))
 		if not h.result().ok: return
 		if old.rows.has(id): h.check("retained identity "+record,true,snapshot(h)==old)
+		if variation=="potion":
+			await purchase_potion(h)
+			return
 		if variation=="empty":
 			h.check("empty generation retained",true,w.fixtures.records[id].generation.empty and w.trade.list_items(true).is_empty() and not w.trade.empty_reason().is_empty())
 			await use._press(h,KEY_ESCAPE)

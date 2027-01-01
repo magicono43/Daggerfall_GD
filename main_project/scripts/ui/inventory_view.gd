@@ -383,7 +383,7 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 			return result
 	if action != "info" or not result.ok:
 		notice = result.get("message","") if action == "use" and result.ok else (("Committed: "+str(result.kind)) if result.ok else str(result.get("reason","")))
-		if action == "use" and result.get("kind") in ["insufficient_condition","drink_pending","dose_pending","unidentified"]:
+		if action == "use" and result.get("kind") in ["insufficient_condition","drink_pending","remote_pending","dose_pending","unidentified"]:
 			var locale: String = shell.host.controller.providers.presentation.locale
 			var text := preload("res://scripts/data/text_catalog.gd").lookup(shell.core.items.definitions,"quick-use",result.kind,locale)
 			if text.ok: notice = preload("res://scripts/save/presentation.gd").literal(text.tokens,{})

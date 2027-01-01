@@ -172,7 +172,7 @@ func set_hold(owner: Object, scope: String, id: String, item: Dictionary, item_r
 		return _fail("Current WORLD protection owner and pile required.")
 	var key: String = a.collections._key(item)
 	var r: Dictionary = a._possessions.get(key,{})
-	if r.get("id") != item or r.revision != item_revision or r.state.summoned or r.custody.owner != id or r.custody.get("container") != _clocks[id].container or _holds.get(key,{}).has(claim) == enable:
+	if c.health_effects.potions.reserved(item) or r.get("id") != item or r.revision != item_revision or r.state.summoned or r.custody.owner != id or r.custody.get("container") != _clocks[id].container or _holds.get(key,{}).has(claim) == enable:
 		return _fail("Current protected item and matching claim required.")
 	if enable:
 		if not _holds.has(key): _holds[key] = {}
