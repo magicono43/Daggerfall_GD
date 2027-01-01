@@ -133,6 +133,13 @@ callbacks. Each mandatory pass still derives every actor independently
 with the selected providers and current operation checks. No cached
 actor results or validation grants. Check metadata before using it.
 
+**[R5, 2026-12-31](evidence/M3-PLAYTEST-02-R5-2026-12-31.md).**
+Only after both held validations, use the same
+[detached link inputs](SAVE_PREFLIGHT_CONTRACT.md#runtime-participant-declarations)
+as preflight. Each pass owns its copies. Shared native records are
+recursively read-only. Replacement participants still receive independent
+full copies. Keep whole-snapshot, worker and readback checks unchanged.
+
 CORE checks ready/alive/safe/current state, lifecycle notification/replacement
 exclusion and existing save restrictions, then acquires only `save:capture`'s
 simulation/input token. Concurrent/reentrant capture and session replacement

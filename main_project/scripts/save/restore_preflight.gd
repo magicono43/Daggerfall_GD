@@ -175,10 +175,11 @@ func _read_payloads(bytes: PackedByteArray, identity: Dictionary, profile: Dicti
 			return fail("unsupported_participant_version","This profile requires regional accounts. Choose a save with regional-accounts-v1.")
 		return decoded
 	if not current.call(): return fail("stale_context","Native validation was cancelled or retired.")
+	var links := Bundle.link_reader(decoded.payloads)
 	for id in profile:
 		if not decoded.payloads.has(id) or not profile[id].owner.has_method("save_validate_links"): continue
 		if not Interfaces.signature(profile[id].owner,"save_validate_links",1,TYPE_DICTIONARY): return fail("invalid_participant","Invalid native cross-owner validation interface: "+id)
-		var linked: Variant = profile[id].owner.save_validate_links(Bundle.link_input(id,decoded.payloads,profile[id].owner))
+		var linked: Variant = profile[id].owner.save_validate_links(links.call(id,profile[id].owner))
 		if not current.call(): return fail("stale_context","Native link validation retired its request.")
 		if not linked is Dictionary or linked.get("ok") != true: return fail("invalid_owner_links",("Native owner facts do not agree: "+id+" "+str(linked.get("reason","") if linked is Dictionary else "")).left(2048))
 	if profile.has(Bundle.QUEST) and not decoded.payloads.has(Bundle.QUEST):

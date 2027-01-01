@@ -65,16 +65,26 @@ NPC requester's method declarations may be inspected once per pass.
 Validate every binding and record. Release all such inputs on return,
 including rejection. No reuse between capture forms, restores or jobs.
 
-**[R2, 2026-12-31](evidence/M3-PLAYTEST-02-R2-2026-12-31.md).**
+**[R2](evidence/M3-PLAYTEST-02-R2-2026-12-31.md) and
+[R5](evidence/M3-PLAYTEST-02-R5-2026-12-31.md), 2026-12-31.**
 Capture and preflight use the same `generation_bundle.gd` link inputs.
-Each known native validator gets a separate deep copy of its own record
-and the present records it can read, including indirect and conditional
+Each known native validator gets a private packet containing its own
+record and the present records it can read, including indirect and conditional
 dependencies. Keep `LINK_RECORDS` and its tests current when any of
 these reads change. The native QUEST validator retains its field
 projection. Unrecognized script and participant pairs, including derived
-scripts, receive the entire detached packet. This selection applies only
+scripts, receive the entire packet as a fresh deep copy. This selection applies only
 to validator arguments. It never filters what is stored, read, validated
 locally, checked for compatibility or handed to the restore owners.
+
+Within one synchronous pass over bounded and locally validated payloads,
+SAVE may reuse a detached copy of a record requested by multiple exact
+native validators. Make every nested Dictionary and Array read-only
+before the first reader. Single-reader records remain private copies.
+Never freeze the source, retain a validator's edits, or reuse results
+between passes. Discard the reader on return or rejection. ITEM container
+numbers locate candidates only. Check the entire identity and custody
+against the saved record in each join and release lookup tables on return.
 
 **IMP-038 Increment 1.** The [native QUEST contract](SAVE_NATIVE_OWNER_CONTRACT.md#imp-038-native-quest-payload)
 declares source-dependent presence. The decoder enforces the format before

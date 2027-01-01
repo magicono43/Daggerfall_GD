@@ -125,12 +125,14 @@ func save_restore_dependencies(p: Dictionary) -> Dictionary:
 		references.append({"participant":"base/character","scope":"character","kind":"actor","id":actor})
 	return {"ok":true,"identities":identities,"references":references,"later":[]}
 func save_validate_links(payloads: Dictionary) -> Dictionary:
+	const Item = preload("res://scripts/item/native_state.gd")
 	var p: Dictionary = payloads.get("base/npc",{}); var chars: Dictionary = payloads.get("base/character",{}).get("records",{})
 	if p.get("schema") != VERSION: return fail("Current NPC payload required.")
 	for actor: String in p.banished:
 		if chars.has(actor) or payloads.get("base/movement",{}).get("npcs",{}).has(actor) or payloads.get("base/corpse",{}).get("records",{}).has(actor): return fail("Banished absence cannot retain a live actor, body or corpse.")
 	var containers := {}
 	var items: Dictionary = payloads.get("base/item",{})
+	var inventories := Item.link_containers(items)
 	var constructed := {}
 	var scripted := {}
 	var suppressed := {}
@@ -159,9 +161,8 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 			var key: String = str(s.inventory.get("category"))+":"+str(s.inventory.get("number"))
 			if containers.has(key): return fail("Duplicate NPC inventory custody.")
 			containers[key] = actor
-			var matches: Array = items.get("containers",[]).filter(func(v: Dictionary): return v.id == s.inventory and v.owner == actor and v.context == actor)
 			var context: Dictionary = items.get("contexts",{}).get(actor+":"+actor,{})
-			if matches.size() != 1 or context.get("id") != actor or context.get("custody") != actor or context.get("pool") != [] or context.get("copy") != false or items.get("native",{}).get("requesters",{}).get(actor+":"+actor) != "npc": return fail("NPC inventory lacks its exact ITEM container/requester.")
+			if not Item.owns_container(inventories,s.inventory,actor) or context.get("id") != actor or context.get("custody") != actor or context.get("pool") != [] or context.get("copy") != false or items.get("native",{}).get("requesters",{}).get(actor+":"+actor) != "npc": return fail("NPC inventory lacks its exact ITEM container/requester.")
 			if s.loadout.equipment_layout != "none":
 				var equipment: Dictionary = items.get("native",{}).get("equipment",{}).get("actors",{}).get(actor,{})
 				if equipment.get("inventory") != s.inventory or equipment.get("context") != actor or equipment.get("layout") != s.loadout.equipment_layout: return fail("NPC equipment belongs to another inventory/actor/layout.")

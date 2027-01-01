@@ -173,23 +173,23 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 	if value.size() != expected.size(): return fail("Orphan dungeon treasure source.")
 	return {"ok":true}
 func validate_links(world: Dictionary, item: Dictionary) -> Dictionary:
+	const Item = preload("res://scripts/item/native_state.gd")
 	if world.has("dormant"):
 		var disposition: Dictionary = _world.get_ref().visit.validate_custody(world,item)
 		if not disposition.ok: return disposition
 	var claims := {}
 	var facts := {}
+	var containers := Item.link_containers(item) if not world.get("treasure",{}).is_empty() else {}
 	for r: Dictionary in world.get("treasure",{}).values():
 		if r.status == "absent": continue
 		var key: String = r.id+":"+r.id
 		if item.get("contexts",{}).get(key) != context(r.id,r.profile) or item.get("native",{}).get("requesters",{}).get(key) != "world": return fail("Actual settled WORLD source requester required.")
-		var fact: Dictionary = item.get("loot",{}).get(key+":"+r.id+":visit-"+Hash.digest(r.visit),{})
+		var assignment: String = key+":"+r.id+":visit-"+Hash.digest(r.visit)
+		var fact: Dictionary = item.get("loot",{}).get(assignment,{})
 		if fact.get("destination") != r.container or fact.get("profile") != r.profile: return fail("Original ITEM assignment including empty sources required.")
-		facts[key+":"+r.id+":visit-"+Hash.digest(r.visit)] = true
-		var found := false
-		for container: Dictionary in item.get("containers",[]):
-			if container.id == r.container and container.context == r.id and container.owner == r.id: found = true
-		if not found or claims.has(str(r.container)): return fail("Missing or conflicting source collection.")
-		claims[str(r.container)] = true
+		facts[assignment] = true
+		if not Item.owns_container(containers,r.container,r.id) or claims.has(r.container.number): return fail("Missing or conflicting source collection.")
+		claims[r.container.number] = true
 	for key: String in item.get("loot",{}):
 		var f: Dictionary = item.loot[key]
 		var context_id: String = f.context

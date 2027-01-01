@@ -335,6 +335,8 @@ func inspect_slot(ref: Dictionary, row: Dictionary, fault: bool) -> void:
 	check("intact stored archive",true,archive.ok and archive.corrupt.is_empty())
 	if not archive.ok: return
 	var entries: Dictionary = archive.entries
+	if fault and course in ["combined","wardrobe"]:
+		preload("res://tests/save_transport_checks.gd").custody(self,entries,subject)
 	if course=="smoke":
 		var saved: Dictionary = JSON.parse_string(entries["base/character.json"].get_string_from_utf8())
 		check("saved formula compatibility",{"provider":"capture.formula","version":"1.0.0","contract":"actor-rational-v1"},saved.compatibility.rules.hooks["char.damage"])

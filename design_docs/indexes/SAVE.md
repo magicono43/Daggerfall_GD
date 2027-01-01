@@ -5,6 +5,8 @@
 Open the feature ID for its full record. Check the [decision log](../design/GAMEPLAY_DECISIONS.md)
 for amendments and cross-references. The IMP identifies the backlog owner.
 
+[M3 playtest R5 · Cross-owner validation](../development/evidence/M3-PLAYTEST-02-R5-2026-12-31.md)
+
 [M3 playtest R4 · Character formulas and bounded validation](../development/evidence/M3-PLAYTEST-02-R4-2026-12-31.md)
 
 [M3 playtest R3 · Live save capture](../development/evidence/M3-PLAYTEST-02-R3-2026-12-31.md)

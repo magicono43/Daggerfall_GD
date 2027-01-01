@@ -111,6 +111,7 @@ func _support_link(state: Dictionary, loc: Dictionary, geometry: Dictionary) -> 
 	return false
 
 func save_validate_links(payloads: Dictionary) -> Dictionary:
+	const Item = preload("res://scripts/item/native_state.gd")
 	var payload: Dictionary = payloads.get("base/corpse",{})
 	if payload.get("schema") != VERSION: return fail("Native corpse payload required.")
 	var characters: Dictionary = payloads.get("base/character",{}).get("records",{})
@@ -127,13 +128,27 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var visit: RefCounted = _owner.get_ref()._core.get_ref().world.visit
 		var custody: Dictionary = visit.validate_custody(world,items)
 		if not custody.ok: return custody
+	var inventory_sources := {}
+	for record: Dictionary in payloads.get("base/npc",{}).get("records",{}).values():
+		if record.get("inventory",{}) != {}: inventory_sources[record.actor] = true
 	for key in items.get("contexts",{}):
 		var context: Dictionary = items.contexts[key]
 		if world.has("dormant") and items.native.requesters.get(key) == "npc": continue
 		var empty_inventory: bool = payloads.get("base/world",{}).has("scenario") and items.get("native",{}).get("requesters",{}).get(key) == "entry" and _owner.get_ref()._core.get_ref().items.empty_inventory_context(context)
 		var world_custody: bool = items.get("native",{}).get("requesters",{}).get(key) == "world" and (world.get("fixtures",{}).has(context.id) or world.get("piles",{}).get("records",{}).has(context.id) or payloads.get("base/world",{}).get("treasure",{}).get(context.id,{}).get("status") == "assigned")
-		var source: bool = items.get("native",{}).get("requesters",{}).get(key) == "npc" and payloads.get("base/npc",{}).get("records",{}).values().any(func(s: Dictionary): return s.get("actor") == context.id and s.get("inventory",{}) != {})
+		var source: bool = items.get("native",{}).get("requesters",{}).get(key) == "npc" and inventory_sources.has(context.id)
 		if context.pool.is_empty() and not empty_inventory and not world_custody and not source and not payload.contexts.has(context.id): return fail("No-grant ITEM context requires its qualified inventory, source, corpse or WORLD custody association.")
+	# Group the already checked ITEM rows once, retaining no index after
+	# this join. A corpse may only own cleaned contents, never source items.
+	var containers := {}
+	var members := {}
+	if not payload.deaths.is_empty():
+		containers = Item.link_containers(items)
+		for item: Dictionary in items.get("possessions",[]):
+			if not item.custody.has("container"): continue
+			var number: String = item.custody.container.number
+			if not members.has(number): members[number] = []
+			members[number].append(item)
 	for actor in payload.deaths:
 		var state: Dictionary = payload.deaths[actor]
 		if Lift.attached(state.placement):
@@ -154,22 +169,14 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 			return fail("Corpse form differs from the declared actor variants.")
 		var record: Dictionary = characters.get(actor,{}).get("record",{})
 		if record.get("lethal",{}).get("dead") != state.event or record.get("current",{}).get("health") != 0 or npc.get(actor,{}).get("event") != state.event: return fail("Corpse lacks the exact CHAR/NPC death association.")
-		var container := {}
-		for candidate: Dictionary in items.get("containers",[]):
-			if candidate.id == state.container: container = candidate
-		if container.is_empty() or container.owner != state.corpse or container.context != state.corpse: return fail("Corpse lacks its exact ITEM contents container.")
+		if not Item.owns_container(containers,state.container,state.corpse): return fail("Corpse lacks its exact ITEM contents container.")
 		if not state.source.inventory.is_empty():
-			var source_found := false
-			for candidate: Dictionary in items.get("containers",[]):
-				if candidate.id == state.source.inventory and candidate.owner == actor and candidate.context == actor: source_found = true
-			if not source_found: return fail("Original dead-actor inventory is missing.")
-		var empty := true
-		for item: Dictionary in items.get("possessions",[]):
-			if not state.source.inventory.is_empty() and item.custody.get("container") == state.source.inventory: return fail("Ready corpse still has outstanding source inventory custody.")
-			if item.custody.get("container") == state.container:
-				if item.custody.owner != state.corpse or item.custody.context != state.corpse or item.state.get("equipped",false): return fail("Corpse contents custody or cleanup differs.")
-				empty = false
-		if empty != state.empty: return fail("Corpse empty state differs from ITEM contents.")
+			if not Item.owns_container(containers,state.source.inventory,actor): return fail("Original dead-actor inventory is missing.")
+			if members.has(state.source.inventory.number): return fail("Ready corpse still has outstanding source inventory custody.")
+		var contents: Array = members.get(state.container.number,[])
+		for item: Dictionary in contents:
+			if item.custody.container != state.container or item.custody.owner != state.corpse or item.custody.context != state.corpse or item.state.get("equipped",false): return fail("Corpse contents custody or cleanup differs.")
+		if contents.is_empty() != state.empty: return fail("Corpse empty state differs from ITEM contents.")
 	for actor in npc:
 		if not payload.deaths.has(actor): return fail("NPC defeat has no retained corpse association.")
 	return {"ok":true}

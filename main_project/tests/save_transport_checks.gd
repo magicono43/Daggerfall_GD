@@ -81,7 +81,11 @@ static func links(h: RefCounted) -> void:
 	var profile: Dictionary = core.provider.save_capture_profile(core.gates.session)
 	var inputs := {"mod/other":{"rows":[-1]}}
 	for id: String in profile.keys()+["base/time","base/item"]:
-		inputs[id] = {"rows":[1]}
+		inputs[id] = {"rows":[{"nested":[1]}]}
+	var read := Bundle.link_reader(inputs)
+	var first := {}
+	var isolated := true
+	var shared := 0
 	var calls := 0
 	var copies := 0
 	var readers := {}
@@ -90,17 +94,39 @@ static func links(h: RefCounted) -> void:
 		if not owner.has_method("save_validate_links") or id==Bundle.QUEST: continue
 		var packet := Bundle.link_input(id,inputs,owner)
 		h.check("detached relevant records "+id,true,packet.has(id) and not packet.has("mod/other"))
+		var actual: Dictionary = read.call(id,owner)
+		isolated = isolated and actual==packet
+		for key in actual:
+			var row: Dictionary = actual[key]
+			isolated = isolated and not is_same(row.rows,inputs[key].rows)
+			if first.has(key):
+				shared += 1
+				isolated = isolated and is_same(first[key],row) and row.is_read_only() and row.rows.is_read_only() and row.rows[0].is_read_only() and row.rows[0].nested.is_read_only()
+			else: first[key] = row
+		actual.clear()
 		for record in packet: packet[record].rows.clear()
 		calls += 1
 		copies += packet.size()
 		for record in packet: readers[record] = readers.get(record,0)+1
 	h.check("native checks isolate unrelated notebook growth",1,readers.get("base/notebook"))
 	h.check("native copy volume",true,calls>0 and copies*2<calls*(inputs.size()-1))
+	h.check("read-only repeated inputs, private packets",true,isolated and shared>0 and first.size()+shared==copies)
+	h.observations.link_reuse = [first.size(),shared]
 	h.observations.link_readers = readers
 	h.observations.link_work = [calls,copies,calls*(inputs.size()-1)]
 	var custom := Bundle.link_input("base/notebook",inputs,h)
 	h.check("replacement validator receives all records",inputs,custom)
 	custom["mod/other"].rows.clear()
+	var replacement: Dictionary = read.call("base/notebook",h)
+	h.check("replacement sees full mutable data",true,inputs==replacement and not replacement["base/character"].rows[0].nested.is_read_only())
+	replacement["base/character"].rows[0].nested.clear()
+	var mismatched: Dictionary = read.call("base/world",core.notebook)
+	h.check("wrong participant never shares",true,mismatched==inputs and not mismatched["base/character"].is_read_only())
+	var next: Dictionary = read.call("base/notebook",core.notebook)
+	h.check("mutation cannot affect next owner",true,next["base/character"].rows[0].nested==[1] and not next["base/notebook"].rows.is_read_only())
+	inputs["base/character"].rows[0].nested[0] = 2
+	var fresh: Dictionary = Bundle.link_reader(inputs).call("base/notebook",core.notebook)
+	h.check("each join pass gets new values",true,fresh["base/character"].rows[0].nested==[2] and next["base/character"].rows[0].nested==[1])
 	h.check("no packet aliases input",true,inputs.values().all(func(r): return r.rows.size()==1))
 	var notebook := {"base/notebook":{"actor":"player","notes":[{"created":3}]},"base/time":{"timestamp":"2"},"base/character":{"player":"player"}}
 	var packet := Bundle.link_input("base/notebook",notebook,core.notebook)
@@ -109,3 +135,46 @@ static func links(h: RefCounted) -> void:
 	h.check("valid boundary allowed",true,core.notebook.save_validate_links(packet).ok)
 	packet["base/character"].player = "other"
 	h.check("foreign note still rejected",false,core.notebook.save_validate_links(packet).ok)
+
+## After the measured fault, corrupt only decoded copies of the preserved
+## slot. Exercise real joins independently of local schema rejection.
+static func custody(h: RefCounted, entries: Dictionary, actor: String) -> void:
+	var core: RefCounted = h.core
+	var p := {}
+	for id in ["base/character","base/corpse","base/item","base/mechanisms","base/npc","base/world","base/movement","base/quest"]:
+		var result := Plain.new().decode(entries[id+".json"])
+		h.check("custody input "+id,true,result.ok)
+		if not result.ok: return
+		p[id] = result.value
+	var corpses: RefCounted = core.corpses.persistence
+	var enemies: RefCounted = core.enemies.persistence
+	var items: Dictionary = p["base/item"]
+	var world: Dictionary = p["base/world"]
+	var treasure: RefCounted = core.world.treasure
+	h.check("current custody joins",true,corpses.save_validate_links(p).ok and enemies.save_validate_links(p).ok and treasure.validate_links(world,items).ok)
+	var death: Dictionary = p["base/corpse"].deaths[actor]
+	var npc: Dictionary = p["base/npc"].records[p["base/npc"].actors[actor]]
+	var inventory: Dictionary = items.containers.filter(func(c): return c.id==npc.inventory).front()
+	items.containers.append(inventory.duplicate(true))
+	h.check("duplicate inventory rejected",false,enemies.save_validate_links(p).ok)
+	items.containers.pop_back()
+	npc.inventory["extra"] = true
+	h.check("same number with foreign NPC identity",false,enemies.save_validate_links(p).ok)
+	npc.inventory.erase("extra")
+	death.container["extra"] = true
+	h.check("same number with foreign corpse identity",false,corpses.save_validate_links(p).ok)
+	death.container.erase("extra")
+	var member: Dictionary = items.possessions.filter(func(r): return r.custody.get("container")==death.container).front()
+	var custody_before: Dictionary = member.custody
+	member.custody = {"owner":actor,"context":actor,"container":death.source.inventory}
+	h.check("unfinished transfer rejected",false,corpses.save_validate_links(p).ok)
+	member.custody = custody_before
+	death.empty = true
+	h.check("false empty claim rejected",false,corpses.save_validate_links(p).ok)
+	death.empty = false
+	var source: Dictionary = world.treasure.values().filter(func(r): return r.status=="assigned").front()
+	var chest: Dictionary = items.containers.filter(func(c): return c.id==source.container).front()
+	chest.context = actor
+	h.check("wrong treasure context rejected",false,treasure.validate_links(world,items).ok)
+	chest.context = source.id
+	h.check("no retained index after rejection",true,corpses.save_validate_links(p).ok and enemies.save_validate_links(p).ok and treasure.validate_links(world,items).ok)

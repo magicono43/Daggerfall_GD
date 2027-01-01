@@ -131,7 +131,32 @@ const LINK_RECORDS := {
 		"base/world","base/economy","base/item","base/item-utility","base/mechanisms","base/movement","base/npc","base/quest","base/rules","base/time"],
 }
 
+## Bind to one already bounded, locally validated set for this synchronous
+## join pass. Never freeze the source or share a validator's mutable copy.
+## Single-consumer records (notably notebook) need no read-only traversal.
+static func link_reader(payloads: Dictionary) -> Callable:
+	var uses := {}
+	for records: Array in LINK_RECORDS.values():
+		for record: String in records:
+			uses[record] = uses.get(record,0)+1
+	var shared := {}
+	return func(id: String, owner: Object) -> Dictionary:
+		return _link_input(id,payloads,owner,uses,shared)
+
+static func _freeze(value: Variant) -> void:
+	# Dictionary and Array read-only flags are shallow. Plain excludes
+	# cycles, objects and other mutable types before this point.
+	var dictionary := value is Dictionary
+	for entry: Variant in value:
+		var child: Variant = value[entry] if dictionary else entry
+		if child is Array or child is Dictionary: _freeze(child)
+	value.make_read_only()
+
+## Standalone callers keep a fully mutable private copy.
 static func link_input(id: String, payloads: Dictionary, owner: Object = null) -> Dictionary:
+	return _link_input(id,payloads,owner,{},{})
+
+static func _link_input(id: String, payloads: Dictionary, owner: Object, uses: Dictionary, shared: Dictionary) -> Dictionary:
 	var script: Script = owner.get_script() if is_instance_valid(owner) else null
 	if script == null: return payloads.duplicate(true)
 	if id == QUEST and script.resource_path == "res://scripts/quest/native.gd":
@@ -140,8 +165,16 @@ static func link_input(id: String, payloads: Dictionary, owner: Object = null) -
 	if records.is_empty() or records[0] != id: return payloads.duplicate(true)
 	var selected := {}
 	for record: String in records:
-		if payloads.has(record): selected[record] = payloads[record]
-	return selected.duplicate(true)
+		if not payloads.has(record): continue
+		if uses.get(record,0) < 2:
+			selected[record] = payloads[record].duplicate(true)
+			continue
+		if not shared.has(record):
+			var detached: Dictionary = payloads[record].duplicate(true)
+			_freeze(detached)
+			shared[record] = detached
+		selected[record] = shared[record]
+	return selected
 
 # QUEST joins need only a few projections of large peers.
 static func _quest_links(p: Dictionary) -> Dictionary:

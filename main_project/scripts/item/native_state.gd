@@ -11,6 +11,21 @@ var _owner: WeakRef
 func _init(owner: RefCounted) -> void: _owner = weakref(owner)
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_item_native","reason":reason}
 
+## For one cross-owner check after ITEM validation. A decimal number
+## locates a candidate only. Always compare the entire typed identity and
+## custody, and never choose between duplicate claims.
+static func link_containers(items: Dictionary) -> Dictionary:
+	var index := {}
+	for row: Dictionary in items.get("containers",[]):
+		var number: Variant = row.id.get("number")
+		if not number is String or index.has(number): return {}
+		index[number] = row
+	return index
+
+static func owns_container(index: Dictionary, id: Dictionary, owner: String) -> bool:
+	var row: Dictionary = index.get(id.get("number"),{})
+	return not row.is_empty() and row.id == id and row.owner == owner and row.context == owner
+
 func profile_current(profile: Dictionary) -> bool:
 	var core: RefCounted = _owner.get_ref()._core.get_ref()
 	if not is_instance_valid(core.placement): return false
