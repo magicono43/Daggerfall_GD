@@ -26,6 +26,12 @@ var detail: RefCounted
 var _revision := ""
 var _season := ""
 var _hosts := {}
+# Only wet street tiles have a 3x3 depth stencil. Integer fine coordinates
+# are pixel-local, increasing east and south. Shared edges use the lesser
+# depth so the bank reaches the original flat pad at every dry neighbor.
+var _street_depths := {}
+var _street_surface := ""
+var _street_appearance := ""
 var _climate := ""
 var _sea_m := 0.0
 var _work := {} # Detached inputs only until completion or slot release.
@@ -117,6 +123,7 @@ func advance(rows: int) -> bool:
 				_work.weights.clear()
 		"surface":
 			_classify(_work.data)
+			_street_beds(_work.data)
 			var data: Dictionary = _work.data
 			if data.classic_ground or data.classic_plants:
 				detail = preload("res://scripts/world/terrain_tiles.gd").new(data,_work.taps[4].coarse,_climate)
@@ -336,6 +343,43 @@ func _placement(x: int, y: int, i: int) -> Dictionary:
 		"offset_m":[x*STEP,y*STEP],"elevation_m":_heights[i],"anchor":"terrain",
 		"surface":_surface[i],"behavior":"decorative"}
 
+func _street_beds(data: Dictionary) -> void:
+	var depths := {}
+	for host: Dictionary in _hosts.values():
+		if not host.has("wet"): continue
+		var policy: Dictionary = data.profile.street_water
+		var origin := Vector2i(roundi(host.rect_m[0]/Schema.Routes.TILE_METRES),roundi(host.rect_m[3]/Schema.Routes.TILE_METRES))
+		for kind: String in ["full","shallow"]:
+			for index: int in host.wet[kind]:
+				var block := index/256
+				var tile := origin+Vector2i(16*(block%host.width)+index%16,-16*(1+block/host.width)+index%256/16)
+				depths[tile] = policy[kind+"_m"]
+	if depths.is_empty(): return
+	_street_surface = data.profile.water
+	_street_appearance = data.surfaces[_street_surface]
+	for tile: Vector2i in depths:
+		var nodes := PackedFloat32Array()
+		for j in range(-1,2):
+			for i in range(-1,2):
+				var edge := minf(depths.get(tile+Vector2i(i,0),0.0),depths.get(tile+Vector2i(0,j),0.0))
+				nodes.append(minf(minf(edge,depths[tile]),depths.get(tile+Vector2i(i,j),0.0)))
+		_street_depths[tile] = nodes
+
+## Same half-tile triangles as TerrainSurface. Height and level share the
+## fitted datum. Peripheral dry corners never grant protection.
+func _street_sample(nodes: PackedFloat32Array, x: float, z: float, level: float) -> Dictionary:
+	var i := mini(1,floori(x))
+	var j := mini(1,floori(z))
+	var n := i+3*j
+	var first := x-i>=z-j
+	var dx := nodes[n+1]-nodes[n] if first else nodes[n+4]-nodes[n+3]
+	var dz := nodes[n+4]-nodes[n+1] if first else nodes[n+3]-nodes[n]
+	var depth := nodes[n]+dx*(x-i)+dz*(z-j)
+	var art: Dictionary = _art[_street_appearance]
+	return {"ok":true,"height_m":level-depth,"normal":Vector3(dx,Schema.Routes.TILE_METRES*0.5,dz).normalized(),
+		"surface":_street_surface,"appearance":_street_appearance,"tile":art.tile,"turns":art.turns,
+		"material":art.material,"street_bed":true,"water":{"reference":"street","level_m":level,"mode":"surface-only"} if depth>0.0 else {}}
+
 ## The two clockwise ground triangles share the NW-SE diagonal. The
 ## classification is the nearest lattice assignment, ties east and south.
 ## A declared plane is limited to its own half-step footprint. The ocean
@@ -355,6 +399,10 @@ func ground(offset: Array) -> Dictionary:
 	var dx := b-a if first else d-c
 	var dz := d-b if first else c-a
 	var bed := a+(u-x)*dx+(v-z)*dz
+	if not _street_depths.is_empty():
+		var tile := Vector2i(floori(u*4),floori(v*4))
+		if _street_depths.has(tile):
+			return _street_sample(_street_depths[tile],(u*4-tile.x)*2,(v*4-tile.y)*2,bed)
 	var k := index(roundi(u),roundi(v))
 	var wet: Dictionary = _water[k]
 	if not wet.is_empty() and wet.level_m < bed: wet = {}

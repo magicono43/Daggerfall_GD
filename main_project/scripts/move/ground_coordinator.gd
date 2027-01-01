@@ -223,6 +223,8 @@ func placement_view_position(state: Dictionary) -> Vector3:
 	if profile.is_empty() or state.session != scope: return state.position
 	var tuning: Dictionary = profile.surface
 	var eye: float = tuning.crouched_eye if state.physical.posture == "crouched" else tuning.standing_eye
+	if state.physical.posture == "swimming":
+		eye = core.actors.definitions.query("move.traversal","policy","player").record.value.swim_eye
 	if tuning.camera_radius >= state.shape.radius or eye+tuning.camera_radius >= state.shape.height: return state.position
 	_view_height = eye
 	_view_base_y = state.position.y-state.shape.height*0.5
@@ -577,6 +579,8 @@ func physics_step(delta: Variant) -> Dictionary:
 		if placement.assembly.has_method("movement_feedback_context"):
 			var resolved: Variant = placement.assembly.movement_feedback_context(placement.snapshot().ticket,result.base)
 			if resolved is Dictionary and resolved.get("ok") == true and preload("res://scripts/mod/package_library.gd").valid_id(resolved.get("category")): surface = resolved.category
+		if result.has("stroke_distance"): surface = "swimming"
+		elif result.get("wading",false): surface = "shallow-water"
 		if not _scope_current(step_scope):
 			_busy = false
 			return _retired_result()
@@ -878,9 +882,11 @@ func _advance(delta: float) -> Dictionary:
 	# Validate the exact CHAR envelope before any irreversible physical travel.
 	var op: String = interval.clock.get("interval","")
 	var activity := {"schema":"actor-activity-v2","session":scope,"actor":actor,"caller":interval.provider.get("id",""),"operation":op,"content":capability.content,"revision":capability.revision,"kind":"segment","context":{"motion":{"climbing":false,"running":false,"voluntary_motion":false,"passive_motion":false,"swimming":false,"riding":false,"athleticism":traits.athleticism,"improved_athleticism":traits.improved_athleticism},"argonian":traits.argonian,"event":op,"success":true,"breath":{"holding":false,"breathable":false}},"clock":interval.clock.duplicate(true),"providers":{"motion":{"id":"ground-motion","revision":_sequence+1},"interval":interval.provider.duplicate(true),"traits":{"id":_trait_identity,"revision":traits.revision}},"source":{"source":"ground-motion","cause":"committed-ground","component":op}}
+	var wet_feet := false
 	if placement.has_method("traversal_water_context"):
 		var breathing: Dictionary = placement.traversal_water_context()
 		if not breathing.ok: return breathing
+		wet_feet = not breathing.get("water",{}).is_empty()
 		var magic: Dictionary = preload("res://scripts/magic/traversal.gd").capabilities(core.timed_effects,actor)
 		activity.context.breath = {"holding":breathing.submerged and not magic.water_breathing,"breathable":not breathing.submerged,"water_breathing":magic.water_breathing}
 	if not _valid_ground_proposal(core.actors,activity): return {"ok":false,"reason":"Malformed TIME/activity envelope; no physical travel performed."}
@@ -1006,6 +1012,7 @@ func _advance(delta: float) -> Dictionary:
 		placement.air.pending.placement_serial = motion.placement_serial
 		motion.landing = placement.air.pending.duplicate(true)
 	_sequence += 1
+	if wet_feet and motion.get("surface_distance",0.0)>0: motion.wading = true
 	var moving: bool = motion.actual_metres_per_second > profile.moving_metres_per_second
 	activity.context.motion.climbing = motion.get("climbing",false)
 	activity.context.motion.running = selected.gait == "run" and moving and not activity.context.motion.climbing
@@ -1013,7 +1020,7 @@ func _advance(delta: float) -> Dictionary:
 	activity.context.motion.passive_motion = motion.passive_displacement.length_squared() > 0.000000001
 	# A segment can grow only before its first delivery, while context and all
 	# captured source revisions agree. Collision classification boundaries split it.
-	var compatible: bool = not _pending.is_empty() and _pending.context.motion == activity.context.motion and _pending.context.argonian == activity.context.argonian and _pending.providers.traits == activity.providers.traits and _pending.providers.interval == activity.providers.interval and _pending.revision == activity.revision and _pending.clock.numerator == activity.clock.numerator and _pending.clock.denominator == activity.clock.denominator and _captured_revisions[_pending.operation].speed_sources == selected.source_revisions
+	var compatible: bool = not _pending.is_empty() and _pending.context.motion == activity.context.motion and _pending.context.breath == activity.context.breath and _pending.context.argonian == activity.context.argonian and _pending.providers.traits == activity.providers.traits and _pending.providers.interval == activity.providers.interval and _pending.revision == activity.revision and _pending.clock.numerator == activity.clock.numerator and _pending.clock.denominator == activity.clock.denominator and _captured_revisions[_pending.operation].speed_sources == selected.source_revisions
 	if compatible and _captured_revisions[_pending.operation].restriction != restrictions: compatible = false
 	if compatible and activity.clock.end_game-_pending.clock.start_game > 1000000000: compatible = false
 	if compatible:

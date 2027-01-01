@@ -10,6 +10,7 @@ var actor := ""
 var serial := -1
 var sequence := 0
 var phase := 0.0 # Fraction of the current gait stride, retained across seams/gaits.
+var _stroke_phase := 0.0
 var steps := 0
 var cue_sequence := 0
 var _landing_segment := 0
@@ -28,14 +29,15 @@ func bind(session: String, definition: Dictionary, player := "player") -> bool:
 func reset(session: String, placement_serial: int, after_sequence := 0) -> void:
 	if scope != session:
 		_landing_segment = 0
-		_water.clear()
-		_water_contacts.clear()
-		_solid_contacts.clear()
 		cue_sequence = 0
+	_water.clear()
+	_water_contacts.clear()
+	_solid_contacts.clear()
 	scope = session
 	serial = placement_serial
 	sequence = after_sequence
 	phase = 0.0
+	_stroke_phase = 0.0
 	steps = 0
 
 func movement(m: Dictionary, category: String, eligible: bool) -> Dictionary:
@@ -43,13 +45,24 @@ func movement(m: Dictionary, category: String, eligible: bool) -> Dictionary:
 	var distance: Variant = m.get("surface_distance",0.0)
 	var gait: Variant = m.get("gait",{}).get("gait")
 	if not Policy.finite(distance,0,100.0) or not policy.strides.has(gait): return {"ok":false,"reason":"Finite supported voluntary distance/gait required."}
+	if m.has("stroke_distance") and not Policy.finite(m.stroke_distance,0,100.0): return {"ok":false}
 	if typeof(m.get("placement_serial")) != TYPE_INT or m.placement_serial < 1 or m.placement_serial < serial: return {"ok":false,"reason":"Retired movement placement cannot reset a newer feedback baseline."}
 	if serial != m.get("placement_serial"):
 		reset(scope,m.placement_serial)
 	if m.sequence <= sequence: return {"ok":false,"reason":"Repeated/stale committed feedback sequence."}
+	# A contact only arbitrates this tick's delivery. Keep a standalone
+	# notification through the associated movement, never across crossings.
+	if not _water.is_empty() and _water.values()[0].sequence < sequence:
+		_water.clear()
+		_water_contacts.clear()
 	sequence = m.sequence
-	_busy = true
 	var origin := scope
+	if m.has("swim_entry"):
+		var id := "entry-"+str(sequence)
+		water_entry({"session":scope,"actor":actor,"phase":"committed","placement_serial":serial,
+			"id":id,"contact":id,"sequence":sequence,"volume":m.swim_entry,"solid_first":false})
+		if scope!=origin: return {"ok":false,"retired":true}
+	_busy = true
 	# Ground surface_distance already excludes passive displacement and corrections.
 	var actual: float = distance if eligible else 0.0
 	var total: float = phase+actual/policy.strides[gait]
@@ -64,9 +77,21 @@ func movement(m: Dictionary, category: String, eligible: bool) -> Dictionary:
 	if scope != origin:
 		_busy = false
 		return {"ok":false,"retired":true}
+	# Swimming is a separate cosmetic cadence. It never advances gait
+	# phase, walking distance, bob or gameplay noise.
+	if m.has("stroke_distance"):
+		var total_swim: float = _stroke_phase+m.stroke_distance/policy.strides.walk
+		var strokes := floori(total_swim)
+		_stroke_phase = total_swim-strokes
+		var clips: Array = policy.surfaces.get("swimming",[])
+		if strokes>0 and not m.has("swim_entry") and not clips.is_empty():
+			_emit_cue({"session":scope,"actor":actor,"placement_serial":serial,"id":"stroke-"+str(serial)+"-"+str(sequence),
+				"kind":"step","category":"swimming","ordinal":clips[sequence%clips.size()],"omitted_steps":strokes-1,"sequence":sequence})
+	else: _stroke_phase = 0.0
 	if count > 0 and not _water_contacts.has(str(serial)+"/"+str(m.get("contact",""))) and (m.get("landing",{}).is_empty() or m.get("separate_step_contact",false)):
 		var clips: Array = policy.surfaces.get(category,[])
 		_emit_cue({"session":scope,"actor":actor,"placement_serial":serial,"id":"step-"+str(serial)+"-"+str(sequence)+"-"+str(steps),"kind":"step","category":category,"ordinal":clips[(steps-1)%clips.size()] if not clips.is_empty() else -1,"omitted_steps":count-1,"sequence":sequence})
+	_solid_contacts.clear()
 	_busy = false
 	return {"ok":true,"projection":projection}
 
@@ -84,13 +109,11 @@ func landing(outcome: Dictionary, movement_sequence := -1) -> bool:
 		_busy = false
 	return true
 
-## Presentation-only receipt seam for future MOVE-014. Controlled qualification
-## does not enter water, protect a fall, change posture or establish water gameplay.
+## Presentation only. MOVE has already resolved entry and solid precedence.
 func water_entry(outcome: Dictionary) -> bool:
 	if _busy or scope.is_empty() or outcome.size() != 9 or outcome.get("session") != scope or outcome.get("actor") != actor or outcome.get("phase") != "committed" or not outcome.get("id") is String or outcome.id.is_empty() or outcome.id.length() > 512 or not Policy.Paths.valid_id(outcome.get("volume")) or not Policy.Paths.valid_id(outcome.get("contact")) or typeof(outcome.get("solid_first")) != TYPE_BOOL or outcome.solid_first or outcome.get("placement_serial") != serial or typeof(outcome.get("sequence")) != TYPE_INT or outcome.sequence < sequence: return false
 	var key: String = str(serial)+"/"+outcome.id
 	if _water.has(key): return _water[key] == outcome
-	if _water.size() >= 4096 or _water_contacts.size() >= 4096: return false
 	var contact: String = str(serial)+"/"+outcome.contact
 	# A previously committed solid impact wins; the water owner must resolve
 	# solid/volume ordering before dispatching a new combined contact.

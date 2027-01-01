@@ -57,12 +57,17 @@ multiplier with 1. It supplies no solid water floor, breathing or fall immunity.
 
 `placement.traversal_water_context()` samples the actual physical foot and
 breathing point through LOC's checked `spatial_context`. Cosmetic eye smoothing
-and graphics settings cannot classify breath. The currently qualified LOC
-representation is depth-enabled checked dungeon columns; it is not a claim of
-an exterior surface-only-water provider. Bridges and intervening solids are
-filtered by LOC. Shallow contact remains ordinary movement. Actual swimming
-uses a dedicated validated capsule/eye with neutral depth hold and collision;
-surface ascent is clamped and does not launch the player into air. Low shore
+and graphics settings cannot classify breath. [M3 playtest S](evidence/M3-PLAYTEST-02-S-2026-12-31.md)
+also exercises WORLD exterior columns, surface-only coast and street water
+and an explicitly depth-enabled spring. LOC dispatches prepared MOVE reads
+to the same installed coverage. Solid contact takes precedence over the
+receiving column. Shallow support remains ordinary movement with wet steps. Actual swimming
+uses a dedicated validated capsule and eye. Resize around the feet and
+sweep buoyancy toward a breathable surface-only pose above the exit
+threshold. Depth-enabled water keeps neutral hold and clamped ascent.
+A committed entry selects one splash. Only actual swimming travel drives
+strokes, independently of ground distance, walking bob and audible delivery.
+Restore requires the exact swimmer pose and current water at exit depth. Low shore
 exit attempts standing, then the ordinary crouched shape, preserving desired
 land posture. Levitation can control movement in water while breath remains
 based on actual submersion.

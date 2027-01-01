@@ -35,6 +35,11 @@ var _cuts: Array[Vector2i] = []
 var _street_tiles := {}
 var _partial := {} # Custom 1x1 grids can start between terrain vertices.
 var _street_faces := {}
+var _wet_quads := {}
+# Shared half-tile corners only during the final row emission.
+var _street_vertices := {}
+const STREET_QUAD := [0,1,3,0,3,2]
+const STREET_SUBDIVIDED := [0,1,4,0,4,3,1,2,5,1,5,4,3,4,7,3,7,6,4,5,8,4,8,7]
 var street_floors := {}
 var districts := []
 var _palette := {}
@@ -91,6 +96,8 @@ func _init(data: RefCounted, request: Dictionary, anchor: Dictionary, fit: Dicti
 				continue
 			for u in 4:
 				for v in 4: _street_tiles[start.x+u+(start.y+v)*SIDE] = id
+	for tile: Vector2i in cell._street_depths:
+		_wet_quads[Vector2i(tile.x/4,tile.y/4)] = true
 	for id: String in cell._art: _palette[id] = display.palette(id,cell._art[id])
 
 func _position(x: float, z: float, h: float) -> Vector3:
@@ -111,6 +118,38 @@ func _vertex(x: float, z: float, h: float, sample: int) -> void:
 	_weights.append(w.z)
 	_weights.append(w.w)
 
+## Refine only a street quad with reviewed water. The fallback mesh and
+## collider share these indices. The loaded LOC art remains at pad level,
+## just above the fallback water surface.
+func _street_quad(id: String, x0: float, z0: float, x1: float, z1: float, height: float) -> void:
+	var indices := PackedInt32Array()
+	var end := roundi(x1*4)
+	for z in range(roundi(z0*4),roundi(z1*4)):
+		var x := roundi(x0*4)
+		while x<end:
+			var nodes: PackedFloat32Array = cell._street_depths.get(Vector2i(x,z),PackedFloat32Array())
+			var next := x+1
+			var divisions := 1 if nodes.is_empty() else 2
+			if nodes.is_empty():
+				# The entire run is still at the exact fitted datum.
+				while next<end and not cell._street_depths.has(Vector2i(next,z)): next += 1
+			else: _plane(x*0.25,z*0.25,0.25,height-0.005)
+			var corners := PackedInt32Array()
+			for j in divisions+1:
+				for i in divisions+1:
+					var key := Vector2i(x*2+i*2*(next-x)/divisions,z*2+j*2/divisions)
+					if not _street_vertices.has(key):
+						var depth := 0.0 if nodes.is_empty() else nodes[i+3*j]
+						var u := key.x*0.125
+						var v := key.y*0.125
+						_street_vertices[key] = _vertices.size()
+						_vertex(u,v,height-depth,Cell.index(roundi(u),roundi(v)))
+					corners.append(_street_vertices[key])
+			var order := STREET_QUAD if nodes.is_empty() else STREET_SUBDIVIDED
+			for n: int in order: indices.append(corners[n])
+			x = next
+	_street_faces[id].append_array(indices)
+
 ## Only quads in the verified flat, dry support stencil need cutting. Split
 ## at the real RMB boundaries even when a tile origin is off the lattice.
 func _cut(x: int, z: int) -> void:
@@ -126,6 +165,9 @@ func _cut(x: int, z: int) -> void:
 		for j in zs.size()-1:
 			var inside := rect.has_point(Vector2(xs[i]+xs[i+1],zs[j]+zs[j+1])*0.5)
 			if inside and patch.is_empty(): continue
+			if inside and _wet_quads.has(Vector2i(x,z)):
+				_street_quad(patch.id,xs[i],zs[j],xs[i+1],zs[j+1],height)
+				continue
 			var next := _vertices.size()
 			for d: Vector2i in [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.ONE,Vector2i.DOWN]:
 				var u: float = xs[i+d.x]
@@ -174,6 +216,9 @@ func rows(count: int) -> bool:
 				continue
 			var n := z*WIDTH+x
 			if not _street_tiles.is_empty() and _street_tiles.has(x+z*SIDE):
+				if _wet_quads.has(Vector2i(x,z)):
+					_cuts.append(Vector2i(x,z))
+					continue
 				_street_faces[_street_tiles[x+z*SIDE]].append_array(PackedInt32Array([n,n+1,n+WIDTH+1,n,n+WIDTH+1,n+WIDTH]))
 				continue
 			_triangles.append(n)
@@ -187,7 +232,13 @@ func rows(count: int) -> bool:
 	# east and south indices need no remapping, even during staged work.
 	_row = last
 	if last < WIDTH: return false
-	for point: Vector2i in _cuts: _cut(point.x,point.y)
+	for point: Vector2i in _cuts:
+		var tile := point.x+point.y*SIDE
+		if _street_tiles.has(tile) and _wet_quads.has(point):
+			_street_quad(_street_tiles[tile],point.x,point.y,point.x+1,point.y+1,cell._heights[Cell.index(point.x,point.y)])
+		else: _cut(point.x,point.y)
+	_wet_quads.clear()
+	_street_vertices.clear()
 	_cuts.clear()
 	return true
 

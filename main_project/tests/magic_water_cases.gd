@@ -103,10 +103,15 @@ func movement_checks() -> void:
 		await water_native(true)
 		return
 	var before: Vector3 = core.placement._actor.position
+	var feedback: RefCounted = shell.ground.feedback
+	var phase_before: float = feedback.phase
+	var cues_before: int = feedback.cue_sequence
 	check("neutral swimming holds actual depth",true,step_motion(5).ok and absf(core.placement._actor.position.y-before.y)<0.0001)
+	check("idle has no strokes",cues_before,feedback.cue_sequence)
 	var origin: Vector3 = core.placement._actor.position
 	key(KEY_W,true); check("ordinary swim intent commits",true,step_motion(6).ok); key(KEY_W,false)
 	var ordinary_distance: float = origin.distance_to(core.placement._actor.position)
+	check("flooded motion feeds strokes without gait distance",true,shell.ground.last.get("stroke_distance",0)>0 and shell.ground.last.surface_distance==0 and feedback.phase==phase_before)
 	await cast_checked("starter-water-walking")
 	var caps: Dictionary = preload("res://scripts/magic/traversal.gd").capabilities(core.timed_effects,actor)
 	check("Water Walking source is independently active",true,caps.water_walking and not caps.water_breathing)
@@ -146,7 +151,14 @@ func movement_checks() -> void:
 	observations.ascent = [ascent_start,core.placement.frame_position(),epoch,shell.action_input._epoch,deadline,core.climate.deadline,view.samples]
 	check("weather splits preserve continuous ascent",true,core.climate.deadline>deadline and epoch==shell.action_input._epoch)
 	check("committed ascent clears immersion",true,view.refresh() and not view.immersed)
+	# The overlay is released in Immersion._process. Consecutive physics
+	# ticks during catch-up can both precede the first presentation pass.
+	var before_draw := Engine.get_process_frames()
 	await frames(2)
+	observations.after_physics = [Engine.get_process_frames()-before_draw,view._camera.environment==null,view._blend,core.climate.view.profile]
+	await host.get_tree().process_frame
+	await host.get_tree().process_frame
+	observations.after_presentation = [Engine.get_process_frames()-before_draw,view._camera.environment==null,view._blend,core.climate.view.profile]
 	check("ascent restores current local atmosphere",true,view._camera.environment==null and core.climate.view.profile=="Thunder")
 	check("physical breathing point is now in air",false,core.placement.traversal_water_context().submerged)
 	reserve = core.actors._actors[core.player_actor].record.breath.reserve

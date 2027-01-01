@@ -91,16 +91,16 @@ func traversal_water_context(breath_only := false) -> Dictionary:
 	var depth: float = float(wet.water.get("surface",base.y))-base.y
 	var threshold: float = settings.exit_depth if swimming else settings.entry_depth
 	var safe_landing := false
-	if not wet.water.is_empty():
+	if not wet.water.is_empty() and (wet.water.get("mode")!="surface-only" or depth>=threshold):
 		var surface: Vector3 = Vector3(base.x,float(wet.water.surface)-settings.submerge_margin,base.z)
 		var receiving: Dictionary = assembly.geometry_ray(_state.ticket,surface,surface-Vector3.UP*settings.receiving_depth,excluded)
 		if not receiving.ok: return receiving
-		var bottom: Dictionary = assembly.spatial_context(_state.ticket,Frame.FRAME,surface-Vector3.UP*settings.receiving_depth,excluded)
-		if not bottom.ok: return bottom
 		if wet.water.get("mode") == "surface-only":
-			safe_landing = depth >= threshold and (not receiving.found or (receiving.has("terrain") and receiving.position.y < base.y))
-		else:
-			safe_landing = not receiving.found and bottom.water.get("pool") == wet.water.pool
+			safe_landing = not receiving.found or (receiving.has("terrain") and receiving.position.y < base.y)
+		elif not receiving.found:
+			var bottom: Dictionary = assembly.spatial_context(_state.ticket,Frame.FRAME,surface-Vector3.UP*settings.receiving_depth,excluded)
+			if not bottom.ok: return bottom
+			safe_landing = bottom.water.get("pool") == wet.water.pool
 	return {"ok":true,"water":wet.water.duplicate(true),"swimming":not wet.water.is_empty() and depth >= threshold,"submerged":submerged,"safe_landing":safe_landing,"depth":depth,"eye":eye,"policy":settings.duplicate(true)}
 
 func prepare_swim_posture(owner: RefCounted, scope: String, desired: String, tuning: Dictionary) -> Dictionary:
@@ -111,9 +111,12 @@ func prepare_swim_posture(owner: RefCounted, scope: String, desired: String, tun
 	var p: Dictionary = _receipts[_state.handoff_id].policy.duplicate()
 	p.height = height; p.margin = tuning.motion_margin
 	if height < p.radius*2.0 or read.record.value.swim_eye+tuning.camera_radius >= height: return {"ok":false,"reason":"Swim geometry incompatible with current capsule/camera."}
+	# Resize about the feet, as for ordinary posture. The old and new
+	# capsules are nested. Buoyancy moves the checked body by sweep below.
 	var shape := _capsule(p)
-	if not _volume(_actor.get_world_3d().direct_space_state,shape,_actor.position,p) or not _current_actor_volume(shape,_actor.position,p.margin): return {"ok":false,"reason":"Swim shape obstructed."}
-	return {"ok":true,"session":scope,"serial":_serial,"from":_actor.position,"from_height":_shape.shape.height,"position":_actor.position,"height":height,"actual":"swimming","desired":desired,"pending_stand":false,"tuning":tuning.duplicate(true)}
+	var center: Vector3 = _actor.position+Vector3.UP*(shape.height-_shape.shape.height)*0.5
+	if not _volume(_actor.get_world_3d().direct_space_state,shape,center,p) or not _current_actor_volume(shape,center,p.margin): return {"ok":false,"reason":"Swim shape obstructed."}
+	return {"ok":true,"session":scope,"serial":_serial,"from":_actor.position,"from_height":_shape.shape.height,"position":center,"height":height,"actual":"swimming","desired":desired,"pending_stand":false,"tuning":tuning.duplicate(true)}
 
 ## Full-shape swept free motion. The ground coordinator supplies the sole
 ## sequence and CHAR performed interval; this never charges or advances time.
@@ -143,12 +146,18 @@ func advance_traversal(owner: RefCounted, r: Dictionary) -> Dictionary:
 	var collisions := 0
 	var recovery := false
 	var left_water := false
+	var entering: bool = r.mode=="swimming" and _state.physical.mode!="swimming"
 	while remaining > 0.00000001:
 		var dt := minf(remaining,1.0/240.0)
+		var before: Vector3 = _actor.position
 		var displacement := velocity*dt
 		if r.mode == "swimming":
 			var ceiling: float = water.water.surface+checked.height*0.5-water.policy.swim_eye
 			if water.water.get("mode") == "surface-only":
+				# Keep the physical eye clear of the visible plane, inside
+				# the hysteresis band even with a custom exit threshold.
+				var target: float = maxf(water.policy.exit_depth+0.001,water.policy.swim_eye-checked.tuning.camera_radius)
+				ceiling = water.water.surface+checked.height*0.5-target
 				displacement.y = clampf(ceiling-_actor.position.y,0.0,water.policy.maximum_speed*dt)
 			if displacement.y > 0.0: displacement.y = minf(displacement.y,maxf(0.0,ceiling-_actor.position.y))
 		var residual := displacement
@@ -164,12 +173,21 @@ func advance_traversal(owner: RefCounted, r: Dictionary) -> Dictionary:
 		air.observe(_actor.position.y-checked.height*0.5)
 		remaining -= dt
 		if recovery: break
-		if r.mode == "swimming":
+		if r.mode == "swimming" and _actor.position!=before:
 			var excluded: Array[RID] = [_actor.get_rid()]
-			var current_water: Dictionary = assembly.spatial_context(_state.ticket,Frame.FRAME,_actor.position-Vector3.UP*checked.height*0.5+Vector3.UP*0.02,excluded)
+			var current_water: Dictionary = _water_point(_actor.position-Vector3.UP*checked.height*0.5+Vector3.UP*0.02,excluded)
 			if not current_water.ok: recovery = true; break
 			if current_water.water.is_empty() or float(current_water.water.surface)-(_actor.position.y-checked.height*0.5) < water.policy.exit_depth:
-				left_water = true; break
+				# A low lip can admit a swimming body but neither land
+				# posture. Keep the last swept wet pose and allow retreat.
+				var land := _ground_posture_current(r.session,checked.desired,checked.tuning)
+				if not land.ok and checked.desired=="standing": land = _ground_posture_current(r.session,"crouched",checked.tuning)
+				if not land.ok:
+					_actor.position = before
+					air.observe(before.y-checked.height*0.5)
+					collisions += 1
+				else: left_water = true
+				break
 			water.water = current_water.water
 	air.velocity = (_actor.position-start)/r.delta
 	_actor.velocity = air.velocity; _actor.basis = Basis.looking_at(r.forward,Vector3.UP)
@@ -178,6 +196,15 @@ func advance_traversal(owner: RefCounted, r: Dictionary) -> Dictionary:
 	_ground_sequence = r.sequence
 	var travel: Vector3 = _actor.position-start
 	var result := {"ok":true,"session":r.session,"sequence":r.sequence,"position":_actor.position,"base":_actor.position-Vector3.UP*checked.height*0.5,"posture":checked,"requested_displacement":velocity*r.delta,"voluntary_displacement":travel,"passive_displacement":Vector3.ZERO,"actual_metres_per_second":travel.length()/r.delta,"surface_distance":0.0,"stair_correction":0.0,"collisions":collisions,"steps":0,"placement_serial":_serial,"handoff_pending":false,"airborne":true,"velocity":air.velocity,"landing":{},"contact_recovery":recovery,"traversal":r.mode}
+	if r.mode=="swimming":
+		if entering: result.swim_entry = water.water.pool
+		# Surface correction and resizing are never voluntary strokes.
+		var performed := Vector3(travel.x,0,travel.z)
+		if velocity.y!=0 and water.water.get("mode")!="surface-only" and travel.y*velocity.y>0: performed.y = travel.y
+		result.voluntary_displacement = performed
+		result.passive_displacement = travel-performed
+		result.actual_metres_per_second = performed.length()/r.delta
+		result.stroke_distance = performed.length()
 	_ground_last = {"request":r.duplicate(true),"result":result.duplicate(true)}
 	_committing = false
 	if left_water:
@@ -185,7 +212,7 @@ func advance_traversal(owner: RefCounted, r: Dictionary) -> Dictionary:
 		if not exit.ok: result.contact_recovery = true
 		result.position = _actor.position; result.base = _actor.position-Vector3.UP*_shape.shape.height*0.5; result.airborne = air.airborne; result.velocity = air.velocity
 		result.posture = prepare_ground_posture(owner,r.session,checked.desired,checked.tuning)
-		result.voluntary_displacement = _actor.position-start
+		# The centre shift from enlargement is not travel.
 		_ground_last.result = result.duplicate(true)
 	return result
 
@@ -480,15 +507,15 @@ func advance_air(owner: RefCounted, raw: Dictionary) -> Dictionary:
 		remaining -= dt
 		# Observe actual solid-resolved fragments before the next fall fragment,
 		# so a fast descent cannot skip a sufficiently deep receiving pool.
+		if landed: break
 		if prepared_player_queries():
 			var wet_entry := traversal_water_context()
 			if not wet_entry.ok: contact_recovery = true; break
 			if wet_entry.swimming and wet_entry.safe_landing:
-				water_handoff = true; landed = false
+				water_handoff = true
 				air.protection("@move/swimming",true,_actor.position.y-checked.height*0.5)
 				air.velocity = Vector3.ZERO
 				break
-		if landed: break
 	var landing := air.land(_actor.position.y-checked.height*0.5,raw.policy.metres_per_reference_unit) if landed else {}
 	_actor.velocity = air.velocity
 	_actor.basis = Basis.looking_at(raw.forward,Vector3.UP)

@@ -172,6 +172,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage in ["origin-review","origin-areas-review","origin-areas-invalid"] and not origin_cases.recover(self): return result()
 	if stage == "book-info-mod" and not preload("res://tests/reading_inventory_cases.gd").repair_info(self): return result()
 	if stage in ["town-night","town-pace"] and not load("res://tests/town_night_cases.gd").recover_schedule(self): return result()
+	if stage == "area-water-repair" and not load("res://tests/outdoor_water_cases.gd").recover(self): return result()
 	if stage == "terrain-review" and not terrain.recover(self): return result()
 	if stage == "origin-slopes-mod" and not load("res://tests/terrain_slope_cases.gd").repair(self): return result()
 	if seasonal=="invalid":
@@ -195,7 +196,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	shell.synchronize_startup()
 	# These non-interactive courses send viewport input. A background launch
 	# can start unfocused. Simulate one focus return before the session starts.
-	if rendered and (stage.begins_with("book-") or stage in ["discovery-stock","area-map","town-map","town-map-read","town-crowd-walk","town-night","town-pace"] or FileAccess.file_exists(sandbox.path_join("quest-knowledge")) or FileAccess.file_exists(sandbox.path_join("work"))):
+	if rendered and (stage.begins_with("area-water-") or stage.begins_with("book-") or stage in ["discovery-stock","area-map","town-map","town-map-read","town-crowd-walk","town-night","town-pace"] or FileAccess.file_exists(sandbox.path_join("quest-knowledge")) or FileAccess.file_exists(sandbox.path_join("work"))):
 		observations.focus_return = shell._focus_hold!=0
 		if shell._focus_hold!=0: shell.focus_changed(true)
 	if stage.begins_with("town-"):
@@ -249,6 +250,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "town-map-inputs":
 		load("res://tests/map_name_cases.gd").run(self,host.controller.providers.definitions)
 		return result()
+	if stage=="water-inputs":
+		load("res://tests/outdoor_water_cases.gd").new().inputs(self)
+		return result()
 	if stage in ["town-inputs","town-auto-inputs"]:
 		await load("res://tests/settlement_cases.gd").new().inputs(self)
 		return result()
@@ -286,6 +290,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		player = core.saves.current_character()
 		check("cold load before quest, no automatic binding",true,core.snapshot().ready and player==generation.character and core.quests._instances.is_empty())
 		if result().ok: await _play()
+	elif stage.begins_with("area-water-"):
+		await load("res://tests/outdoor_water_cases.gd").new().run(self)
 	elif stage.begins_with("area-ground-climb") or stage=="area-ground-texture":
 		await load("res://tests/terrain_climb_cases.gd").new().run(self)
 	elif stage == "remains-read":

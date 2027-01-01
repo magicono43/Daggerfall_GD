@@ -6,10 +6,11 @@
     {"id":"active","value":{
       "schema":"terrain-v1","kind":"profile","seed":5741,
       "window":{"radius":1,"capacity":12,"inactive":3,"rows_per_tick":4},
+      "street_water":{"mode":"surface-only","full_m":1.28,"shallow_m":0.32,"full":[0],"shallow":[5,6,8,20,21,23,30,31,33,34,35,36,49]},
       "coarse_m":8,"local_m":4,"detail_m":0.65,"sea_m":27.2,
       "beach_m":12.8,"rock_m":600,"blend_m":51.2,"clearance_m":25.6,
       "water":"packs/stock#water","beach":"packs/stock#sand","land":"packs/stock#grass","rock":"packs/stock#stone",
-      "provenance":"Project terrain v1, WOODS and climate from external classic data. Scale informed by DFU 1.1.1 DefaultTerrainSampler (MIT)."
+      "provenance":"Project terrain v1, WOODS and climate from external classic data. Scale informed by DFU 1.1.1 DefaultTerrainSampler and verified RMB water records by PlayerMotor (MIT). Street bed depths and slopes are project tuning."
     }},
     {"id":"water","value":{"schema":"terrain-v1","kind":"surface","appearance":"packs/stock#sea","provenance":"Project ocean bed"}},
     {"id":"sand","value":{"schema":"terrain-v1","kind":"surface","appearance":"packs/stock#beach","provenance":"Project beach"}},

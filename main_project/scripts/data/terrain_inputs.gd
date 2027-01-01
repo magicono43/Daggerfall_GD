@@ -204,7 +204,7 @@ func _hosts(resources: Dictionary) -> void:
 			var site: Dictionary = Crossings._value(resources,Geo.DOMAIN,a.site).data
 			var rect := Crossings.Areas.Streets.rect(a,grid)
 			_index({"id":row.identity.local,"kind":"host","pixel":site.position,"rect_m":rect,
-				"site":a.site,"water":"dry","streets":grid.blocks.map(func(p: Dictionary): return p.id),
+				"site":a.site,"layout":a.layout,"water":"dry","streets":grid.blocks.map(func(p: Dictionary): return p.id),
 				"width":int(grid.width),"host":a.host},maxf(_common.profile.blend_m+Schema.STEP,_common.profile.clearance_m))
 			continue
 		var host: Dictionary = hosts[a.host]
@@ -226,9 +226,12 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 	var keys := rows.keys()
 	_bounds = Crossings._value(resources,Geo.DOMAIN,Geo.ref("extent")).data.bounds
 	keys.sort()
-	# Older complete v1 replacements omit the new optional field. In that
+	# Older complete v1 replacements can omit window. In that
 	# case inherit just the shipped policy, never the replaced landscape.
-	var profile: Dictionary = rows[ACTIVE].value.duplicate()
+	var profile: Dictionary = rows[ACTIVE].value.duplicate(true)
+	if profile.has("street_water"):
+		for key: String in ["full","shallow"]:
+			profile.street_water[key] = profile.street_water[key].map(func(v): return int(v))
 	_window = profile.get("window",defaults)
 	profile.erase("window")
 	_common = {"profile":profile,"pools":{"":[]},"surfaces":{},"appearances":{},
@@ -265,6 +268,35 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 			var second: int = b.get("priority",-32769)
 			return first < second or (first == second and a.id < b.id))
 
+## Select only this pixel's actual occurrences. Resolve authoring once, before
+## handing detached sparse offsets to WORLD. Never mutate the published index.
+func _street_water(effects: Array, pixel: Array, policy: Dictionary) -> Dictionary:
+	var selected := effects.duplicate()
+	for index in effects.size():
+		var host: Dictionary = effects[index]
+		if not host.has("streets") or host.get("layout",host.site)!=host.site: continue
+		if int(host.pixel[0])!=pixel[0] or int(host.pixel[1])!=pixel[1]: continue
+		var source: Dictionary = _registry.get_ref().point_query(Crossings.LAYOUT,{"op":"classic-grid","site":host.site,"ground_tiles":true})
+		if not source.ok:
+			if source.get("kind")=="not_classic": continue
+			return source
+		if not source.get("tiles") is Array or source.tiles.size()!=host.streets.size() or source.width!=host.width or source.blocks.size()!=host.streets.size() or source.version!=host.get("version",source.version):
+			return {"ok":false,"reason":"Changed water grid for "+host.site}
+		var full := []
+		var shallow := []
+		for n in source.blocks.size():
+			if source.blocks[n].id!=host.streets[n]: return {"ok":false,"reason":"Changed water placement for "+host.site}
+			var tiles: PackedByteArray = source.tiles[n]
+			if tiles.size()!=(0 if source.blocks[n].payload.is_empty() else 256):
+				return {"ok":false,"reason":"Invalid street water header for "+host.site}
+			for slot in tiles.size():
+				var record := tiles[slot]&63
+				if record in policy.full: full.append(n*256+slot)
+				elif record in policy.shallow: shallow.append(n*256+slot)
+		if not full.is_empty() or not shallow.is_empty():
+			selected[index] = host.merged({"wet":{"full":full,"shallow":shallow,"source":source.version}})
+	return {"ok":true,"effects":selected}
+
 func point_query(ticket: int, request: Dictionary) -> Dictionary:
 	if ticket == _ticket and not _window.is_empty() and request == {"op":"window"}:
 		return {"ok":true,"bounds":_bounds,"policy":_window}
@@ -281,6 +313,10 @@ func point_query(ticket: int, request: Dictionary) -> Dictionary:
 		var read: Dictionary = _registry.get_ref().point_query(Routes.DOMAIN,{"op":"beds","pixel":Vector2i(pixel[0],pixel[1]),"pad":pad})
 		if not read.ok: return read
 		if not read.effects.is_empty(): effects = read.effects + effects
+	if not effects.is_empty() and _common.profile.has("street_water"):
+		var streets := _street_water(effects,pixel,_common.profile.street_water)
+		if not streets.ok: return streets
+		effects = streets.effects
 	var surfaces := {}
 	var art := {}
 	for key: String in Schema.SURFACES:

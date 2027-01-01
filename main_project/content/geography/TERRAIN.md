@@ -106,6 +106,30 @@ is intentionally remapped to 232, so its frost rule also selects 232.
   integer visual slot, quarter turns, material and transition rule.
   See the [slot mapping](../../scripts/av/WORLD_PRESENTATION.md#generated-terrain).
   MOVE owns any future changes to traction or gait.
+- On `packs/stock#active` the optional `street_water` policy controls the
+  physical bed under verified classic settlement ground. Patch this whole
+  field to change the depths or remove a record. A complete v1 replacement
+  without it keeps flat streets. The only supported mode here is
+  `surface-only`. Use each of the following reviewed low-six-bit records
+  at most once across both lists. Either list may be empty. Depths in metres
+  satisfy `0.05 <= shallow_m <= full_m <= 1.6`. For example, this loose
+  patch makes even the full channel a ford under stock MOVE thresholds.
+
+  ```json
+  {
+    "domain":"world.terrain", "path":"packs/stock", "operation":"patch",
+    "entries":[{"id":"active","value":{"street_water":{
+      "mode":"surface-only", "full":[0],
+      "shallow":[5,6,8,20,21,23,30,31,33,34,35,36,49],
+      "full_m":0.46, "shallow_m":0.32
+    }}}]
+  }
+  ```
+
+  Shipped depths are 1.28 m and 0.32 m. The water surface is the unchanged
+  local street datum. The bed slopes up to all dry edges. Replacing a texture,
+  palette or appearance never assigns a depth. An authored block without
+  a verified classic source has no implicit channel.
 - Rectangles use half-open west, north, east, south offsets in metres
   within one pixel. Split a crossing footprint into pieces. Include every
   lattice point you intend to change. A very narrow rectangle can miss

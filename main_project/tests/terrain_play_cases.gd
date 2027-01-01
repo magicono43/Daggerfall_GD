@@ -10,7 +10,8 @@ func install(h) -> bool:
 	if h.stage.begins_with("origin-slopes-"):
 		h.check("ground policy fixture installed",true,load("res://tests/terrain_slope_cases.gd").install(h))
 		return h.result().ok
-	if h.stage == "area-ground-mod":
+	if h.stage.begins_with("area-water-") and not load("res://tests/outdoor_water_cases.gd").overrides(h): return false
+	if h.stage in ["area-ground-mod","area-water-lake","area-water-loose","area-water-repair","area-water-contact","area-water-seam"] or h.expected.get("lake",false):
 		var stone := Terrain.STOCK+"#stone"
 		var grass := Terrain.STOCK+"#grass"
 		var pool := {"reference":"lake","level_m":313,"mode":"surface-only"}

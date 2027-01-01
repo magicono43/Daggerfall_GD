@@ -35,12 +35,30 @@ static func _list(values: Variant, choices := []) -> bool:
 		seen[entry] = true
 	return true
 
+## Only reviewed classic water inputs. Empty lists explicitly disable a class.
+## A half-tile bank must remain walkable even at a diagonal corner.
+static func street_water_error(value: Variant) -> String:
+	if not value is Dictionary or value.size()!=5 or value.get("mode")!="surface-only" or not number(value.get("full_m"),0.05,1.6) or not number(value.get("shallow_m"),0.05,value.full_m):
+		return "Expected surface-only street water and ordered bank depths 0.05–1.6 m."
+	var seen := {}
+	for key: String in ["full","shallow"]:
+		if not value.get(key) is Array: return "Expected full and shallow street water record lists."
+		for record in value[key]:
+			if not N.integer(record,0,55) or int(record) not in [0,5,6,8,20,21,23,30,31,33,34,35,36,49] or seen.has(int(record)):
+				return "Use a verified classic street water record once across both lists."
+			seen[int(record)] = true
+	return ""
+
 static func validate(v: Dictionary) -> String:
 	if v.get("schema") != VERSION or not v.get("kind") is String or not v.get("provenance") is String or v.provenance.strip_edges().is_empty():
 		return "Versioned terrain record and provenance required."
 	match v.kind:
 		"profile":
 			var fields := SURFACES+["seed","coarse_m","local_m","detail_m","sea_m","beach_m","rock_m","blend_m","clearance_m"]
+			if v.has("street_water"):
+				fields.append("street_water")
+				var issue := street_water_error(v.street_water)
+				if not issue.is_empty(): return issue
 			if v.has("window"):
 				fields.append("window")
 				var error := window_error(v.window)

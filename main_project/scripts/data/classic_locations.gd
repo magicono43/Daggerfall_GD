@@ -73,6 +73,22 @@ func query(owner: RefCounted, registry: RefCounted, request: Dictionary, prepare
 		if not loaded.ok: return loaded
 		remember(_plans,site,loaded,32)
 	var plan: Dictionary = _plans[site]
+	if request.op == "classic-grid" and request.get("ground_tiles",false)==true:
+		# Header only, once per distinct verified source in this cell build.
+		# An authored replacement has no classic payload. Its art is not a
+		# declaration of gameplay water.
+		var headers := {}
+		var tiles := []
+		for block: Dictionary in plan.header.blocks:
+			if block.payload.is_empty():
+				tiles.append(PackedByteArray())
+				continue
+			if not headers.has(block.block):
+				var header: Dictionary = owner.map_block(registry,block.block,[])
+				if not header.ok: return header
+				headers[block.block] = header.tiles
+			tiles.append(headers[block.block])
+		return plan.header.merged({"tiles":tiles})
 	if request.op == "dungeon-gates":
 		# Deliberate traversal or restore only. Walking by a gate never
 		# decodes the other RMBs or assembles a dungeon.

@@ -619,13 +619,14 @@ through `260c9c25` and [accepted O](evidence/M3-PLAYTEST-02-O-2026-12-30.md#user
 through `c82e1d2e`. On December 31 the user [accepted P](evidence/M3-PLAYTEST-02-P-2026-12-31.md#user-acceptance)
 through `2c4bebc4`, [P2](evidence/M3-PLAYTEST-02-P2-2026-12-31.md#user-acceptance) through `f72505d2`
 and [Q](evidence/M3-PLAYTEST-02-Q-2026-12-31.md#user-acceptance) through `f5333037`.
-[R · Save time and size](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#r-save-time-and-size)
-awaits player review after [R](evidence/M3-PLAYTEST-02-R-2026-12-31.md),
+The user confirmed [R · Save time and size](evidence/M3-PLAYTEST-02-R-2026-12-31.md#user-acceptance)
+complete through `fd649b1e` on December 31, including the follow-ups
 [R2](evidence/M3-PLAYTEST-02-R2-2026-12-31.md),
 [R3](evidence/M3-PLAYTEST-02-R3-2026-12-31.md),
 [R4](evidence/M3-PLAYTEST-02-R4-2026-12-31.md),
 [R5](evidence/M3-PLAYTEST-02-R5-2026-12-31.md)
 and [R6](evidence/M3-PLAYTEST-02-R6-2026-12-31.md).
+[S · Outdoor water and shorelines](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#s-outdoor-water-and-shorelines) is next.
 Paid temple treatment and room rentals stay in M4. This list does not change milestone gates.
 
 **World Map and Fast Travel moved into M3 by user direction on 2026-12-22.**

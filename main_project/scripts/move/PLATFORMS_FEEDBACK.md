@@ -222,7 +222,7 @@ system. No stealth readiness follows from this presentation seam.
 
 LOC context supplies a validated category under the current placement ticket.
 The controlled course supplies stone explicitly. Production locations without
-that context are `unclassified`, with diagnosed optional silence. Definitions
+that context use the resolved `unclassified` mapping on ordinary dry steps. Definitions
 include stone, ground, snow, shallow-water, swimming, wood and modded categories;
 those mappings do not establish water, climate or mounted gameplay.
 
@@ -239,8 +239,14 @@ step at the same contact; hard-feedback eligibility remains independent of damag
 The presentation-only `water_entry` receipt seam gives a validated water contact
 priority over its duplicate impact/step while retaining separate impacts and the
 complete gameplay-noise distance range. Earlier solid contacts reject late splash
-receipts. This seam is qualified with controlled events only; actual entry,
-protection and water ordering remain MOVE-014 work.
+receipts. [M3 playtest S](../../../design_docs/development/evidence/M3-PLAYTEST-02-S-2026-12-31.md)
+connects actual MOVE-014 transitions after solid resolution. Grounded wet
+travel selects `shallow-water`. A swim transition selects a splash once, and
+actual swimming displacement advances a separate cosmetic phase using the
+configured Walk stride and `swimming` mapping. Idle buoyancy and resizing
+supply no stroke distance. The phase ends on leaving swimming or resetting
+placement. Only the current contact can suppress duplicate delivery. No
+completed contact history or presentation phases are saved.
 
 Stock Controls owns live gait bob, mounted bob, landing camera and movement-audio
 percentages, each with 0/Off. Defaults are 50/50/0/100. Full-strength position

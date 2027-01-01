@@ -288,8 +288,12 @@ func support_key(point_: Dictionary) -> String:
 	var p := Vector2i(point_.pixel[0],point_.pixel[1])
 	var c: RefCounted = active[p].cell
 	var k := Cell.index(mini(Cell.SIDE-1,floori(point_.offset[0]/Cell.STEP)),mini(Cell.SIDE-1,floori(point_.offset[1]/Cell.STEP)))
-	return Cell.Hash.digest_plain([Cell.VERSION,fit.floor_m,c._heights[k],c._heights[k+1],c._heights[k+Cell.STRIDE],
-		c._heights[k+Cell.STRIDE+1],sample.surface,sample.water])
+	var inputs := [Cell.VERSION,fit.floor_m,c._heights[k],c._heights[k+1],c._heights[k+Cell.STRIDE],
+		c._heights[k+Cell.STRIDE+1],sample.surface,sample.water]
+	if sample.has("street_bed"):
+		var tile := Vector2i(floori(point_.offset[0]/Routes.TILE_METRES),floori(point_.offset[1]/Routes.TILE_METRES))
+		inputs.append(Array(c._street_depths[tile]))
+	return Cell.Hash.digest_plain(inputs)
 
 func covers(position: Vector3, radius: float) -> bool:
 	var w: RefCounted = _window.get_ref()

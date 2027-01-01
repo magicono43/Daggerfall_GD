@@ -385,6 +385,19 @@ surface. Removing or exchanging it invalidates dependent street leases
 before the next step. The WORLD hold protects required reconstruction.
 A depleted optional job cannot certify a missing contact.
 
+**M3 playtest S.** Inside this dry stencil the
+[terrain profile](../../content/geography/TERRAIN.md#supported-changes)
+can designate verified RMB channels. DATA checks the effective MAPS placement,
+block payload and source tiles for the current publication. WORLD owns the
+result throughout terrain residency. It builds sparse half-tile nodes (3.2 m)
+from each occurrence, taking the minimum depth at shared edges and corners.
+The same NW–SE triangles feed Jolt and ground queries. Wet nodes participate
+in the saved contact key. The fallback liquid sits 5 mm below the receiving
+plane to clear LOC's street art. Loading and retiring art only exchanges
+visibility. The original coarse floor and blend still guard conflicting edits.
+Dry approach and arrival requests still require actual dry support. The
+starting RMB cutout has no street water. NPC path exclusions remain separate.
+
 The [automatic site index](../data/LAYOUT_INPUTS.md#streamed-classic-locations)
 uses the geographic pixel and its immediate neighbours for intersecting
 support and blending. Include the host/version in the terrain inputs.
