@@ -317,7 +317,7 @@ func automap_context(scope: String) -> Dictionary:
 
 ## Presentation identity only. The caller also requires CORE playable readiness.
 ## Separate from the dungeon-only ambience eligibility check below.
-func music_context(scope: String) -> Dictionary:
+func music_context(scope: String, ambience := false) -> Dictionary:
 	if scope!=_scope or _state.is_empty() or not _source.is_empty() or geometry(scope).is_empty(): return {}
 	var area: Dictionary = _state.area
 	var c: RefCounted = _core.get_ref()
@@ -333,9 +333,12 @@ func music_context(scope: String) -> Dictionary:
 	elif area.kind=="exterior":
 		var frame := presence(scope)
 		if not frame.ok or c.climate.view.is_empty(): return {}
-		context.site = frame.town
-		if context.site.is_empty() and not frame.ambience.is_empty(): context.site = frame.ambience.front()
-		if context.site.is_empty() and spatial._route.get("pixel")==frame.pixel: context.site = spatial._route.site
+		context.site = spatial.music.winner
+		if ambience:
+			# AV-010 uses its existing eligibility, independent of AV-011 padding.
+			context.site = frame.town
+			if context.site.is_empty() and not frame.ambience.is_empty(): context.site = frame.ambience.front()
+			if context.site.is_empty() and spatial._route.get("pixel")==frame.pixel: context.site = spatial._route.site
 		if not context.site.is_empty():
 			var location := preload("res://scripts/world/talk_places.gd").geography(c.actors.definitions,context.site)
 			context.type = int(location.get("type",-1))

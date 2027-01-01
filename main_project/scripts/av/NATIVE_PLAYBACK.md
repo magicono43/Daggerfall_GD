@@ -83,9 +83,18 @@ GS 2.0.3; its license and author's sample-origin caveat remain beside the asset.
 Terminals are emitted after native disposal and the engine playback WeakRef has
 expired. `shutdown` waits for mixer retirement. Whole-score loop boundary events
 carry the original scope and monotonically increasing boundary number.
-MIDI requests a 250 ms generator buffer and records the actual engine frame
-capacity separately; an explicit silence tail advances
-the final source sample through device latency before natural retirement.
+Playback queues synth reset samples only until consumption. When the
+backend cannot distinguish individual resets (including scores of at most
+1,024 frames), the fallback uses the validated score duration.
+MIDI requests a 750 ms generator buffer, records actual engine frame
+capacity separately and fills the reserve over several pumps.
+
+For finite MIDI, preserve the scheduled end including terminal rests,
+all active voices and effect tails. After that, count consecutive released
+blocks in the generator. At backend completion or a full buffer of such
+blocks, drain to the start of that quiet suffix with device latency
+compensation. This avoids presenting the backend's silent completion
+delay. Recorded players still finish on their own stream terminal.
 
 ## Video
 

@@ -41,6 +41,11 @@ static func references(t: RefCounted, mods: RefCounted) -> void:
 	if not t.result().ok: return
 	var registry := preload("res://scripts/data/definition_registry.gd").new()
 	var policy := Policy.new()
+	var approach := {"schema":Policy.VERSION,"kind":"approach","location":SITES[0],
+		"tiles":0,"priority":-32768,"provenance":{"source":"test"}}
+	t.check("zero padding allowed","",policy.validate_record("edge",approach))
+	for fields: Dictionary in [{"priority":32768},{"priority":-32769},{"tiles":-1},{"tiles":129},{"tiles":0.5},{"location":"unknown"},{"extra":true}]:
+		t.check("reject invalid approach "+str(fields),true,policy.validate_record("edge",approach.merged(fields,true))!="")
 	policy.media = preload("res://scripts/data/media_replacements.gd").new()
 	for name: String in Policy.HMI+Policy.ADDITIONAL: policy.media.register_target("song."+name.to_lower(),"midi",[],Callable(),true)
 	registry.register_adapter(policy,"",[])
@@ -147,3 +152,49 @@ static func replacement(t: RefCounted, mods: RefCounted) -> void:
 	t.write(root+"/targets.json",JSON.stringify(Media.envelope("targets","add",[Media.target(SONGS[0],A,"large","midi")])))
 	mods.rescan()
 	mods.edit(A,"toggle")
+
+const GATE := "asset.test.music-a.gate"
+const WEST := "asset.test.music-a.west"
+
+static func _gate(t, root: String, playlist: String) -> void:
+	var gate := {"schema":Policy.VERSION,"kind":"site","location":SITES[0],"setting":"night",
+		"playlist":playlist,"seed":null,"provenance":{"source":"entrance test"}}
+	var west := gate.merged({"location":"packs/hamlets#west","setting":"sunny","playlist":"river"},true)
+	_write(t,root+"/sites.json","add",[{"id":"arch","value":gate},{"id":"river","value":west}],"sites")
+
+static func entrance(t, mods: RefCounted) -> void:
+	var root := _package(t,mods,A,["exports.json","targets.json","playlists.json","sites.json","approaches.json"])
+	for row in [["pulse.mid","sequence.mid"],["clicks.wav","clicks.wav"]]:
+		var output := FileAccess.open(root+"/"+row[0],FileAccess.WRITE)
+		output.store_buffer(FileAccess.get_file_as_bytes("res://content/media/native/"+row[1]+".bytes"))
+		output.close()
+	t.write(root+"/exports.json",JSON.stringify(Media.envelope("exports","add",[
+		Media.export_entry("pulse","pulse.mid","midi-v1","midi"),Media.export_entry("clicks","clicks.wav","pcm-wav-v1","audio")])))
+	t.write(root+"/targets.json",JSON.stringify(Media.envelope("targets","add",[
+		Media.target(GATE,A,"pulse","midi"),Media.target(WEST,A,"pulse","midi")])))
+	var arch := _playlist("gate",[GATE])
+	arch.value.blend_seconds = 0.25
+	var river := _playlist("river",[WEST])
+	river.value.blend_seconds = 0.0
+	_write(t,root+"/playlists.json","add",[arch,river])
+	_write(t,root+"/approaches.json","add",[{"id":"threshold","value":{"schema":Policy.VERSION,"kind":"approach",
+		"location":SITES[0],"tiles":15,"priority":2,"provenance":{"source":"test"}}}],"approaches")
+	_gate(t,root,"missing")
+	_write(t,mods.root+"/Overrides/seed.json","patch",[{"id":"arch","value":{"seed":301}}],"sites")
+	t.write(mods.root+"/Overrides/recording.json",JSON.stringify(Media.envelope("targets","patch",[
+		{"id":GATE,"value":{"type":"audio","asset":{"provider":A,"key":"clicks"}}}])))
+	mods.rescan()
+	mods.edit(A,"toggle")
+
+static func repair_entrance(t, c: RefCounted) -> void:
+	var registry: RefCounted = c.providers.definitions
+	var bad: Dictionary = c.prepared_content
+	var issues: Array = bad.get("issues",[])
+	t.observations.rejection = issues
+	t.check("invalid mapping cannot commit",true,not bad.ok and registry.content_ticket()<0 and not c.providers.media.resolve_music(GATE).ok)
+	t.check("original installed reference, not later loose patch",true,issues.size()==1 and issues[0].get("provider",{}).get("file")=="sites.json" and issues[0].provider.provider==A and issues[0].omittable and not issues[0].token.is_empty())
+	if not t.result().ok: return
+	_gate(t,c.mods.root.path_join("Mods/"+A),"gate")
+	c.mods.rescan()
+	c.check_content()
+	t.check("corrected generation",true,c.prepared_content.ok and c.prepared_content.ticket!=bad.ticket and not registry.omit(issues[0].token,bad.ticket,c.mods).ok)

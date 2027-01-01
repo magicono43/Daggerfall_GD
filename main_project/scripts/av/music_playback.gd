@@ -5,6 +5,7 @@ signal preparation_changed
 const Native = preload("res://scripts/data/native_media.gd")
 const Instances = preload("res://scripts/av/replacement_instances.gd")
 const Hmi = preload("res://scripts/data/classic_hmi.gd")
+const BUFFER_SECONDS := 0.75
 var media: RefCounted
 var core: RefCounted
 var preferences: RefCounted
@@ -19,7 +20,7 @@ var _worker: Thread
 var pump_sample: Callable # Opt-in fixture observer for steady MIDI feeds only.
 var measurements := {"prepared":0,"retired":0,"peak_instances":0,"underruns":0,"peak_prepare_microseconds":0,
 	"peak_worker_microseconds":0,"peak_request_microseconds":0,"discarded_preparations":0,
-	"requested_buffer_seconds":0.25,"peak_buffer_frames":0,"peak_buffer_seconds":0.0}
+	"requested_buffer_seconds":BUFFER_SECONDS,"peak_buffer_frames":0,"peak_buffer_seconds":0.0}
 
 func _ready() -> void:
 	set_process(not _instances.is_empty() or not _retired.is_empty())
@@ -152,8 +153,8 @@ func _start_midi(prepared: Dictionary, scope: Dictionary, loop: bool, began: int
 	var player := AudioStreamPlayer.new()
 	var generator := AudioStreamGenerator.new()
 	generator.mix_rate = 48000
-	# The earlier 120 ms buffer ran dry during real bank preparation.
-	generator.buffer_length = 0.25
+	# The previous 16,383-frame capacity ran dry during exterior streaming.
+	generator.buffer_length = BUFFER_SECONDS
 	player.stream = generator
 	return _start_player(player,"midi",prepared,scope,loop,began)
 
@@ -175,6 +176,8 @@ func _start_player(player: AudioStreamPlayer, type: String, prepared: Dictionary
 		retire(id,"Failed","Engine did not create an audio playback instance.")
 		return Native.failure("playback_failed","Engine did not create an audio playback instance.")
 	if type == "midi":
+		instance.wraps = []
+		instance.tracking = false
 		instance.capacity = engine_playback.get_frames_available()
 		measurements.peak_buffer_frames = maxi(measurements.peak_buffer_frames,instance.capacity)
 		measurements.peak_buffer_seconds = maxf(measurements.peak_buffer_seconds,float(instance.capacity)/48000)
@@ -236,6 +239,10 @@ func _pump(instance: Dictionary) -> void:
 	if playback == null: return
 	measurements.underruns = maxi(measurements.underruns,playback.get_skips())
 	var available := playback.get_frames_available()
+	# Cover the first terrain upload (over 400 ms on the stock exit).
+	# Fill the rest over subsequent pumps to bound admission cost.
+	if instance.submitted<instance.capacity:
+		available = mini(available,32768 if instance.submitted==0 else 16384)
 	while available>0 and not instance.ended:
 		var count := mini(available,1024)
 		var decoded: Dictionary = instance.native.invoke("render_frames",count)
@@ -249,15 +256,36 @@ func _pump(instance: Dictionary) -> void:
 			retire(instance.id,"Failed","Audio generator rejected prepared frames.")
 			return
 		instance.submitted += count
-		instance.ended = decoded.ended
-		if instance.ended: instance.source_end = instance.submitted
+		# Queue only resets still ahead of the listener. Very short scores
+		# can wrap several times per render and use the rational fallback.
+		if instance.loop and instance.duration_frames>1024 and decoded.has("wrap"):
+			instance.wraps.append(decoded.wrap)
+			instance.tracking = true
+		if not instance.loop: _finite_end(instance,decoded,count)
 		available -= count
 	if instance.ended: _drain_midi(instance,playback)
 	if instance.loop and instance.duration_frames>0:
 		var presented: int = maxi(0,instance.submitted-instance.capacity+playback.get_frames_available())
-		while _instances.has(instance.id) and presented >= (instance.boundaries+1)*instance.duration_frames:
+		while _instances.has(instance.id):
+			var sample: int = (instance.boundaries+1)*instance.duration_frames
+			if instance.tracking:
+				if instance.wraps.is_empty(): break
+				sample = instance.wraps.front()
+			if presented<sample: break
+			if instance.tracking: instance.wraps.pop_front()
 			instance.boundaries += 1
-			boundary.emit({"id":instance.id,"scope":instance.scope.duplicate(true),"kind":"LoopBoundary","sequence":instance.boundaries,"sample":instance.boundaries*instance.duration_frames})
+			boundary.emit({"id":instance.id,"scope":instance.scope.duplicate(true),"kind":"LoopBoundary","sequence":instance.boundaries,"sample":sample})
+
+## Use the existing generator lookahead, not one quiet block between FX
+## reflections. Never advance past a scheduled rest or a releasing voice.
+## The silence is already buffered, so drain to its start, not its end.
+static func _finite_end(instance: Dictionary, decoded: Dictionary, count: int) -> void:
+	if instance.submitted-count>=instance.duration_frames and decoded.get("released",false):
+		instance.quiet = instance.get("quiet",0)+count
+	else:
+		instance.quiet = 0
+	instance.ended = decoded.ended or instance.quiet>=instance.capacity
+	if instance.ended: instance.source_end = instance.submitted-instance.quiet
 
 func _drain_midi(instance: Dictionary, playback: AudioStreamGeneratorPlayback) -> void:
 	var consumed: int = instance.submitted-instance.capacity+playback.get_frames_available()

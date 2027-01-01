@@ -78,6 +78,50 @@ priority over that setting's default playlist. Court is reserved. An explicit
 seed is required to use classic dungeon selection at a non-dungeon binding.
 Every record requires provenance.
 
+### Approaches and shared pixels
+
+For a theme outside a dungeon, set `setting` to `night` on the site mapping.
+This also applies by day. Location types 4, 7, 10, 11 and 13 use this pool,
+as does graveyard 12. For a village, choose the relevant weather settings
+and night separately. A distinct mapped theme uses `switch_at` on arrival
+and departure even between two sunny villages. A weather change within
+one outdoor setting uses `weather_switch`.
+
+WORLD looks up all sites in the current map pixel on entry. Actual town
+membership wins, including authored priority and half-open footprint edges.
+Equal-priority footprint conflicts still reject at publication. An authored
+replacement gets its own footprint with no underlying automatic grid.
+The paired host and automatic classic locations get a closed rectangle
+around their effective exterior placement, extended one block (16 terrain
+tiles) on every side. This is music eligibility only. It cannot discover
+a site, extend town limits or change ambience.
+
+To change the extra distance or resolve competing classic margins, add
+one record per location under the optional `approaches` resource.
+
+```json
+{
+  "domain": "av.dungeon-music",
+  "path": "approaches",
+  "operation": "add",
+  "entries": [{
+    "id": "threshold",
+    "value": {
+      "schema": "dungeon-music-v1", "kind": "approach",
+      "location": "packs/classic#place-04310",
+      "tiles": 15, "priority": 2,
+      "provenance": {"source": "Example entrance"}
+    }
+  }]
+}
+```
+
+Use integer padding from 0 to 128 tiles and priority from −32768 to 32767
+(default 0). Highest priority wins among matching approaches. Equal highest
+margins produce a scoped diagnostic and ordinary outdoor music. Uncovered
+space also plays ordinary music. Padding never extends into another pixel.
+The cache belongs to the current spatial frame and is rebuilt on load.
+
 The separate [settings](../../content/av/setting_music.json) resource
 holds the additional named pools. Replacing `playlists` leaves these
 settings intact. Give custom playlists distinct IDs across both resources.
@@ -123,12 +167,11 @@ Fixed and stock-selected MIDI use the existing whole-score loop and its
 selection boundary. Recordings and shuffled MIDI use natural endings.
 One worker prepares an isolated MIDI candidate. The current selection takes it
 after join, and shutdown joins outstanding work.
-The site mappings apply to the dungeon interior pool only. Court and castle
-settings have independent priority. Title and session
+Court and castle settings have independent priority. Title and session
 retirement stop the outgoing scope immediately.
 
-Pause, focus loss, cinematic windows and covered CORE operations suspend
-playback and fades. Ground and attack-recovery simulation holds let music
+Music holds, focus loss, cinematic windows and covered CORE operations suspend
+playback and fades. Escape, ground and attack-recovery simulation holds let music
 continue. Settings persist application music volume (default 70%) and an
 independent mute. Mute and volume apply to the mix without seeking. Accepted
 live changes apply even if persistence fails. The Settings Retry Save action
@@ -144,6 +187,12 @@ WORLD site and effective application preferences. Positions, buffers, shuffle
 order and fades are transient.
 
 ## Focused checks
+
+The same launcher supports `exterior` (arch and both directions), `shared`
+(two towns), `mapping` (installed and loose overrides), `exterior-restore`
+(separate processes), `timeline` and `clock` (synth timing). Use rendered
+`timing` for short signals and rendered `stock-repeat` for a full entrance
+score. These retain timing summaries only.
 
 Use [the music launcher](../../tools/verify_ph_dungeon_music.ps1) with
 `-Mode headless -Stage references` for omission and empty-capture checks

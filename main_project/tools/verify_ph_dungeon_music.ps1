@@ -1,12 +1,14 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('stock','mod','fallback','invalid','restore','rapid','references','entry','voices','replacement','buffer')][string]$Stage='stock',
+    [ValidateSet('stock','mod','fallback','invalid','restore','rapid','references','entry','voices','replacement','buffer',
+        'timeline','timing','clock','exterior','shared','exterior-restore','mapping','stock-repeat')][string]$Stage='stock',
+    [switch]$CapturePerformance,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=240
 )
 $ErrorActionPreference='Stop'
-if($Stage -in 'entry','voices','replacement' -and $Mode -ne 'rendered'){throw 'Playback measurements require a rendered mixer.'}
+if($Stage -in 'entry','voices','replacement','timing','stock-repeat' -and $Mode -ne 'rendered'){throw 'Playback measurements require a rendered mixer.'}
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.checks/ph-dungeon-music-'+$Mode+'-'+$Stage+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
@@ -25,6 +27,11 @@ $identity=[ordered]@{
     files=[ordered]@{}
 }
 $inputs=@(
+    'scripts/world/spatial_frame.gd','scripts/world/arrival_routes.gd','scripts/world/location_context.gd','scripts/world/exterior_music.gd',
+    'scripts/data/classic_locations.gd','scripts/data/geography_inputs.gd','scripts/data/settlement_index.gd',
+    'scripts/world/exterior_residency.gd','scripts/av/environment_audio.gd','content/scenarios/ph_crossing.json',
+    'tests/created_entry_cases.gd','tests/ph_crossing_cases.gd','tests/ph_potion_cases.gd','tests/terrain_play_cases.gd',
+    'tests/exterior_area_cases.gd','tests/ph_music_timing.gd','tests/ph_exterior_music.gd','tests/native_fixture.gd',
     'content/av/dungeon_music.json','content/av/setting_music.json','scripts/av/dungeon_music.gd','scripts/av/media_preferences.gd',
     'scripts/av/music_playback.gd','scripts/data/dungeon_music_policy.gd','scripts/data/classic_access.gd',
     'scripts/data/layout_inputs.gd','scripts/data/layout_placements.gd','scripts/data/media_replacements.gd',
@@ -52,11 +59,12 @@ try {
         if($identity.sources[$name] -ine $expected[$name]){throw "PH dungeon music source changed: $name"}
     }
     $identity | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$run/source-identity.json"
-    $courses=if($Stage -eq 'restore'){@('writer','reader')}else{@($Stage)}
+    $courses=if($Stage -eq 'restore'){@('writer','reader')}elseif($Stage -eq 'exterior-restore'){@('exterior-write','exterior-read')}else{@($Stage)}
     foreach($course in $courses){
         $fixture=@{
             sandbox=$run.Replace('\','/'); mode='m2-entry'; fixture='ph-dungeon-music-v1'; stage=$course
             classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/')
+            capture_performance=[bool]$CapturePerformance
         }
         $fixturePath=Join-Path $run "$course-fixture.json"
         $fixture | ConvertTo-Json | Set-Content -LiteralPath $fixturePath

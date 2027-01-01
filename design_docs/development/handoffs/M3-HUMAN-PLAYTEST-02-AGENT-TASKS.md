@@ -2,7 +2,7 @@
 
 **Open · Updated January 1, 2027 EST.** These 24 assignments cover the player’s 19 numbered observations (19–37). P2 follows up on report 31. Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
 
-**AC awaits player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a`, V through `4633ea01`, W through `c28c1c68`, X through `3e61f5e6`, Y through `049b209e`, Z through `07c251fb`, AA through `d73a142d` and AB through `195a19c5` on January 1, 2027 EST.
+**AD awaits player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a`, V through `4633ea01`, W through `c28c1c68`, X through `3e61f5e6`, Y through `049b209e`, Z through `07c251fb`, AA through `d73a142d`, AB through `195a19c5` and AC through `6bed5b6d` on January 1, 2027 EST.
 
 ## Assignment queue
 
@@ -26,8 +26,8 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 | Complete | High | [Z · Disease visibility and spell icons](#z-disease-visibility-and-spell-icons) | 25b, 25c | [Accepted condition visibility and active art](../evidence/M3-PLAYTEST-02-Z-2027-01-01.md#user-acceptance) |
 | Complete | High | [AA · Stomach Rot](#aa-stomach-rot) | 25d | [Daily damage matches DFU. Maximum HP stays unchanged.](../evidence/M3-PLAYTEST-02-AA-2027-01-01.md#user-acceptance) |
 | Complete | Polish | [AB · Use Magic Item window](#ab-use-magic-item-window) | 24 | [Accepted plain list and HUD notice](../evidence/M3-PLAYTEST-02-AB-2027-01-01.md#user-acceptance) |
-| Player review | Check | [AC · Swing and miss audio](#ac-swing-and-miss-audio) | 23 | [Removed extra free swing on contact. End pop unresolved.](../evidence/M3-PLAYTEST-02-AC-2027-01-01.md) |
-| Open | Check | [AD · Exterior music and loop timing](#ad-exterior-music-and-loop-timing) | 28a, 28b | Check the PH boundary and measure silence independently. |
+| Complete | Check | [AC · Swing and miss audio](#ac-swing-and-miss-audio) | 23 | [Removed extra free swing on contact. End pop unresolved.](../evidence/M3-PLAYTEST-02-AC-2027-01-01.md#user-acceptance) |
+| Player review | Check | [AD · Exterior music and loop timing](#ad-exterior-music-and-loop-timing) | 28a, 28b | [Entrance selection, shared pixels and measured repeats](../evidence/M3-PLAYTEST-02-AD-2027-01-01.md). |
 | Open | Polish | [AE · Outdoor fog and nighttime trees](#ae-outdoor-fog-and-nighttime-trees) | 29, 33 | Match distance haze and foliage brightness independently. |
 | Open | Polish | [AF · World Map opening and controls](#af-world-map-opening-and-controls) | 30a, 30b, 32a | Restore the overview and markers, and fix pointer feedback on both maps. |
 | Open | Polish | [AG · Settlement Local Map tiles](#ag-settlement-local-map-tiles) | 32b | Identify and remove incorrect light-brown wet areas. |
@@ -37,13 +37,13 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 
 ## How to assign the work
 
-For AC, use this request.
+For AD, use this request.
 
-> Read AGENTS.md and carry out Assignment AC from `design_docs/development/handoffs/M3-PLAYTEST-02-AC-SWING-AND-MISS-AUDIO-PROMPT.md`. Compare dagger, shortsword and longsword swings and misses against pinned DFU. Investigate the static and end pop separately, including pitch, sample rate and overlapping cues. Make only a simple, evidence-backed fix if warranted. Keep the tests focused on real gameplay and finish with the mod support review.
+> Read AGENTS.md and carry out Assignment AD from `design_docs/development/handoffs/M3-PLAYTEST-02-AD-EXTERIOR-MUSIC-AND-LOOP-TIMING-PROMPT.md`. Match DFU music at vanilla dungeon entrances, including the approach and departure within one map pixel. Respect distinct mod locations sharing a pixel. Measure repeat silence separately from setting changes and fix any added delay you can verify. Use short, integrated gameplay checks without a full PH walkthrough and finish with the mod support review.
 
-For other assignments, replace AC with the chosen letter in this request.
+For other assignments, replace AD with the chosen letter in this request.
 
-> Review the current repository and handle Assignment AC from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
+> Review the current repository and handle Assignment AD from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
 
 - **Town work.** Keep the independent N, P, P2 and Q results for the crash, arrival, walking and inn return. Use the recorded town, date, camera and hardware for matched comparisons if AE or AH changes shared presentation. Do not overlap measurements.
 - **Shared code.** Preserve the accepted O and S fixes when changing movement. Preserve T’s potion identity and direct drinking, U’s contextual pickup and V’s flight controls. Keep W’s stock loot separate from the equipment selected for X. Preserve Y’s Status (H) and Vitals (I) routes and Z’s condition visibility rules in AA. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
@@ -264,16 +264,18 @@ and [25c · spell and item art](../evidence/M3-PLAYTEST-02-Z-2027-01-01.md#25c-a
 
 [Standalone implementation prompt for Assignment AC](M3-PLAYTEST-02-AC-SWING-AND-MISS-AUDIO-PROMPT.md)
 
-[Audio comparison, gameplay checks and mod review](../evidence/M3-PLAYTEST-02-AC-2027-01-01.md) · **Awaiting player acceptance.**
+[Audio comparison, gameplay checks and mod review](../evidence/M3-PLAYTEST-02-AC-2027-01-01.md) · **User confirmed complete on January 1, 2027 EST through `6bed5b6d`.**
 
-- [ ] **23 · Investigate.** The player hears a slightly rougher longsword swing and a faint end pop even in DFU, with more static throughout and a stronger pop here. Prioritize a single enemy, where the noise may be most noticeable. Compare dagger, shortsword and longsword individually. DFU groups the shortsword with the longsword for art and the dagger for sound. Check actual pitch, source and mixer output across an air swing, a geometric miss, a failed hit roll and a landed strike. Make a small correction only if evidence supports it. An explained no-change result is acceptable.
+- [x] **23 · Investigate.** The player hears a slightly rougher longsword swing and a faint end pop even in DFU, with more static throughout and a stronger pop here. Prioritize a single enemy, where the noise may be most noticeable. Compare dagger, shortsword and longsword individually. DFU groups the shortsword with the longsword for art and the dagger for sound. Check actual pitch, source and mixer output across an air swing, a geometric miss, a failed hit roll and a landed strike. Make a small correction only if evidence supports it. An explained no-change result is acceptable.
 
 **Trace and check.** Follow `av/combat_feedback.gd`, `av/audio_clip.gd` and `av/local_audio.gd` against pinned DFU selection and source format. Compare the decoded cue with one and then overlapping normal plays. Inspect sample rate, gain, clipping, duplicate submissions, voice cutoff and tails. Use `combat_feedback_cases.gd` and `local_audio_clip_cases.gd` plus a short listening comparison if available. Preserve C’s swing timing, cleave, event counts, volume controls and replacement cues. If the original contains the same noise, document it and avoid speculative filtering.
 
 ## AD Exterior music and loop timing
 
-- [ ] **28a · Selection.** Start just outside PH. Compare inside the entrance location bounds, beyond them and in a village at the same time and weather. DFU `SongManager` maps `DungeonExterior` to `NightSongs`. The project’s `data/dungeon_music_policy.gd` also has a night branch. Inspect what `world/local_session.gd::music_context` actually supplies, which fallback wins, and whether `av/dungeon_music.gd::_bind_context` changes playback at the right point.
-- [ ] **28b · Gap.** Separate a repeat of the same track, a playlist change and a location change. Measure end of scheduled events, intended tail, stream end, queued restart and next output. Inspect `av/music_playback.gd` for extra waits, scheduling or preparation delays. Preserve intended rests, fades and valid replacement behavior.
+[Standalone implementation prompt for Assignment AD](M3-PLAYTEST-02-AD-EXTERIOR-MUSIC-AND-LOOP-TIMING-PROMPT.md)
+
+- [x] **28a · Selection.** The player confirmed a change near the dungeon entrance in DFU and wants that behavior for vanilla locations. Match DFU’s expanded location rectangle and daytime `NightSongs` there. Walk out and back within the same pixel, then compare wilderness and village music. Resolve shared pixels by committed position, authored bounds and validated priority. Keep music eligibility separate from settlement membership and discovery.
+- [x] **28b · Gap.** Separate a repeat of the same track, a playlist change and a location change. Measure end of scheduled events, intended tail, stream end, queued restart and next output. Inspect `av/music_playback.gd` for extra waits, scheduling or preparation delays. Preserve intended rests, fades and valid replacement behavior.
 
 Use `ph_dungeon_music_cases.gd` and `ph_music_fixtures.gd` with timing metadata and synthetic test signals. Check pause, resume, context churn and a replacement provider. Report the actual category and gap in milliseconds. Fix confirmed routing or added delays without reconstructing, sourcing or redistributing music.
 

@@ -48,7 +48,7 @@ func refresh(covered := false) -> void:
 	var c: RefCounted = audio.core
 	var session: String = c.world._scope
 	if session.is_empty() or c.climate.policy.is_empty() or not c.world._source.is_empty(): return
-	var place: Dictionary = c.world.music_context(session)
+	var place: Dictionary = c.world.music_context(session,true)
 	if place.is_empty(): return
 	place.layout = c.world._state.layout
 	var identity := [session,place.layout,c.world._state.area.get("visit","")]

@@ -20,6 +20,8 @@ var _world: WeakRef
 var _route := {}
 var _policy := {}
 var _coverage := {}
+const ExteriorMusic = preload("res://scripts/world/exterior_music.gd")
+var music := ExteriorMusic.new()
 var _ticket := -1
 var _generation := 0
 var _pose := Vector3.ZERO
@@ -44,6 +46,7 @@ func retire() -> void:
 	_view = {}
 	_pending = {}
 	_coverage = {}
+	music = ExteriorMusic.new()
 	translation = Vector3.ZERO
 	_ticket = -1
 	_serial = -1
@@ -150,6 +153,7 @@ func accepts_placement(scope: String, ticket: Dictionary, pose: Vector3) -> bool
 
 func install(candidate: Dictionary, serial: int, notify: bool) -> void:
 	_generation += 1
+	music = ExteriorMusic.new()
 	_route = candidate.route
 	_policy = candidate.policy
 	_ticket = candidate.ticket
@@ -171,6 +175,14 @@ func _publish(resolved: Dictionary, notify: bool, shift: Dictionary, cause: Stri
 	_view.merge(resolved.membership)
 	if _view.area == "exterior" and (cause == "door" or not shift.is_empty() or previous.get("pixel") != _view.pixel):
 		if not w.residency.commit_frame(_route,_view): return _recover("Terrain frame unavailable.")
+	var old_music := music.winner
+	if _view.area=="exterior":
+		var entered: bool = music.pixel!=_view.pixel
+		var tied := music.ambiguous
+		if entered: music.prepare(w._assembly().registry,_route,_view.pixel)
+		music.select(_view.town,_pose,translation)
+		if music.ambiguous and (entered or not tied):
+			w._core.get_ref().diagnostic.emit("Ambiguous music approaches at %s in %s. Using ordinary outdoor music." % [str(_view.pixel),w._scope])
 	if not notify or previous.is_empty(): return
 	var published := _view
 	if previous.pixel!=published.pixel:
@@ -207,6 +219,9 @@ func _publish(resolved: Dictionary, notify: bool, shift: Dictionary, cause: Stri
 			_offer = {}
 			w.discovery_entry.emit(event)
 	if not is_same(published,_view): return
+	if published.area=="exterior" and old_music!=music.winner and change.is_empty():
+		w.music_area_changed.emit()
+		if not is_same(published,_view): return
 	if not shift.is_empty(): w.origin_shifted.emit(shift.duplicate(true))
 	if is_same(published,_view) and previous.pixel != published.pixel:
 		w.pixel_changed.emit(previous.pixel.duplicate(),published.pixel.duplicate())

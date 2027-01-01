@@ -646,7 +646,9 @@ The user confirmed [AA · Stomach Rot](evidence/M3-PLAYTEST-02-AA-2027-01-01.md#
 complete through `d73a142d` on January 1, 2027 EST. Daily damage to current HP matches DFU.
 The user confirmed [AB · Use Magic Item window](evidence/M3-PLAYTEST-02-AB-2027-01-01.md#user-acceptance)
 complete through `195a19c5` on January 1, 2027 EST.
-[AC · Swing and miss audio](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#ac-swing-and-miss-audio) is next for report 23.
+The user confirmed [AC · Swing and miss audio](evidence/M3-PLAYTEST-02-AC-2027-01-01.md#user-acceptance)
+complete through `6bed5b6d` on January 1, 2027 EST.
+[AD · Exterior music and loop timing](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#ad-exterior-music-and-loop-timing) is next for reports 28a and 28b.
 The user deferred the cure availability check (25e) to M4.
 Paid temple treatment and room rentals stay in M4. This list does not change milestone gates.
 

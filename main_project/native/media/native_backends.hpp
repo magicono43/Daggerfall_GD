@@ -95,6 +95,7 @@ struct Modules {
  X(fluid_preset_get_banknum) X(fluid_preset_get_num) X(new_fluid_player) X(delete_fluid_player) X(fluid_player_add_mem) \
  X(fluid_player_play) X(fluid_player_stop) X(fluid_player_get_status) X(fluid_player_get_current_tick) X(fluid_player_set_loop) \
  X(fluid_player_set_playback_callback) X(fluid_synth_handle_midi_event) X(fluid_synth_get_internal_bufsize) \
+ X(fluid_synth_get_active_voice_count) X(fluid_player_get_total_ticks) \
  X(fluid_midi_event_get_type) X(fluid_midi_event_get_channel) X(fluid_midi_event_get_key) X(fluid_midi_event_get_velocity)
 struct Fluid : Modules {
 #define DECLARE(name) decltype(&::name) name=nullptr;
@@ -141,6 +142,8 @@ inline int bank_close(void *handle){delete static_cast<BankReader *>(handle);ret
 struct Midi {
     Fluid &f; std::vector<uint8_t> bank,score; fluid_settings_t *settings=nullptr; fluid_synth_t *synth=nullptr; fluid_player_t *player=nullptr;
     uint64_t samples=0,render_sample=0; std::vector<std::pair<int,int>> presets;
+    bool repeating=false;
+    int previous_tick=0;
     std::vector<uint8_t> note_events;
     static int event(void *context,fluid_midi_event_t *message){
         auto &self=*static_cast<Midi *>(context);auto &f=self.f;
@@ -176,6 +179,7 @@ struct Midi {
         return "";
     }
     std::string start(std::vector<uint8_t> bytes,bool loop) {
+        repeating=loop;
         score=std::move(bytes); player=f.new_fluid_player(synth); if(!player)return "FluidSynth player allocation failed";
         if(f.fluid_player_set_playback_callback(player,event,this)!=FLUID_OK || f.fluid_player_add_mem(player,score.data(),score.size())!=FLUID_OK || f.fluid_player_set_loop(player,loop?-1:1)!=FLUID_OK || f.fluid_player_play(player)!=FLUID_OK) return "FluidSynth rejected SMF sequencing";
         return "";
@@ -184,10 +188,18 @@ struct Midi {
         if(!synth || !player || count<1 || count>48000)return result(false,"invalid_request","MIDI render requires 1..48000 sample frames and prepared playback");
         std::vector<float> pcm(size_t(count)*2);
         note_events.clear();int block=f.fluid_synth_get_internal_bufsize(synth);
+        uint64_t wrap=0;
         if(block<1)return result(false,"decode_failed","Invalid FluidSynth sample block");
         for(int64_t offset=0;offset<count;){
             render_sample=samples+offset;int chunk=int(std::min<int64_t>(count-offset,block-render_sample%block));
             if(f.fluid_synth_write_float(synth,chunk,pcm.data()+offset*2,0,2,pcm.data()+offset*2,1,2)!=FLUID_OK)return result(false,"decode_failed","FluidSynth sample rendering failed");
+            // Inspect the sample-clock reset at synth block granularity.
+            // Tick rounding can make this differ from SMF rational time.
+            if(repeating && mixer){
+                const int tick=f.fluid_player_get_current_tick(player);
+                if(tick<previous_tick) wrap=render_sample;
+                previous_tick=tick;
+            }
             offset+=chunk;
         }
         auto out=result(true,"samples");
@@ -195,7 +207,18 @@ struct Midi {
         else out.set("pcm",Value::bytes(pcm.data(),pcm.size()*sizeof(float)));
         out.set("first_sample",Value::number(samples));samples+=count;
         out.set("note_events",Value::bytes(note_events.data(),note_events.size()));out.set("sample_block",Value::number(block));
-        out.set("sample_cursor",Value::number(samples));out.set("tick",Value::number(f.fluid_player_get_current_tick(player)));out.set("ended",Value::boolean(f.fluid_player_get_status(player)==FLUID_PLAYER_DONE));return out;
+        const int tick=f.fluid_player_get_current_tick(player);
+        out.set("sample_cursor",Value::number(samples));out.set("tick",Value::number(tick));
+        out.set("ended",Value::boolean(f.fluid_player_get_status(player)==FLUID_PLAYER_DONE));
+        if(wrap) out.set("wrap",Value::number(wrap));
+        // DONE includes FluidSynth's post-playback grace period. Only the
+        // finite mixer can use this earlier witness. Check effects output
+        // too, since reverb can outlive the last instrument voice.
+        if(mixer && !repeating && tick>=f.fluid_player_get_total_ticks(player)
+           && f.fluid_synth_get_active_voice_count(synth)==0
+           && std::all_of(pcm.begin(),pcm.end(),[](float s){return std::abs(s)<1e-6f;}))
+            out.set("released",Value::boolean(true));
+        return out;
     }
 };
 

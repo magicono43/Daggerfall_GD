@@ -105,6 +105,15 @@ sample u64, type/channel/key/velocity i32. Rendering splits at FluidSynth's actu
 internal sample-block boundaries, making that diagnostic independent of caller
 render chunk size. The native fixture measures note-on samples 0, 0 and 24000.
 
+Mixer renders additionally report the sample of the last observed
+backwards tick transition in the call (`wrap`, looping only). For finite
+playback `released` means the player has reached its total ticks, there
+are no active instrument voices and both channels stayed below 1e−6 in
+absolute amplitude throughout this render. A single block cannot establish
+the end of an effect tail. The [playback owner](../../scripts/av/NATIVE_PLAYBACK.md)
+checks the scheduled duration and buffered suffix. Raw PCM diagnostics
+and FluidSynth's own `ended` flag retain their original meanings.
+
 Queues use caller-supplied positive capacity (verified 1..256); bounded consumer
 measurements and the selected capacities belong in execution evidence. This is
 not a cache budget, bulk preload policy or environmental music implementation.

@@ -26,6 +26,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "buffer":
 		preload("res://tests/ph_music_costs.gd").check_buffer(self)
 		return result()
+	if stage == "timeline":
+		preload("res://tests/ph_music_timing.gd").new().timeline(self)
+		return result()
+	if stage in ["exterior","shared","exterior-write","exterior-read","mapping","stock-repeat"]:
+		await load("res://tests/ph_exterior_music.gd").new().exercise(self,fixture)
+		return result()
 	if stage == "references":
 		Fixtures.references(self,host.controller.mods)
 		var empty := _measure(PackedVector2Array())
@@ -34,7 +40,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "rapid": Fixtures.recordings(self,host.controller.mods)
 	if stage == "voices": Fixtures.same_score(self,host.controller)
 	if stage == "replacement": Fixtures.replacement(self,host.controller.mods)
-	if stage in ["mod","fallback","invalid"]: _install_mod()
+	if stage in ["mod","fallback","invalid","timing"]: _install_mod()
 	var setup_start := Time.get_ticks_usec()
 	host.controller.select_folder(fixture.classic_source)
 	var prepared: Dictionary = host.controller.prepared_content
@@ -65,6 +71,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	_music = shell.dungeon_music
 	_playback = shell.music_playback
 	_preferences = host.controller.providers.media_preferences
+	if stage=="clock":
+		preload("res://tests/ph_music_timing.gd").stock_clock(self,_playback)
+		return result()
+	var timing: RefCounted
+	if stage=="timing":
+		timing = preload("res://tests/ph_music_timing.gd").new()
 	if stage == "mod":
 		var probe := RandomNumberGenerator.new()
 		for seed_value in 20:
@@ -98,6 +110,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if shell._focus_hold != 0: shell.focus_changed(true)
 	check("ordinary PH gameplay commits",true,core.snapshot().ready)
 	if not core.snapshot().ready: return result()
+	if timing!=null: timing.begin(self)
 	await _wait_for_track()
 	var opening: Dictionary = _music.projection()
 	observations.opening = opening
@@ -109,6 +122,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	observations.backend = _playback.projection()[opening.id]
 	match stage:
+		"timing": await timing.measure(self,opening)
 		"stock","writer","reader": await _stock(opening)
 		"mod": await _mod(opening)
 		"rapid": await _rapid(opening)
@@ -449,7 +463,11 @@ func _install_mod() -> void:
 		{"id":"deferred-site","value":{"schema":Policy.VERSION,"kind":"site","location":DeferredSite,"playlist":"deferred-theme","seed":null,"provenance":{"source":"fixture"}}}]}))
 	var patch := {"tracks":[Midi] if stage == "fallback" else [Wav,Ogg],"selection":"fixed" if stage == "fallback" else "shuffle",
 		"blend_seconds":0.12,"fallback":Wav if stage == "fallback" else null}
-	if stage=="mod":
+	if stage=="timing":
+		patch.tracks = [Midi]
+		patch.selection = "random"
+		patch.blend_seconds = 0.0
+	if stage in ["mod","timing"]:
 		write(host.controller.mods.root.path_join("Overrides/cloudy.json"),JSON.stringify(
 			{"domain":Policy.DOMAIN,"path":Policy.ENVIRONMENTS,"operation":"patch","entries":[{"id":"cloudy","value":{"tracks":[Wav],"selection":"fixed"}}]}))
 	write(host.controller.mods.root.path_join("Overrides/music.json"),JSON.stringify(

@@ -132,16 +132,20 @@ func _bind_context(session: String, site: String, context := {"kind":"dungeon"})
 	# Only defer within the audible outdoor setting. A second front during
 	# preparation must not strand a tavern or court track on the street.
 	var destination := _outdoor(context)
-	var outdoor: bool = destination!="" and _live.get(_active,{}).get("outdoor")==destination
+	var audible: Dictionary = _live.get(_active,{})
+	# Moving into or out of a mapped site can change the musical setting
+	# even when both locations share the ordinary outdoor weather group.
+	var distinct_site: bool = audible.get("site")!=site and (audible.get("mapped",false) or not incoming.get("binding",{}).is_empty())
+	var outdoor: bool = destination!="" and audible.get("outdoor")==destination and not distinct_site
 	_context = context
 	if not same: _cancel_preparation()
 	var audible_playlist: String = _live.get(_active,{}).get("playlist","")
 	var profile: Dictionary = incoming.get("profile",{})
 	var prompt: bool = (profile.get("weather_switch","boundary") if outdoor else profile.get("switch_at","prompt"))=="prompt"
-	if not _active.is_empty() and audible_playlist==incoming.get("playlist"): _live[_active].outdoor = destination
 	_session = session
 	_site = site
 	_policy = incoming
+	if not _active.is_empty() and audible_playlist==incoming.get("playlist"): _describe(_active)
 	if same and (not _pending.is_empty() or not _waiting_track.is_empty()): return
 	_seed.clear()
 	_issue.clear()
@@ -202,8 +206,7 @@ func _play(track: String) -> Dictionary:
 		if _live[id].track == track and _playback.is_active(id):
 			if id != _active: _handoff(id)
 			else:
-				_live[id].playlist = _policy.playlist
-				_live[id].outdoor = _outdoor(_context)
+				_describe(id)
 			return {"ok":true}
 	# Reusing an audible voice costs no slot. Only new admissions wait for
 	# a retirement or preparation_changed to wake this request.
@@ -241,10 +244,15 @@ func _cancel_preparation() -> void:
 	_playback.cancel_music(_pending.scope)
 	_pending.clear()
 
-func _handoff(id: String) -> void:
-	_active = id
+func _describe(id: String) -> void:
 	_live[id].playlist = _policy.playlist
 	_live[id].outdoor = _outdoor(_context)
+	_live[id].site = _site
+	_live[id].mapped = not _policy.get("binding",{}).is_empty()
+
+func _handoff(id: String) -> void:
+	_active = id
+	_describe(id)
 	_playback.handoff(id,float(_policy.profile.blend_seconds))
 
 func _recover(failure: Dictionary, track: String) -> void:

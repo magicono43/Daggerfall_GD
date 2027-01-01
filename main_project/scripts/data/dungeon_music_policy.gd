@@ -6,6 +6,7 @@ const DEFAULT := "dungeon"
 const PLAYLISTS := "playlists"
 const ENVIRONMENTS := "settings"
 const SITES := "sites"
+const APPROACHES := "approaches"
 const FILE := "res://content/av/dungeon_music.json"
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 const Geo = preload("res://scripts/data/geography_inputs.gd")
@@ -16,6 +17,7 @@ var media: RefCounted
 var _ticket := -1
 var _playlists := {}
 var _sites := {}
+var _approaches := {}
 const SETTINGS := ["sunny","cloudy","overcast","rain","snow","night","tavern","shop","mages","interior","knight","palace","castle","court","temple-good","temple-neutral","temple-bad"]
 const ADDITIONAL := ["GDAY___D","SWIMMING","GSUNNY2","SUNNYDAY","02","03","22","29","12","13","GPALAC","OVERCAST","OVERLONG","RAINING","08","20","GSNOW__B","OVERSNOW","SNOWING","10","11","GCURSE","GEERIE","GRUINS","18","21","SQUARE_2","TAVERN","FOLK1","FOLK2","FOLK3","GSHOP","GMAGE_3","MAGIC_2","23","17","06","GGOOD","GNEUT","GBAD"]
 
@@ -32,7 +34,7 @@ func declaration() -> Dictionary:
 		"operations":["add","replace","patch"],"required_resources":[PLAYLISTS,ENVIRONMENTS],"capabilities":["data."+VERSION]}
 
 func validate_resource_path(path: String) -> String:
-	return "" if path in [PLAYLISTS,ENVIRONMENTS,SITES] else "Music uses playlists, settings and sites."
+	return "" if path in [PLAYLISTS,ENVIRONMENTS,SITES,APPROACHES] else "Music uses playlists, settings, sites and approaches."
 
 func bundled_contributions() -> Array:
 	var sources := []
@@ -46,6 +48,12 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 func validate_record(_id: String, value: Dictionary) -> String:
 	if value.get("schema") != VERSION or not value.get("provenance") is Dictionary or value.provenance.is_empty():
 		return "Versioned dungeon music record and provenance required."
+	if value.get("kind") == "approach":
+		if not E.keys(value,["schema","kind","location","tiles","priority","provenance"]) or not Geo.valid_ref(value.location):
+			return "Music approach requires a location reference, padding and priority."
+		if not E.N.integer(value.tiles,0,128) or not E.N.integer(value.priority,-32768,32767):
+			return "Use 0–128 extra tiles and a signed 16-bit priority."
+		return ""
 	if value.get("kind") == "site":
 		var fields := ["schema","kind","location","playlist","seed","provenance"]
 		if value.has("setting"):
@@ -70,13 +78,14 @@ func validate_record(_id: String, value: Dictionary) -> String:
 	return ""
 
 func validate_source_record(_id: String, value: Dictionary, _fields: Dictionary, path: String, _source: Dictionary, _identity: Dictionary) -> Dictionary:
-	if value.kind == ("playlist" if path != SITES else "site"): return {"ok":true}
+	if value.kind == {SITES:"site",APPROACHES:"approach"}.get(path,"playlist"): return {"ok":true}
 	return {"ok":false,"kind":"invalid","reason":"Dungeon music record kind does not match the resource path."}
 
 func reference_targets(domain: String, resources: Dictionary) -> Array:
 	var targets := {}
 	if domain == Geo.DOMAIN:
-		for record: Dictionary in _records(resources,SITES).values(): targets[record.value.location] = true
+		for path: String in [SITES,APPROACHES]:
+			for record: Dictionary in _records(resources,path).values(): targets[record.value.location] = true
 	else:
 		for record: Dictionary in _records(resources,PLAYLISTS).values()+_records(resources,ENVIRONMENTS).values():
 			for track: String in _tracks(record.value):
@@ -115,16 +124,17 @@ func validate_references(resources: Dictionary) -> Array:
 				var field := "fallback" if track == record.value.fallback else "tracks"
 				issues.append(_issue(record,field,"Track must resolve to a declared MIDI or recorded music target: "+track))
 	var seen := {}
-	for record: Dictionary in _records(resources,SITES).values():
+	for record: Dictionary in _records(resources,SITES).values()+_records(resources,APPROACHES).values():
 		var site: Dictionary = record.value
 		var path: String = site.location.get_slice("#",0)
 		var id: String = site.location.get_slice("#",1)
 		var location: Dictionary = resources.get(Geo.DOMAIN+":"+path,{}).get("records",{}).get(id,{})
 		if location.get("value",{}).get("kind") != "location":
 			issues.append(_issue(record,"location","Dungeon music site must refer to a published location."))
-		var match_key := [site.location,site.get("setting",DEFAULT)]
+		var match_key := [site.location,"approach" if site.kind=="approach" else site.get("setting",DEFAULT)]
 		if seen.has(match_key): issues.append(_issue(record,"location","Ambiguous dungeon music site mapping."))
 		seen[match_key] = true
+		if site.kind=="approach": continue
 		if not playlists.has(site.playlist): issues.append(_issue(record,"playlist","Dungeon music site requires a declared playlist."))
 		elif site.get("setting",DEFAULT)!=DEFAULT and playlists[site.playlist].value.selection=="classic-dungeon" and site.seed==null:
 			issues.append(_issue(record,"seed","Non-dungeon settings require an explicit dungeon seed."))
@@ -134,10 +144,13 @@ func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> v
 	_ticket = ticket
 	_playlists.clear()
 	_sites.clear()
+	_approaches.clear()
 
 func finish_candidate(resources: Dictionary, valid: bool) -> void:
 	if not valid: return
 	var playlists := _records(resources,PLAYLISTS).merged(_records(resources,ENVIRONMENTS))
+	for record: Dictionary in _records(resources,APPROACHES).values():
+		_approaches[record.value.location] = {"tiles":int(record.value.tiles),"priority":int(record.value.priority),"winner":record.winner}
 	for id: String in playlists:
 		var record: Dictionary = playlists[id]
 		_playlists[id] = {"profile":record.value,"winner":record.winner,"fields":record.fields}
@@ -147,6 +160,8 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 
 func point_query(ticket: int, context: Dictionary) -> Dictionary:
 	if ticket != _ticket or _playlists.is_empty(): return {"ok":false,"reason":"Committed dungeon music definitions required."}
+	if context.get("op")=="approach":
+		return {"ok":true}.merged(_approaches.get(context.get("site"),{}))
 	var site: Dictionary = _sites.get([context.get("site"),context.get("setting",DEFAULT)],{})
 	var id: String = site.get("playlist",context.get("setting",DEFAULT))
 	if context.get("setting")=="court": id = "court"
