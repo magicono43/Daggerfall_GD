@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('preview','logic','mod','invalid','factory','pause','illness','weapon-icons','item-icons','icons-package','icons-loose','loose')][string]$Stage='preview',
+    [ValidateSet('preview','logic','mod','invalid','factory','pause','illness','rot','rot-mod','weapon-icons','item-icons','icons-package','icons-loose','loose')][string]$Stage='preview',
     [switch]$Interactive,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -19,13 +19,19 @@ foreach($source in @('TEXT.RSC','SPOP.RCI','ART_PAL.COL','FONT0003.FNT','ICON00I
 foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})+@(Get-Item "$project/tests/ph_status_cases.gd","$project/tests/status_illness.gd","$project/tests/effect_gear.gd","$project/tests/ph_potion_cases.gd","$project/tests/created_entry_cases.gd","$project/tests/magic_conditions_cases.gd","$project/tests/disease_profile_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd",$PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
-foreach($name in 'title_cases','ph_weapon_poison','ph_weapon_duels','ph_return_mods','ph_rest_cases','ph_stronghold_cases','ph_ambient_roster_cases','ph_visit_checks'){
+foreach($name in 'title_cases','stomach_rot_cases','ph_weapon_poison','ph_weapon_duels','ph_return_mods','ph_rest_cases','ph_stronghold_cases','ph_ambient_roster_cases','ph_visit_checks'){
     $identity.files["tests/$name.gd"]=(Get-FileHash -LiteralPath "$project/tests/$name.gd").Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
 $courses=@($Stage)
+if($Stage -eq 'rot'){$courses=@('rot-writer','rot-reader')}
+if($Stage -eq 'rot-mod'){$courses=@('rot-package','rot-compatible','rot-loose')}
 foreach($course in $courses){
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-status-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='checked PH fixture / stock Status / focused two-popup chain'}}
+    if($course.StartsWith('rot-')){
+        $fixture.inputs.clock='Near midnight / native calendar'
+        $fixture.inputs.input_sequence='Created PH player / controlled eligibility and accepted source / Stomach Rot'
+    }
     $fixturePath=Join-Path $run ($course+'-fixture.json')
     $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
     $start=[Diagnostics.ProcessStartInfo]::new(); $start.FileName=$Godot; $start.UseShellExecute=$false; $start.CreateNoWindow=$true; $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden

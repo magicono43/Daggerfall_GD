@@ -35,13 +35,19 @@ The default matching policy is redundant across waiting, active and residual sam
 
 An accepted profile is hostile only when it has positive potential pool damage or a negative attribute payload. Mixed drug profiles retain their harmful classification; a benefit-only custom profile does not break concealment or matching peace merely because its ordinary family is poison/disease. This classification comes from the selected resolved profile, not labels or the outcome of a later random tick. Physical positive-D0 attack hostility remains COMBAT's separate fact.
 
-`apply(payload,entry,target,operation)` requires the health owner's exact admitted utility phase. Its one `_application` retains only unresolved selection/onset/count/admission or a result still owed to health delivery. `release(operation)` ends it after the real consumer accepts the result. Zero onset executes the initial application immediately; the finite count includes that application. Every initial/tick event retains resolved draws and its current CHAR/source request until consequence, acknowledgement and release finish. Retry cannot advance the phase/count twice. There is no completed exposure or tick journal.
+`apply(payload,entry,target,operation)` requires the health owner's exact admitted utility phase. Its one `_application` retains only unresolved selection/onset/count/admission or a result still owed to health delivery. `release(operation)` ends it after the real consumer accepts the result. With relative alignment, zero onset executes the initial application immediately. With next-boundary alignment, zero onset means the next shared boundary. The finite count includes the first application. Every initial/tick event retains resolved draws and its current CHAR/source request until consequence, acknowledgement and release finish. Retry cannot advance the phase/count twice. There is no completed exposure or tick journal.
 
 ## Calendar and source lifecycle
 
 The existing qualified timed owner remains TIME's sole calendar due service. Its `timed_calendar.gd` facade forwards original packets to conditions, orders timed expiry/pulses before conditions at the same timestamp, and retains the current route until TIME release. Conditions require the facade's exact dispatch/release proof. Actor ID then condition creation order breaks condition ties. A condition event finishes its ordered nonterminal payloads before reporting interruption; terminal death prevents later payloads.
 
 Profiles declare calendar or gameplay time, unit milliseconds, cadence, relative or next shared boundary alignment, and simulated advance/freeze behavior. Baseline poison uses calendar minutes and relative delay. Baseline disease uses the next shared calendar-day boundary, then one application per day. Frozen sources shift their unconsumed phase during explicit elapsed activities. Deadline indexes store per-actor and global advance/freeze minima; ordinary next-due queries do not scan the content catalog or every illness.
+
+[Stomach Rot](evidence/M3-PLAYTEST-02-AA-2027-01-01.md) persists under
+`until_cured` regardless of the finite `ticks` field. Its sole stock payload
+requests 1–5 points of ordinary current health damage per midnight. Shield
+can absorb damage. Actual player HP loss interrupts Loiter at that instant.
+Maximum health stays unchanged and ordinary recovery remains available.
 
 Fatigue payload descriptors name `internal-sixty-fourths`; the CHAR request maps this label to canonical `internal-64` without further numeric conversion. The declared payload scale has already converted the resolved draw. Pool descriptors must remain healable ordinary resource state; protected repairability is an attribute-source permission.
 

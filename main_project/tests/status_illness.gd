@@ -126,14 +126,14 @@ static func item_art(t) -> void:
 		t.check("item knowledge invalidates art "+str(known),true,ui._order==[key] and ui.passive_effects[0].texture is AtlasTexture and ui.passive_effects[0].texture.region==cell and ui._effects.get_child(0).icon==ui.passive_effects[0].texture and ui._effects.get_child(0).tooltip_text==("Light" if known else "Magical effect"))
 	c.gates.release(hold,"controlled-status-observation")
 
-static func expose(t, profile: String) -> bool:
+static func expose(t, profile: String, expected := "applied") -> bool:
 	var owner: RefCounted = t.core.conditions
 	var effect := "inflict-"+profile
 	var read: Dictionary = owner.model(effect)
 	t.check("stock exposure "+profile,true,read.ok and owner.capture_ready() and read.value.candidates.front().profile == profile)
 	if not read.ok or not owner.capture_ready(): return false
 	var actor: String = t.core.player_actor
-	var op := "status-"+profile
+	var op := "status-"+profile+("-"+expected if expected != "applied" else "")
 	# Like save_cost_cases.infect, supply the accepted source. Start at
 	# selection so actual level, susceptibility and onset rules all run.
 	var source := {"kind":"spell","caster":actor,"spell":"starter-"+effect,"cast":op,"effect":effect}
@@ -141,18 +141,22 @@ static func expose(t, profile: String) -> bool:
 	owner._busy = true
 	var result: Dictionary = owner._apply()
 	owner._busy = false
-	t.observations[profile] = result
-	var accepted: bool = result.get("accepted",false) and owner.release(op).ok
-	t.check("eligible and applied "+profile,true,accepted)
-	return accepted
+	t.observations[profile if expected=="applied" else op] = result
+	var released: bool = result.ok and owner.release(op).ok
+	t.check("selection "+op,[expected,expected=="applied",true],[result.get("kind"),result.get("accepted"),released])
+	return released and result.kind == expected
 
-static func advance(t, target: int) -> bool:
+static func advance(t, target: int, on_failure := Callable()) -> bool:
 	var calendar: RefCounted = t.core.calendar
 	var clock := preload("res://tests/magic_conditions_cases.gd").CourseClock.new()
 	clock.request = {"session":t.core.gates.session,"owner":"condition-course","operation":"status-"+str(target),"reason":"condition-course","duration_ms":target-int(calendar.query().timestamp)}
 	calendar._activities["condition-course"] = weakref(clock)
 	var outcome: Dictionary = calendar.activity(clock,clock.request)
 	for i in 200:
+		if not outcome.ok and calendar.pending() and on_failure.is_valid():
+			on_failure.call(outcome)
+			on_failure = Callable()
+			outcome = calendar.scheduler.recover(clock,calendar.scheduler.ticket())
 		if not outcome.ok or not calendar.pending(): break
 		outcome = calendar.continue_pending(clock,calendar.scheduler.ticket())
 	if outcome.ok and not calendar.pending(): outcome = calendar.release_activity(clock,clock.request)

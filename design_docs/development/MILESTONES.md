@@ -640,8 +640,10 @@ The user confirmed [X · Armed enemy damage](evidence/M3-PLAYTEST-02-X-2027-01-0
 complete through `3e61f5e6` on January 1, 2027 EST.
 The user confirmed [Y · Status always opens the messages](evidence/M3-PLAYTEST-02-Y-2027-01-01.md#user-acceptance)
 complete through `049b209e` on January 1, 2027 EST.
-[Z · Disease visibility and spell icons](evidence/M3-PLAYTEST-02-Z-2027-01-01.md)
-is awaiting player review, including poison from coated weapons.
+The user confirmed [Z · Disease visibility and spell icons](evidence/M3-PLAYTEST-02-Z-2027-01-01.md#user-acceptance)
+complete through `07c251fb` on January 1, 2027 EST.
+[AA · Stomach Rot](evidence/M3-PLAYTEST-02-AA-2027-01-01.md) is awaiting player review for report 25d. Daily damage to current HP matches DFU.
+The user deferred the cure availability check (25e) to M4.
 Paid temple treatment and room rentals stay in M4. This list does not change milestone gates.
 
 **World Map and Fast Travel moved into M3 by user direction on 2026-12-22.**

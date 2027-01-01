@@ -2,7 +2,7 @@
 
 **Open · Updated January 1, 2027 EST.** These 24 assignments cover the player’s 19 numbered observations (19–37). P2 follows up on report 31. Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
 
-**Z is ready for user review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a`, V through `4633ea01`, W through `c28c1c68`, X through `3e61f5e6` and Y through `049b209e` on January 1, 2027 EST.
+**AA is awaiting player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a`, V through `4633ea01`, W through `c28c1c68`, X through `3e61f5e6`, Y through `049b209e` and Z through `07c251fb` on January 1, 2027 EST.
 
 ## Assignment queue
 
@@ -23,8 +23,8 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 | Complete | Check | [W · Potion loot odds](#w-potion-loot-odds) | 21c | [Accepted stock rates and corpse checks](../evidence/M3-PLAYTEST-02-W-2027-01-01.md#user-acceptance) |
 | Complete | High | [X · Armed enemy damage](#x-armed-enemy-damage) | 26 | [Accepted per-strike HP and hand selection](../evidence/M3-PLAYTEST-02-X-2027-01-01.md#user-acceptance) |
 | Complete | High | [Y · Status always opens the messages](#y-status-always-opens-the-messages) | 25a | [Accepted Status on H and Vitals on I](../evidence/M3-PLAYTEST-02-Y-2027-01-01.md#user-acceptance) |
-| Review | High | [Z · Disease visibility and spell icons](#z-disease-visibility-and-spell-icons) | 25b, 25c | [Condition visibility and active art](../evidence/M3-PLAYTEST-02-Z-2027-01-01.md) |
-| Open | High | [AA · Stomach Rot and available cures](#aa-stomach-rot-and-available-cures) | 25d, 25e | Verify the health rule and real player access to cures. |
+| Complete | High | [Z · Disease visibility and spell icons](#z-disease-visibility-and-spell-icons) | 25b, 25c | [Accepted condition visibility and active art](../evidence/M3-PLAYTEST-02-Z-2027-01-01.md#user-acceptance) |
+| Player review | High | [AA · Stomach Rot](#aa-stomach-rot) | 25d | [Daily damage matches DFU. Maximum HP stays unchanged.](../evidence/M3-PLAYTEST-02-AA-2027-01-01.md) |
 | Open | Polish | [AB · Use Magic Item window](#ab-use-magic-item-window) | 24 | Match the DFU picker and preserve real quick use. |
 | Open | Check | [AC · Swing and miss audio](#ac-swing-and-miss-audio) | 23 | Find out whether the static is in the source or playback. |
 | Open | Check | [AD · Exterior music and loop timing](#ad-exterior-music-and-loop-timing) | 28a, 28b | Check the PH boundary and measure silence independently. |
@@ -37,17 +37,17 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 
 ## How to assign the work
 
-For Z, use this request.
+For AA, use this request.
 
-> Read AGENTS.md and carry out Assignment Z from `design_docs/development/handoffs/M3-PLAYTEST-02-Z-DISEASE-VISIBILITY-AND-SPELL-ICONS-PROMPT.md`. Hide disease and poison icons by default, including poison from enemy weapons. Restore the correct art for eligible active spells and item effects in both HUD layouts. Preserve H and I, verify through real gameplay with targeted tests and finish with the mod support review.
+> Read AGENTS.md and carry out Assignment AA from `design_docs/development/handoffs/M3-PLAYTEST-02-AA-STOMACH-ROT-PROMPT.md`. Verify Stomach Rot against pinned DFU in normal gameplay, including daily damage to current HP and unchanged maximum HP. Fix only confirmed discrepancies, keep testing targeted and finish with the mod support review. Leave cure availability and services for M4.
 
-For other assignments, replace Z with the chosen letter in this request.
+For other assignments, replace AA with the chosen letter in this request.
 
-> Review the current repository and handle Assignment Z from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
+> Review the current repository and handle Assignment AA from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
 
 - **Town work.** Keep the independent N, P, P2 and Q results for the crash, arrival, walking and inn return. Use the recorded town, date, camera and hardware for matched comparisons if AE or AH changes shared presentation. Do not overlap measurements.
-- **Shared code.** Preserve the accepted O and S fixes when changing movement. Preserve T’s potion identity and direct drinking, U’s contextual pickup and V’s flight controls. Keep W’s stock loot separate from the equipment selected for X. Preserve Y’s Status (H) and Vitals (I) routes in Z. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
-- **Player decisions.** H always opens the Status messages. Stock disease and poison icons stay hidden, including poison from enemy weapons. Mods may show disclosed conditions. Paid temple treatment and room rentals stay in M4. The default World Map gets outlined location pixels. Preserve these decisions even where older evidence or DFU settings differ.
+- **Shared code.** Preserve the accepted O and S fixes when changing movement. Preserve T’s potion identity and direct drinking, U’s contextual pickup and V’s flight controls. Keep W’s stock loot separate from the equipment selected for X. Preserve Y’s Status (H) and Vitals (I) routes and Z’s condition visibility rules in AA. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
+- **Player decisions.** H always opens the Status messages. Stock disease and poison icons stay hidden, including poison from enemy weapons. Mods may show disclosed conditions. Cure availability (25e), paid temple treatment and room rentals stay in M4. The default World Map gets outlined location pixels. Preserve these decisions even where older evidence or DFU settings differ.
 
 ## Shared rules for every assignment
 
@@ -232,21 +232,23 @@ Use `session/status_info.gd`, `ui/status_view.gd`, `ph_status_cases.gd`, `magic_
 
 [Standalone implementation prompt for Assignment Z](M3-PLAYTEST-02-Z-DISEASE-VISIBILITY-AND-SPELL-ICONS-PROMPT.md)
 
-Ready for review. See [25b · illness and weapon poison](../evidence/M3-PLAYTEST-02-Z-2027-01-01.md#25b-condition-visibility)
+**User confirmed complete on January 1, 2027 EST through `07c251fb`.** See [25b · illness and weapon poison](../evidence/M3-PLAYTEST-02-Z-2027-01-01.md#25b-condition-visibility)
 and [25c · spell and item art](../evidence/M3-PLAYTEST-02-Z-2027-01-01.md#25c-active-art).
-Checkboxes await player acceptance.
 
-- [ ] **25b · Confirmed default, expanded January 1, 2027 EST.** Hide both disease and poison icons on the stock HUD, explicitly including poison from coated enemy weapons. Pinned DFU sets `ShowSpellIcon = false` in `StomachRot.SetProperties` and `PoisonEffect.SetVariantProperties`. Let mods opt disclosed diseases and poisons into the HUD independently. Preserve symptom notices, Status, Vitals, character sheet Health, progression and cure. Never reveal incubation or waiting poison through icons, tooltips, warnings or overflow. Keep protective magic such as Resist Poison eligible for spell art.
-- [ ] **25c · Repair.** Trace the yellow diamonds to their sources. Resolve proper icons for eligible active spells and item effects from actual definitions and approved assets. Use an appropriate fallback for genuinely unavailable art and distinguish expiry highlighting from placeholder art.
+- [x] **25b · Confirmed default, expanded January 1, 2027 EST.** Hide both disease and poison icons on the stock HUD, explicitly including poison from coated enemy weapons. Pinned DFU sets `ShowSpellIcon = false` in `StomachRot.SetProperties` and `PoisonEffect.SetVariantProperties`. Let mods opt disclosed diseases and poisons into the HUD independently. Preserve symptom notices, Status, Vitals, character sheet Health, progression and cure. Never reveal incubation or waiting poison through icons, tooltips, warnings or overflow. Keep protective magic such as Resist Poison eligible for spell art.
+- [x] **25c · Repair.** Trace the yellow diamonds to their sources. Resolve proper icons for eligible active spells and item effects from actual definitions and approved assets. Use an appropriate fallback for genuinely unavailable art and distinguish expiry highlighting from placeholder art.
 
 **Trace and check.** Follow `magic/conditions.gd::disclosed_effects` (including empty icon keys), `char/vitals_view.gd` and `ui/gameplay_hud.gd`. Compare DFU `HUDActiveSpells` and [existing icon evidence](../evidence/IMP-058-DELIVERY-2026-12-28.md). Extend `ph_hud_cases.gd` and `magic_seven_cases.gd` with a real cast, mixed effects, opt-in disease, missing/overridden icon, overflow, expiry, cure and restore. Check both HUD layouts and Y’s routing independently. Keep visuals separate from live effect lifetime.
 
-## AA Stomach Rot and available cures
+<a id="aa-stomach-rot-and-available-cures"></a>
 
-- [ ] **25d · Verify.** The player saw current HP fall without losing maximum HP. DFU `DiseaseEffect.cs` calls `DecreaseHealth` for HEA. The stock `disease-stomach-rot` profile in `main_project/content/magic/condition_profiles.json` specifies a 1–5 health roll. Check the actual current and maximum pools before and after a controlled day boundary, across rest or travel, after restore and after cure. If current-health damage matches, record that outcome and leave maximum HP alone.
-- [ ] **25e · Audit and repair existing paths.** For disease and poison separately, identify a genuinely obtainable stock cure, if any, then acquire and use it from the normal interface. Check resolved spells, consumables, targeting, failure, consumption and next scheduled tick. A registered `magic.condition-cure-disease` or `magic.condition-cure-poison` effect alone proves no player access. Document a short route or the precise missing provider.
+## AA Stomach Rot
 
-Use [disease evidence](../evidence/DISEASE-STATUS-2026-12-19.md), [condition rules](../MAGIC_CONDITIONS_CONTRACT.md), `condition_disease_cases.gd`, `disease_profile_cases.gd` and `magic_conditions_cases.gd`. Verify cure stops future harm without silently refunding prior damage. Report absent content separately. **Paid temple disease treatment stays in M4** under [IMP-046](../tasks/IMP-046.md). Do not add a free cure or assume temple poison treatment.
+[Standalone implementation prompt for Assignment AA](M3-PLAYTEST-02-AA-STOMACH-ROT-PROMPT.md)
+
+- [x] **25d · Verified against pinned DFU, awaiting player review.** Current health fell by 4, 4, 1 and 5 across four midnights with maximum HP fixed at 63. The unshielded course included Loiter, a fresh-process restore and a TIME retry. Gameplay unchanged. [Evidence, mod review and player retest](../evidence/M3-PLAYTEST-02-AA-2027-01-01.md)
+
+**25e · Deferred to M4 by user direction on January 1, 2027 EST.** This supersedes the earlier Y and Z handoffs. Skip the disease and poison cure search, acquisition, use and service work. Paid temple treatment remains with [IMP-046](../tasks/IMP-046.md).
 
 ## AB Use Magic Item window
 

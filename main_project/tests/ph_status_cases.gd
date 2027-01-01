@@ -39,6 +39,7 @@ class Factory:
 		var view := preload("res://scripts/ui/status_view.gd").new(); view.set_meta("controlled_replacement",true); return view
 var rot_fr := "Maladie de l'estomac.\n"+"Chaque jour, votre santé diminue légèrement. ".repeat(14)+"Fin du diagnostic."
 const Illness = preload("res://tests/status_illness.gd")
+const Rot = preload("res://tests/stomach_rot_cases.gd")
 
 func install_mod(invalid: bool) -> void:
 	var root: String = host.controller.mods.root
@@ -77,11 +78,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage in ["mod","invalid","factory","loose"]:
 		install_mod(stage == "invalid")
 	if stage.begins_with("icons-"): Illness.install(self)
+	if stage == "rot-package": Rot.install(self)
 	if stage == "weapon-icons" and not preload("res://tests/ph_weapon_poison.gd").install(self): return result()
 	var preparation := Time.get_ticks_usec()
 	host.controller.select_folder(fixture.classic_source)
 	observations.prepare_usec = Time.get_ticks_usec()-preparation
 	if stage == "icons-package": Illness.repair(self)
+	if stage == "rot-package": Rot.repair(self)
 	check("actual complete PH publication",stage != "invalid",host.controller.prepared_content.ok)
 	if stage == "invalid":
 		check("invalid Status data never publishes",true,not host.controller.prepared_content.ok and host.controller.providers.definitions.content_ticket() < 0)
@@ -91,8 +94,11 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		write(_mod_path,JSON.stringify(_valid_mod)); host.controller.mods.rescan(); host.controller.check_content()
 		check("corrected Status data recovers atomically",true,host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok: observations.failure = host.controller.prepared_content; return result()
-	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
-	if stage in ["illness","weapon-icons","item-icons"] or stage.begins_with("icons-"):
+	host.controller.continue_to_menu("save" if stage == "rot-package" else "run"); host.render(); shell.synchronize_startup()
+	if stage in ["rot-reader","rot-compatible"]:
+		await Rot.new().read_save(self)
+		return result()
+	if stage in ["illness","weapon-icons","item-icons"] or stage.begins_with("icons-") or stage.begins_with("rot-"):
 		host.set_physics_process(false)
 		# Physics catch-up can finish before the title's first visible frame.
 		for i in 5: await host.get_tree().process_frame
@@ -108,6 +114,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	# The isolated rendered window can start in the background.
 	shell.focus_changed(true)
 	await host.get_tree().process_frame
+	if stage.begins_with("rot-"):
+		await Rot.new().run(self)
+		return result()
 	if stage == "item-icons":
 		await Illness.item_art(self)
 		await return_title()
