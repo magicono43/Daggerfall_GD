@@ -3,6 +3,16 @@ extends "res://tests/physical_settlement_cases.gd"
 var received := []
 var old_contact := {}
 var old_vital := {}
+var armed: RefCounted
+
+func run(shell: Control, fixture: Dictionary) -> Dictionary:
+	if fixture.get("armed_only",false):
+		armed = load("res://tests/armed_enemy_cases.gd").new()
+	return await super.run(shell,fixture)
+
+func configure_combat_content(controller: RefCounted, root: String, package: Dictionary) -> void:
+	super.configure_combat_content(controller,root,package)
+	if armed != null: armed.configure(self,root)
 
 func complete_player_entry(shell: Control) -> bool:
 	# Recovery retires the failed session. Capture the original binding
@@ -94,6 +104,9 @@ func focused_actor_feedback(shell: Control) -> void:
 func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 	physical = core.physical
 	core.enemies.placement.assembly = contact_course
+	if armed != null:
+		await armed.exercise(self,shell)
+		return terminal(fixture)
 	if fixture.get("cleave_only",false):
 		await preload("res://tests/melee_contact_checks.gd").new().run(self,shell)
 		return terminal(fixture)

@@ -1,3 +1,11 @@
+**2027-01-01 · [Playtest X](evidence/M3-PLAYTEST-02-X-2027-01-01.md).**
+`attack_sources` keeps the explicit natural identity at index zero.
+When both hands offer a usable weapon, the layout's right hand precedes
+the left regardless of possession IDs. A single usable weapon retains
+its own identity. ITEM exposes the choices and current equipment revision.
+NPC selects an offered identity and COMBAT applies the [physical
+policy](PHYSICAL_SETTLEMENT_CONTRACT.md). Player hand selection is unchanged.
+
 **PH-14 / PH-22, 2026-12-22.** The [item display checks](evidence/PH-22-PRESENTATION-POLISH-2026-12-22.md)
 cover the shared hover and Info text. Expand `%wdm` from the physical weapon
 profile and its material adjustment and `%mod` from the signed contribution

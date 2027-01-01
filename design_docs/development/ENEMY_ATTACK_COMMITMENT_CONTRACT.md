@@ -1,3 +1,11 @@
+**2027-01-01 · [Playtest X](evidence/M3-PLAYTEST-02-X-2027-01-01.md).**
+The live NPC provider chooses the first usable weapon in the
+[ITEM projection](ITEM_EQUIPMENT_CONTRACT.md), preferring the right hand
+when both qualify. COMBAT applies [source preference](PHYSICAL_SETTLEMENT_CONTRACT.md)
+at capture. Prospective reach reads do not commit strikes. Each later
+marker rechecks the captured source and contact independently. The
+controlled selector described in the original increment is historical.
+
 **PH-08 / PH-16, 2026-12-20.** [Additional sequences](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md)
 use the existing COMBAT cursor. Centaur secondary commits on displayed
 slots 5 and 10 of 14. Warlord tertiary commits on 2 and 8 of 10. The

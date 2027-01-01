@@ -2,7 +2,7 @@
 
 **Open · Updated January 1, 2027 EST.** These 24 assignments cover the player’s 19 numbered observations (19–37). P2 follows up on report 31. Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
 
-**W awaits player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a` and V through `4633ea01` on January 1, 2027 EST.
+**X awaits player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a`, V through `4633ea01` and W through `c28c1c68` on January 1, 2027 EST.
 
 ## Assignment queue
 
@@ -20,8 +20,8 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 | Complete | High | [T · Potion identity and remote use](#t-potion-identity-and-remote-use) | 21a | [Accepted potion identity and direct drinking](../evidence/M3-PLAYTEST-02-T-2026-12-31.md#user-acceptance) |
 | Complete | High | [U · Contextual loot actions](#u-contextual-loot-actions) | 22 | [Accepted pickup, gear and Use](../evidence/M3-PLAYTEST-02-U-2026-12-31.md#user-acceptance) |
 | Complete | High | [V · Levitation controls](#v-levitation-controls) | 21b | [Accepted pitch, Float bindings and posture fixes](../evidence/M3-PLAYTEST-02-V-2027-01-01.md#user-acceptance) |
-| Player review | Check | [W · Potion loot odds](#w-potion-loot-odds) | 21c | [Stock rates, corpse checks and retest](../evidence/M3-PLAYTEST-02-W-2027-01-01.md) |
-| Open | High | [X · Armed enemy damage](#x-armed-enemy-damage) | 26 | Check regular orcs and the shared weapon attack path. |
+| Complete | Check | [W · Potion loot odds](#w-potion-loot-odds) | 21c | [Accepted stock rates and corpse checks](../evidence/M3-PLAYTEST-02-W-2027-01-01.md#user-acceptance) |
+| Player review | High | [X · Armed enemy damage](#x-armed-enemy-damage) | 26 | [Per-strike HP and shared hand selection](../evidence/M3-PLAYTEST-02-X-2027-01-01.md) |
 | Open | High | [Y · Status always opens the messages](#y-status-always-opens-the-messages) | 25a | Make H consistent with or without disclosed effects. |
 | Open | High | [Z · Disease visibility and spell icons](#z-disease-visibility-and-spell-icons) | 25b, 25c | Hide diseases by default and show meaningful spell art. |
 | Open | High | [AA · Stomach Rot and available cures](#aa-stomach-rot-and-available-cures) | 25d, 25e | Verify the health rule and real player access to cures. |
@@ -37,16 +37,16 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 
 ## How to assign the work
 
-For W, use this request.
+For X, use this request.
 
-> Read AGENTS.md and carry out Assignment W from `design_docs/development/handoffs/M3-PLAYTEST-02-W-POTION-LOOT-ODDS-PROMPT.md`. Audit potion drops on PH humans and imps against pinned DFU, verify the odds and actual corpse contents, and fix only confirmed discrepancies. Follow the targeted testing policy and finish with the mod support review.
+> Read AGENTS.md and carry out Assignment X from `design_docs/development/handoffs/M3-PLAYTEST-02-X-ARMED-ENEMY-DAMAGE-PROMPT.md`. Investigate regular Orc damage and the shared armed enemy attack path. Verify each strike against actual HP loss, fix confirmed defects, follow the targeted testing policy and finish with the mod support review.
 
-For other assignments, replace W with the chosen letter in this request.
+For other assignments, replace X with the chosen letter in this request.
 
-> Review the current repository and handle Assignment W from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
+> Review the current repository and handle Assignment X from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
 
 - **Town work.** Keep the independent N, P, P2 and Q results for the crash, arrival, walking and inn return. Use the recorded town, date, camera and hardware for matched comparisons if AE or AH changes shared presentation. Do not overlap measurements.
-- **Shared code.** Preserve the accepted O and S fixes when changing movement. Preserve T’s potion identity and direct drinking, U’s contextual pickup and V’s flight controls. Exclude guaranteed potion fixtures from W’s stock counts. Coordinate Y and Z on Status and HUD access. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
+- **Shared code.** Preserve the accepted O and S fixes when changing movement. Preserve T’s potion identity and direct drinking, U’s contextual pickup and V’s flight controls. Keep W’s stock loot separate from the equipment selected for X. Coordinate Y and Z on Status and HUD access. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
 - **Player decisions.** H always opens the Status messages. Stock disease icons stay hidden and mods may show disclosed ones. Paid temple treatment and room rentals stay in M4. The default World Map gets outlined location pixels. Preserve these decisions even where older evidence or DFU settings differ.
 
 ## Shared rules for every assignment
@@ -196,14 +196,21 @@ WORLD block decoding, CHAR archetype work and ITEM validation scans.
 
 [Standalone implementation prompt for Assignment W](M3-PLAYTEST-02-W-POTION-LOOT-ODDS-PROMPT.md)
 
-[Audit and player retest](../evidence/M3-PLAYTEST-02-W-2027-01-01.md) · **Player acceptance pending.** Imps and keyed humans each have one 3% chance for one dose. Stock rates unchanged.
+[Audit and player retest](../evidence/M3-PLAYTEST-02-W-2027-01-01.md#user-acceptance) · **User confirmed complete on January 1, 2027 EST through `c28c1c68`.** Imps and keyed humans each have one 3% chance for one dose. Stock rates unchanged.
 The player accepted the [inventory bottle correction](../evidence/M3-PLAYTEST-02-W-2027-01-01.md#inventory-bottle-follow-up) separately.
 
-- [ ] **21c · Audit.** Two humans and one imp in one PH run had potions. Identify the actual enemy loot keys and distinguish carried equipment, guaranteed items, generated treasure and extra rolls. Compare DFU eligibility and per-roll odds with the resolved stock tables, including whether an imp can drop a potion at all.
+- [x] **21c · Audit.** Two humans and one imp in one PH run had potions. Identify the actual enemy loot keys and distinguish carried equipment, guaranteed items, generated treasure and extra rolls. Compare DFU eligibility and per-roll odds with the resolved stock tables, including whether an imp can drop a potion at all.
 
 **Trace and check.** Use `item/loot_assignment.gd`, `data/magic_loot.gd`, `rule/loot_formulas.gd`, `ph_population_loot_cases.gd`, `ph_loot_samples.gd` and `loot_assignment_cases.gd`. Report expected chance per enemy and doses conditional on a drop, with a bounded matched-seed check and a real corpse inspection. Check duplicate generation on revisit/load and a table override. Preserve deterministic draw order. Three finds alone justify no rate reduction.
 
 ## X Armed enemy damage
+
+[Standalone implementation prompt for Assignment X](M3-PLAYTEST-02-X-ARMED-ENEMY-DAMAGE-PROMPT.md)
+
+**January 1 · Player review pending.** [Evidence and limits](../evidence/M3-PLAYTEST-02-X-2027-01-01.md) · [Short retest](../evidence/M3-PLAYTEST-02-X-2027-01-01.md#player-retest).
+The regular Orc dealt 11 and 18 HP 200 ms apart in one animation. Each
+marker used only the sword. Fixed the shared right-hand choice for two
+usable weapons. Balance stays unchanged.
 
 - [ ] **26 · Investigate.** Stage a regular orc against a fixed defender. Compare the same orc with no weapon, a weaker one and a stronger one, another weapon user and a natural-only control. Trace the shared path for all eligible enemy families. Record the exact type, weapon, stats, difficulty, target armor, hit and applied HP change.
 

@@ -17,6 +17,7 @@ param(
     [switch]$PoolsOnly,
     [switch]$FeedbackOnly,
     [switch]$CleaveOnly,
+    [switch]$ArmedOnly,
     [ValidateRange(30,600)][int]$TimeoutSeconds = 300
 )
 # Direct focused entry: does not run verification before opening the review.
@@ -29,6 +30,7 @@ if (!$Transient -and !$ImpactTransient) {
 if ($Feedback -or $ModSupport -or $NativeRoom -or $NativeCompletion -or $WalkingRoom -or $SmokeTest -or $DefeatSmokeTest) { throw 'Historical course switches cannot be combined with current lifetime qualification.' }
 if ($Transient -and $ImpactTransient) { throw 'Select one focused owner course.' }
 if ($PoolsOnly -and !$Transient) { throw '-PoolsOnly requires -Transient.' }
+if ($ArmedOnly -and (!$Transient -or $PoolsOnly -or $CleaveOnly -or $FeedbackOnly)) { throw '-ArmedOnly requires -Transient alone.' }
 if ($CleaveOnly -and (!$Transient -or $PoolsOnly -or $FeedbackOnly)) { throw '-CleaveOnly requires -Transient alone.' }
 if ($FeedbackOnly -and (!$Transient -or $PoolsOnly)) { throw '-FeedbackOnly requires -Transient without -PoolsOnly.' }
 if ($ImpactDeath -and !$ImpactTransient) { throw '-ImpactDeath requires -ImpactTransient.' }
@@ -59,6 +61,7 @@ if($Transient){$fixture.fixture='combat-transient-v1';$fixture.interactive_revie
 $fixture.transient_pools=[bool]$PoolsOnly
 $fixture.combat_feedback_only=[bool]$FeedbackOnly
 $fixture.cleave_only=[bool]$CleaveOnly
+$fixture.armed_only=[bool]$ArmedOnly
 if($ImpactTransient){$fixture.mode='ground-review';$fixture.fixture='impact-transient-v1';$fixture.interactive_review=$false;$fixture.prevent_crush=(!$ImpactDeath)}
 if($ModSupport){$fixture.fixture='combat-mod-support-v1'}
 if($NativeRoom){$fixture.mode='physical-settlement';$fixture.fixture='native-room-v1'}
@@ -130,6 +133,7 @@ if ($checkedErrors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certi
 $resultPath = Join-Path $run 'result.json'
 if (Test-Path -LiteralPath $resultPath) {
     $result = Get-Content -LiteralPath $resultPath -Raw | ConvertFrom-Json
+    if($ArmedOnly -and (!$result.observations.armed_completed -or ($Headless -ne ($result.display -eq 'headless')))){throw "Incomplete armed enemy review: $run"}
     if($CleaveOnly -and (!$result.observations.cleave_completed -or ($Headless -ne ($result.display -eq 'headless')))){throw "Incomplete cleave review: $run"}
     if (!$result.ok) { throw "Physical encounter checks failed: $run" }
     if($NativeCompletion -and $result.observations.optional_observer_failures -ne 5){throw "Observer errors were not independently diagnosed: $run"}

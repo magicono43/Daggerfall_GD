@@ -116,11 +116,17 @@ reducer. See [numeric stages](PHYSICAL_NUMERIC_FOUNDATION.md). COMBAT alone obta
 owned `combat` randomness and retains each assigned draw. Querying diagnostics,
 changing visuals, and cue failure consume no gameplay draws.
 
-Enemy source preference runs before NPC/MOVE captures its intent. The DATA policy
+Enemy source preference runs before NPC/MOVE captures its intent. As clarified
+by [playtest X](evidence/M3-PLAYTEST-02-X-2027-01-01.md), ITEM offers natural
+first, then usable equipped weapons with the layout's right hand first.
+The stock NPC selector takes the first offered weapon when present. A lone
+usable weapon remains eligible in either hand. Neither allocation order nor
+carried loot chooses the hand. The DATA policy
 field `source_preference` selects `stronger-average` (stock and legacy omission),
-`weapon`, or `natural`. Stock compares integer averages of the selected weapon
-and first active natural slot, choosing natural only when strictly greater;
-ties keep the weapon. `weapon` retains the selected weapon even when weaker;
+`weapon`, or `natural`. Stock compares truncated base averages of the selected
+weapon and natural slot one before modifiers. Only an active slot one with
+a strictly greater average displaces the weapon. Later active slots cannot
+stand in for it. `weapon` retains the selected weapon even when weaker.
 `natural` selects active natural components even when weaker, retaining the
 weapon if no first natural component is active. All input validation, component
 ordering and source capture still apply. Material rejection never selects a

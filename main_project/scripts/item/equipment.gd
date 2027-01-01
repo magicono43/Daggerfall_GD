@@ -99,7 +99,19 @@ func attack_sources(scope: String, actor: String) -> Dictionary:
 		if not read.ok: return read
 		if read.record.kind != "weapon" or (read.record.state.summoned and a.utility.expired(read.record)): continue
 		if read.record.condition <= 0: continue
-		sources.append({"kind":"weapon","id":slot.id.duplicate(true),"equipment_revision":state.revision})
+		var weapon := {"kind":"weapon","id":slot.id.duplicate(true),"equipment_revision":state.revision}
+		# NPC melee selects the first weapon. Keep natural at zero and use
+		# the layout's hand, independent of allocation order or slot names.
+		if sources.size() > 1:
+			var layout: Dictionary = _profiles.get(state.layout,{})
+			if layout.is_empty():
+				var resolved := definition(state.layout)
+				if not resolved.ok: return resolved
+				layout = resolved.value
+			if layout.slots[slot.slot].hand == "right":
+				sources.insert(1,weapon)
+				continue
+		sources.append(weapon)
 	return {"ok":true,"sources":sources,"revision":state.revision}
 ## An airborne source can be absent. Never address the newly equipped weapon.
 ## A still-equipped original uses its current condition revision for mutation.

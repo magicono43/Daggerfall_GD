@@ -1010,6 +1010,7 @@ func run_fixture() -> void:
 			if fixture.get("stage") in ["human","rear-hit","shots","moving-shots","archer-pursuit","strafe"]: script = "res://tests/ph_human_combat_cases.gd"
 			if fixture.get("stage") == "voices": script = "res://tests/ph_enemy_voice_cases.gd"
 			if fixture.get("stage") == "combo": script = "res://tests/ph_combo_cases.gd"
+			if str(fixture.get("stage","")).begins_with("orc-") and fixture.stage != "orc-doors": script = "res://tests/ph_orc_damage.gd"
 			if fixture.get("stage") == "doors": script = "res://tests/ph_population_door_cases.gd"
 			if fixture.get("stage") in ["flight","flight-doors","flight-writer"]: script = "res://tests/ph_population_flight_cases.gd"
 			if fixture.get("stage") in ["flight-mod","flight-mod-reader","flight-definitions"]: script = "res://tests/ph_population_flight_mod_cases.gd"
