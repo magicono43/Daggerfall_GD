@@ -18,6 +18,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host.controller.select_folder(classic_root)
 	observations.prepare_usec = Time.get_ticks_usec()-started
 	if stage == "alchemy" and not Alchemy.recover(self): return result()
+	if stage == "direct-loose" and not Direct.repair(self): return result()
 	check("Treasure full composition publishes",true,host.controller.prepared_content.get("ok",false))
 	if not host.controller.prepared_content.get("ok",false): observations.failure = host.controller.prepared_content; return result()
 	host.controller.continue_to_menu("save"); host.render(); shell.synchronize_startup()

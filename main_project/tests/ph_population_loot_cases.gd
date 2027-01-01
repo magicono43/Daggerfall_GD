@@ -380,7 +380,15 @@ func click_loot_control(ui: RefCounted, id: String) -> bool:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT; event.pressed = pressed
 		event.position = point; event.global_position = point
-		host.get_viewport().push_input(event,true); await frames(2)
+		var start := Time.get_ticks_usec()
+		host.get_viewport().push_input(event,true)
+		if not pressed and observations.has("gold_cost") and not observations.gold_cost.has("release_render_us"):
+			var handled := Time.get_ticks_usec()
+			shell.render()
+			observations.gold_cost.release_render_us = Time.get_ticks_usec()-start
+			observations.gold_cost.input_us = handled-start
+			observations.gold_cost.refresh_us = observations.gold_cost.release_render_us-observations.gold_cost.input_us
+		await frames(2)
 	shell.render(); await frames(2)
 	return true
 
@@ -406,11 +414,21 @@ func equip_from_remains(ui: RefCounted, item: Dictionary) -> void:
 	check("direct equip removes only that weapon",expected,possessions(corpse_contents(subject).entries))
 	if not result().ok: return
 	if DisplayServer.get_name() != "headless": await capture(host,"thief-direct-equip")
-	if not await click_loot_control(ui,"mode-remove"): return
-	check("Remove still available","remove",ui.mode)
-	if ui.mode != "remove": return
+	var gold_mode := "remove" if OS.get_environment("PH_GOLD_CONTROL") == "remove" else "equip"
+	if not await click_loot_control(ui,"mode-"+gold_mode): return
+	check("Gold mode selected",gold_mode,ui.mode)
 	await take_gold(ui)
 	if not result().ok: return
+	if gold_mode == "equip":
+		var arrows: Array = corpse_contents(subject).entries.filter(func(row): return row.stack_type == "arrow")
+		check("Mixed corpse includes arrows",true,not arrows.is_empty())
+		if arrows.is_empty(): return
+		var stack: Dictionary = arrows[0]
+		var before: int = core.items.collections._serial
+		var gear: Dictionary = ui._equipment.duplicate(true)
+		if not await click_loot_control(ui,"item-remote-stack-"+stack.id.number): return
+		check("Equip takes mixed arrows without displacing weapon",["Took %d." % stack.quantity,gear,before+1,false],[ui.notice,ui._equipment,core.items.collections._serial,corpse_contents(subject).entries.any(func(row): return row.id == stack.id)])
+	if not await click_loot_control(ui,"mode-remove"): return
 	await deplete(ui)
 	check("taking remaining items updates corpse emptiness",true,core.corpses.projection(ui.context.session,subject).empty)
 	check("taking remaining items preserves equipped weapon",true,core.items.inspect(ui.context.session,item.id).record.state.equipped)
@@ -437,8 +455,29 @@ func take_gold(ui: RefCounted) -> void:
 	if coins.size() != 1: return
 	var coin: Dictionary = coins[0]
 	var purse: int = Currency.snapshot(ui).quantity
-	ui.buttons["item-remote-"+coin.id.category+"-"+coin.id.number].pressed.emit()
-	shell.render(); await frames(2)
+	var key: String = "item-remote-"+coin.id.category+"-"+coin.id.number
+	var mode: String = ui.mode
+	var art: RefCounted = host.controller.providers.inventory_art
+	var serial: int = core.items.collections._serial
+	var worn: Dictionary = ui._equipment.duplicate(true)
+	var stale: Dictionary = ui._capture(coin,ui.context.remote)
+	var cues := [art.pickup_submissions,art.equip_submissions]
+	if OS.get_environment("PH_GOLD_COST") == "1":
+		var epoch: int = ui._generation
+		await frames(10)
+		var samples := []
+		for i in 24:
+			var start := Time.get_ticks_usec()
+			ui.set_mode("remove" if i%2 == 0 else "equip")
+			samples.append(Time.get_ticks_usec()-start)
+		ui.set_mode(mode)
+		observations.gold_cost = {"mode_us":samples,"idle_builds":ui._generation-epoch,"buttons":ui.buttons.size(),"rows":expected.size(),"pack":core.items.collections._records(ui.context.inventory).size()}
+		check("No idle or mode builds",epoch,ui._generation)
+	if not await click_loot_control(ui,key): return
+	observations.gold_action = [mode,ui.notice,ui.feedback,art.pickup_submissions-cues[0],core.items.collections._serial-serial]
+	check("Gold feedback and one transfer",[mode,"Took %d." % coin.quantity,"",1,1],observations.gold_action)
+	check("Retired control","stale_ui",ui.activate(stale).kind)
+	check("Gold refresh preserves gear and mode",[mode,worn,false,cues[0]+1,cues[1],serial+1],[ui.mode,ui._equipment,ui.buttons.has(key),art.pickup_submissions,art.equip_submissions,core.items.collections._serial])
 	observations.gold = [purse,coin.quantity,Currency.snapshot(ui).quantity]
 	check("gold adds exactly once",purse+coin.quantity,observations.gold[2])
 	expected.erase(coin.id.category+"/"+coin.id.number)

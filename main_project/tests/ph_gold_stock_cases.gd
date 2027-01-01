@@ -1,4 +1,5 @@
 extends "res://tests/ph_gold_cases.gd"
+const Currency = preload("res://scripts/ui/inventory_currency.gd")
 ## Stock DFU-style presentation over the same physical ITEM records and leases.
 func result() -> Dictionary:
 	var value := super.result(); value.fixture = "ph-gold-stock-v1"; return value
@@ -110,14 +111,27 @@ func loot_mode_and_details() -> void:
 	check("Loot Remove renders selected skin",true,remove.get_parent().get_children().any(func(n): return n is TextureRect and n.position == remove.position and n.texture is AtlasTexture and n.texture.atlas == selected))
 	await stock_capture("loot-remove-default")
 	var coin: Dictionary = coin_entries(pile.container)[0]
+	await contextual_gold(view,coin,pile.container)
+	if not result().ok: return
+	coin = coin_entries(pile.container)[0]
+	await pointer_button("mode-equip")
 	await hover_loot_button("item-remote-stack-"+coin.id.number)
-	view.open_quantity(view._capture(coin,view.context.remote)); shell.render(); await frames(2)
+	var ctrl := InputEventKey.new()
+	ctrl.keycode = KEY_CTRL; ctrl.physical_keycode = KEY_CTRL; ctrl.pressed = true
+	Input.parse_input_event(ctrl); await frames(2)
+	await pointer_button("item-remote-stack-"+coin.id.number)
+	ctrl = ctrl.duplicate(); ctrl.pressed = false
+	Input.parse_input_event(ctrl); await frames(2)
+	check("Ctrl-click opens transfer with Fit",["transfer",true],[view.quantity_draft.get("quantity_action"),view.buttons.has("fitting")])
+	if not result().ok: return
 	check("Loot partial gold pickup succeeds",true,view.submit_quantity(1).ok)
 	shell.render(); await frames(2)
 	var remaining: Dictionary = coin_entries(pile.container)[0]
+	check("Exact pickup leaves three",["equip",3,147],[view.mode,remaining.quantity,Currency.snapshot(view).quantity])
 	check("Loot gold retains current item details",preload("res://scripts/ui/inventory_info.gd").describe(view,remaining,true),view._pane_nodes["hover-details"].text)
 	check("Loot gold does not publish hover status",true,view.world_transfer_notice.is_empty())
 	await stock_capture("loot-gold-info-after-take")
+	await pointer_button("mode-remove")
 	await hover_loot_button("item-remote-item-"+gear.id.number)
 	await pointer_button("item-remote-item-"+gear.id.number)
 	check("Loot ordinary weapon enters carried collection",true,core.items.collections._records(view.context.inventory).any(func(r): return r.id == gear.id))
@@ -141,6 +155,103 @@ func loot_mode_and_details() -> void:
 		[equipped.state.equipped,equipped.custody.container,view.active(),core.items.collections._records(pile.container)])
 	await close_inventory_gold()
 	check("Loot empty pile releases normally",true,core.world.piles.records.is_empty())
+
+func contextual_gold(view: RefCounted, coin: Dictionary, container: Dictionary) -> void:
+	var id: String = "item-remote-stack-"+coin.id.number
+	var items: RefCounted = core.items
+	var art: RefCounted = host.controller.providers.inventory_art
+	var owner: Object = view.requester.get_ref()
+	var worn: Dictionary = view._equipment.duplicate(true)
+	var purse: Dictionary = Currency.snapshot(view)
+	var serial: int = items.collections._serial
+	var cues := [art.pickup_submissions,art.equip_submissions]
+	for action: String in ["info","use"]:
+		await pointer_button("mode-"+action)
+		await pointer_button(id)
+		observations["coin_"+action] = view.feedback
+		check("Coin "+action+" is informative",true,not view.feedback.is_empty())
+		if view.feedback.is_empty(): return
+		if action == "info":
+			check("Coin Info disclosure",preload("res://scripts/ui/inventory_info.gd").describe(view,coin),view.feedback)
+			await stock_capture("loot-coin-info")
+		await pointer_button("notice/dismiss")
+		check("Dismiss "+action+" returns to grid",[action,"",true],[view.mode,view.feedback,view.buttons[id].has_focus()])
+	await pointer_button("mode-equip")
+	await quantity_input_checks(coin,true)
+	if not result().ok: return
+	for ctrl in [false,true]:
+		var point: Vector2 = view.buttons[id].get_global_rect().get_center()
+		for down in [true,false]:
+			var event := InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_RIGHT; event.ctrl_pressed = ctrl; event.pressed = down
+			event.position = point; event.global_position = point
+			host.get_viewport().push_input(event,true); await frames(3)
+		check("Stack shortcut moves, ctrl="+str(ctrl),"transfer",view.quantity_draft.get("quantity_action"))
+		if not result().ok: return
+		await pointer_button("cancel")
+	var cap: Dictionary = items.capacity.projection(owner,view.context,view.context.inventory)
+	var ballast: Dictionary = items.collections._records(view.context.inventory).filter(func(r): return r.quantity == 1 and r.kind != "money")[0]
+	var live: Dictionary = items._possessions[items._id_key(ballast.id)]
+	var previous: int = live.weight_nanokg
+	live.weight_nanokg += (cap.capacity-cap.load)*int(cap.accounting.quantum_nanokg)
+	items.capacity._loads.clear()
+	await pointer_button(id)
+	check("Whole Take refused",["You cannot carry any more.",true],[view.feedback,view.quantity_draft.is_empty()])
+	await stock_capture("loot-coin-full")
+	live.weight_nanokg = previous
+	items.capacity._loads.clear()
+	if not view.feedback.is_empty(): await pointer_button("notice/dismiss")
+	check("Inspect, unsupported Use, cancel and capacity leave custody intact",[purse,[coin],serial,cues[0],cues[1],worn],[Currency.snapshot(view),coin_entries(container),items.collections._serial,art.pickup_submissions,art.equip_submissions,view._equipment])
+	if not result().ok: return
+	await hover_loot_button(id)
+	await stock_capture("loot-equip-before")
+	var stale: Dictionary = view._capture(coin,view.context.remote)
+	var clicks: int = host.controller.providers.creation_art.click_submissions
+	await pointer_button(id)
+	var voice: Dictionary = shell.local_audio.voices.get("inventory-coins-"+str(art.pickup_submissions),{})
+	observations.coin_playback = [voice.get("started",false),not voice.is_empty() and voice.node.playing]
+	var after: Dictionary = Currency.snapshot(view)
+	var final_load: Dictionary = items.capacity.projection(owner,view.context,view.context.inventory)
+	check("Old row cannot repeat","stale_ui",view.activate(stale).kind)
+	check("Four merge into same ID, exact weight and value",[150,1,purse.records[0].id,4,10000000,10000000],
+		[after.quantity,after.records.size(),after.records[0].id,(after.quantity-purse.quantity)*coin.money.value,after.weight-purse.weight,(final_load.load-cap.load)*int(cap.accounting.quantum_nanokg)])
+	check("Committed once, one click and one pickup",[serial+1,clicks+1,cues[0]+1,cues[1],worn],[items.collections._serial,host.controller.providers.creation_art.click_submissions,art.pickup_submissions,art.equip_submissions,view._equipment])
+	check("Refreshed Equip pane",["equip","Took 4.","",[],false,true,true],[view.mode,view.notice,view.feedback,coin_entries(container),view.buttons.has(id),view.selection.is_empty(),view.buttons["filter-equipment"].has_focus()])
+	await stock_capture("loot-equip-after")
+	# Exercise explicit Fit with space for two, then All in the alternate
+	# layout. Only this disposable view's accent changes to select that skin.
+	await pointer_button("gold")
+	check("Stage four for Fit",true,view.submit_quantity(4).ok)
+	shell.render(); await frames(3)
+	var row: Dictionary = coin_entries(container)[0]
+	live.weight_nanokg += (cap.capacity-cap.load-2)*int(cap.accounting.quantum_nanokg)
+	items.capacity._loads.clear()
+	view.open_quantity(view._capture(row,view.context.remote)); shell.render(); await frames(3)
+	await pointer_button("fitting")
+	live.weight_nanokg = previous
+	items.capacity._loads.clear()
+	check("Explicit Fit reports two moved and two left",[148,2,"Took 2; 2 remain."],[Currency.snapshot(view).quantity,coin_entries(container)[0].quantity,view.feedback])
+	if not result().ok: return
+	await pointer_button("notice/dismiss")
+	var accent: String = view._presentation.accent
+	view._presentation.accent = "ffffcc"
+	shell.render(); await frames(3)
+	row = coin_entries(container)[0]
+	view.buttons["item-remote-stack-"+row.id.number].grab_focus()
+	await frames(3)
+	await pointer_button("quantity")
+	check("Alternate layout quantity moves",[false,"transfer"],[view._classic,view.quantity_draft.get("quantity_action")])
+	if not result().ok: return
+	await pointer_button("all")
+	check("Explicit All collects the last two",[150,[],"equip"],[Currency.snapshot(view).quantity,coin_entries(container),view.mode])
+	view._presentation.accent = accent
+	shell.render(); await frames(3)
+	# Recreate the original four-coin input for the partial Take and hover checks.
+	await pointer_button("mode-remove")
+	await pointer_button("gold")
+	check("Return four coins",true,view.submit_quantity(4).ok)
+	shell.render(); await frames(3)
+
 func hover_loot_button(id: String) -> void:
 	var button: Button = shell.inventory_view.buttons[id]
 	var motion := InputEventMouseMotion.new(); motion.position = button.get_global_rect().get_center(); motion.global_position = motion.position
@@ -148,7 +259,6 @@ func hover_loot_button(id: String) -> void:
 
 func starting_gold_focus() -> void:
 	var view: RefCounted = shell.inventory_view
-	var Currency = preload("res://scripts/ui/inventory_currency.gd")
 	key(KEY_B,true); await frames(2); key(KEY_B,false); shell.render(); await frames(2)
 	check("Kit fresh primary coins",150,Currency.snapshot(view).quantity)
 	check("Kit retains physical coin mass",375000000,Currency.snapshot(view).weight)

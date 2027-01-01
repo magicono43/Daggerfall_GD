@@ -497,8 +497,8 @@ None of these presentation fields changes actual eligibility or preparation.
 
 #### Equipping directly from loot
 
-Select Equip and click a weapon, armor piece or garment in the loot
-grid. In the classic view you can also right-click a single eligible item
+Select Equip and click a weapon, armor piece, garment or wearable
+accessory in the loot grid. In the classic view you can also right-click a single eligible item
 while Remove is selected. Right-click in Equip takes that item without
 wearing it. Both shortcuts keep the current mode. Stacks, Ctrl-right-click
 and other items keep Quantity. Broken or class-prohibited gear that
@@ -506,8 +506,8 @@ fits in your backpack goes there with the usual refusal message.
 Your worn equipment stays in place.
 
 The stock `ordinary` interaction covers treasure, dropped piles and
-corpses. Its `equip_from_loot` list contains `weapon`, `armor` and
-`clothing`. A package declaring `data.world-interaction-v1` can patch
+corpses. Its `equip_from_loot` list contains `weapon`, `armor`,
+`clothing` and `accessory`. A package declaring `data.world-interaction-v1` can patch
 `move.interactions` as below to allow just armor and keep right-click
 for Quantity. A later loose override can replace either field separately.
 
@@ -520,9 +520,26 @@ for Quantity. A later loose override can replace either field separately.
 ]}
 ```
 
-Use an empty list to require taking all items first. Each kind may appear
-once. Shields count as armor. Ammo and coins are outside this list.
-Complete older profiles without the fields retain Take first and Quantity.
+Use an empty gear list to require taking equipment first. Each kind may
+appear once. Shields count as armor. Stock `take_in_equip` separately
+enables ordinary whole-stack pickup for `coin`, `ammo`, `potion`,
+`ingredient`, `drug`, `book`, `recipe`, `map`, `light`, `oil`, `religious`,
+`goods`, `spellbook`, `soul-container` and `slotless_accessory`.
+Coin means a physical denomination. Letters never qualify. The wand's
+`item.construction` profile declares `"special":{"slotless":true}`.
+Only an accessory with that declaration and no mapping for the active
+layout qualifies. A mapped ring always follows gear rules.
+
+For example, patch `ordinary` with `{"take_in_equip":[]}` to keep Take
+first for non-wearables, then use `{"take_in_equip":["coin"]}` in a
+higher-priority loose patch to allow just coins. Each patch replaces
+that list. Omission from a patch preserves the previous value. Omission
+from a complete profile enables no contextual pickups. Ordinary Remove
+still works. The list grants no right-click swap, refusal pickup,
+drinking or other Use permissions. For currency audio patch
+`item.capacity-tender` → `inventory-currency.pickup_sound` or replace
+the stock `inventory.coin.pickup` audio target.
+Complete older profiles without the gear fields retain Take first and Quantity.
 Patch the actual interaction profile if a source selects a custom one.
 The optional `feedback.take_first` and `feedback.equip_full` strings
 control the blocked action and capacity messages. Supply the entire

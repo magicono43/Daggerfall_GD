@@ -746,6 +746,7 @@
         "provider": "builtin.properties-v1",
         "template": "dfu-item-140",
         "type": "accessory",
+        "special": {"slotless": true},
         "identity": "item",
         "materials": [],
         "bodies": [

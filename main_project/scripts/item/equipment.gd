@@ -335,14 +335,23 @@ func _admission(r: Dictionary, record: Dictionary, mapping: Dictionary, traits: 
 	for restriction in mapping.restrictions+mapping.categories[record.category]+mapping.materials[material]:
 		if restriction in traits.restrictions: return failure("career_restriction","Your career does not permit this equipment.")
 	return {"ok":true}
-func execute(owner: Object, r: Dictionary) -> Dictionary:
+func revision_current(actor: String, revision: int) -> bool:
+	return _actors.get(actor,{}).get("revision",0) == revision
+
+func validate_request(r: Dictionary) -> Dictionary:
 	var a: RefCounted = _authority.get_ref()
-	var auth := _context(owner,r)
-	if not auth.ok: return auth
 	for field in r:
 		if field not in ["session","context","request","action","actor","inventory","layout","id","item_revision","equipment_revision","slot","displace","source"]: return failure("invalid_request")
 	if r.has("source") and (r.get("action") != "equip" or not r.source is Dictionary or r.source.size() != 2 or not r.source.get("context") is String or not a.collections._valid_id(r.source.get("inventory"),"container") or r.source.inventory == r.inventory): return failure("invalid_request")
 	if not Data.Paths.valid_id(r.get("request","")) or r.get("action") not in ["equip","unequip"] or not a.collections._valid_id(r.get("id")) or not N.integer(r.get("item_revision"),1,9007199254740991) or not N.integer(r.get("equipment_revision"),0,9007199254740991) or typeof(r.get("displace")) != TYPE_BOOL or not r.get("slot") is String: return failure("invalid_request")
+	return {"ok":true}
+
+func execute(owner: Object, r: Dictionary) -> Dictionary:
+	var a: RefCounted = _authority.get_ref()
+	var auth := _context(owner,r)
+	if not auth.ok: return auth
+	var valid := validate_request(r)
+	if not valid.ok: return valid
 	var key: String = a.operation_key(owner,r)
 	if a.loot.claimed(key) or a._receipts.has(key) or a._generation.has(key) or a.collections._receipts.has(key) or a.money.request_claimed(key) or a.condition.request_claimed(key): return failure("request_conflict")
 	if _receipts.has(key):

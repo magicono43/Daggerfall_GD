@@ -5,6 +5,7 @@ const VERSION := "world-interaction-v1"
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 const MAX_ACTION_METRES := 32.0
 const MAX_SIGHT_METRES := 1024.0
+const PICKUP_TYPES := ["coin","ammo","potion","ingredient","drug","book","recipe","map","light","oil","religious","goods","spellbook","soul-container","slotless_accessory"]
 
 # Size both first-hit rays from the final winners, including added corpse
 # policies. The ray can find a target but never grants access to it.
@@ -58,6 +59,13 @@ func validate_record(id: String, v: Dictionary) -> String:
 			if not source is String or source not in ["corpse","ordinary","owned_storage"] or permissions.has(source):
 				return "Expected unique supported drink_from permissions."
 			permissions[source] = true
+	if v.has("take_in_equip"):
+		fields.append("take_in_equip")
+		if npc or not v.take_in_equip is Array: return "Only container policies can list contextual pickups."
+		var pickups := {}
+		for kind: Variant in v.take_in_equip:
+			if kind not in PICKUP_TYPES or pickups.has(kind): return "Expected unique non-equipment pickup types."
+			pickups[kind] = true
 	if v.has("equip_from_loot"):
 		fields.append("equip_from_loot")
 		if npc or not v.equip_from_loot is Array: return "Only container policies can list direct equipment kinds."

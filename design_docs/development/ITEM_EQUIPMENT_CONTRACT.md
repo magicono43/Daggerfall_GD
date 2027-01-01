@@ -441,6 +441,13 @@ exact receipt under the player context after the source pane closes.
 No equip action is resubmitted. Settled custody and equipped references
 use existing native snapshots.
 
+**2026-12-31 · [Contextual loot](evidence/M3-PLAYTEST-02-U-2026-12-31.md).**
+Resolve the current mode at activation and freeze the effective operation
+for an explicit quantity prompt. Direct slot targeting cannot pick up
+slotless loot. Missing mappings and denied equipment remain gear failures.
+Plain jewelry can carry its equipped flag through contents validation.
+The equipment owner and native join still require actual slot bindings.
+
 Selection/focus/filter/mode/refresh are pure. Committed `[E]` markers and complete
 equipment targets use stable item identity. Selecting a carried row and then an
 empty equipment target in Equip mode requests that explicit slot. Old control

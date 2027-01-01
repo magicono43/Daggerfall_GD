@@ -93,11 +93,11 @@ func pointer_button(id: String) -> void:
 	event = event.duplicate(); event.pressed = false
 	host.get_viewport().push_input(event,true); await frames(3); shell.render(); await frames(2)
 
-func quantity_input_checks(record: Dictionary) -> void:
+func quantity_input_checks(record: Dictionary, remote := false) -> void:
 	var ui: RefCounted = shell.inventory_view
 	var before: Dictionary = core.items._possessions.duplicate(true)
 	for device: String in ["keyboard","controller"]:
-		ui.select(ui._capture(record,ui.context)); ui.buttons.gold.grab_focus()
+		ui.select(ui._capture(record,ui.context.remote if remote else ui.context)); ui.buttons.gold.grab_focus()
 		var event: InputEvent
 		if device == "keyboard":
 			var keyboard := InputEventKey.new(); keyboard.keycode = KEY_MENU; keyboard.pressed = true; event = keyboard
@@ -105,6 +105,7 @@ func quantity_input_checks(record: Dictionary) -> void:
 			var pad := InputEventJoypadButton.new(); pad.button_index = JOY_BUTTON_X; pad.pressed = true; event = pad
 		host.get_viewport().push_input(event); await frames(2); shell.render(); await frames(2)
 		check("G1 simulated "+device+" opens stock quantity",true,not ui.quantity_draft.is_empty())
+		if remote: check("Contextual "+device+" moves instead of splitting","transfer",ui.quantity_draft.get("quantity_action"))
 		check("G1 "+device+" quantity owns editor focus",true,is_instance_valid(ui._quantity) and ui._quantity.has_focus())
 		check("G1 "+device+" quantity holds simulation",false,core.gates.simulation())
 		if device == "keyboard":

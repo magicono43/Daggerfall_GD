@@ -392,9 +392,7 @@ func grid_cell(rows: Control, pane: Dictionary, key: String, entries: Array, ind
 	var control := cell.control
 	if cell.reusable: control.set_meta("inventory_binding",target.request)
 	var current: Callable = view._bind_button(control,grid_key(key,record),func():
-		view.select(target)
-		if view.mode in ["remove","transfer"] and Input.is_key_pressed(KEY_CTRL): view.open_quantity(target)
-		else: view.activate(target),cell if cell.reusable else null,target.has("portable") and not target.remote,record.kind == "map")
+		view.activate_grid(target),cell if cell.reusable else null,target.has("portable") and not target.remote,record.kind == "map")
 	if record.kind in ["light","religious"] and record.state.resources.get("lit",0) == 1:
 		var glow := ColorRect.new()
 		glow.color = Color(0.6,0.5,0,0.5)
@@ -418,7 +416,7 @@ func grid_cell(rows: Control, pane: Dictionary, key: String, entries: Array, ind
 			view.click(); view.select(target)
 			if view.mode == "use" and not target.remote and record.state.enchanted and record.state.resources.has("fuel"):
 				view.activate(target.merged({"use_action":"enchantment"}))
-			elif not event.ctrl_pressed and view.alternate_loot_action(target,record.kind): view.activate(target,-1,false,true)
+			elif not event.ctrl_pressed and view.alternate_loot_action(target): view.activate(target,-1,false,true)
 			else: view.open_quantity(target)
 			control.accept_event())
 	if record.quantity > 1:

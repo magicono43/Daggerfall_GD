@@ -48,6 +48,16 @@ recovery and stale feedback keep their own paths.
 
 ### Direct equipment from loot, 2026-12-20
 
+**2026-12-31 · [Playtest U](evidence/M3-PLAYTEST-02-U-2026-12-31.md).**
+The original policy's optional `take_in_equip` selects ordinary pickup
+before gear admission. Check the current coin denomination or declared
+item kind and require explicit slotless intent for unmapped accessories.
+Keep the original binding through access and the final ITEM fence.
+Report the delivered stack quantity and destination even when a merge
+retires its source ID. Release the exact transfer receipt after handoff.
+The pickup cue follows commitment once, including pending acknowledgement.
+Pause retries delivery alone. This adds no SAVE data or drinking rights.
+
 The [equipment follow-up](evidence/PH-LOOT-EQUIP-2026-12-20.md) supersedes
 the earlier Take first rule for listed gear. The original lease's
 `move.interactions` policy supplies optional `equip_from_loot` and

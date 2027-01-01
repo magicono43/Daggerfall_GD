@@ -289,13 +289,27 @@ func refresh() -> void:
 	for key in _scrollers:
 		if is_instance_valid(_scrollers[key]): _scroll[key] = _scrollers[key].scroll_vertical
 	if active(): shell.schedule_render()
-func alternate_loot_action(target: Dictionary, kind: String) -> bool:
-	return _current(target) and mode in ["equip","remove"] and target.remote and target.quantity == 1 and context.has("world_access") and shell.core.interactions.loot_right_click(requester.get_ref(),context.world_access,kind)
+func alternate_loot_action(target: Dictionary) -> bool:
+	return _current(target) and mode in ["equip","remove"] and target.remote and target.quantity == 1 and context.has("world_access") and shell.core.interactions.loot_action(requester.get_ref(),target,true) == "equip"
+
+func _quantity_moves(target: Dictionary) -> bool:
+	if target.destination.is_empty(): return false
+	if mode in ["remove","transfer"]: return true
+	return mode == "equip" and target.remote and context.has("world_access") and shell.core.interactions.loot_action(requester.get_ref(),target) == "take"
+
+func activate_grid(target: Dictionary) -> void:
+	select(target)
+	if Input.is_key_pressed(KEY_CTRL) and (_quantity_moves(target) or mode in ["remove","transfer"]):
+		open_quantity(target)
+	else: activate(target)
 
 func activate(target: Dictionary, quantity := -1, fitting := false, alternate := false) -> Dictionary:
 	if not _current(target): return {"ok":false,"kind":"stale_ui"}
 	if shell.lantern_picker.active() or not feedback.is_empty(): return {"ok":false,"kind":"busy"}
 	if trading: return trade_action(target,quantity)
+	if target.remote and context.has("world_access"):
+		if not shell.core.interactions.loot_selection_current(requester.get_ref(),target): return {"ok":false,"kind":"stale_world_access"}
+		if alternate and not alternate_loot_action(target): return {"ok":false,"kind":"unauthorized_world_request"}
 	if target.has("burn_revision"):
 		var live: Dictionary = shell.core.items.quick_target(target,target.burn_revision,target.burn_serial)
 		if live.is_empty():
@@ -340,6 +354,7 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 		var world_pickup: bool = context.has("world_access") and target.remote
 		var sound_read: Dictionary = shell.core.items.inspect(context.session,target.id)
 		if not sound_read.ok: result = sound_read
+		elif world_pickup and target.quantity != sound_read.record.quantity: result = {"ok":false,"kind":"stale_item"}
 		else:
 			var r: Dictionary = context.duplicate(true)
 			r.erase("remote")
@@ -348,6 +363,9 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 			if target.remote: r.source = {"context":target.context,"inventory":target.inventory.duplicate(true)}
 			if world_pickup:
 				result = shell.core.interactions.equip_loot(owner,context.world_access,r)
+				if result.get("loot_take",false):
+					action = "remove"
+					_pickup_feedback(result,sound_read.record)
 				if result.ok and result.has("equip_refusal"):
 					# Custody committed, but the item was not worn. Refresh both
 					# grids behind the normal refusal dialog without an equip cue.
@@ -358,7 +376,7 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 			else:
 				result = shell.core.items.equipment.execute(owner,r)
 				if result.ok: shell.core.items.equipment.release_delivery(owner,r)
-			if not result.ok and r.action == "equip": equip_record = sound_read.record
+			if not result.ok and action == "equip" and r.action == "equip": equip_record = sound_read.record
 			if r.action == "equip" and sound_read.ok and result.ok and result.get("committed",false) and result.get("kind") != "unchanged" and result.get("equipment_revision",-1) > target.equipment_revision:
 				var sound_id: String = context.session+"/"+context.actor
 				if result.equipment_revision > _sounded.get(sound_id,0):
@@ -414,6 +432,7 @@ func _transfer(target: Dictionary, quantity: int, fitting: bool) -> Dictionary:
 	if not _current(target): return {"ok":false,"kind":"stale_ui"}
 	var destination: Dictionary = context.inventory if target.remote else context.get("remote",{}).get("inventory",{})
 	if target.destination != destination: return {"ok":false,"kind":"stale_world_access"}
+	if target.remote and context.has("world_access") and not shell.core.interactions.loot_selection_current(requester.get_ref(),target): return {"ok":false,"kind":"stale_world_access"}
 	var found: Dictionary = shell.core.items.inspect(target.session,target.id)
 	if not found.ok or found.record.revision != target.item_revision or found.record.custody.get("container") != target.inventory: return {"ok":false,"kind":"stale_item"}
 	if found.record.state.quest and not shell.core.items.quest.movable(found.record,target.remote):
@@ -422,11 +441,15 @@ func _transfer(target: Dictionary, quantity: int, fitting: bool) -> Dictionary:
 		if target.remote or fitting: return {"ok":false,"kind":"no_destination"}
 		return _drop_ground(target,target.quantity if quantity < 0 else quantity)
 	var r := {"session":target.session,"context":target.context,"request":target.request,"action":"transfer_fitting" if fitting else "transfer","id":target.id,"quantity":target.quantity if quantity < 0 else quantity,"destination":target.destination,"mode":"automatic"}
-	var result: Dictionary = shell.core.interactions.transfer(requester.get_ref(),r,target.item_revision) if context.has("world_access") else shell.core.items.collections.execute(requester.get_ref(),r)
-	if result.get("committed",false) and result.ok and target.remote and r.destination == context.inventory and found.record.get("money",{}).get("form") == "coin":
-		shell.host.controller.providers.inventory_art.play_coin_pickup(shell.host,currency_policy().pickup_sound,shell.local_audio,context.session)
+	var result: Dictionary = shell.core.interactions.transfer(requester.get_ref(),r,target.item_revision,target.get("contextual_take",false)) if context.has("world_access") else shell.core.items.collections.execute(requester.get_ref(),r)
+	if target.remote: _pickup_feedback(result,found.record)
 	if not context.has("world_access") and result.ok: shell.core.items.collections.release_delivery(requester.get_ref(),r)
 	return result
+func _pickup_feedback(result: Dictionary, record: Dictionary) -> void:
+	# A missing acquisition acknowledgement leaves custody committed. Pause
+	# only delivers outstanding work and must never replay the pickup.
+	if result.get("committed",false) and record.get("money",{}).get("form") == "coin":
+		shell.host.controller.providers.inventory_art.play_coin_pickup(shell.host,currency_policy().pickup_sound,shell.local_audio,context.session)
 func _drop_ground(target: Dictionary, amount: int) -> Dictionary:
 	var request := {"session":target.session,"context":target.context,"request":target.request,"id":target.id,"quantity":amount}
 	if target.has("coin_profile"):
@@ -570,7 +593,8 @@ func open_quantity(target: Dictionary) -> Dictionary:
 		return {"ok":false,"kind":"unavailable_quantity"}
 	refresh() # Preserve the covered parent's actual scroll position.
 	quantity_draft = target.duplicate(true)
-	quantity_draft["quantity_action"] = "transfer" if mode in ["remove","transfer"] and not target.destination.is_empty() else "split"
+	quantity_draft["quantity_action"] = "transfer" if _quantity_moves(target) else "split"
+	if mode == "equip" and quantity_draft.quantity_action == "transfer": quantity_draft.contextual_take = true
 	if mode == "drop" and not target.remote: quantity_draft.quantity_action = "drop"
 	if trading: quantity_draft.quantity_action = "merchant"
 	var opened: Dictionary = shell.windows.open("inventory-quantity",context.session,{"screen":"inventory.quantity-v1"})
@@ -823,13 +847,21 @@ func render() -> void:
 	if not compatible or art == null or not art.resolve("inventory.frame").ok:
 		_classic = false
 		render_legacy()
+		_retire_remote_selection()
 		return
 	_classic = true
 	_generation += 1
 	buttons.clear(); _scrollers.clear(); _pane_nodes.clear()
 	var skin := Classic.new()
 	skin.render(self)
+	_retire_remote_selection()
 	if active() and trade_panel.is_empty() and feedback.is_empty() and quantity_draft.is_empty(): _mode_context = skin.mode_context
+
+func _retire_remote_selection() -> void:
+	# Both grids rebind a surviving selection by item and inventory. A merged
+	# or taken row must not remain the target of the keyboard quantity action.
+	if context.has("world_access") and selection.get("remote",false) and selection.generation != _generation:
+		selection.clear()
 
 func render_legacy() -> void:
 	_generation += 1
@@ -958,9 +990,7 @@ func _pane(parent: Node, pane: Dictionary, title: String, key: String) -> void:
 			var chosen: int = shell.core.world.trade.quantity(record.id)
 			if chosen>0: caption = "[+"+str(chosen)+"] "+caption
 		var button := _button(rows,"item-"+key+"-"+str(record.id.category)+"-"+record.id.number,caption,func():
-			select(target)
-			if mode in ["remove","transfer"] and Input.is_key_pressed(KEY_CTRL): open_quantity(target)
-			else: activate(target))
+			activate_grid(target))
 		if trading: button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.focus_entered.connect(select.bind(target))
 func render_quantity() -> void:

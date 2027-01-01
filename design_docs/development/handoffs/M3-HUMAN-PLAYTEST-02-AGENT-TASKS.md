@@ -2,7 +2,7 @@
 
 **Open · Updated December 31, 2026 EST.** These 24 assignments cover the player’s 19 numbered observations (19–37). P2 follows up on report 31. Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
 
-**T awaits player acceptance.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e` and S through `0703bbf0` on December 31.
+**U awaits player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31.
 
 ## Assignment queue
 
@@ -17,8 +17,8 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 | Complete | High | [Q · Inn exit and tree pop-in](#q-inn-exit-and-tree-pop-in) | 36 | [Accepted inn return and foliage results](../evidence/M3-PLAYTEST-02-Q-2026-12-31.md#user-acceptance) |
 | Complete | High | [R · Save time and size](#r-save-time-and-size) | 27 | [Accepted investigation and R2–R6 save improvements](../evidence/M3-PLAYTEST-02-R-2026-12-31.md#user-acceptance) |
 | Complete | High | [S · Outdoor water and shorelines](#s-outdoor-water-and-shorelines) | 19 | [Accepted coast and settlement water fixes](../evidence/M3-PLAYTEST-02-S-2026-12-31.md#user-acceptance) |
-| Player retest | High | [T · Potion identity and remote use](#t-potion-identity-and-remote-use) | 21a | [Potion identity and direct drinking checks](../evidence/M3-PLAYTEST-02-T-2026-12-31.md) |
-| Open | High | [U · Contextual loot actions](#u-contextual-loot-actions) | 22 | Let Equip collect gold and route other items by context. |
+| Complete | High | [T · Potion identity and remote use](#t-potion-identity-and-remote-use) | 21a | [Accepted potion identity and direct drinking](../evidence/M3-PLAYTEST-02-T-2026-12-31.md#user-acceptance) |
+| Player review | High | [U · Contextual loot actions](#u-contextual-loot-actions) | 22 | [Checked pickup, gear and Use](../evidence/M3-PLAYTEST-02-U-2026-12-31.md) |
 | Open | High | [V · Levitation controls](#v-levitation-controls) | 21b | Check unwanted ascent and slow directional flight. |
 | Open | Check | [W · Potion loot odds](#w-potion-loot-odds) | 21c | Verify humans and imps before changing drop rates. |
 | Open | High | [X · Armed enemy damage](#x-armed-enemy-damage) | 26 | Check regular orcs and the shared weapon attack path. |
@@ -37,16 +37,16 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 
 ## How to assign the work
 
-For T, use this request.
+For U, use this request.
 
-> Read AGENTS.md and implement Assignment T from `design_docs/development/handoffs/M3-PLAYTEST-02-T-POTION-IDENTITY-AND-REMOTE-USE-PROMPT.md`. Verify potion identity and direct drinking from an archer corpse through normal gameplay. Follow the targeted testing policy, check a separate-process restore and finish with the mod support review.
+> Read AGENTS.md and implement Assignment U from `design_docs/development/handoffs/M3-PLAYTEST-02-U-CONTEXTUAL-LOOT-ACTIONS-PROMPT.md`. Make Equip collect corpse gold just like Remove, verify the other loot actions through normal play, follow the targeted testing policy and finish with the mod support review.
 
-For other assignments, replace T with the chosen letter in this request.
+For other assignments, replace U with the chosen letter in this request.
 
-> Review the current repository and handle Assignment T from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
+> Review the current repository and handle Assignment U from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
 
 - **Town work.** Keep the independent N, P, P2 and Q results for the crash, arrival, walking and inn return. Use the recorded town, date, camera and hardware for matched comparisons if AE or AH changes shared presentation. Do not overlap measurements.
-- **Shared code.** Preserve the accepted O and S fixes when changing movement. Start T before U and AB to settle potion identity and remote use. V can use a known cast independently. Coordinate Y and Z on Status and HUD access. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
+- **Shared code.** Preserve the accepted O and S fixes when changing movement. Preserve T’s potion identity and direct use in U and AB. V can use a known cast independently. Coordinate Y and Z on Status and HUD access. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
 - **Player decisions.** H always opens the Status messages. Stock disease icons stay hidden and mods may show disclosed ones. Paid temple treatment and room rentals stay in M4. The default World Map gets outlined location pixels. Preserve these decisions even where older evidence or DFU settings differ.
 
 ## Shared rules for every assignment
@@ -166,13 +166,17 @@ WORLD block decoding, CHAR archetype work and ITEM validation scans.
 
 [Standalone implementation prompt for Assignment T](M3-PLAYTEST-02-T-POTION-IDENTITY-AND-REMOTE-USE-PROMPT.md)
 
-[Implementation, mod review and player retest](../evidence/M3-PLAYTEST-02-T-2026-12-31.md) · December 31, 2026 EST. Player acceptance pending.
+[Implementation, mod review and player retest](../evidence/M3-PLAYTEST-02-T-2026-12-31.md) · **User confirmed complete on December 31, 2026 EST through `5138a17e`.**
 
 - [x] **21a · Change.** Start with a potion on an archer corpse. Stock ordinary potions should show their proper localized identity without identification and work from an eligible remote inventory. Check found, bought or created and already-held examples, including an existing unknown potion after load. Keep identification rules replaceable. Preserve separate enchanted-item rules, including use while unidentified, and ingredient, recipe and drug behavior.
 
 **Trace and check.** Compare DFU `DaggerfallInventoryWindow` remote selection, `UseItem` and `DrinkPotion` with `item/construction_owner.gd::resolve_use`, `data/alchemy.gd`, `magic/potion_use.gd`, inventory and quick-use eligibility. The remote allowlist and dose policy are separate checks. Follow the [retrieval contract](../WORLD_RETRIEVAL_CONTRACT.md) and `move/world_interaction.gd`. Apply the effect once and consume one dose from its true owner, including the last dose, with correct empty-pile cleanup. Check stale/closed access, reserved or forbidden stock, failed effect, retry, refresh and restore. No free purchases, implicit transfer through a full pack or extra consumption. Compare the same carried dose via inventory and quick use.
 
 ## U Contextual loot actions
+
+[Standalone implementation prompt for Assignment U](M3-PLAYTEST-02-U-CONTEXTUAL-LOOT-ACTIONS-PROMPT.md)
+
+[Action table, checks and player retest](../evidence/M3-PLAYTEST-02-U-2026-12-31.md) · **Player acceptance pending.**
 
 - [ ] **22 · Change.** Equip on corpse gold currently says “Take this item before equipping it.” Match the normal gold pickup result in Equip and Remove. Trace DFU remote action ordering, including gold before equipment checks, and write a small action table for gold, real gear, consumables and non-equippable goods under Equip, Remove, Use and Info. Correct demonstrated mismatches.
 

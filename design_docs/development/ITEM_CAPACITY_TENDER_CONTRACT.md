@@ -38,6 +38,12 @@ The bound provider is reconstructed from validated declarations.
 
 ## Current stock currency presentation follow-up
 
+**2026-12-31 · [Playtest U](evidence/M3-PLAYTEST-02-U-2026-12-31.md).**
+Remote Equip and Remove take physical coins through the same ordinary
+transfer, quantity and feedback rules. Only declared denominations qualify.
+Keep origins distinct on merge and count each primary stack once.
+Credit letters, Gold deposits and tender retain separate operations.
+
 **2026-12-08 Character Sheet mod review:** The shared read-only coin snapshot now
 has `snapshot_context(core, requestor, context)`; the stock Inventory wrapper calls
 the same calculation. Character Sheet consumes the interaction coordinator's

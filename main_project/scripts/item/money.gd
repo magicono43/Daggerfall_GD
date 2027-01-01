@@ -80,6 +80,12 @@ func policy(record: Dictionary) -> Dictionary:
 	if m.get("form") not in ["coin","letter"]: return A.fail("invalid_money")
 	if record.get("state") != preload("res://scripts/data/item_collections.gd").ordinary_state(): return A.fail("required_money_state_provider")
 	return {"ok":true,"eligible":m.form == "coin","cap":0,"contract":{"provider":"builtin.money-v1","state_rule":"exact-per-unit-v1","contents":{}},"provenance":m.provenance.duplicate(true)}
+func physical_coin(record: Dictionary) -> bool:
+	var m: Dictionary = record.get("money",{})
+	if record.kind != "money" or m.get("form") != "coin" or m.get("profile") != record.profile or record.id.category != "stack": return false
+	var p: Dictionary = _authority.get_ref().capacity.policy(record.profile,"denomination")
+	return p.ok and record.definition == p.identity and m.get("unit") == p.value.unit and m.get("value") == p.value.value and record.weight_nanokg == p.value.nanokg and policy(record).ok
+
 func state_check(owner: Object, request: Dictionary, record: Dictionary, action: String) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
 	var auth: Dictionary = authority.context(owner,request)

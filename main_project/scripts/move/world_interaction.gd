@@ -21,6 +21,7 @@ var _lease := {}
 var _permit := {}
 var _permit_record := {}
 var _permit_lease := ""
+var _permit_binding := 0
 var _moves := {}
 var _busy := false
 var _targets := {} # collider instance -> owner-issued target identity
@@ -900,8 +901,9 @@ func finish_drink(scope: String, source: Dictionary) -> void:
 func lease_current(owner: Object) -> bool:
 	if _lease.is_empty() or _lease.get("invalidated",false) or _player == null or owner != _player.get_ref(): return false
 	var id: String = _lease.id
+	var binding := player_inventory_binding()
 	var check := _access(_lease.target,true)
-	if _lease.get("id") != id or _lease.get("invalidated",false) or _player == null or owner != _player.get_ref(): return false
+	if _lease.get("id") != id or _lease.get("invalidated",false) or binding != player_inventory_binding() or _player == null or owner != _player.get_ref(): return false
 	if not check.ok or check.facts != _lease.facts:
 		_lease.invalidated = true
 		return false
@@ -927,7 +929,7 @@ func final_guard(owner: Object, r: Dictionary) -> bool:
 	if _core.get_ref().world.piles.requires_guard(r) and not _core.get_ref().world.piles.current(owner): return false
 	# Closing or replacing the pane during admission cannot turn a checked
 	# request into one that no longer appears to need a world guard.
-	if not _permit_lease.is_empty() and _lease.get("id") != _permit_lease: return false
+	if not _permit_lease.is_empty() and (_lease.get("id") != _permit_lease or player_inventory_binding() != _permit_binding): return false
 	if not requires_guard(owner,r): return true
 	# Last fence is pure: never call admission/access callbacks after ITEM has
 	# compared capacity. Participants must publish every access change in their
@@ -937,12 +939,38 @@ func final_guard(owner: Object, r: Dictionary) -> bool:
 	if _lease.target.category == "corpse" and not _core.get_ref().corpses.access(_scope,_lease.target.actor).ok: return false
 	var current: Dictionary = _core.get_ref().items.inspect(_scope,_permit_record.id)
 	return current.ok and current.record == _permit_record
-## Input hint for the original pane only. Actual eligibility uses the
-## authoritative possession again inside the checked request.
-func loot_right_click(owner: Object, lease_id: String, kind: String) -> bool:
-	if _lease.get("id") != lease_id or _player == null or owner != _player.get_ref(): return false
+## Resolve intent before admission. A missing equipment mapping alone never
+## makes an accessory safe to take. A mod supplying a mapping gets gear rules.
+func _loot_action(record: Dictionary, rules: Dictionary) -> String:
+	var items: RefCounted = _core.get_ref().items
+	var kind: String = record.kind
+	if kind == "money":
+		if not items.money.physical_coin(record): return ""
+		kind = "coin"
+	elif kind == "accessory":
+		var profile: Dictionary = items.definition(record.profile)
+		if not profile.ok or profile.record.value.get("type") != kind: return ""
+		if profile.record.value.get("special",{}).get("slotless",false) and not items.equipment.definition(_context.layout+"-"+record.profile).ok:
+			kind = "slotless_accessory"
+	if kind in rules.get("equip_from_loot",[]): return "equip"
+	if kind in rules.get("take_in_equip",[]): return "take"
+	return ""
+
+## Input hints only. Never invoke access callbacks during selection or hover.
+func loot_selection_current(owner: Object, target: Dictionary) -> bool:
+	return not _lease.is_empty() and not _lease.get("invalidated",false) and _player != null and owner == _player.get_ref() \
+		and target.get("binding") == player_inventory_binding() and target.get("content") == _core.get_ref().items.definitions.content_ticket() \
+		and target.get("world_access") == _lease.id and target.get("context") == _lease.remote.context and target.get("inventory") == _lease.remote.inventory \
+		and target.get("destination") == _context.inventory and target.get("actor") == _context.actor and target.get("layout") == _context.layout
+
+func loot_action(owner: Object, selection: Dictionary, shortcut := false) -> String:
+	if not loot_selection_current(owner,selection): return ""
+	if not selection.get("id") is Dictionary or selection.get("slot") != "": return ""
 	var published := policy(_lease.target.policy)
-	return published.ok and published.record.value.get("loot_right_click",false) and kind in published.record.value.get("equip_from_loot",[])
+	if not published.ok or (shortcut and not published.record.value.get("loot_right_click",false)): return ""
+	var read: Dictionary = _core.get_ref().items.inspect(_scope,selection.id)
+	if not read.ok or read.record.revision != selection.get("item_revision") or read.record.quantity != selection.get("quantity") or read.record.custody.get("container") != _lease.remote.inventory: return ""
+	return _loot_action(read.record,published.record.value)
 
 ## Authorize the source here. ITEM plans custody, capacity, one-unit
 ## separation, displacement and equipment in a single commit.
@@ -955,12 +983,12 @@ func equip_loot(owner: Object, lease_id: String, r: Dictionary) -> Dictionary:
 		if r.get(field) != _context.get(field): return {"ok":false,"kind":"unauthorized_world_request"}
 	return _move(owner,r,r.item_revision,true)
 
-func transfer(owner: Object, r: Dictionary, expected_revision := -1) -> Dictionary:
-	return _move(owner,r,expected_revision,false)
+func transfer(owner: Object, r: Dictionary, expected_revision := -1, contextual := false) -> Dictionary:
+	return _move(owner,r,expected_revision,false,contextual)
 
-func _move(owner: Object, r: Dictionary, expected_revision: int, equip: bool) -> Dictionary:
+func _move(owner: Object, r: Dictionary, expected_revision: int, equip: bool, contextual := false) -> Dictionary:
 	if r.get("session") != _scope or _scope.is_empty() or _following or _player == null or owner != _player.get_ref(): return {"ok":false,"kind":"stale_or_busy"}
-	if not r.get("request") is String: return {"ok":false,"kind":"invalid_request"}
+	if not r.get("request") is String or not r.get("id") is Dictionary: return {"ok":false,"kind":"invalid_request"}
 	var key: String = r.get("request","")
 	if _moves.has(key):
 		if _moves[key].request != r: return {"ok":false,"kind":"request_conflict"}
@@ -979,41 +1007,53 @@ func _move(owner: Object, r: Dictionary, expected_revision: int, equip: bool) ->
 	if _lease.target.category=="fixture" and (before.record.state.quest or not before.record.state.bindings.is_empty()): return {"ok":false,"kind":"required_quest_owner"}
 	if items.outdoor.held(items._id_key(r.id)): return {"ok":false,"kind":"required_provider"}
 	var take_on_refusal: Array
-	if equip:
+	var delivery := r
+	if equip or contextual:
 		if before.record.custody.get("container") != _lease.remote.inventory: return {"ok":false,"kind":"stale_item"}
 		var published := policy(_lease.target.policy)
 		if not published.ok: return {"ok":false,"kind":"stale_world_access"}
-		if before.record.kind not in published.record.value.get("equip_from_loot",[]):
+		var action := _loot_action(before.record,published.record.value)
+		if action.is_empty() or (contextual and action != "take"):
 			return {"ok":false,"kind":"retrieve_before_equip","reason":published.record.value.feedback.get("take_first","Take this item before equipping it.")}
-		take_on_refusal = published.record.value.get("take_on_equip_refusal",[])
+		if contextual:
+			if r.context != _lease.remote.context or r.get("destination") != _context.inventory or r.action not in ["transfer","transfer_fitting"]:
+				return {"ok":false,"kind":"unauthorized_world_request"}
+		elif action == "take":
+			var valid: Dictionary = items.equipment.validate_request(r)
+			if not valid.ok: return valid
+			if not r.slot.is_empty(): return {"ok":false,"kind":"incompatible_slot"}
+			if not items.equipment.revision_current(r.actor,r.equipment_revision): return {"ok":false,"kind":"stale_equipment"}
+			delivery = _pickup(r,before.record.quantity)
+		else:
+			take_on_refusal = published.record.value.get("take_on_equip_refusal",[])
 	# Keep only the acquisition facts needed after commitment. An equipment
 	# participant can close the original pane during delivery.
 	var target: Dictionary = _lease.target
 	var required: Array = _lease.facts.required
 	_busy = true
-	_permit = r.duplicate(true)
+	_permit = delivery.duplicate(true)
 	_permit_lease = _lease.id
+	_permit_binding = player_inventory_binding()
 	_permit_record = before.record.duplicate(true)
-	var moved: Dictionary = items.equipment.execute(owner,r) if equip else items.collections.execute(owner,r)
+	var moved: Dictionary = items.equipment.execute(owner,r) if delivery.action == "equip" else items.collections.execute(owner,delivery)
+	if equip and delivery.action == "transfer": moved.loot_take = true
 	# A broken or forbidden item has failed ITEM admission before any
 	# equipment mutation. Try one ordinary Take under the original lease,
 	# record and revision. A failed Take (including capacity) takes priority.
-	var delivery := r
-	if equip and not moved.ok and not moved.get("committed",false) and moved.kind in take_on_refusal:
+	if delivery.action == "equip" and not moved.ok and not moved.get("committed",false) and moved.kind in take_on_refusal:
 		var refusal := moved
-		delivery = {"session":r.session,"context":r.source.context,"request":key,"action":"transfer",
-			"id":r.id.duplicate(true),"quantity":1,"destination":r.inventory.duplicate(true),"mode":"automatic"}
+		delivery = _pickup(r,1)
 		_permit = delivery.duplicate(true)
 		moved = items.collections.execute(owner,delivery) if _lease.get("id") == _permit_lease else {"ok":false,"kind":"stale_world_access"}
 		if moved.ok and moved.get("committed",false): moved.equip_refusal = refusal
-	_permit.clear(); _permit_record.clear(); _permit_lease = ""
+	_permit.clear(); _permit_record.clear(); _permit_lease = ""; _permit_binding = 0
 	_busy = false
 	if not moved.get("committed",false):
 		if _scope == r.session and items.outdoor.deferred(target.id): items.outdoor.move_released(target.id)
 		return moved
 	if _scope != r.session: return {"ok":false,"kind":"stale_followup"}
-	var quantity: int = 1 if equip else moved.get("fitting",{}).get("quantity",r.quantity)
-	var destination: Dictionary = r.inventory if equip else r.destination
+	var quantity: int = 1 if delivery.action == "equip" else moved.get("fitting",{}).get("quantity",delivery.quantity)
+	var destination: Dictionary = delivery.inventory if delivery.action == "equip" else delivery.destination
 	var committed: Dictionary = moved.get("outcome",moved)
 	committed.actual_quantity = quantity
 	var fact := {}
@@ -1037,6 +1077,10 @@ func _move(owner: Object, r: Dictionary, expected_revision: int, equip: bool) ->
 	var outcome := _followup(key)
 	if _scope == r.session and _moves.has(key): handoff_pending.emit(_scope)
 	return outcome
+func _pickup(r: Dictionary, amount: int) -> Dictionary:
+	return {"session":r.session,"context":r.source.context,"request":r.request,"action":"transfer",
+		"id":r.id.duplicate(true),"quantity":amount,"destination":r.inventory.duplicate(true),"mode":"automatic"}
+
 func _followup(key: String) -> Dictionary:
 	if _following: return {"ok":false,"kind":"followup_busy"}
 	var s: Dictionary = _moves[key]

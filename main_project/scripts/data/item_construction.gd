@@ -115,6 +115,10 @@ func validate_record(_id: String, v: Dictionary) -> String:
 			"drug","ingredient","potion","recipe": return ALCHEMY.reason(v)
 			"book","map": return READABLES.reason(v)
 			"religious","oil": return LIGHT.reason(v)
+			"accessory":
+				if v.has("special") and (not v.special is Dictionary or v.special.size() != 1 or typeof(v.special.get("slotless")) != TYPE_BOOL):
+					return "Expected an explicit boolean slotless accessory declaration."
+				return ""
 	elif v.type != "ammo" and v.identity != "item": return "Equipment has individual identity."
 	if v.has("special"): return "Unexpected special item policy."
 	return ""

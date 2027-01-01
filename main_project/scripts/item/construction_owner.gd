@@ -307,11 +307,14 @@ func special_record(r: Dictionary) -> bool:
 		if not N.integer(s.contents.get("volume"),0 if bottle.empty == "retain" else 1,int(bottle.volume)): return false
 	if r.kind in ["light","oil"] and s.enchanted: return false
 	if s.enchanted: return enchantments.validate(r)
-	if s.equipped: return false
+	# Plain jewelry can be worn too. Equipment validates the actual slot
+	# and native_state joins every equipped flag to its unique arrangement.
+	if s.equipped and r.kind != "accessory": return false
 	var origin: Dictionary = stock.origin(r)
 	if s.provenance!=origin: return false
 	var expected := r.duplicate(true)
 	expected.state = preload("res://scripts/data/item_collections.gd").ordinary_state()
+	expected.state.equipped = s.equipped
 	expected.state.provenance = origin
 	initialize_contents(expected,read.profile)
 	if r.kind == "oil": expected.state.contents.volume = s.contents.volume

@@ -4,6 +4,7 @@ extends RefCounted
 const Bundle = preload("res://scripts/save/generation_bundle.gd")
 const Rules = preload("res://scripts/data/interactions.gd")
 const KINDS := ["weapon","armor","clothing"]
+const Currency = preload("res://scripts/ui/inventory_currency.gd")
 
 class DeferredEquipment extends "res://scripts/item/equipment.gd":
 	var hold := false
@@ -14,10 +15,17 @@ class DeferredEquipment extends "res://scripts/item/equipment.gd":
 
 class Consequence extends "res://tests/custody_delivery_cases.gd".Followup:
 	var world: RefCounted
+	var restricted := false
+	var during_access := Callable()
 	func interaction_revision() -> int: return world.interaction_revision()
 	func interaction_access(request: Dictionary) -> Dictionary:
 		var facts: Dictionary = world.interaction_access(request)
 		if facts.ok: facts.required = ["QUEST"]
+		if restricted: facts.property = "shop"
+		if during_access.is_valid():
+			var callback := during_access
+			during_access = Callable()
+			callback.call()
 		return facts
 
 static func install(t: RefCounted) -> void:
@@ -29,9 +37,13 @@ static func install(t: RefCounted) -> void:
 	var package: Dictionary = t.manifest("direct.loot")
 	package.capabilities = ["data.world-interaction-v1"]
 	package.content = ["policy.json"]
+	var installed := {"equip_from_loot":["armor"],"loot_right_click":false,"take_in_equip":[]}
+	var loose := {"equip_from_loot":["weapon","clothing"],"loot_right_click":true,"take_in_equip":["coin"]}
+	if t.stage == "direct-loose":
+		package.content.append("bad.json")
+		t.patch_file(root.path_join("bad.json"),"move.interactions",[{"id":"ordinary","value":{"take_in_equip":["coin","weapon"]}}])
+		t.patch_file(mods.root.path_join("Overrides/cue.json"),"item.capacity-tender",[{"id":"inventory-currency","value":{"pickup_sound":"inventory.trade.paper"}}])
 	t.write(root.path_join("mod.json"),JSON.stringify(package))
-	var installed := {"equip_from_loot":["armor"],"loot_right_click":false}
-	var loose := {"equip_from_loot":["weapon","clothing"],"loot_right_click":true}
 	if t.stage.begins_with("direct-refusal-"):
 		installed = {"take_on_equip_refusal":["broken"]}
 		loose = {"take_on_equip_refusal":["career_restriction"]}
@@ -41,21 +53,44 @@ static func install(t: RefCounted) -> void:
 	mods.rescan()
 	if not mods.rows().any(func(row): return row.id == package.id and row.enabled): mods.edit(package.id,"toggle")
 
+static func repair(t: RefCounted) -> bool:
+	var controller: RefCounted = t.host.controller
+	var defs: RefCounted = controller.providers.definitions
+	var failed: Dictionary = controller.prepared_content
+	var bad: Array = failed.get("issues",[]).filter(func(issue): return issue.reason.contains("non-equipment pickup"))
+	t.observations.policy_issues = bad
+	t.check("Invalid installed file blocks publication despite valid loose winner",true,not failed.ok and defs._active.is_empty())
+	t.check("Offending policy attributed",true,bad.size() == 1 and bad[0].omittable and bad[0].source.contains("direct.loot") and bad[0].source.contains("bad.json"))
+	if not t.result().ok:
+		t.observations.failure = failed
+		return false
+	t.check("Omit only the invalid contribution",true,defs.omit(bad[0].token,failed.ticket,controller.mods).ok)
+	controller.check_content()
+	return t.result().ok
+
 static func button(item: Dictionary) -> String:
 	return "item-remote-"+item.id.category+"-"+item.id.number
 
 static func check_policy(t: RefCounted) -> void:
 	var published: Dictionary = t.core.interactions.policy().record
-	var allowed: Array = {"direct-mod":["armor"],"direct-loose":["weapon","clothing"]}.get(t.stage,KINDS)
+	var allowed: Array = {"direct-mod":["armor"],"direct-loose":["weapon","clothing"]}.get(t.stage,KINDS+["accessory"])
 	t.check("Direct equipment allowed kinds",allowed,published.value.equip_from_loot)
 	if t.stage in ["direct-mod","direct-loose"]:
 		t.check("Effective policy origin","direct.loot" if t.stage == "direct-mod" else "@loose",published.fields.equip_from_loot.provider)
+		t.check("Independent take policy",[] if t.stage == "direct-mod" else ["coin"],published.value.take_in_equip)
+		t.check("Take policy origin","direct.loot" if t.stage == "direct-mod" else "@loose",published.fields.take_in_equip.provider)
+		var defs: RefCounted = t.host.controller.providers.definitions
+		t.check("Run lock rejects reprepare","locked",defs.prepare(t.host.controller.mods,false).kind)
+		t.check("Winner survives lock",published,t.core.interactions.policy().record)
 	var adapter := Rules.new()
 	var legacy: Dictionary = published.value.duplicate(true)
 	legacy.erase("equip_from_loot")
 	legacy.erase("loot_right_click")
 	legacy.erase("take_on_equip_refusal")
+	legacy.erase("take_in_equip")
 	t.check("Legacy interaction policy","",adapter.validate_record("ordinary",legacy))
+	for invalid in [true,["coin","coin"],["money"],["accessory"],["coin",1]]:
+		t.check("Reject invalid contextual policy "+str(invalid),false,adapter.validate_record("ordinary",legacy.merged({"take_in_equip":invalid})).is_empty())
 	t.check("All refused pickups disabled","",adapter.validate_record("ordinary",legacy.merged({"take_on_equip_refusal":[]})))
 	for invalid in [true,["admission_rejected"],["broken","broken"],["career_restriction",1]]:
 		t.check("Reject invalid pickup reasons "+str(invalid),false,adapter.validate_record("ordinary",legacy.merged({"take_on_equip_refusal":invalid})).is_empty())
@@ -98,6 +133,60 @@ static func refusals(t: RefCounted, ui: RefCounted, item: Dictionary) -> void:
 		await t.pointer_button("notice/dismiss")
 	t.check("Refusals preserve custody, bindings and cues",[item,serial,revision,cues],
 		[t.core.items.inspect(ui.context.session,item.id).record,t.core.items.collections._serial,ui._equipment.revision,art.equip_submissions])
+
+static func coin_recovery(t: RefCounted, ui: RefCounted, gear: Dictionary, source: Dictionary, participant: Consequence) -> bool:
+	var items: RefCounted = t.core.items
+	var moves: RefCounted = t.core.interactions
+	var art: RefCounted = t.host.controller.providers.inventory_art
+	var owner: Object = ui.requester.get_ref()
+	var point := Vector3(source.placement[0],source.placement[1]+0.12,source.placement[2])
+	var coin: Dictionary = gear.money
+	var original: Dictionary = ui._capture(coin,ui.context.remote)
+	var serial: int = items.collections._serial
+	var receipts := [items.collections._receipts.keys(),items.collections._delivery_owners.keys()]
+	var cues: int = art.pickup_submissions
+	var start: int = Currency.snapshot(ui).quantity
+	participant.restricted = true
+	t.check("Shop facts cannot authorize Equip",false,ui.activate(original).ok)
+	participant.restricted = false
+	await t.close_inventory_gold()
+	t.check("Closed access",false,ui.activate(original).ok)
+	if not await t.open_target(point): return false
+	await t.pointer_button("mode-equip")
+	t.check("Replaced lease rejects old selection",false,moves.loot_selection_current(owner,original))
+	var selected: Dictionary = ui._capture(coin,ui.context.remote)
+	participant.during_access = moves.close_world.bind(owner,ui.context.world_access)
+	t.check("Lease lost in access callback",false,ui.activate(selected).ok)
+	await t.close_inventory_gold()
+	t.check("No failed acquisitions",[[coin],0,serial,cues],[t.coin_entries(source.container),participant.applications,items.collections._serial,art.pickup_submissions])
+	if not t.result().ok or not await t.open_target(point): return false
+	await t.pointer_button("mode-equip")
+	var stale: Dictionary = ui._capture(coin,ui.context.remote)
+	await t.pointer_button(button(coin))
+	t.check("Committed with lost acknowledgement",[1,1,serial+1,start+4,cues+1,"stale_ui"],
+		[participant.applications,moves.pending_followups().size(),items.collections._serial,Currency.snapshot(ui).quantity,art.pickup_submissions,ui.activate(stale).kind])
+	if not t.result().ok: return false
+	var fact: Dictionary = participant.accepted.request
+	t.check("Full acquisition packet",[coin.id,4,ui.context.inventory,coin.custody],[fact.item,fact.quantity,fact.destination,fact.source])
+	await t.close_inventory_gold()
+	t.shell.pause(); t.shell.render(); await t.frames(3)
+	# Native capture also requires the real WORLD provider and a paused game.
+	# Isolate the handoff gate from those independent preconditions.
+	moves._provider = weakref(t.core.world)
+	t.check("SAVE waits for acquisition",false,moves.persistence.capture_records(t.core.provider,ui.context.session).ok)
+	moves._provider = weakref(participant)
+	for lose in [true,false]:
+		participant.lose = lose
+		if not t.select_control("Retry item handoff"): return false
+		t.shell.render(); await t.frames(3)
+		t.check("Pause retries delivery only",[lose,1,serial+1,start+4,cues+1],[moves.has_pending_followups(),participant.applications,items.collections._serial,Currency.snapshot(ui).quantity,art.pickup_submissions])
+	moves._provider = weakref(t.core.world)
+	t.check("Release collection receipt and SAVE gate",[receipts,true,"",0],[[items.collections._receipts.keys(),items.collections._delivery_owners.keys()],moves.persistence.capture_records(t.core.provider,ui.context.session).ok,moves._permit_lease,moves._permit_binding])
+	moves._provider = weakref(participant)
+	t.select_control("Resume"); await t.frames(3)
+	if not t.result().ok or not await t.open_target(point): return false
+	await t.pointer_button("mode-equip")
+	return true
 
 static func recovery(t: RefCounted, ui: RefCounted, item: Dictionary, participant: Consequence) -> void:
 	var items: RefCounted = t.core.items
@@ -195,6 +284,10 @@ static func run(t: RefCounted) -> void:
 		t.check("Available "+item.kind,true,ui.buttons.has(button(item)))
 		if not ui.buttons.has(button(item)): return
 	if t.stage == "direct-recovery":
+		if not await coin_recovery(t,ui,gear,source,participant): return
+		participant = Consequence.new()
+		participant.world = t.core.world
+		t.core.interactions._provider = weakref(participant)
 		await recovery(t,ui,gear.weapon,participant)
 		return
 	if t.stage in ["direct-writer","direct-refusal-writer"]:
@@ -203,6 +296,26 @@ static func run(t: RefCounted) -> void:
 	if t.stage.begins_with("direct-refusal-"):
 		await refused_pickups(t,ui,gear,participant)
 		return
+	if t.stage == "direct-writer":
+		var dagger: Array = t.core.items.collections._records(ui.context.inventory).filter(func(v): return v.profile == "dfu-item-113" and v.material == "steel")
+		t.check("Slot conflict fixture",1,dagger.size())
+		if not t.result().ok: return
+		await t.pointer_button("item-carried-item-"+dagger[0].id.number)
+		var occupied: Dictionary = ui._equipment.duplicate(true)
+		var r: Dictionary = ui.context.duplicate(true)
+		r.source = r.remote
+		r.erase("world_access"); r.erase("remote")
+		r.merge({"request":ui._request_id(),"action":"equip","id":gear.weapon.id,"item_revision":gear.weapon.revision,
+			"equipment_revision":occupied.revision,"slot":"right-hand","displace":false})
+		var blocked: Dictionary = t.core.interactions.equip_loot(ui.requester.get_ref(),ui.context.world_access,r)
+		t.check("Refused displacement never picks up",["displacement_denied",gear.weapon,occupied],[blocked.kind,t.core.items.inspect(ui.context.session,gear.weapon.id).record,ui._equipment])
+		if not t.result().ok: return
+		# Restore the free main hand. Otherwise automatic placement chooses
+		# the off hand for the katana and the shield correctly displaces it.
+		var equipped: Dictionary = t.core.items.inspect(ui.context.session,dagger[0].id).record
+		t.check("Release conflict fixture",true,ui.activate(ui._capture(equipped,ui.context,"right-hand")).ok)
+		t.shell.render(); await t.frames(3)
+		if not t.result().ok: return
 	await t.pointer_button("mode-remove")
 	await right_click(t,gear.money)
 	t.check("Stack right-click still opens quantity",gear.money.id,ui.quantity_draft.get("id"))
@@ -256,14 +369,39 @@ static func run(t: RefCounted) -> void:
 	t.check("Fresh doll layers",["shirt","right-hand","left-hand"],ui._pane_nodes.paperdoll.pose.draw_order)
 	t.check("Released delivery",[false,receipts],[t.core.interactions.has_pending_followups(),t.core.items.equipment._receipts.keys()])
 	await t.stock_capture("direct-worn")
-	await t.pointer_button(button(gear.money))
-	t.check("Equip does not take coins",gear.money,t.core.items.inspect(ui.context.session,gear.money.id).record)
+	var before: Dictionary = Currency.snapshot(ui)
+	var capacity: Dictionary = t.core.items.capacity.projection(ui.requester.get_ref(),ui.context,ui.context.inventory)
+	var commits: int = t.core.items.collections._serial
+	var worn: Dictionary = ui._equipment.duplicate(true)
+	var sounds := [art.pickup_submissions,art.equip_submissions]
+	var stale: Dictionary = ui._capture(gear.money,ui.context.remote)
+	t.check("Four physical coins",[4,1,2500000],[gear.money.quantity,gear.money.money.value,gear.money.weight_nanokg])
+	t.check("No implicit Take into explicit slot",false,ui.activate(stale.merged({"slot":"right-hand"},true)).ok)
+	t.shell.render(); await t.frames(3)
 	if not ui.feedback.is_empty(): await t.pointer_button("notice/dismiss")
+	await t.pointer_button(button(gear.money))
+	if t.stage == "direct-mod":
+		t.check("Installed restriction keeps coins remote",["Take this item before equipping it.",[gear.money],commits,sounds[0]],[ui.feedback,t.coin_entries(source.container),t.core.items.collections._serial,art.pickup_submissions])
+		if not t.result().ok: return
+		await t.pointer_button("notice/dismiss")
+		await t.pointer_button("mode-remove")
+		await t.pointer_button(button(gear.money))
+	var after: Dictionary = Currency.snapshot(ui)
+	var load_after: Dictionary = t.core.items.capacity.projection(ui.requester.get_ref(),ui.context,ui.context.inventory)
+	t.check("Original row retired","stale_ui",ui.activate(stale).kind)
+	t.check("Last stack, one checked pickup",["remove" if t.stage == "direct-mod" else "equip","Took 4.","",[],commits+1,worn],
+		[ui.mode,ui.notice,ui.feedback,t.core.items.collections._records(source.container),t.core.items.collections._serial,ui._equipment])
+	t.check("Four coins add ten grams without mixing origins",[4,10000000,10000000,before.records[0],2,gear.money.origin],
+		[after.quantity-before.quantity,after.weight-before.weight,(load_after.load-capacity.load)*int(capacity.accounting.quantum_nanokg),after.records[0],after.records.size(),after.records.back().origin])
+	t.check("One resolved clink and no equip sound",[sounds[0]+1,sounds[1],"inventory.trade.paper" if t.stage == "direct-loose" else "inventory.coin.pickup"],[art.pickup_submissions,art.equip_submissions,art.last_pickup_target])
+	t.check("Hidden primary and depleted remote",false,ui.buttons.has(button(gear.money)) or ui.buttons.has("item-carried-stack-"+after.records[0].id.number))
 	await t.close_inventory_gold()
 	if t.stage == "direct-writer" and t.result().ok:
 		var branch: Dictionary = await t.treasure_branch("direct")
 		if branch.is_empty(): return
 		branch.gear = ids
+		branch.balance = after.quantity
+		branch.container = source.container
 		t.write(t.sandbox.path_join("treasure-expected.json"),Bundle.json_bytes({"branches":{"direct":branch}}).get_string_from_utf8())
 
 static func refused_pickups(t: RefCounted, ui: RefCounted, gear: Dictionary, participant: Consequence) -> void:
@@ -352,4 +490,6 @@ static func restored(t: RefCounted, saved: Dictionary) -> void:
 		var worn: bool = t.stage == "direct-reader"
 		t.check("Restored "+kind+" custody and equipment",true,read.ok and read.record.state.equipped == worn and read.record.custody.container == ui.context.inventory)
 		if not worn and kind != "armor" and read.ok: t.check("Restored broken "+kind,0,read.record.condition)
-	t.check("No replay on load",[0,false],[t.host.controller.providers.inventory_art.equip_submissions,t.core.interactions.has_pending_followups()])
+	if t.stage == "direct-reader":
+		t.check("Settled balance and depleted treasure",[int(saved.balance),[]],[Currency.snapshot(ui).quantity,t.core.items.collections._records(saved.container)])
+	t.check("No replay on load",[0,0,false],[t.host.controller.providers.inventory_art.pickup_submissions,t.host.controller.providers.inventory_art.equip_submissions,t.core.interactions.has_pending_followups()])

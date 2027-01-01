@@ -10,11 +10,17 @@ static func enter(t, fixture: Dictionary) -> bool:
 	var package: Dictionary = t.manifest("archer.doses")
 	package.capabilities = ["data.loot-v1"]
 	package.content = ["pool.json","stage.json"]
-	var source := {"source":"Controlled Healing supplement"}
+	var source := {"source":"Controlled Healing and contextual pickup supplement"}
 	var pool := {"id":"archer-healing","value":{"schema":"loot-v1","kind":"pool","provider":"item.generated-v1","candidates":[HEAL],"provenance":source}}
 	var stage := {"id":"healing","mode":"guaranteed","chance":100,"count":3,"pool":pool.id,"provenance":source}
-	var patch := {"id":"dungeon-archer-loot","value":{"stages":[stage]}}
-	if not Files._put(root.path_join("pool.json"),Files.envelope("item.loot","catalog","add",[pool])) or not Files._put(root.path_join("stage.json"),Files.envelope("item.loot","catalog","patch",[patch])) or not Files._put(root.path_join("mod.json"),package) or not Files._enable(mods,package.id): return false
+	var pools := [pool]
+	var stages := [stage]
+	for profile: String in ["dfu-item-008","dfu-item-140","dfu-item-135"]:
+		var id := "archer-"+profile
+		pools.append({"id":id,"value":pool.value.merged({"candidates":[profile]},true)})
+		stages.append(stage.merged({"id":id,"pool":id,"count":1},true))
+	var patch := {"id":"dungeon-archer-loot","value":{"stages":stages}}
+	if not Files._put(root.path_join("pool.json"),Files.envelope("item.loot","catalog","add",pools)) or not Files._put(root.path_join("stage.json"),Files.envelope("item.loot","catalog","patch",[patch])) or not Files._put(root.path_join("mod.json"),package) or not Files._enable(mods,package.id): return false
 	controller.select_folder(fixture.classic_source)
 	t.check("controlled supplement published",true,controller.prepared_content.ok)
 	if not controller.prepared_content.ok:
@@ -56,16 +62,49 @@ static func _storage(t) -> void:
 	fixture.fixture.role = "shop"
 	t.check("No ownership shortcut for shop shelf","",move._drink_permission(fixture,facts,actor))
 
+static func _contextual(t, ui: RefCounted, entries: Array) -> bool:
+	var items: RefCounted = t.core.items
+	var art: RefCounted = t.host.controller.providers.inventory_art
+	if not await t.click_loot_control(ui,"mode-equip"): return false
+	await t.take_gold(ui)
+	if not t.result().ok: return false
+	for profile: String in ["dfu-item-008","dfu-item-140","dfu-item-135",HEAL]:
+		var rows: Array = entries.filter(func(r): return r.profile == profile)
+		t.check("generated "+profile,true,not rows.is_empty())
+		if rows.is_empty(): return false
+		var row: Dictionary = rows[0]
+		var key: String = "item-remote-"+row.id.category+"-"+row.id.number
+		t.check("Visible "+profile,true,ui.buttons.has(key))
+		if not ui.buttons.has(key): return false
+		ui.buttons[key].grab_focus()
+		await t.frames(3)
+		var wear := profile == "dfu-item-135"
+		var prior := [ui._equipment.revision,art.equip_submissions,items.collections._serial]
+		if not await t.click_loot_control(ui,key): return false
+		var read: Dictionary = items.inspect(ui.context.session,row.id)
+		t.observations[profile] = [ui.notice,ui.feedback,read]
+		var sound := wear and not str(art.equip_sound(row,ui.context.layout)).is_empty()
+		t.check("One click "+profile,["equip","",prior[0]+int(wear),prior[1]+int(sound),prior[2]+1,false],
+			[ui.mode,ui.feedback,ui._equipment.revision,art.equip_submissions,items.collections._serial,ui.buttons.has(key)])
+		t.check("Preserve unit "+profile,true,read.ok and read.record.custody.container == ui.context.inventory and read.record.state == row.state.merged({"equipped":wear},true))
+		if wear:
+			t.check("Ring uses actual slot",true,ui._equipment.items.values().any(func(v): return v.id == row.id and v.slot.begins_with("ring-")))
+			t.check("Worn ring retains valid contents",true,items.special_record(read.record))
+		if not t.result().ok: return false
+	return true
+
 static func exercise(t, ui: RefCounted, entries: Array) -> void:
 	_storage(t)
 	var bottles := entries.filter(func(r): return r.profile == HEAL)
 	t.check("guaranteed archer drop",[1,1,1],bottles.map(func(r): return r.quantity))
 	if bottles.size() != 3: return
 	var items: RefCounted = t.core.items
-	for dose: Dictionary in bottles:
-		var taken: Dictionary = ui._transfer(ui._capture(dose,ui.context.remote),1,false)
-		t.check("take Healing",true,taken.ok)
-		if not taken.ok: return
+	if not await _contextual(t,ui,entries): return
+	if not await t.click_loot_control(ui,"mode-remove"): return
+	for dose: Dictionary in bottles.slice(1):
+		if not await t.click_loot_control(ui,"item-remote-"+dose.id.category+"-"+dose.id.number): return
+		t.check("Remove takes Healing",false,items.inspect(ui.context.session,dose.id).ok)
+	if not t.result().ok: return
 	var stack: Dictionary = items.collections._records(ui.context.inventory).filter(func(r): return r.profile==HEAL)[0]
 	var put: Dictionary = ui._transfer(ui._capture(stack,ui.context),2,false)
 	t.check("return two merged doses",true,put.ok)
@@ -88,7 +127,7 @@ static func exercise(t, ui: RefCounted, entries: Array) -> void:
 		await t.frames(1)
 	var epoch: int = ui._generation
 	await t.frames(6)
-	t.observations.refresh = {"us":samples,"remote":entries.size(),"pack":pack.size(),"buttons":ui.buttons.size(),"idle_builds":ui._generation-epoch}
+	t.observations.refresh = {"us":samples,"remote":items.collections._records(ui.context.remote.inventory).size(),"pack":pack.size(),"buttons":ui.buttons.size(),"idle_builds":ui._generation-epoch}
 	t.check("idle retains controls",epoch,ui._generation)
 	var key: String = "item-remote-"+remote.id.category+"-"+remote.id.number
 	ui.buttons[key].grab_focus()
