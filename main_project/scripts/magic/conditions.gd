@@ -13,6 +13,7 @@ var _serial := 0
 var _revision := 0
 var _content := -1
 var _models := {}
+var _compact_families := {}
 var _profiles := {}
 var _application := {}
 var _event := {}
@@ -66,7 +67,7 @@ func _load() -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if c.magic.definitions == null: return fail("Condition definitions unavailable.")
 	var ticket: int = c.magic.definitions.content_ticket()
-	if ticket != _content: _models.clear(); _profiles.clear(); _content = ticket
+	if ticket != _content: _models.clear(); _profiles.clear(); _compact_families.clear(); _content = ticket
 	return {"ok":true}
 func profile(id: String) -> Dictionary:
 	var loaded := _load()
@@ -599,7 +600,15 @@ func disclosed_effects(scope: String, actor: String) -> Dictionary:
 	for r: Dictionary in _states.get(actor,{}).values():
 		if r.knowledge == "hidden": continue
 		var identified: bool = r.knowledge == "identified"
-		groups.append({"id":"condition/"+r.id,"label":r.model.label if identified else ("Poison symptoms" if r.model.family == "poison" else "Illness symptoms"),"icon":"","compact":true,"components":[{"id":r.id,"label":r.state.capitalize() if identified else "Symptoms","lifetime":"Repairable effects remain" if r.state == "residual" else "Treatment may be needed","effective":true,"suppressed":false,"warning":false}]})
+		# Presentation is locked with the session, independent of the captured
+		# condition model. Waiting records cannot acquire a slot through policy.
+		if _compact_families.is_empty():
+			var view: Dictionary = _core.get_ref().actors.definitions.query("actor.baseline","vitals","player")
+			if view.ok:
+				for family in ["disease","poison"]:
+					_compact_families[family] = view.record.value.get(family+"_icons",false)
+		var compact: bool = r.state != "waiting" and _compact_families.get(r.model.family,false)
+		groups.append({"id":"condition/"+r.id,"label":r.model.label if identified else ("Poison symptoms" if r.model.family == "poison" else "Illness symptoms"),"icon":"","compact":compact,"components":[{"id":r.id,"label":r.state.capitalize() if identified else "Symptoms","lifetime":"Repairable effects remain" if r.state == "residual" else "Treatment may be needed","effective":true,"suppressed":false,"warning":false}]})
 	return {"schema":"disclosed-effects-v1","revision":_revision,"groups":groups}
 func status_current(scope: String, version: int) -> bool: return version == 1 and scope == _scope and ready()
 func _status_message(r: Dictionary, locale: String) -> String:
@@ -637,6 +646,7 @@ func status_read(packet: Dictionary) -> Dictionary:
 	return {"kind":"known","revision":_revision+1,"healthy":messages.is_empty(),"messages":messages}
 func retire(scope: String) -> void:
 	if scope != _scope: return
+	_compact_families.clear()
 	for d in [_states,_models,_profiles,_application,_event,_due,_attribute,_dirty,_retire_pending,_deadlines,faults]: d.clear()
 	_scope = ""; _serial = 0; _revision = 0; _content = -1; _busy = false
 	_next_advance = Calendar.MAX; _next_freeze = Calendar.MAX

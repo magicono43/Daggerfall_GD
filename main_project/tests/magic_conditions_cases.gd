@@ -252,7 +252,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	elif stage == "actors": await actor_conditions()
 	elif stage == "benign": await benign_conditions()
 	elif stage == "wings-writer": await wing_course()
-	elif stage == "contact-touch": contact_touch()
+	elif stage == "contact-touch": await contact_touch()
 	elif stage in ["contact-fatigue","contact-fatigue-capacity","contact-drain"]: await contact_fatigue_conditions()
 	elif stage in ["contact-ward","contact-ward-poison"]: await contact_ward_conditions()
 	elif stage in ["contact","contact-native"]: await contact_conditions()
@@ -851,6 +851,24 @@ func contact_touch() -> void:
 	check("touch assignment released",true,core.conditions.contacts.pending.is_empty() and core.conditions.contacts.work.is_empty())
 	var snapshot: Dictionary = core.timed_effects.persistence.capture_state()
 	check("applied paralysis native state",true,core.timed_effects.persistence.save_validate(snapshot).ok)
+	if not paralyzed: return
+	var ui: Control = shell.vitals_view
+	var art: Dictionary = ui.spellbook_art.measurements
+	var initial_art := [art.requests,art.textures,art.baseline_decodes]
+	for style in ["minimal","labeled"]:
+		host.controller.providers.view_composition.select("hud_style",style)
+		for i in 4: await host.get_tree().process_frame
+		check("one Spider Touch slot "+style,1,ui.passive_effects.size())
+		if ui.passive_effects.size()!=1: return
+		var slot: Dictionary = ui.passive_effects[0]
+		var b: Button = ui._effects.get_child(0)
+		check("generic Spider Touch art "+style,true,slot.texture is AtlasTexture and slot.texture.region==Rect2(16,0,16,16) and b.icon==slot.texture and not b.text.contains("◆"))
+		check("no hostile spell identification "+style,true,slot.label==ui.effect_text.get("unknown","Magical effect") and b.tooltip_text==slot.label)
+		await shot("touch-"+style)
+	observations.touch_art = [art.requests-initial_art[0],art.textures-initial_art[1],art.baseline_decodes-initial_art[2]]
+	var settled := [art.requests,art.textures,art.baseline_decodes,ui.effect_rebuilds]
+	for i in 32: ui.refresh()
+	check("steady touch refresh reuses art and controls",settled,[art.requests,art.textures,art.baseline_decodes,ui.effect_rebuilds])
 
 func contact_fatigue_conditions() -> void:
 	var scope: String = core.snapshot().session; var actor: String = core.player_actor

@@ -150,14 +150,14 @@ func _entry_id(actor: String, spell: String) -> String:
 func book_revision(actor: String) -> int:
 	return _actors[actor].revision if _actors.has(actor) else 1
 
-func personal_icon(actor: String, spell: String, matches := Callable()) -> Variant:
+func personal_icon(actor: String, spell: String, matches := Callable(), include_default := false) -> Variant:
 	var index := _book_index(actor)
 	if not index.entries.has(spell): return null
 	var entries: Dictionary = _state(actor).entries
 	for id: String in [index.entries[spell]]+index.copies.get(spell,[]):
 		var e: Dictionary = entries[id]
-		if not e.has("icon"): continue
-		if not matches.is_valid() or matches.call(id,e.fingerprint): return Icons.canonical(e.icon)
+		if not include_default and not e.has("icon"): continue
+		if not matches.is_valid() or matches.call(id,e.fingerprint): return Icons.canonical(e.get("icon",e.settings.icon))
 	return null
 func copies_allowed(actor: String) -> bool:
 	return actor==_core.get_ref().player_actor and copy_policy_enabled()

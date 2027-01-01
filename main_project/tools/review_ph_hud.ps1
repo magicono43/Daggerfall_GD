@@ -30,6 +30,10 @@ $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=
 foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.gdshader','.glsl','.json','.png','.csv')})+@(Get-Item "$project/tests/ph_hud_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/ph_lock_cases.gd","$project/tests/ph_interaction_cases.gd","$project/tests/ph_population_opening_cases.gd","$project/tests/ph_population_play_cases.gd","$project/tests/ph_population_cases.gd","$project/tests/m2_custody_cases.gd","$project/tests/controlled_disclosed_effects.gd","$project/tests/ph_concealment_performance.gd","$project/tests/ph_imp_performance_cases.gd","$project/tests/ph_gpu_probe.gd","$project/tests/world_render_probe.gd","$project/tests/world_atlas_reference.gd","$project/tests/fixtures/world_atlas_before_specialization.gd","$project/tests/ph_door_cases.gd","$project/tests/ph_movement_cases.gd","$project/tests/hud_dfu_checks.gd","$project/tests/framerate_counter_cases.gd","$PSCommandPath","$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
+$identity.classic_sources=[ordered]@{}
+foreach($source in 'ICON00I0.IMG','ART_PAL.COL'){
+    $identity.classic_sources[$source]=(Get-FileHash -LiteralPath (Join-Path $ClassicSource $source)).Hash
+}
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
 $manifest=Get-Content -Raw -LiteralPath "$project/content/scenarios/ph_geometry_resources.json" | ConvertFrom-Json
 $guards=@()
@@ -73,6 +77,7 @@ try {
         $result=Get-Content -LiteralPath "$run/$course-result.json" -Raw | ConvertFrom-Json -AsHashtable
         if(!$result.ok -or $result.fixture -ne 'ph-hud-v1' -or $process.ExitCode -ne 0 -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)'){throw "PH HUD failed: $run"}
         foreach($relative in $identity.files.Keys){if((Get-FileHash -LiteralPath (Join-Path $project $relative)).Hash -cne $identity.files[$relative]){throw "Runtime input changed: $relative"}}
+        foreach($source in $identity.classic_sources.Keys){if((Get-FileHash -LiteralPath (Join-Path $ClassicSource $source)).Hash -cne $identity.classic_sources[$source]){throw "Classic input changed: $source"}}
         Write-Output "PASS: $($result.count) focused HUD $course assertions. Reports: $run"
     }
     $process.Dispose()

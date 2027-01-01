@@ -80,6 +80,13 @@ clock, disclosure and cure keep the ordinary rules below.
 
 ## Knowledge and native SAVE
 
+**Assignment Z, 2027-01-01.** After the knowledge check, MAGIC marks
+disclosed diseases and poisons detail-only unless the matching
+[Vitals boolean](../../main_project/content/magic/README.md#compact-effect-icons)
+is enabled. Waiting remains ineligible even with an opt-in. Weapon and other
+sources share this rule. These presentation flags never enter condition
+models or native signatures. Status and Vitals use the full permitted list.
+
 Profiles declare initial hidden, symptomatic or identified knowledge, symptom text
 and whether a real tick identifies the illness. Baseline waiting illnesses reveal
 no name or countdown. [Status](STATUS_INFO_CONTRACT.md) says “You are healthy.”

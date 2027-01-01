@@ -144,6 +144,33 @@ func presentation_checks() -> void:
 	var unknown: Dictionary = copy.heading(data,"en",{"effect":"not-a-defined-effect"})
 	check("missing content keeps raw ID out of view","Effect unavailable",unknown.label)
 
+func hud_costs(label: String) -> void:
+	if not host.fixture.inputs.get("hud_costs",false): return
+	var ui: Control = shell.vitals_view
+	ui.refresh()
+	effect_costs(label)
+	var art: Dictionary = ui.spellbook_art.measurements
+	for changed in [false,true]:
+		var before := [art.requests,art.textures,art.baseline_decodes,ui.effect_rebuilds]
+		var sample := cost_start()
+		var peak := 0
+		var key := label+("-changed16" if changed else "-steady128")
+		for i in (16 if changed else 128):
+			# Invalidate the fixture's snapshot to force full disclosure and
+			# control updates. Current slot textures should survive every pass.
+			if changed:
+				ui._effects_revision = -2
+				ui._model.effects.groups = []
+			var start := Time.get_ticks_usec()
+			ui.refresh()
+			peak = maxi(peak,Time.get_ticks_usec()-start)
+		cost_end(key,sample)
+		var row: Dictionary = observations.effect_cost[key]
+		row.merge({"peak_us":peak,"groups":ui._order.size(),"slots":ui.passive_effects.size(),
+			"requests":art.requests-before[0],"textures":art.textures-before[1],
+			"decodes":art.baseline_decodes-before[2],"rebuilds":ui.effect_rebuilds-before[3]})
+		check(key+" stable art and controls",[0,0,0,0],[row.requests,row.textures,row.decodes,row.rebuilds])
+
 func active_checks() -> void:
 	var hud: Control = shell.gameplay_hud
 	var vital: Dictionary = core.actors.vital_projection(scope,actor)
@@ -180,6 +207,7 @@ func active_checks() -> void:
 		await frames(2)
 	var ui: Control = shell.vitals_view
 	check("full list exceeds compact capacity",true,ui._order.size()>ui.capacity and ui.passive_effects.size()==ui.capacity)
+	hud_costs("overflow")
 	await shot("active-overflow")
 	var facts := current_timed_facts()
 	await press(KEY_H); shell.deliver_input(); await frames(3)
@@ -254,6 +282,63 @@ func active_checks() -> void:
 	check("expired icon releases while later magic remains",true,effect_rows("detect-enemy").is_empty() and first.origin.bundle not in ui._order and not ui._order.is_empty())
 	await frames(3); await shot("after-expiry")
 
+func classic_cell(texture: Texture2D, index: int) -> bool:
+	var cell := Rect2i((index%20)*16,(index/20)*16,16,16)
+	if not texture is AtlasTexture or texture.region != Rect2(cell): return false
+	if DisplayServer.get_name()=="headless": return true
+	var raw := FileAccess.get_file_as_bytes(host.fixture.classic_source.path_join("ICON00I0.IMG"))
+	var palette := FileAccess.get_file_as_bytes(host.fixture.classic_source.path_join("ART_PAL.COL"))
+	var bitmap: Image = texture.atlas.get_image()
+	if raw.size()!=320*64 or palette.size()!=776 or bitmap.get_size()!=Vector2i(320,64): return false
+	for y in 16:
+		for x in 16:
+			var at := cell.position+Vector2i(x,y)
+			var value := raw[at.y*320+at.x]
+			var rgb := 8+value*3
+			var color := bitmap.get_pixelv(at)
+			if value==0:
+				if color.a!=0: return false
+			elif color!=Color8(palette[rgb],palette[rgb+1],palette[rgb+2]): return false
+	return true
+
+func mixed_art() -> void:
+	# Controlled bundle over two real released components. Change only
+	# presentation policy / grouping, restoring owner inputs before play.
+	var timed: RefCounted = core.timed_effects
+	var first: Dictionary = effect_rows("climbing")[0]
+	var next: Dictionary = effect_rows("shadow-normal")[0]
+	var actual: String = next.origin.bundle
+	var policy: Dictionary = timed._definition_art.duplicate()
+	var group := func():
+		return timed.disclosed_effects(scope,actor).groups.filter(func(g): return g.id==first.origin.bundle)[0]
+	timed._definition_art.climbing = false
+	check("explicit false uses the generic spell symbol","spellbook:1",group.call().icon)
+	next.origin.bundle = first.origin.bundle
+	check("later eligible component replaces default","spellbook:15",group.call().icon)
+	timed._definition_art["shadow-normal"] = false
+	check("no eligible art remains generic","spellbook:1",group.call().icon)
+	timed._definition_art.erase("shadow-normal")
+	check("omission enables art","spellbook:15",group.call().icon)
+	next.origin.bundle = actual
+	timed._definition_art = policy
+	# Force ID collisions. Neither non-spell source owns the matching spell art.
+	for kind in ["potion","item-event"]:
+		first.origin.kind = kind
+		check(kind+" collision stays generic","",group.call().icon)
+	first.origin.kind = "spell"
+	first.caster = "other"
+	check("unknown caster stays generic","spellbook:1",group.call().icon)
+	first.caster = actor
+	var captured: Dictionary = timed.persistence.capture_state()
+	var legacy: Dictionary = captured.states[actor][first.id]
+	check("art policy outside active SAVE",false,legacy.model.has("spell_icon"))
+	legacy.model["spell_icon"] = false
+	legacy.signature = timed.Hash.digest(legacy.model)
+	check("earlier signed v5 art flags remain compatible",true,timed.persistence.save_validate(captured).ok)
+	legacy.model.warning_units += 1
+	legacy.signature = timed.Hash.digest(legacy.model)
+	check("gameplay mismatch still fails",false,timed.persistence.save_validate(captured).ok)
+
 func book() -> void:
 	presentation_checks()
 	warning_checks()
@@ -286,6 +371,9 @@ func book() -> void:
 			check("opening inspects first learned row without casting",view.model.entries[0].id,view.intent.get("entry"))
 			measure_book(view)
 		view.highlight(intent.entry); await frames(2)
+		if id=="classic-spell-036":
+			check("SPELLS.STD record 36 and book cell 1",true,int(intent.settings.provenance.raw.icon)==1 and classic_cell(view._icons.icon.texture,1))
+			await shot("book-jumping")
 		check("one book opening cue "+id,initial.open+1,cues.open)
 		check("resolved mapping "+id,effect,view.intent.settings.effects[0].effect)
 		check("target "+id,"projectile" if effect == "disintegrate" else "self",view.intent.settings.target)
@@ -328,8 +416,26 @@ func book() -> void:
 		check("one school practice "+id,uses+1,practice(school))
 		check("recovery "+id,true,tick(80).ok)
 		if effect != "disintegrate":
+			if effect == "climbing": hud_costs("one")
 			check("one live contribution "+id,1,effect_rows(effect).size())
 			if effect_rows(effect).size() != 1: observations.failure = resolutions; return
+			if effect=="shadow-normal": mixed_art()
+			if effect=="jumping":
+				var ui: Control = shell.vitals_view
+				for style in ["labeled","minimal"]:
+					host.controller.providers.view_composition.select("hud_style",style)
+					await frames(4)
+					var index: int = ui._order.find(effect_rows(effect)[0].origin.bundle)
+					check("unedited classic Jumping "+style,true,index>=0 and classic_cell(ui.passive_effects[index].texture,1) and ui._effects.get_child(index).icon==ui.passive_effects[index].texture and not ui._effects.get_child(index).text.contains("◆"))
+					await shot("jumping-"+style)
+				var hud: Control = shell.gameplay_hud
+				var hidden: int = core.gates.acquire("spell-icon-check",scope,["hud"])
+				for i in 3: await host.get_tree().process_frame
+				check("hide with live effects",false,hud.is_visible_in_tree())
+				core.gates.release(hidden,"spell-icon-check")
+				for i in 3: await host.get_tree().process_frame
+				var visible_slots: Array = hud.canvas.model.get("effects",[])
+				check("reveal current spell textures",true,hud.is_visible_in_tree() and visible_slots.size()==2 and visible_slots.all(func(slot): return classic_cell(slot.texture,1)))
 			if effect == "spell-resistance":
 				await frames(3); await shot("active-six")
 				var groups: Array = core.timed_effects.disclosed_effects(scope,actor).groups

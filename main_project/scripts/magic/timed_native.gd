@@ -35,7 +35,14 @@ static func timestamp(v: Variant) -> bool:
 # serialized timing body is evidence to compare, never a provider to install.
 func compatible_model(a: RefCounted, r: Dictionary, current: Dictionary) -> bool:
 	if not r.model is Dictionary or Hash.digest(r.model) != r.signature: return false
-	if current == r.model: return true
+	var saved_model: Dictionary = r.model
+	# Earlier v5 snapshots included the optional art flag. Verify the entire
+	# signed packet first, then compare only the gameplay model.
+	if saved_model.has("spell_icon"):
+		if not saved_model.spell_icon is bool or not current.has("timing"): return false
+		saved_model = saved_model.duplicate()
+		saved_model.erase("spell_icon")
+	if current == saved_model: return true
 	if r.origin.kind == "equipment" or not D.IDs.valid_id(r.model.get("timing")): return false
 	var registry: RefCounted = a._core.get_ref().magic.definitions
 	var read: Dictionary = registry.query(a.Rules.DOMAIN,"profiles",r.effect)
@@ -45,7 +52,7 @@ func compatible_model(a: RefCounted, r: Dictionary, current: Dictionary) -> bool
 	var alternate := current.duplicate()
 	alternate.timing = r.model.timing
 	alternate.timing_profile = preload("res://scripts/save/bounded_json.gd").normalize(saved.record.value.value)
-	return alternate == r.model
+	return alternate == saved_model
 
 func save_validate(p: Dictionary) -> Dictionary:
 	if p.get("schema") != VERSION: return fail("Unsupported active-source format: v5 current timed and attribute contributions are required; older formats need their original configuration or a separately supported migration.")
@@ -82,6 +89,8 @@ func save_validate(p: Dictionary) -> Dictionary:
 					if not D.N.integer(r.origin.get("overflow"),0,1000000000): return fail("Invalid temporary magicka capacity.")
 					origin_fields.append("overflow")
 				if not D.keys(r.origin,origin_fields) or r.origin.trigger not in ["held","absorption","skill","molag"] or not r.origin.item is String or not r.origin.power is String: return fail("Current equipment source is missing.")
+			elif r.origin.has("used"):
+				if r.has("portions") or not D.keys(r.origin,["kind","bundle","level","used"]) or r.origin.kind != "spell" or not r.origin.used is String: return fail("Invalid spell source.")
 			elif not D.keys(r.origin,["kind","bundle","level"]) or r.origin.kind not in ["spell","potion"]: return fail("Current effect bundle provenance required.")
 			if r.origin.kind == "potion":
 				if not _potion_valid(a,r,actor): return fail("A consumed potion requires its supported effect and source identity.")
@@ -97,6 +106,9 @@ func save_validate(p: Dictionary) -> Dictionary:
 			else: model = a.model(r.effect)
 			if not model.ok or not compatible_model(a,r,model.value): return fail("Required effect/timing provider changed. Restore the original effect and timing configuration, then retry.")
 			if r.has("portions") and not Shares.valid(r,all_ids,timestamp,int(p.serial)): return fail("Invalid constituent ownership or deadline.")
+			if r.origin.kind == "spell":
+				for source: Dictionary in [r.origin]+r.get("portions",[]):
+					if source.get("used","") != "" and not a._core.get_ref().items.collections._valid_id({"category":"item","number":source.used}): return fail("Invalid Used power identity.")
 			var periodic: bool = r.model.action in preload("res://scripts/data/timed_effect_rules.gd").PERIODIC
 			if periodic != r.has("periodic"): return fail("Periodic captured context required only for periodic models.")
 			if (r.model.action == "shield") != r.has("shield"): return fail("Only Shield sources retain finite capacity.")
@@ -185,6 +197,9 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		if not chars.has(actor) or chars[actor].record.current.health <= 0: return fail("Active effects require their current living recipient.")
 		for r: Dictionary in p.states.get(actor,{}).values():
 			if r.origin.kind=="link" and (r.caster!=payloads["base/character"].get("player") or int(r.expires_ms)>int(clock.get("timestamp","0"))+int(r.model.link.minutes)*60000): return fail("Invalid link source or deadline.")
+			if r.origin.kind == "spell":
+				for source: Dictionary in [r.origin]+r.get("portions",[]):
+					if source.get("used","") != "" and not _owner.get_ref()._core.get_ref().items.persistence.issued(payloads,{"category":"item","number":source.used},"item"): return fail("Used power requires an issued unit.")
 			if r.origin.kind=="item-event":
 				var items: RefCounted = _owner.get_ref()._core.get_ref().items
 				if not items.persistence.issued(payloads,{"category":"item","number":r.origin.number},"item"): return fail("Released event requires an issued unit.")
@@ -227,6 +242,7 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			for r: Dictionary in records.values(): r.order = int(r.order); r.remaining = int(r.remaining)
 		for records: Dictionary in a._states.values():
 			for r: Dictionary in records.values():
+				if r.model.erase("spell_icon"): r.signature = Hash.digest(r.model)
 				r.order = int(r.order); r.component = int(r.component); r.power = int(r.power); r.percentage = int(r.percentage); r.expires_ms = int(r.expires_ms); r.expires_fraction = int(r.expires_fraction)
 				for part: Dictionary in r.get("portions",[]):
 					part.end = int(part.end); part.fraction = int(part.fraction); part.level = int(part.level)

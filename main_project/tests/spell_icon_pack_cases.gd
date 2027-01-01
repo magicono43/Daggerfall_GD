@@ -48,6 +48,15 @@ func install_packs() -> void:
 	spell.name = "Custom icon default"; spell.icon = CHOICE.duplicate(true)
 	write(_module.path_join("spell.json"),JSON.stringify({"domain":Magic.DOMAIN,"path":"catalog","operation":"add","entries":[{"id":"review-icon-default","value":spell}]}))
 	var package := manifest("review.spell-icons"); package.content = ["exports.json","packs.json","spell.json"]
+	if stage == "packs-native":
+		var classic := Image.create(640,128,false,Image.FORMAT_RGBA8)
+		classic.fill(Color.TRANSPARENT)
+		classic.fill_rect(Rect2i(3,3,26,26),Color.CYAN)
+		classic.save_png(_module.path_join("classic.png"))
+		write(_module.path_join("exports.json"),JSON.stringify(Media.envelope("exports","add",[Media.export_entry("atlas","atlas.png"),Media.export_entry("classic","classic.png")])))
+		write(_module.path_join("targets.json"),JSON.stringify(Media.envelope("targets","add",[Media.target("spellbook.icons","review.spell-icons","classic")])))
+		write(_module.path_join("copies.json"),JSON.stringify({"domain":Magic.DOMAIN,"path":"catalog","operation":"patch","entries":[{"id":"access","value":{"duplicates":"paid-copy"}}]}))
+		package.content.append_array(["targets.json","copies.json"])
 	package.capabilities = ["data.media-v1","data."+Packs.VERSION,"data.magic-definitions-v1"]
 	write(_module.path_join("mod.json"),JSON.stringify(package)); host.controller.mods.rescan()
 	if not host.controller.mods.pending().entries.any(func(e: Dictionary): return e.id == package.id and e.enabled): host.controller.mods.edit(package.id,"toggle")
@@ -200,13 +209,86 @@ func invalid_packs() -> void:
 		check("invalid pack installs no partial icon index "+item.name,true,host.controller.providers.definitions._adapters[Packs.DOMAIN].adapter._packs.is_empty())
 	write(_module.path_join("packs.json"),JSON.stringify(_catalog)); host.controller.mods.rescan(); host.controller.check_content()
 	check("repaired package validates through normal pipeline",true,host.controller.prepared_content.ok)
+func active_choice(custom: bool, missing := false) -> void:
+	var ui: Control = shell.vitals_view
+	ui.refresh()
+	var index: int = ui._order.find(_light_bundle)
+	check("live Light slot",true,index>=0)
+	if index<0: return
+	var texture: Texture2D = ui.passive_effects[index].texture
+	var button: Button = ui._effects.get_child(index)
+	check("same live choice in both views",true,button.icon==texture and button.text.contains("◆")==missing)
+	if missing:
+		check("missing pack has no alternate image",true,texture==null)
+	else:
+		var expected := Rect2(160,288,32,32) if custom else Rect2(0,0,32,32)
+		check("actual winning atlas cell "+str(expected),true,texture is AtlasTexture and texture.region==expected)
+		if not custom and texture!=null and DisplayServer.get_name()!="headless":
+			check("registered classic replacement pixels",Color.CYAN,texture.atlas.get_image().get_pixel(6,6))
+
+var _light_bundle := ""
+var _restore_hold := 0
+func hold_restored(_before: Dictionary, state: Dictionary, _reason: String) -> void:
+	if state.ready and not _restore_hold: _restore_hold = core.gates.acquire("icon-reader",state.session,["simulation"])
+
+func cast_pair() -> bool:
+	var scope: String = core.snapshot().session
+	var actor: String = core.player_actor
+	host.set_physics_process(false)
+	for id in ["starter-light","starter-resist-poison"]:
+		if entry_for(id).is_empty():
+			var grant: Dictionary = core.magic.learn(core.provider,scope,{"spell":id,"source":"icon-review","protected":false})
+			check("test spell grant "+id,true,grant.ok)
+			if not grant.ok: return false
+		var intent: Dictionary = core.magic.capture(scope,actor,entry_for(id)).intent
+		var ready: Dictionary = core.casting.ready(core.magic,intent)
+		var cast: Dictionary = core.casting.attempt(core.provider,{"session":scope,"actor":actor,"ready":core.casting.ready_context(scope,actor),"origin":"coordinator","sequence":1}) if ready.ok else ready
+		observations[id] = cast
+		check("live release "+id,true,cast.ok and shell.advance_calendar(0.2) and shell.advance_calendar(0.1))
+		if not result().ok: return false
+		await frames(3)
+		var rows: Array = core.timed_effects._states.get(actor,{}).values().filter(func(r): return r.spell==id)
+		check("timed record "+id,1,rows.size())
+		if rows.size()!=1: return false
+		if id=="starter-light":
+			_light_bundle = rows[0].origin.bundle
+			active_choice(false)
+			var duplicate: Dictionary = core.magic.learn(core.provider,scope,{"spell":id,"source":"copy-review","protected":false})
+			check("additional learned copy",true,duplicate.ok)
+			if not duplicate.ok: return false
+			var other: Dictionary = core.magic.capture(scope,actor,core.magic._actors[actor].order.back()).intent
+			check("separate copy can choose its own icon",true,other.spell==id and other.entry!=intent.entry and core.magic.set_icon(other,0,17).ok)
+			active_choice(false)
+			check("choose live custom icon",true,core.magic.set_icon(intent,0,CHOICE).ok)
+			active_choice(true)
+			check("clear live custom icon",true,core.magic.set_icon(intent,CHOICE,null).ok)
+			active_choice(false)
+			check("restore personal choice",true,core.magic.set_icon(intent,0,CHOICE).ok)
+		else:
+			var ui: Control = shell.vitals_view
+			ui.refresh()
+			var ward: int = ui._order.find(rows[0].origin.bundle)
+			check("Resist Poison remains protective spell art",true,ward>=0 and ui.passive_effects[ward].texture is AtlasTexture and ui.passive_effects[ward].texture.region==Rect2(0,0,32,32))
+	active_choice(true)
+	await frames(4)
+	await shot("mixed-active-packs")
+	return result().ok
+
 func save_packs() -> void:
+	if not await cast_pair():
+		host.set_physics_process(true)
+		await return_title()
+		return
+	var active: Dictionary = core.timed_effects.persistence.capture_state()
+	var now: int = core.calendar.query().timestamp
+	shell.pause()
+	host.set_physics_process(true)
 	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 	var expected: Dictionary = core.magic._actors.duplicate(true)
 	var slot: Dictionary = await save_named("Custom spell icon pack")
 	check("native custom appearance generation commits",false,slot.is_empty())
 	if slot.is_empty(): return
-	write(sandbox.path_join("packs-expected.json"),JSON.stringify({"slot":slot,"actors":expected,"module":_module}))
+	write(sandbox.path_join("packs-expected.json"),JSON.stringify({"slot":slot,"actors":expected,"module":_module,"active":active,"now":now,"light":_light_bundle}))
 	await load_slot(slot); check("same-process custom appearance restores",expected,core.magic._actors)
 	await return_title()
 func read_packs() -> void:
@@ -214,9 +296,19 @@ func read_packs() -> void:
 	check("native custom facts decode",true,decoded.ok)
 	if not decoded.ok: return
 	var expected: Dictionary = decoded.value
+	_light_bundle = expected.light
+	core.state_changed.connect(hold_restored)
 	await load_slot(expected.slot); check("cold native session restores",true,core.snapshot().ready)
+	core.state_changed.disconnect(hold_restored)
 	if not core.snapshot().ready: return
 	check("cold current appearance survives pack change",expected.actors,core.magic._actors)
+	var actor: String = core.player_actor
+	check("same absolute clocks, no re-application",expected.active,core.timed_effects.persistence.capture_state())
+	check("same remaining time",int(expected.now),int(core.calendar.query().timestamp))
+	check("no application message replay",true,shell.gameplay_hud.notices.queued.is_empty() and shell.gameplay_hud.notices.current.get("key")=="session.loaded")
+	active_choice(true,stage=="packs-missing")
+	await frames(3)
+	await shot(stage+"-active")
 	shell.open_spellbook(); await frames(2); var view: Control = shell.spellbook_view
 	view.highlight(entry_for("starter-fire-dart")); await frames(2)
 	check("saved stable custom reference is preserved",CHOICE,selected_icon(view))
@@ -228,8 +320,20 @@ func read_packs() -> void:
 		await shot("custom-pack-reordered-restored"); await press(KEY_ESCAPE)
 	else:
 		check("removed pack has no silent classic substitution",true,view._icons.icon.texture == null and view._icon_button.text == "?")
-		check("removed cosmetic pack is disclosed",true,view._icon_button.tooltip_text.contains(PACK))
+		# The December DFU follow-up removed raw pack IDs from player text.
+		# The exact owner choice above must still survive removal.
+		var missing: String = view.copy("labels.missing_icon","")
+		check("localized missing art tooltip without internal IDs",true,not missing.is_empty() and view._icon_button.tooltip_text==missing and not missing.contains(PACK) and view._icon_button.get_meta("accessible_label")==missing)
 		await shot("custom-pack-missing-restored")
 		view.choose_icon(); await frames(2); await pointer(view._popup_buttons["default"].get_global_rect().get_center())
 		check("Default safely clears missing custom appearance",0,selected_icon(view))
-	view.close(); await return_title()
+	view.close()
+	host.set_physics_process(false)
+	core.gates.release(_restore_hold,"icon-reader")
+	var end := 9223372036854775807
+	for r: Dictionary in core.timed_effects._states[actor].values(): end = mini(end,int(r.expires_ms)+int(r.expires_fraction>0))
+	if preload("res://tests/status_illness.gd").advance(self,end):
+		shell.vitals_view.refresh()
+		check("genuine expiry releases the restored slot",true,shell.vitals_view._order.size()<2 and core.timed_effects._states.get(actor,{}).size()==shell.vitals_view._order.size())
+	host.set_physics_process(true)
+	await return_title()

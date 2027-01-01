@@ -52,6 +52,9 @@ foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -R
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
 $identity.files['tests/physical_spellbook_cases.gd']=(Get-FileHash -LiteralPath "$project/tests/physical_spellbook_cases.gd").Hash
+foreach($name in 'status_illness','magic_conditions_cases','effect_gear','disease_profile_cases'){
+    $identity.files["tests/$name.gd"]=(Get-FileHash -LiteralPath "$project/tests/$name.gd").Hash
+}
 if($Stage.StartsWith('item-use')){$identity.files['tests/inventory_input.gd']=(Get-FileHash -LiteralPath "$project/tests/inventory_input.gd").Hash}
 if($Stage -in 'item-use-empty','item-use-one','item-use-message'){
     foreach($name in 'created_entry_cases','title_cases','creation_identity_ui_cases','opening_cases'){

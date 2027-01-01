@@ -5,6 +5,13 @@ const Scale = preload("res://scripts/time/calendar_clock.gd")
 const D = preload("res://scripts/magic/definitions.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 
+# Used powers and learned casts can share a spell (even a language timer).
+# Retain the physical source only for the life of each player contribution.
+static func mark_source(dest: Dictionary, payload: Dictionary) -> void:
+	var source: Dictionary = payload.selection.get("source",{})
+	if source.get("kind") == "item": dest["used"] = source.id.number
+	elif source.get("kind") in ["learned","condition"]: dest["used"] = ""
+
 static func part(r: Dictionary, bundle: String, level: int, source: String, spell: String, endpoint: int, fraction: int, serial: int) -> Dictionary:
 	return {"id":"portion-"+Hash.digest_plain([r.id,bundle,source,serial]),"serial":serial,"bundle":bundle,"level":level,
 		"source":source,"spell":spell,"end":endpoint,"fraction":fraction}
@@ -19,6 +26,11 @@ static func matching(r: Dictionary, bundle: String, source: String) -> Dictionar
 static func add(r: Dictionary, payload: Dictionary, source: String, endpoint: int, fraction: int, serial: int) -> void:
 	if not r.has("portions"):
 		r["portions"] = [part(r,r.origin.bundle,r.origin.level,r.source,r.spell,r.expires_ms,r.expires_fraction,r.order)]
+		# Only the share may retain this item link after a merge. Removing
+		# the share must also release the link and its inventory dependency.
+		if r.origin.has("used"):
+			r.portions[0]["used"] = r.origin.used
+			r.origin.erase("used")
 	# Later samples of the same field share a Dispel owner. Adjacent
 	# extension windows coalesce. Nonadjacent ones must preserve FIFO.
 	var tail := matching(r,payload.cast,source)
@@ -28,6 +40,7 @@ static func add(r: Dictionary, payload: Dictionary, source: String, endpoint: in
 			tail.fraction = fraction
 		return
 	r.portions.append(part(r,payload.cast,payload.power.level,source,payload.selection.spell,endpoint,fraction,serial))
+	mark_source(r.portions.back(),payload)
 
 static func earlier(ms: int, fraction: int, other: int, sub: int) -> bool:
 	return ms < other or (ms == other and fraction < sub)
@@ -85,7 +98,11 @@ static func valid(r: Dictionary, ids: Dictionary, time_valid: Callable, serial: 
 	var end := 0
 	var tail := 0
 	for p in r.portions:
-		if not D.keys(p,["id","bundle","level","source","spell","end","fraction","serial"]) or not D.IDs.valid_id(p.bundle) or not D.IDs.valid_id(p.spell) or not D.N.integer(p.level,1,1000000) or not time_valid.call(p.end) or not D.N.integer(p.fraction,0,Scale.FRACTION_SCALE-1): return false
+		var fields := ["id","bundle","level","source","spell","end","fraction","serial"]
+		if p is Dictionary and p.has("used"):
+			if r.origin.kind != "spell" or not p.used is String: return false
+			fields.append("used")
+		if not D.keys(p,fields) or not D.IDs.valid_id(p.bundle) or not D.IDs.valid_id(p.spell) or not D.N.integer(p.level,1,1000000) or not time_valid.call(p.end) or not D.N.integer(p.fraction,0,Scale.FRACTION_SCALE-1): return false
 		if not D.N.integer(p.serial,maxi(previous+1,int(r.order)),serial): return false
 		previous = int(p.serial)
 		if not p.id is String or not p.source is String or p.source.length() != 64 or not p.source.is_valid_hex_number() or ids.has(p.id) or p.id != "portion-"+Hash.digest_plain([r.id,p.bundle,p.source,int(p.serial)]): return false

@@ -1,4 +1,5 @@
 param(
+    [switch]$HudCosts,
     [ValidateSet('headless','rendered')][string]$Mode='headless',
     [ValidateSet('basic','native','invalid','crowd','npc','class','dot','refusal','physical','seven-book','seven-defense','seven-return','seven-language','seven-save','seven-mod','seven-invalid','seven-hearing','seven-approach','encounter-pair','encounter-mod','encounter-loose','encounter-invalid','encounter-muted')][string]$Stage='basic',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
@@ -19,6 +20,9 @@ $inputs=@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | W
 foreach($case in $cases){$casePath=Join-Path $project ('tests/'+$case+$(if($case -eq 'replacement_fixture'){'.gd'}else{'_cases.gd'}));$inputs+=Get-Item -LiteralPath $casePath}
 $inputs+=@(Get-Item $PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")
 foreach($entry in $inputs){$identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash}
+foreach($name in 'status_illness','effect_gear','ph_weapon_duels','ph_weapon_poison'){
+    $identity.files["tests/$name.gd"]=(Get-FileHash -LiteralPath "$project/tests/$name.gd").Hash
+}
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
 $courses=if($Stage -eq 'seven-save'){@('seven-save','seven-reader')}elseif($Stage -eq 'seven-defense'){@('seven-defense','seven-corpse')}else{@($Stage)}
 foreach($course in $courses){
@@ -28,6 +32,7 @@ foreach($course in $courses){
         $fixture.inputs.input_sequence='PH fixture survey-1 / sheathed W approach'
     }
     if($course.StartsWith('encounter-')){$fixture.inputs.input_sequence='checked PH fixture / controlled resident poses and language scores / real NPC intervals'}
+    if($HudCosts){$fixture.inputs.hud_costs=$true}
     $fixturePath=Join-Path $run ($course+'-fixture.json')
     $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
     $start=[Diagnostics.ProcessStartInfo]::new();$start.FileName=$Godot;$start.UseShellExecute=$false;$start.CreateNoWindow=$true;$start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden

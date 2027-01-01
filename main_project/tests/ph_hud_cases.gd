@@ -583,6 +583,18 @@ func disclosure_changes(provider: RefCounted) -> void:
 	var rebuilds: int = ui.effect_rebuilds
 	var reads: int = provider.snapshots
 	var icon: Texture2D = first.icon
+	check("warned art has only the warning",true,icon != null and first.text.begins_with("! ") and not first.text.contains("◆") and first.tooltip_text == provider.groups[11].label)
+	for key in ["spellbook:69","spellbook:-1","spellbook:{\"pack\":\"absent\",\"icon\":\"missing\"}"]:
+		var missing: Dictionary = ui._resolve_icon(key)
+		check("missing art never remaps "+key,true,missing.passive==null and missing.labeled==null)
+	var image_target: Dictionary = ui._resolve_icon("spellbook.icons")
+	check("registered classic Image reaches both",true,image_target.passive != null and image_target.passive == image_target.labeled)
+	var before_media: RefCounted = ui.media
+	ui.media = BitmapFixture.new()
+	for key in ["image","rgba"]:
+		var pair: Dictionary = ui._resolve_icon(key)
+		check("shared MEDIA "+key,true,pair.passive != null and pair.passive == pair.labeled and pair.labeled.get_image().get_pixel(0,0) == Color.RED)
+	ui.media = before_media
 	var model: Dictionary = ui.projection()
 	model.effects.groups.clear()
 	check("disclosure returned to callers is detached",12,ui.projection().effects.groups.size())
@@ -611,6 +623,7 @@ func disclosure_changes(provider: RefCounted) -> void:
 	ui.refresh()
 	hud._process(0.0)
 	check("warning wins on both surfaces this frame",true,first.text.contains("! Long disclosed effect label 0") and hud.canvas.model.effects[0].id == "hud-effect-00" and hud.canvas.model.effects[0].warning)
+	check("reused fallback drops previous art and tooltip",true,first.icon == null and first.text.begins_with("◆ ! ") and first.tooltip_text == provider.groups[0].label)
 	check("suppressed contribution never warns",true,ui._details.get_child(27).text.contains("suppressed") and not ui._details.get_child(27).text.contains("warning"))
 	provider.groups.pop_front()
 	provider.revision += 1
@@ -628,8 +641,19 @@ func disclosure_changes(provider: RefCounted) -> void:
 	ui.refresh()
 	check("valid empty removes unavailable label",true,ui.projection().effects_available and ui._details.get_child_count() == 4)
 
+class BitmapFixture:
+	extends RefCounted
+	func resolve(key: String, _kind: String) -> Dictionary:
+		var red := Image.create(2,2,false,Image.FORMAT_RGBA8)
+		red.fill(Color.RED)
+		if key == "image": return {"ok":true,"resource":{"image":red}}
+		return {"ok":true,"resource":{"rgba":red.get_data(),"width":2,"height":2}}
+
 func controlled_checks() -> void:
 	# Only the disclosure provider is controlled. Keep the actual UI and session.
+	# An isolated rendered launcher can begin in the background.
+	shell.focus_changed(true)
+	await present_frames()
 	var previous: WeakRef = core._effects_binding
 	var provider := preload("res://tests/controlled_disclosed_effects.gd").new()
 	if stage in ["updates","boundaries"]:

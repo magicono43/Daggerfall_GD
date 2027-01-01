@@ -1,4 +1,6 @@
 extends "res://tests/ph_geometry_cases.gd"
+var case_mode := "poison-play"
+var rendered := DisplayServer.get_name() != "headless"
 ## Ordinary PH uses MAGIC. Controlled sections exercise missing and invalid reads.
 func press(code: Key) -> void:
 	key(code,true); await frames(2); key(code,false); await frames(2)
@@ -74,9 +76,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
 	if stage in ["mod","invalid","factory","loose"]:
 		install_mod(stage == "invalid")
+	if stage.begins_with("icons-"): Illness.install(self)
+	if stage == "weapon-icons" and not preload("res://tests/ph_weapon_poison.gd").install(self): return result()
 	var preparation := Time.get_ticks_usec()
 	host.controller.select_folder(fixture.classic_source)
 	observations.prepare_usec = Time.get_ticks_usec()-preparation
+	if stage == "icons-package": Illness.repair(self)
 	check("actual complete PH publication",stage != "invalid",host.controller.prepared_content.ok)
 	if stage == "invalid":
 		check("invalid Status data never publishes",true,not host.controller.prepared_content.ok and host.controller.providers.definitions.content_ticket() < 0)
@@ -87,10 +92,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("corrected Status data recovers atomically",true,host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok: observations.failure = host.controller.prepared_content; return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
-	if stage == "illness":
+	if stage in ["illness","weapon-icons","item-icons"] or stage.begins_with("icons-"):
 		host.set_physics_process(false)
+		# Physics catch-up can finish before the title's first visible frame.
+		for i in 5: await host.get_tree().process_frame
+		shell.focus_changed(true)
 		if not await preload("res://tests/ph_potion_cases.gd").created_player(self): return result()
-		host.set_physics_process(true)
+		if stage != "weapon-icons": host.set_physics_process(true)
 	else:
 		start_scenario()
 		await wait_entry()
@@ -100,10 +108,20 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	# The isolated rendered window can start in the background.
 	shell.focus_changed(true)
 	await host.get_tree().process_frame
+	if stage == "item-icons":
+		await Illness.item_art(self)
+		await return_title()
+		return result()
+	if stage == "weapon-icons":
+		if preload("res://tests/ph_weapon_poison.gd").published(self):
+			await preload("res://tests/ph_weapon_duels.gd").new().icon_encounter(self)
+		host.set_physics_process(true)
+		await return_title()
+		return result()
 	if stage == "factory": factory.fail_after_probe = true # Fail only after all pre-menu probes.
 	var scope: String = core.snapshot().session
 	var hold: int = core.gates.acquire("controlled-status-observation",scope,["simulation"])
-	if stage == "illness":
+	if stage == "illness" or stage.begins_with("icons-"):
 		await Illness.run(self,hold)
 		return result()
 	if stage in ["mod","invalid","factory","loose"]:

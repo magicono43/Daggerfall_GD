@@ -12,6 +12,8 @@ const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Clock = preload("res://scripts/time/calendar_clock.gd")
 const Calendar = preload("res://scripts/time/calendar.gd")
 const HUD_LABEL_LIMIT := 256 # disclosed-effects-v1 presentation domain, not a DATA label limit.
+# DFU Spell Maker's default. A generic spell must disclose no source-specific art.
+const DEFAULT_SPELL_ICON := "spellbook:1"
 var calendar_facade: RefCounted = preload("res://scripts/magic/timed_calendar.gd").new(self)
 var _core: WeakRef
 var _scope := ""
@@ -20,6 +22,7 @@ var _mod_revisions := {} # Only actors with current numeric source contributions
 var _serial := 0
 var _revision := 0
 var _models := {}
+var _definition_art := {} # Optional presentation policy, same publication as _models.
 var _content := -1
 var _registry_id := 0
 var _change := {} # One coherent MAGIC/CHAR publication awaiting its consumer.
@@ -59,6 +62,7 @@ func model(id: String) -> Dictionary:
 	var ticket: int = registry.content_ticket()
 	if ticket != _content or registry.get_instance_id() != _registry_id:
 		_models.clear()
+		_definition_art.clear()
 		_content = ticket
 		_registry_id = registry.get_instance_id()
 	if not _models.has(id):
@@ -70,6 +74,8 @@ func model(id: String) -> Dictionary:
 		if not timing.ok or timing.record.value.kind != "timing": return fail("Required timing profile absent.")
 		p["timing_profile"] = preload("res://scripts/save/bounded_json.gd").normalize(timing.record.value.value)
 		p["family"] = "timed"
+		_definition_art[id] = p.get("spell_icon",true)
+		p.erase("spell_icon")
 		_models[id] = p
 	return {"ok":true,"value":_models[id].duplicate(true)}
 func reaction_group(scope: String, group: int) -> Dictionary:
@@ -214,7 +220,9 @@ func _refresh_live(actor: String) -> void:
 			"silence": flags.silenced = true
 			"free-action": flags.free_action = true
 	flags.paralyzed = flags.paralyzed and not flags.free_action
-	_live[actor] = {"equipment":records.values().any(func(row): return row.origin.kind == "equipment"),"status":flags,"concealment":hidden,"traversal":preload("res://scripts/magic/traversal.gd").from_records(records)}
+	var item_link := records.values().any(func(row):
+		return row.origin.kind == "equipment" or row.origin.get("used","") != "" or row.get("portions",[]).any(func(part): return part.get("used","") != ""))
+	_live[actor] = {"equipment":item_link,"status":flags,"concealment":hidden,"traversal":preload("res://scripts/magic/traversal.gd").from_records(records)}
 ## Only current periodic harm on the observer itself. No hit history.
 func suffering_element(actor: String, element: String) -> bool:
 	var records: Dictionary = _states.get(actor,{})
@@ -461,6 +469,7 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 		var id := "timed-"+str(_serial)
 		records[id] = {"id":id,"order":_serial,"caster":payload.caster,"spell":payload.selection.spell,"component":component,"effect":entry.effect,"variant":entry.variant,"source":source,"power":power,"percentage":percentage,"origin":{"kind":"spell","bundle":payload.cast,"level":int(payload.power.level)},"model":p.duplicate(true),"signature":Hash.digest_plain(p),"expires_ms":expires,"expires_fraction":expires_fraction}
 		if payload.has("potion"): records[id].origin.kind = "potion"
+		else: Shares.mark_source(records[id].origin,payload)
 		if p.action == "comprehend-languages": records[id]["bonus"] = entry.settings.chance.duplicate(true)
 		if p.action in Rules.COUNTERS: records[id]["counter"] = {"chance":entry.settings.chance.duplicate(true),"level":int(payload.power.level)}
 		if p.action == "shield": records[id]["shield"] = {"starting":power,"remaining":power}
@@ -932,6 +941,18 @@ func _lifetime(r: Dictionary, left: int, text: Dictionary) -> String:
 		units = ("gameplay-" if r.model.timing_profile.clock == "gameplay" else "")+("second" if seconds == 1 else "seconds")
 	return str(remaining)+" "+text.get(units,units.replace("-"," "))
 
+func _entry_matches(entry: String, fingerprint: String, actor: String, r: Dictionary, part: Dictionary) -> bool:
+	var source := {"caster":actor,"selection":{"entry":entry,"fingerprint":fingerprint},"power":{"level":part.get("level",r.origin.level)}}
+	return part.source == _source(source,r,r.percentage,r.component)
+
+func _known_spell(actor: String, r: Dictionary, part: Dictionary, origin: Dictionary) -> bool:
+	if r.caster != actor or r.origin.kind != "spell": return false
+	var c: RefCounted = _core.get_ref()
+	if not origin.has("used"):
+		# Old v5 sources and indirect casts cannot be presumed identified.
+		return c.magic.personal_icon(actor,part.spell,_entry_matches.bind(actor,r,part),true) != null
+	return origin.used == "" or c.items.enchantments.known_used_spell(origin.used,part.spell)
+
 func _disclose_portions(groups: Dictionary, spells: Dictionary, actor: String, r: Dictionary, text: Dictionary, label: String, now: int, suppressed: bool) -> void:
 	# One effective timer, separately addressable casts. Each group here
 	# belongs to one merged timer, so a long spell cannot crowd out another.
@@ -939,7 +960,7 @@ func _disclose_portions(groups: Dictionary, spells: Dictionary, actor: String, r
 	var index := 0
 	for part: Dictionary in r.portions:
 		var name: String = text.get("unknown","Magical effect")
-		if r.caster == actor and r.origin.kind == "spell":
+		if _known_spell(actor,r,part,part):
 			if not spells.has(part.spell): spells[part.spell] = _core.get_ref().magic.definition(part.spell)
 			if spells[part.spell].ok: name = spells[part.spell].spell.name
 		var end: int = int(part.end)+(1 if int(part.fraction) else 0)
@@ -962,6 +983,9 @@ func disclosed_effects(scope: String, actor: String, text := {}) -> Dictionary:
 	var flags := statuses(actor)
 	var groups := {}
 	var spells := {}
+	# Only assigned art has priority. Even a later component can replace
+	# the generic spell symbol. A matching personal choice wins outright.
+	var assigned := {}
 	var labels := {}
 	var current_profiles := {}
 	var losses := {}
@@ -973,19 +997,34 @@ func disclosed_effects(scope: String, actor: String, text := {}) -> Dictionary:
 		var item_label: String = c.items.enchantments.equipped_label(actor,r.origin.item) if equipment else ""
 		if equipment and item_label.is_empty(): continue
 		var key: String = r.origin.bundle
+		# The first surviving share owns display identity. The original power
+		# and stacking source stay with the timer even when that share expires.
+		var part: Dictionary = r.portions[0] if r.has("portions") else r
+		var origin: Dictionary = part if r.has("portions") else r.origin
+		var disclosed := _known_spell(actor,r,part,origin)
+		if disclosed and not spells.has(part.spell): spells[part.spell] = c.magic.definition(part.spell)
+		disclosed = disclosed and spells[part.spell].ok
 		if not groups.has(key):
-			if not spells.has(r.spell) and not equipment and r.origin.kind == "spell": spells[r.spell] = c.magic.definition(r.spell)
-			var spell: Dictionary = spells.get(r.spell,{"ok":false})
-			var disclosed: bool = r.caster == actor and spell.ok and not equipment and r.origin.kind == "spell"
-			var matches := func(entry: String, fingerprint: String) -> bool:
-				var source := {"caster":actor,"selection":{"entry":entry,"fingerprint":fingerprint},"power":{"level":r.origin.level}}
-				return r.source==_source(source,r,r.percentage,r.component)
-			var choice: Variant = c.magic.personal_icon(actor,r.spell,matches) if disclosed else null
-			if choice == null and disclosed and r.model.get("spell_icon",false): choice = spell.spell.icon
-			var icon := "spellbook:"+JSON.stringify(choice) if choice != null else ""
-			var label: String = hud_label(spell.spell.name) if disclosed else text.get("unknown","Magical effect")
-			if equipment: label = hud_label(item_label)
+			var label: String = hud_label(item_label) if equipment else text.get("unknown","Magical effect")
+			var icon := DEFAULT_SPELL_ICON if r.origin.kind=="spell" else ""
 			groups[key] = {"id":key,"label":label,"icon":icon,"compact":not equipment,"components":[]}
+		if disclosed and assigned.get(key,"") != "personal":
+			var group: Dictionary = groups[key]
+			var spell: Dictionary = spells[part.spell].spell
+			var choice: Variant = null
+			if origin.get("used","") == "":
+				choice = c.magic.personal_icon(actor,part.spell,_entry_matches.bind(actor,r,part))
+			if choice != null:
+				assigned[key] = "personal"
+			elif not assigned.has(key) and _definition_art.get(r.effect,true):
+				if D.Icons.choice(spell.icon):
+					choice = spell.icon
+					assigned[key] = "definition"
+				else:
+					# An out-of-range source is broken art, not an unassigned spell.
+					group.icon = ""
+			if group.components.is_empty() or choice != null: group.label = hud_label(spell.name)
+			if choice != null: group.icon = "spellbook:"+JSON.stringify(choice)
 		if not labels.has(r.effect):
 			var read: Dictionary = c.magic.definitions.query(D.DOMAIN,"catalog",r.effect)
 			labels[r.effect] = hud_label(read.record.value.label) if read.ok else r.effect.capitalize()
@@ -1022,12 +1061,12 @@ func disclosed_effects(scope: String, actor: String, text := {}) -> Dictionary:
 		# ownership must not disclose a hidden infection through this projection.
 		if r.source.kind == "condition": continue
 		var key: String = r.source.bundle
-		if not groups.has(key): groups[key] = {"id":key,"label":hud_label(r.source.label) if r.source.caster == actor else text.get("unknown","Magical effect"),"icon":"","compact":true,"components":[]}
+		if not groups.has(key): groups[key] = {"id":key,"label":hud_label(r.source.label) if r.source.caster == actor else text.get("unknown","Magical effect"),"icon":DEFAULT_SPELL_ICON if r.source.kind=="spell" else "","compact":true,"components":[]}
 		groups[key].components.append({"id":r.id,"label":r.attribute.capitalize(),"lifetime":("+" if r.kind == "bonus" else "−")+str(r.remaining)+("; until source ends" if r.kind == "bonus" else "; healable" if r.healable else "; protected"),"effective":true,"suppressed":false,"warning":false})
 	var disclosed: Array = groups.values()
 	for action: String in c.object_spells._prepared:
 		var r: Dictionary = c.object_spells._prepared[action]
-		disclosed.append({"id":r.id,"label":action.capitalize()+" prepared","icon":"","compact":true,"components":[{"id":r.id,"label":action.capitalize(),"lifetime":str(r.charges)+" charge(s); activate a door; Abort Spell cancels","effective":true,"suppressed":false,"warning":false}]})
+		disclosed.append({"id":r.id,"label":action.capitalize()+" prepared","icon":DEFAULT_SPELL_ICON,"compact":true,"components":[{"id":r.id,"label":action.capitalize(),"lifetime":str(r.charges)+" charge(s); activate a door; Abort Spell cancels","effective":true,"suppressed":false,"warning":false}]})
 	var condition_view: Dictionary = c.conditions.disclosed_effects(scope,actor)
 	disclosed.append_array(condition_view.get("groups",[]))
 	return {"schema":"disclosed-effects-v1","revision":revision,"groups":disclosed}

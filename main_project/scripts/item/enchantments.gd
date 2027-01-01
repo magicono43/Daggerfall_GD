@@ -141,6 +141,13 @@ func equipped_label(actor: String, unit: String) -> String:
 	if r.is_empty() or not r.state.knowledge.identity or not r.state.equipped: return ""
 	return disclosure(r).get("name","")
 
+func known_used_spell(number: String, spell: String) -> bool:
+	var a := items()
+	var unit: Dictionary = a._possessions.get(a._id_key({"category":"item","number":number}),{})
+	if unit.is_empty() or not unit.state.knowledge.identity or not unit.state.get("enchanted",false): return false
+	var p := profile(unit.state.provenance.enchantment)
+	return p.ok and p.signature == unit.state.provenance.power and p.used.any(func(i): return p.powers[i].spell == spell)
+
 func disclosure(record: Dictionary) -> Dictionary:
 	if not validate(record): return fail()
 	return _describe(record)

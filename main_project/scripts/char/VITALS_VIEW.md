@@ -61,8 +61,13 @@ reachable `+N` overflow. Details include all disclosed groups/components with
 owner lifetime/suppression descriptions; the UI never infers expiry from a local
 timer or treats a mixed group as having one universal countdown.
 
-Missing cosmetic artwork uses a generic diamond. Supported bundled texture
+MAGIC supplies the DFU Spell Maker default (classic cell 1) for spells
+without disclosed art. Missing assigned artwork and generic non-spell
+effects still use a diamond. Supported bundled texture
 paths can supply a Texture2D icon; loading is restricted to image extensions.
+Both layouts use the same texture, including a MEDIA Image or RGBA result.
+Labeled keeps the group label and tooltip with the art. A separate ! signals
+expiry. Minimal remains passive and also outlines the warned slot.
 Registered image targets also resolve through the real locked MEDIA replacement
 owner. Unavailable/malformed disclosure is explicitly marked unavailable, not
 reported as a ready empty effect set.
@@ -116,6 +121,13 @@ real breath consumption/drowning remain with their named owners. This view does
 not make those unavailable integrations ready.
 
 ## Active effects and Status
+
+Assignment Z, 2027-01-01. The optional booleans `disease_icons` and
+`poison_icons` in `actor.baseline/vitals/player` each default to false.
+MAGIC sets compact eligibility only after checking knowledge. A disclosed
+illness stays in Details even when it has no slot. Waiting conditions cannot
+use a slot. Neither layout includes detail-only rows in warning order,
+tooltips or overflow. See the [mod example](../../content/magic/README.md#compact-effect-icons).
 
 Assignment Y, 2027-01-01. Remappable Vitals (I) opens full details from
 Minimal or Labeled, including with zero disclosed groups. Escape returns.

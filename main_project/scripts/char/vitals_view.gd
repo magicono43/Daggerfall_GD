@@ -500,18 +500,16 @@ func _resolve_icon(key: String) -> Dictionary:
 	if key.begins_with("res://") and key.get_extension().to_lower() in ["png","webp","jpg","svg"] and ResourceLoader.exists(key,"Texture2D"):
 		var texture := load(key) as Texture2D
 		return {"labeled":texture,"passive":texture}
-	var labeled: Texture2D
-	var passive: Texture2D
+	var texture: Texture2D
 	if media != null and not key.is_empty():
 		var resolved: Dictionary = media.resolve(key,"image")
 		var data: Dictionary = resolved.get("resource",{})
-		if resolved.get("ok",false) and data.get("image") is Image:
-			labeled = ImageTexture.create_from_image(data.image)
-		var bitmap: Image = resolved.get("image")
-		if bitmap == null and data.has("rgba"):
-			bitmap = Image.create_from_data(data.width,data.height,false,Image.FORMAT_RGBA8,data.rgba)
-		if bitmap != null: passive = ImageTexture.create_from_image(bitmap)
-	return {"labeled":labeled,"passive":passive}
+		if resolved.get("ok",false):
+			var bitmap: Image = resolved.get("image",data.get("image"))
+			if bitmap == null and data.has("rgba"):
+				bitmap = Image.create_from_data(data.width,data.height,false,Image.FORMAT_RGBA8,data.rgba)
+			if bitmap != null and not bitmap.is_empty(): texture = ImageTexture.create_from_image(bitmap)
+	return {"labeled":texture,"passive":texture}
 
 func _update_buttons() -> void:
 	var overflow := maxi(0,_order.size()-_display_capacity)
@@ -529,12 +527,15 @@ func _update_buttons() -> void:
 			button = _effects.get_child(index)
 		else:
 			button = Button.new()
+			button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			button.disabled = _status.disabled
 			button.pressed.connect(open_details)
 			_effects.add_child(button)
 		var slot := index < count
 		var entry: Dictionary = _compact[index] if slot else {}
-		var title_text: String = "◆ "+("! " if entry.warning else "")+entry.label if slot else "+"+str(overflow)
+		var title_text: String = "+"+str(overflow)
+		if slot:
+			title_text = ("◆ " if entry.texture == null else "")+("! " if entry.warning else "")+entry.label
 		var extent := Vector2(minf(140*_ui_scale,size.x),28*_ui_scale) if slot else Vector2.ZERO
 		if button.text != title_text: button.text = title_text
 		if button.tooltip_text != entry.get("label",""): button.tooltip_text = entry.get("label","")

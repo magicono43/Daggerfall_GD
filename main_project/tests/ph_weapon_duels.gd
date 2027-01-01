@@ -19,6 +19,54 @@ var request := {}
 func calendar_activity_current(value: Dictionary) -> bool: return request == value
 func calendar_release_current(value: Dictionary) -> bool: return request == value
 
+func icon_encounter(h) -> void:
+	c = h.core
+	scope = c.gates.session
+	t.host = h.host
+	t.shell = h.shell
+	t.core = c
+	t.sandbox = h.sandbox
+	t.stage = "marker"
+	t.player_level = 2
+	var progression: Dictionary = c.actors._actors[c.player_actor].record.progression
+	progression.actual_level = 2
+	progression.earned_target = 2
+	P.verify(h,h.case_mode)
+	var actors: Dictionary = h.observations.coatings.back().actors
+	var candidates: Array = actors.keys().filter(func(a): return P.source_for(c,a,actors[a][1]).get("kind")=="weapon" and c.enemies.placement._bodies.has(a))
+	h.check("available equipped encounter",true,not candidates.is_empty())
+	if not h.result().ok: return
+	var target: String = candidates.front()
+	var saved: RefCounted = c.randomness._active.sources["magic-conditions"]
+	var dice := P.Fixed.new()
+	dice.maximize = true
+	c.randomness._active.sources["magic-conditions"] = dice
+	var movement: Node = t.shell.placement
+	movement._actor.position = PLAYER+Vector3.UP*(movement._shape.shape.height*0.5+0.01)
+	movement._state.position = movement._actor.position
+	t.shell.view.place_origin(PLAYER+Vector3.UP*1.55)
+	c.physical.component_settled.connect(observe)
+	await assault(h,target)
+	c.physical.component_settled.disconnect(observe)
+	c.randomness._active.sources["magic-conditions"] = saved
+	h.observations.duel = {"contacts":hits,"images":attacks,"condition_bounds":dice.bounds}
+	if not h.result().ok: return
+	var row: Dictionary = c.conditions._states[c.player_actor].values().front()
+	h.check("weapon attribution",["weapon",target,actors[target][1].number,"waiting","hidden"],[row.source.kind,row.source.caster,row.source.item,row.state,row.knowledge])
+	await P.kill(h,target)
+	if h.result().ok: await symptoms(h)
+	h.checks.append_array(t.checks)
+
+func check_dock(h, phase: String) -> void:
+	var ui: Control = h.shell.vitals_view
+	for style in ["labeled","minimal"]:
+		h.host.controller.providers.view_composition.select("hud_style",style)
+		await h.frames(4)
+		ui.refresh()
+		h.check("weapon "+phase+" "+style,[0,0,0,0,phase=="symptoms"],[ui._order.size(),ui.passive_effects.size(),ui._effects.get_child_count(),ui._model.overflow,ui.has_disclosed_effects()])
+		h.check("no poison name in details",false,str(ui._model.effects).to_lower().contains("nux"))
+		if h.rendered and phase=="symptoms": await h.capture(h.host,"weapon-"+style)
+
 func run(h) -> void:
 	c = h.core
 	scope = c.gates.session
@@ -76,6 +124,7 @@ func run(h) -> void:
 
 func status(h, hidden: bool) -> void:
 	var before: Dictionary = c.randomness.snapshot()
+	if h.stage=="weapon-icons": await check_dock(h,"waiting" if hidden else "symptoms")
 	h.check("stock Status opens",true,h.shell.open_status().ok)
 	if not h.shell.status_view.active(): return
 	var text: String = h.shell.status_view.model.health
@@ -129,6 +178,7 @@ func symptoms(h) -> void:
 		await t.tick(1,1.0/60.0)
 		if not c.casting._casts.has(actor): break
 	h.check("cured without refunding damage",true,not c.conditions._states.has(actor) and P.hp(c,actor) == first-loss and c.conditions.capture_ready())
+	if h.stage=="weapon-icons": await check_dock(h,"cured")
 
 func recover(h) -> Dictionary:
 	var actor := ""

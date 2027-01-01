@@ -356,7 +356,7 @@ object. Map a body to an actual language skill or `none`. The observer uses
 its own policy. For Comprehend Languages the chance fields give score points
 on a 200-outcome draw. Recasting extends the first captured bonus. For Shadow,
 edit the tier's `concealment` break flags and the observer's `illusion_counters`.
-The optional timed `spell_icon` boolean selects definition art for disclosed
+The optional timed `spell_icon` boolean defaults to true for disclosed
 self sources. Use the spellbook text collection's `effects.<id>.description`,
 `feedback.shade` and `encounter.*` keys with the original placeholder schema.
 A changed active model or learned spell must satisfy existing content locks
@@ -679,14 +679,51 @@ Use `targets.*`, `elements.*` and `casting.*` for inspection and readiness.
 Use `feedback.*` for player outcomes, `encounter.*` for pacification, and
 `dispel.*`, `identify.*`, `create.*` and `recall.*` for choice text. HUD
 routing remains in `ui.hud`. The routine duration scales caller-specific holds.
-The current personal spell icon takes priority on disclosed self sources.
-Without a personal choice, `spell_icon` selects definition art or the normal
-marker. The generic marker remains available when an art provider is missing.
+The [compact icon policy](#compact-effect-icons) applies to both layouts.
 
 Spell prose describes the shipped rules. Pair changes to detector colors,
 eligibility, drain limits, damage coverage or survival policy with matching
 text replacements. No book description grants an effect or discloses an
 undiagnosed condition. See the [focused review](../../../design_docs/development/evidence/PH-SPELL-EFFECTS-DFU-FOLLOWUP-2026-12-17.md).
+
+## Compact effect icons
+
+Both condition families default to off. A package with capability
+`data.actor-baseline-v1` can opt disclosed disease into the compact HUD.
+For example, include this patch in the manifest's content list.
+
+```json
+{
+  "domain": "actor.baseline", "path": "vitals", "operation": "patch",
+  "entries": [{"id":"player","value":{"disease_icons":true,"poison_icons":false}}]
+}
+```
+
+A loose patch with the two booleans reversed enables disclosed poison
+instead. Omitted patch fields inherit the previous winner. Neither switch
+grants knowledge. Hidden and waiting conditions never take a slot. Known
+conditions use a generic marker. Symptomatic poison retains the generic
+symptom label, including when an enemy weapon delivered it. H still shows
+the Status messages. I still opens all permitted details.
+
+For a timed effect under `magic.timed/profiles`, omit `value.spell_icon` or
+set it to true to use the source spell's icon. False opts that component out
+of definition art. Other surviving components can still supply the bundle's
+art. A personal choice for the exact learned copy takes priority. Reset it
+to follow the definition again. Identified Used powers use their referenced
+spell. Held effects stay in Details. Potion and item-event profile IDs never
+select spell icons. Unassigned spells, including spells from unknown
+casters, use the DFU Spell Maker default (classic cell 1). This also
+applies when every component declines definition art. Replace that cell
+through `spellbook.icons` to change the symbol wherever it appears.
+Explicit cell 0 remains valid. A diamond still indicates unavailable
+assigned art or a non-spell effect without an icon.
+
+The stock MEDIA target `spellbook.icons` uses the external ICON00I0.IMG
+and ART_PAL.COL, palette index zero transparent. Number the 69 square cells
+from zero across 20 columns on a 320×64 atlas. A scaled replacement keeps
+the same grid. See [custom pack IDs](SPELL_ICON_PACKS.md) to add symbols.
+Missing packs and unsupported source indices never select another cell.
 
 Existing `spellbook.*` media targets provide frame/icon/symbol art and open/edit/
 close sounds through the normal media resolver. Atlas layout stays69 icon cells /

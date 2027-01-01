@@ -5,6 +5,127 @@ const ROT := "disease-stomach-rot"
 const TEXT := "You have contracted Stomach Rot.\nIt is a permanent condition, unless\nyou are cured, characterized by a\nslight daily drop in health."
 const DAY := 86400000
 
+static func policy(disease: Variant, poison: Variant) -> String:
+	return JSON.stringify({"domain":"actor.baseline","path":"vitals","operation":"patch",
+		"entries":[{"id":"player","value":{"disease_icons":disease,"poison_icons":poison}}]})
+
+static func install(t) -> void:
+	var mods: RefCounted = t.host.controller.mods
+	var package: Dictionary = t.manifest("review.visibility")
+	package.capabilities = ["data.actor-baseline-v1"]
+	package.content = ["vitals.json"]
+	t.write(mods.root.path_join("Mods/Visibility/mod.json"),JSON.stringify(package))
+	t.write(mods.root.path_join("Mods/Visibility/vitals.json"),policy(1 if t.stage == "icons-package" else true,false))
+	if t.stage == "icons-loose": t.write(mods.root.path_join("Overrides/vitals.json"),policy(false,true))
+	mods.rescan()
+	mods.edit("review.visibility","toggle")
+
+static func repair(t) -> void:
+	var controller: RefCounted = t.host.controller
+	var issues: Array = controller.prepared_content.get("issues",[])
+	t.observations.rejection = issues
+	t.check("bad visibility patch rejects before publication",true,not controller.prepared_content.ok and controller.providers.definitions.content_ticket() < 0)
+	t.check("bad flag attributed to package",true,issues.size() == 1 and issues[0].provider.provider == "review.visibility" and issues[0].reason.contains("disease_icons"))
+	t.write(controller.mods.root.path_join("Mods/Visibility/vitals.json"),policy(true,false))
+	controller.mods.rescan()
+	controller.check_content()
+
+static func dock(t, phase: String, expected: Dictionary) -> void:
+	var ui: Control = t.shell.vitals_view
+	var composition: Node = t.host.controller.providers.view_composition
+	var hud: Control = t.shell.gameplay_hud
+	for style in ["labeled","minimal"]:
+		composition.select("hud_style",style)
+		# Composition invalidates the old packet until the HUD presents again.
+		for i in 4: await t.host.get_tree().process_frame
+		var context: String = phase+" "+style
+		if not hud.canvas.model.has("effect_total"):
+			t.check(context+" presented packet",true,false)
+			return
+		t.check(context+" exact slots",true,ui._order.size()==expected.size() and expected.has_all(ui._order))
+		t.check(context+" detail access",phase!="hidden",ui.has_disclosed_effects())
+		t.check(context+" no extra count",expected.size(),hud.canvas.model.effect_total)
+		t.check(context+" no diagnosis leak",false,str(ui._model.effects).to_lower().contains("nux"))
+		if style=="minimal":
+			t.check(context+" passive",true,ui.minimal and hud.canvas.model.effects.size()==expected.size())
+		else:
+			t.check(context+" buttons",true,not ui.minimal and ui._effects.get_child_count()==expected.size() and ui._model.overflow==0)
+		for i in ui._order.size():
+			var id: String = ui._order[i]
+			if not expected.has(id): continue
+			var light: bool = expected[id]=="Light"
+			var slot: Dictionary = ui.passive_effects[i]
+			t.check(context+" identity "+id,[id,expected[id],light],[slot.id,slot.label,slot.texture!=null])
+			if light:
+				t.check(context+" cell zero",true,slot.texture is AtlasTexture and slot.texture.region==Rect2(0,0,16,16))
+				if slot.texture is AtlasTexture and DisplayServer.get_name()!="headless":
+					t.check(context+" transparent corner",0.0,slot.texture.atlas.get_image().get_pixel(0,0).a)
+			if style=="labeled" and i<ui._effects.get_child_count():
+				var b: Button = ui._effects.get_child(i)
+				t.check(context+" art and tooltip "+id,true,b.tooltip_text==expected[id] and b.icon==slot.texture and b.text.contains("◆")!=light)
+		if phase in ["mixed","poison"]: await t.shot(phase+"-"+style)
+
+static func item_art(t) -> void:
+	var gear := preload("res://tests/effect_gear.gd")
+	var c: RefCounted = t.core
+	var scope: String = c.snapshot().session
+	var actor: String = c.player_actor
+	var ui: Control = t.shell.vitals_view
+	var ring: String = await gear.equip(t)
+	if ring.is_empty(): return
+	ui.refresh()
+	t.check("identified held power details only",true,not gear.active(c,ring).is_empty() and ui.has_disclosed_effects() and ui._order.is_empty())
+	var wand: String = await gear.grant(t,"dfu-item-140","regular-014",false)
+	if wand.is_empty(): return
+	var inv: RefCounted = t.shell.inventory_view
+	await t.press(KEY_B)
+	if not inv.active(): t.check("inventory opens",true,false); return
+	inv.category = "misc"
+	inv.set_mode("use")
+	await t.frames(3)
+	var record: Dictionary = c.items._possessions[wand]
+	var before: int = record.condition
+	var result: Dictionary = inv.activate(inv._capture(record,inv.context))
+	t.check("identified wand automatic",true,result.ok and result.get("automatic",false))
+	if not result.ok: return
+	for i in 120:
+		await t.frames(1)
+		if not c.casting.casting(actor) and not c.casting.readied(actor): break
+	t.check("Used spends exactly once",before-10,c.items._possessions[wand].condition)
+	var rows: Array = c.timed_effects._states[actor].values().filter(func(r): return r.effect=="light")
+	t.check("one real wand Light",1,rows.size())
+	if rows.size()!=1: return
+	var key: String = rows[0].origin.bundle
+	var saved: Dictionary = c.timed_effects.persistence.capture_state()
+	t.check("Used and held provenance validates",true,c.timed_effects.persistence.save_validate(saved).ok)
+	saved.states[actor][rows[0].id].origin.used = "invalid unit"
+	t.check("reject malformed Used identity",false,c.timed_effects.persistence.save_validate(saved).ok)
+	# Exercise the merge and retirement boundary on a detached copy of the cast.
+	var shares := preload("res://scripts/magic/lifetime_shares.gd")
+	var merged: Dictionary = rows[0].duplicate(true)
+	var learned := {"cast":"second","power":{"level":2},"selection":{"spell":merged.spell,"source":{"kind":"learned"}}}
+	shares.add(merged,learned,merged.source,merged.expires_ms+1000,merged.expires_fraction,merged.order+1)
+	t.check("Used link belongs only to its live share",true,not merged.origin.has("used") and not merged.portions[0].used.is_empty())
+	t.check("first expiry releases Used link",true,shares.remove(merged,[],rows[0].expires_ms,rows[0].expires_fraction) and merged.portions.size()==1 and merged.portions[0].used=="")
+	var hold: int = c.gates.acquire("controlled-status-observation",scope,["simulation"])
+	for style in ["minimal","labeled"]:
+		t.host.controller.providers.view_composition.select("hud_style",style)
+		for i in 4: await t.host.get_tree().process_frame
+		t.check("Used slot only "+style,[key],ui._order)
+		if ui._order != [key]: break
+		var texture: Texture2D = ui.passive_effects[0].texture
+		t.check("classic Light 004 cell 2 "+style,true,texture is AtlasTexture and texture.region==Rect2(32,0,16,16) and ui._effects.get_child(0).icon == texture and ui._effects.get_child(0).text=="Light")
+		await t.shot("wand-"+style)
+	# Change only the test knowledge fact and publish an inventory revision.
+	var unit: Dictionary = c.items._possessions[wand]
+	for known in [false,true]:
+		unit.state.knowledge.identity = known
+		c.items._serial += 1
+		ui.refresh()
+		var cell := Rect2(32 if known else 16,0,16,16)
+		t.check("item knowledge invalidates art "+str(known),true,ui._order==[key] and ui.passive_effects[0].texture is AtlasTexture and ui.passive_effects[0].texture.region==cell and ui._effects.get_child(0).icon==ui.passive_effects[0].texture and ui._effects.get_child(0).tooltip_text==("Light" if known else "Magical effect"))
+	c.gates.release(hold,"controlled-status-observation")
+
 static func expose(t, profile: String) -> bool:
 	var owner: RefCounted = t.core.conditions
 	var effect := "inflict-"+profile
@@ -63,8 +184,26 @@ static func inspect(t, expected: String, label: String) -> void:
 
 static func run(t, hold: int) -> void:
 	var c: RefCounted = t.core
+	var policy_reader := preload("res://scripts/data/vitals_policy.gd")
+	var view_policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/actors/vitals.json")).entries[0].value
+	for fields in [{},{"disease_icons":false},{"poison_icons":true},{"blink":true,"poison_icons":false,"disease_icons":true}]:
+		t.check("supported Vitals flags "+str(fields),"",policy_reader.validate(view_policy.merged(fields)))
+	for fields in [{"disease_icons":0},{"poison_icons":null},{"disease_icons":"true"},{"poison_icons":1},{"unknown":true}]:
+		t.check("invalid Vitals flags "+str(fields),false,policy_reader.validate(view_policy.merged(fields)).is_empty())
+	var rules := preload("res://scripts/data/timed_effect_rules.gd").new()
+	var light: Dictionary = c.magic.definitions.query("magic.timed","profiles","light").record.value
+	t.check("Light omits opt-in",false,light.value.has("spell_icon"))
+	for value in [true,false,1,"true",null]:
+		light.value["spell_icon"] = value
+		t.check("strict timed art flag "+str(value),value is bool,rules.validate_record("light",light).is_empty())
 	var actor: String = c.player_actor
 	var scope: String = c.snapshot().session
+	var expected := {}
+	if t.stage.begins_with("icons-"):
+		var view: Dictionary = c.actors.definitions.query("actor.baseline","vitals","player").record
+		var winner := "@loose" if t.stage=="icons-loose" else "review.visibility"
+		t.check("both fields from winner",[winner,winner],[view.fields.disease_icons.provider,view.fields.poison_icons.provider])
+		t.check("locked during play",true,t.host.controller.mods.locked and not t.host.controller.mods.rescan().ok)
 	var progression: Dictionary = c.actors._actors[actor].record.progression
 	progression.actual_level = 2
 	progression.earned_target = 2
@@ -74,12 +213,16 @@ static func run(t, hold: int) -> void:
 	var row: Dictionary = c.conditions._states[actor].values().front()
 	var day := (int(c.calendar.query().timestamp)/DAY+1)*DAY
 	t.check("incubation",["waiting","hidden",day],[row.state,row.knowledge,row.next_ms])
+	await dock(t,"hidden",expected)
 	await inspect(t,"You are healthy.","hidden")
 	c.gates.release(hold,"controlled-status-observation")
 	if not advance(t,day): return
 	hold = c.gates.acquire("controlled-status-observation",scope,["simulation"])
 	row = c.conditions._states[actor][row.id]
 	t.check("first eligible day",["active","identified",1],[row.state,row.knowledge,row.sequence])
+	t.check("generic disease notice",true,t.shell.gameplay_hud.notices.rows().has("You feel somewhat bad."))
+	if t.stage=="icons-package": expected["condition/"+row.id] = "Stomach Rot"
+	await dock(t,"identified",expected)
 	await inspect(t,TEXT,"identified")
 	c.gates.release(hold,"controlled-status-observation")
 	var grant: Dictionary = c.magic.learn(c.provider,scope,{"spell":"starter-light","source":"status-course","protected":false})
@@ -92,13 +235,26 @@ static func run(t, hold: int) -> void:
 		await t.shot("mixed-details")
 		await t.press(KEY_ESCAPE)
 		await t.shot("mixed-return")
+		expected[c.timed_effects._states[actor].values()[0].origin.bundle] = "Light"
+		await dock(t,"mixed",expected)
+		if t.stage=="illness" and await t.open_labeled_details(true):
+			await t.press(KEY_ESCAPE)
+			t.restore_game_cursor()
 		c.gates.release(hold,"controlled-status-observation")
 	if expose(t,"poison-nux-vomica"):
 		var poison: Dictionary = c.conditions._states[actor].values().back()
 		var due := int(poison.next_ms)+int(poison.next_fraction > 0)
+		hold = c.gates.acquire("controlled-status-observation",scope,["simulation"])
+		await dock(t,"waiting",expected)
+		c.gates.release(hold,"controlled-status-observation")
 		if advance(t,due):
 			t.check("partial poison knowledge","symptomatic",c.conditions._states[actor][poison.id].knowledge)
 			hold = c.gates.acquire("controlled-status-observation",scope,["simulation"])
+			if not c.timed_effects._states.has(actor):
+				for key in expected.keys():
+					if expected[key]=="Light": expected.erase(key)
+			if t.stage=="icons-loose": expected["condition/"+poison.id] = "Poison symptoms"
+			await dock(t,"poison",expected)
 			await inspect(t,TEXT+"\n\nPoison symptoms: You feel unwell. Treatment may be needed.","poison")
 			c.gates.release(hold,"controlled-status-observation")
 	await t.return_title()

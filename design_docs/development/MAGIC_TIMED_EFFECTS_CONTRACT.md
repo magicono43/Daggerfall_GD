@@ -4,6 +4,26 @@
 
 # Continuous timed buffs and debuffs
 
+**Assignment Z, 2027-01-01.** MAGIC projects art from the surviving
+source and exact personal spell copy. All live components may supply
+definition art in contribution order. Spells without disclosed art use
+the DFU Spell Maker default, classic cell 1. This symbol has lower priority
+than any eligible definition or matching personal choice and reveals no
+source identity. Invalid indices and missing packs remain unavailable.
+The current publication owns the
+optional `spell_icon` flag outside the gameplay model. Earlier signed v5
+models containing the boolean still require an intact signature and
+matching gameplay fields. Hydration uses current art policy.
+
+Player spell provenance on a current timer or merged share may include
+`used`, the issued unit number for a Used cast or an empty string for
+book knowledge. ITEM checks the unit's current identification and power
+before disclosure. A missing unit leaves the effect generic. For older
+ambiguous sources MAGIC requires an exact matching book entry. As shares
+end the first survivor supplies the display identity without changing the
+original stacking key or power. Each source is released with its lifetime.
+No HUD state is saved. See [authoring](../../main_project/content/magic/README.md#compact-effect-icons).
+
 **IMP-034, December 28.** The same current-state owner publishes released
 item boons, equipped Mace benefits and conserved [Agility pairs](MAGIC_ATTRIBUTE_DAMAGE_CONTRACT.md).
 The same unit and event refresh one boon. A released boon can survive its

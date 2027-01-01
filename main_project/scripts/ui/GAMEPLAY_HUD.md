@@ -169,6 +169,16 @@ is steady. Exact labels and contributions are available through Vitals. Hidden
 effects never enter order/count. Icons are resolved when their keys enter the
 configured compact slots. Layout/notice redraw does not sort or copy the full definition catalog.
 
+Both layouts use MAGIC's compact eligibility. Disease and poison (including
+enemy weapon exposure) default to Details only. The independent
+[Vitals switches](../../content/magic/README.md#compact-effect-icons)
+cannot disclose hidden effects. Protecting against poison is ordinary spell
+magic. Labeled and Minimal share the spellbook cell. Spells without
+disclosed artwork use classic cell 1, the DFU Spell Maker default.
+Unavailable assigned art and generic non-spell effects keep the diamond.
+The warning outline in Minimal and the ! on both
+layouts retain their separate lifetime signal.
+
 ## Whole drawing-view replacement
 
 `StartupProviderBoundary.stage_hud_view(provider, version, factory)` stages a

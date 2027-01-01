@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('preview','logic','mod','invalid','factory','pause','illness','loose')][string]$Stage='preview',
+    [ValidateSet('preview','logic','mod','invalid','factory','pause','illness','weapon-icons','item-icons','icons-package','icons-loose','loose')][string]$Stage='preview',
     [switch]$Interactive,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -12,12 +12,15 @@ $run=Join-Path $project ('tests/.runs/ph-status-'+$Mode+'-'+[Guid]::NewGuid().To
 New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $identity['classic_sources']=[ordered]@{}
-foreach($source in @('TEXT.RSC','SPOP.RCI','ART_PAL.COL','FONT0003.FNT')){
+foreach($source in @('TEXT.RSC','SPOP.RCI','ART_PAL.COL','FONT0003.FNT','ICON00I0.IMG','SPBK00I0.IMG','SPELLS.STD','MAGIC.DEF')){
     $sourcePath=Join-Path $ClassicSource $source
     if(Test-Path -LiteralPath $sourcePath){$identity.classic_sources[$source]=(Get-FileHash -LiteralPath $sourcePath).Hash}
 }
 foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})+@(Get-Item "$project/tests/ph_status_cases.gd","$project/tests/status_illness.gd","$project/tests/effect_gear.gd","$project/tests/ph_potion_cases.gd","$project/tests/created_entry_cases.gd","$project/tests/magic_conditions_cases.gd","$project/tests/disease_profile_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd",$PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
+}
+foreach($name in 'title_cases','ph_weapon_poison','ph_weapon_duels','ph_return_mods','ph_rest_cases','ph_stronghold_cases','ph_ambient_roster_cases','ph_visit_checks'){
+    $identity.files["tests/$name.gd"]=(Get-FileHash -LiteralPath "$project/tests/$name.gd").Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
 $courses=@($Stage)
