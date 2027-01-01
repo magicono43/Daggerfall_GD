@@ -37,8 +37,12 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	# Asset-independent controls only: no published DATA/TIME in this fixture.
 	# Real calendar composition is independently qualified by calendar-clock-v1.
 	stock.core.calendar.definitions = null
+	stock.core.saves.definitions = null # No native SAVE policy in this input-only fixture.
 	stock.synchronize_startup()
-	stock.request("new")
+	var admission: Dictionary = stock.request("new")
+	if admission.kind != "Succeeded":
+		push_error("Controls setup failed: "+str(admission))
+		return {"ok":false,"checks":checks,"count":0}
 	shell.render()
 	await flush(shell)
 	check("isolated controls storage",settings.path.begins_with(str(fixture.sandbox)))
@@ -139,11 +143,42 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		if child is SpinBox and child.prefix.begins_with("Look Deadzone"): child.value = 0.12
 		if child is CheckBox and child.text.begins_with("Look Invert"): child.button_pressed = true
 	check("distinct axis pairs and deadzones stage",owner.draft().analog == {"movement_pair":1,"look_pair":0,"movement_deadzone":0.2,"look_deadzone":0.12,"movement_invert":false,"look_invert":true} and owner.effective().analog == Configuration.defaults().analog)
+	# Select Vitals through the live Controls selector. Cancel a collision
+	# with Status, then explicitly replace a disposable Slide binding.
+	var vitals_index := Configuration.inventory().find("vitals")
+	for choice in shell.panel.get_children():
+		if choice is OptionButton and choice.item_count > vitals_index and choice.get_item_text(vitals_index) == "Vitals":
+			choice.select(vitals_index)
+			choice.item_selected.emit(vitals_index)
+			break
+	await flush(shell)
+	check("Vitals selector and defaults",editor.action == "vitals" and owner.draft().actions.vitals == {"keyboard":[{"kind":"key","code":KEY_I},{}],"controller":[{},{}]})
+	press(shell,"Keyboard 1")
+	await flush(shell)
+	inject(events.key(KEY_H,true))
+	inject(events.key(KEY_H,false))
+	await flush(shell)
+	press(shell,"Cancel Assignment")
+	await flush(shell)
+	check("Vitals Cancel keeps Status",owner.draft().actions.status.keyboard[0].code == KEY_H and owner.draft().actions.vitals.keyboard[0].code == KEY_I)
+	owner.propose("slide","keyboard",0,{"kind":"key","code":KEY_U})
+	press(shell,"Keyboard 2")
+	await flush(shell)
+	inject(events.key(KEY_U,true))
+	inject(events.key(KEY_U,false))
+	await flush(shell)
+	press(shell,"Replace")
+	await flush(shell)
+	press(shell,"Clear keyboard 1")
+	await flush(shell)
+	owner.propose("vitals","controller",1,{"kind":"button","code":JOY_BUTTON_LEFT_STICK})
+	check("Vitals Replace clear and pad staged",owner.draft().actions.slide.keyboard[0].is_empty() and owner.draft().actions.vitals.keyboard == [{},{"kind":"key","code":KEY_U,"location":0}] and owner.draft().actions.vitals.controller[1].code == JOY_BUTTON_LEFT_STICK)
 	var persisted: String = FileAccess.get_file_as_string(settings.path)
 	settings.adapter.faults.settings_stage = true
 	press(shell,"Apply Controls")
 	await flush(shell)
 	check("stock Apply publishes effective controls despite disk failure",owner.effective() == owner.draft() and settings.effective[Configuration.SETTING] == owner.draft())
+	check("unsaved Vitals takes effect",stock.action_input.bindings.resolve("key",KEY_U,0,[]) == "vitals" and stock.action_input.bindings.resolve("key",KEY_I,0,[]) == "")
 	check("failed save leaves disk unchanged",FileAccess.get_file_as_string(settings.path) == persisted and settings.value(settings.persisted,Configuration.SETTING) != owner.effective())
 	check("stock failure feedback truthful and retry reachable","UNSAVED" in owner.status and events.find_button(shell,"Retry Save Controls") != null)
 	check("effective analog values applied independently",stock.action_input.movement_deadzone == 0.2 and stock.action_input.look_deadzone == 0.12)
@@ -189,8 +224,13 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	stock.gameplay_edge.connect(callback)
 	inject(events.key(KEY_SHIFT,true,KEY_LOCATION_LEFT))
 	inject(events.key(KEY_E,true))
+	# Interaction and combat owners can consume these edges before gameplay_edge.
+	for outcome: Dictionary in stock.deliver_input():
+		delivered.append(outcome.edge)
 	await shell.get_tree().physics_frame
 	inject(events.key(KEY_SHIFT,false,KEY_LOCATION_LEFT))
+	for outcome: Dictionary in stock.deliver_input():
+		delivered.append(outcome.edge)
 	await shell.get_tree().physics_frame
 	check("published chord suppresses plain key through modifier release",delivered.any(func(edge: Dictionary): return edge.action == "activate" and edge.kind == "started") and not delivered.any(func(edge: Dictionary): return edge.action == "attack"))
 	stock.open_controls()
@@ -216,6 +256,12 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	upgrade.actions.attack.keyboard[1] = {"kind":"key","code":KEY_E}
 	upgraded = owner.upgrade(upgrade)
 	check("conflict-free new action receives default",upgraded.actions.spellbook.keyboard[0].code == KEY_F)
+	upgrade.actions.erase("vitals")
+	upgrade.actions.status.keyboard[0] = {"kind":"key","code":KEY_I}
+	upgraded = owner.upgrade(upgrade)
+	check("legacy Status on I survives Vitals addition",upgraded.actions.status.keyboard[0].code == KEY_I and upgraded.actions.vitals == {"keyboard":[{},{}],"controller":[{},{}]} and upgraded.future_field == "preserve" and upgraded.actions.future_action.opaque == 42 and owner.notices.count("New action vitals left unbound because its default conflicts.") == 1)
+	upgrade.actions.status.keyboard[0].code = KEY_H
+	check("free I supplies missing Vitals only",owner.upgrade(upgrade).actions.vitals == Configuration.defaults().actions.vitals and owner.upgrade(owner.effective()).actions.vitals.keyboard[0].is_empty())
 	var invalid: Dictionary = owner.effective()
 	invalid.actions.attack.keyboard[1] = {"kind":"key","code":KEY_ESCAPE}
 	var effective_before: Dictionary = owner.effective()

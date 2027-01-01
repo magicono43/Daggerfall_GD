@@ -19,6 +19,19 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); hide()
 	shell.core.retiring.connect(retire)
 func active() -> bool: return not layer.is_empty() and shell.windows.top().get("id") == layer
+
+func _window_changed() -> void:
+	# Replacement can reuse our token. Covering the layer keeps the snapshot.
+	for current: Dictionary in shell.windows.layers():
+		if current.id == layer and current.window == "status-info": return
+	_clear()
+
+func _resume_input() -> void:
+	_down.clear()
+	# A trigger held across opening can report more motion without a new press.
+	for held: Dictionary in shell.action_input.physical_down():
+		_down["%s:%d" % [held.kind,held.code]] = true
+
 func open() -> Dictionary:
 	if not layer.is_empty() or not shell.windows.top().is_empty(): return {"ok":false,"kind":"busy"}
 	var state: Dictionary = shell.core.snapshot()
@@ -28,7 +41,9 @@ func open() -> Dictionary:
 	if opened.kind != "applied": return {"ok":false,"kind":opened.kind}
 	var read: Dictionary = shell.core.status_info.query(shell.host.controller.providers.presentation.locale)
 	if not read.ok: shell.windows.close(opened.id,true); return read
-	layer = opened.id; scope = state.session; model = read; stage = 1; _down.clear(); _size = Vector2.ZERO; _scale = -1.0
+	layer = opened.id; scope = state.session; model = read; stage = 1; _size = Vector2.ZERO; _scale = -1.0
+	shell.windows.changed.connect(_window_changed)
+	_resume_input()
 	_canvas = Control.new(); _canvas.size = Vector2(320,200); _canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; add_child(_canvas)
 	var capture := ColorRect.new(); capture.color = Color.TRANSPARENT; capture.position = Vector2(-5000,-5000); capture.size = Vector2(10000,10000); _canvas.add_child(capture)
 	show(); message(model.summary,"summary"); refresh()
@@ -36,7 +51,9 @@ func open() -> Dictionary:
 func close() -> void:
 	if layer.is_empty(): return
 	if shell.windows.top().get("id") != layer: return
-	shell.windows.close(layer,true); _clear(); shell.action_input.native_handoff(); shell.schedule_render()
+	if shell.windows.close(layer,true).kind == "applied":
+		shell.action_input.native_handoff()
+		shell.schedule_render()
 func back() -> void: proceed()
 func proceed() -> void:
 	if not active() or shell.core.busy(): return
@@ -44,6 +61,7 @@ func proceed() -> void:
 		stage = 2; message(model.health,"conditions")
 	else: close()
 func _clear() -> void:
+	if shell.windows.changed.is_connected(_window_changed): shell.windows.changed.disconnect(_window_changed)
 	layer = ""; scope = ""; stage = 0; model.clear(); _down.clear(); _panels.clear(); hide()
 	if is_instance_valid(_canvas): _canvas.hide(); _canvas.queue_free()
 	_canvas = null; _scroll = null
@@ -65,7 +83,12 @@ func _process(_delta: float) -> void:
 		if active(): close()
 		else: retire(scope)
 		return
-	visible = active() and shell.quit_phase.is_empty() and not shell.core.busy()
+	var reveal: bool = active() and shell.quit_phase.is_empty() and not shell.core.busy()
+	if reveal and not visible:
+		_resume_input()
+		show()
+		_scroll.grab_focus()
+	elif not reveal: hide()
 	if visible: refresh()
 func message(text: String, id: String) -> void:
 	var parts := parchment(_canvas,shell.host.controller.providers,text,id)
@@ -118,7 +141,7 @@ func route(event: InputEvent) -> bool:
 		_scroll.scroll_vertical += step if value.code == MOUSE_BUTTON_WHEEL_DOWN else -step
 		return true
 	if value.kind == "mouse" and value.code not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE] and value.action != "status": return false
-	if value.kind == "key" and value.code in [KEY_SHIFT,KEY_CTRL,KEY_ALT,KEY_META,KEY_CAPSLOCK,KEY_TAB,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_PAGEUP,KEY_PAGEDOWN,KEY_HOME,KEY_END]: return false
+	if value.action != "status" and value.kind == "key" and value.code in [KEY_SHIFT,KEY_CTRL,KEY_ALT,KEY_META,KEY_CAPSLOCK,KEY_TAB,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_PAGEUP,KEY_PAGEDOWN,KEY_HOME,KEY_END]: return false
 	if value.kind in ["button","trigger"] and value.action != "status" and shell.host.controller.controls.resolve_ui(value.kind,value.code) not in ["ui_confirm","ui_back"]: return false
 	if not wheel: _down[identity] = true
 	proceed(); return true

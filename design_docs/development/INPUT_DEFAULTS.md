@@ -47,6 +47,7 @@ Keyboard/mouse choices confirmed by the user on 2026-11-18. Unlisted actions use
 | Character sheet | N |
 | Inventory | B |
 | Status | H |
+| Vitals and disclosed effects | I (Assignment Y, 2027-01-01) |
 | Quest log / notebook | K / J |
 | Automap / travel map | V / M |
 | Screenshot | F8 |
@@ -74,11 +75,15 @@ Right-click a Holy Candle in Use mode or press G for a separate eligible
 Cast When Used power. Unknown powers remain usable unless their published
 policy requires identification. See [the route and checks](evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md).
 
-**Status, 2026-12-30.** H is remappable. With disclosed effects it opens
-details first. Choose Status there for the summary and health messages.
-Without effects H opens those messages directly. For exact values at any
-time in play use the Labeled HUD Details button. See the
-[scoped Status contract](STATUS_INFO_CONTRACT.md).
+**Status and Vitals, 2027-01-01.** H opens the summary, then health, even
+with active effects. I opens exact pools and all disclosed contributions in
+either HUD layout. Both actions are remappable in Controls. Vitals starts
+with the second keyboard/mouse slot and both controller slots empty. Existing
+profiles keep explicit clears and custom bindings. If I is already assigned,
+a missing Vitals action stays unbound with a notice. I retains Info, Inspect
+and Identify in the respective inventory, map and service windows.
+See the [Status contract](STATUS_INFO_CONTRACT.md) and
+[shortcut priority](../design/systems/UI/UI-002.md#priority-parameters-and-configuration).
 
 **Character Sheet implementation, 2026-12-08:** N opens the classic overview,
 retaining logical-action remapping. Current owner facts, validated Rename,

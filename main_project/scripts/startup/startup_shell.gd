@@ -251,7 +251,7 @@ func register_providers() -> bool:
 		if not registered.ok:
 			label("Bundled text registration failed: " + registered.reason)
 			return false
-	if ordinary_composition or fixture.get("mode") in ["locale-fonts", "locale-fonts_reload", "translation-preferences", "translation-preferences_reload"]:
+	if ordinary_composition or fixture.get("mode") in ["binding-config", "binding-config_reload", "locale-fonts", "locale-fonts_reload", "translation-preferences", "translation-preferences_reload"]:
 		var registered: Dictionary = controller.providers.enable_locale_fonts()
 		if not registered.ok:
 			label("Bundled font registration failed: " + registered.reason)

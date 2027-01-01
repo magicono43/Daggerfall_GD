@@ -17,7 +17,9 @@ func bundled_contributions() -> Array:
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 static func words(v: Variant, maximum := 300) -> bool: return v is String and not v.strip_edges().is_empty() and v.length() <= maximum
 func validate_record(id: String, v: Dictionary) -> String:
-	if id != "default" or v.size() != 7 or v.get("schema") != VERSION or not preload("res://scripts/mod/package_library.gd").valid_id(v.get("view")): return "Complete supported Status profile required."
+	if v.has("details_first") and typeof(v.details_first) != TYPE_BOOL: return "Status details_first must be a boolean."
+	var required := ["schema","view","weekdays","months","ordinals","locations","templates"]
+	if id != "default" or not v.has_all(required) or v.size() != required.size()+int(v.has("details_first")) or v.schema != VERSION or not preload("res://scripts/mod/package_library.gd").valid_id(v.view): return "Complete supported Status profile required."
 	for pair in [["weekdays",7],["months",12],["ordinals",4]]:
 		if not v.get(pair[0]) is Array or v[pair[0]].size() != pair[1]: return "Complete calendar labels required."
 		for label in v[pair[0]]:

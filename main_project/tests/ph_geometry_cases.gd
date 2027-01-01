@@ -22,22 +22,29 @@ func restore_game_cursor() -> void:
 	if _restore_game_cursor and shell.view.cursor_mode: shell.view.toggle()
 	_restore_game_cursor = false
 
-func open_labeled_details() -> bool:
+func open_labeled_details(first_effect := false) -> bool:
 	var composition: Node = host.controller.providers.view_composition
 	var previous: String = composition.configuration.hud_style
 	var ui: Control = shell.vitals_view
 	composition.select("hud_style","labeled")
 	for i in 3: await host.get_tree().process_frame
-	ui._hud_scroll.ensure_control_visible(ui._status)
+	var target: Button = ui._status
+	if first_effect:
+		check("Labeled Light button exposed",true,ui._effects.get_child_count() == 1)
+		if ui._effects.get_child_count() != 1:
+			composition.select("hud_style",previous)
+			return false
+		target = ui._effects.get_child(0)
+	ui._hud_scroll.ensure_control_visible(target)
 	for i in 2: await host.get_tree().process_frame
-	var ready: bool = ui._status.is_visible_in_tree() and not ui._status.disabled
+	var ready: bool = target.is_visible_in_tree() and not target.disabled
 	check("Labeled HUD Details available",true,ready)
 	if ready:
 		if DisplayServer.get_name() == "headless":
-			ui._status.pressed.emit()
+			target.pressed.emit()
 		else:
 			_restore_game_cursor = not shell.view.cursor_mode and shell.view.toggle()
-			var point: Vector2 = ui._status.get_global_rect().get_center()
+			var point: Vector2 = target.get_global_rect().get_center()
 			if ui._hud_viewport != null:
 				var rect: Rect2 = ui._hud_container.get_global_rect()
 				point = rect.position+point/Vector2(ui._hud_viewport.size_2d_override)*rect.size

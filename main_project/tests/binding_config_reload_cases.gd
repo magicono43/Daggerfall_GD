@@ -13,6 +13,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("fresh process deliberate unbound retained",effective.actions.jump.keyboard == [{},{}])
 	check("fresh process custom physical key retained",effective.actions.attack.keyboard[1].code == KEY_E)
 	check("fresh process controller trigger retained",effective.actions.attack.controller[1] == {"kind":"trigger","code":JOY_AXIS_TRIGGER_RIGHT})
+	check("fresh process Vitals clear key and pad retained",effective.actions.vitals == {"keyboard":[{},{"kind":"key","code":KEY_U,"location":0}],"controller":[{},{"kind":"button","code":JOY_BUTTON_LEFT_STICK}]})
 	check("fresh process analog settings retained",effective.analog.movement_pair == 1 and effective.analog.look_pair == 0 and effective.analog.look_deadzone == 0.12)
 	check("fresh process unknown settings preserved without application",settings.value(settings.accepted,"fixture/unknown") == "retained" and not settings.effective.has("fixture/unknown"))
 	check("fresh process persisted and effective agree",settings.value(settings.persisted,Configuration.SETTING) == effective)

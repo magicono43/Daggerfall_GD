@@ -636,7 +636,9 @@ The user confirmed [V · Levitation controls](evidence/M3-PLAYTEST-02-V-2027-01-
 complete through `4633ea01` on January 1, 2027 EST.
 The user confirmed [W · Potion loot odds](evidence/M3-PLAYTEST-02-W-2027-01-01.md#user-acceptance)
 complete through `c28c1c68` on January 1, 2027 EST.
-[X · Armed enemy damage](evidence/M3-PLAYTEST-02-X-2027-01-01.md) awaits player review.
+The user confirmed [X · Armed enemy damage](evidence/M3-PLAYTEST-02-X-2027-01-01.md#user-acceptance)
+complete through `3e61f5e6` on January 1, 2027 EST.
+[Y · Status always opens the messages](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#y-status-always-opens-the-messages) is next.
 Paid temple treatment and room rentals stay in M4. This list does not change milestone gates.
 
 **World Map and Fast Travel moved into M3 by user direction on 2026-12-22.**

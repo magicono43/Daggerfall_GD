@@ -1451,7 +1451,13 @@ func departure_effects() -> String:
 	observations.ward["after"] = core.actors.vital_projection(scope,"player").current
 	check("real ward and equipped item overlap",true,effect_wards().size()==1 and not Gear.active(core,ring).is_empty())
 	await tap(KEY_H)
-	check("H reaches all effects","vitals_details",shell.windows.top().get("window"))
+	check("ward and gear still open summary",["status-info",1],[shell.windows.top().get("window"),shell.status_view.stage])
+	if not shell.status_view.active(): return ring
+	await tap(KEY_H)
+	check("health above summary",2,shell.status_view.stage)
+	await tap(KEY_ESCAPE)
+	await tap(KEY_I)
+	check("I reaches all effects","vitals_details",shell.windows.top().get("window"))
 	await tap(KEY_ESCAPE)
 	check("Escape returns from details",true,shell.windows.top().is_empty())
 	observations.ward["ring"] = Gear.active(core,ring).duplicate(true)

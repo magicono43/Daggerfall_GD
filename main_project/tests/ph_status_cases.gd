@@ -35,30 +35,44 @@ class Factory:
 		calls += 1
 		if fail_after_probe and calls > 1: return null
 		var view := preload("res://scripts/ui/status_view.gd").new(); view.set_meta("controlled_replacement",true); return view
+var rot_fr := "Maladie de l'estomac.\n"+"Chaque jour, votre santé diminue légèrement. ".repeat(14)+"Fin du diagnostic."
+const Illness = preload("res://tests/status_illness.gd")
+
 func install_mod(invalid: bool) -> void:
 	var root: String = host.controller.mods.root
 	var package := manifest("status.fixture"); package.content = ["status.json"]; package.capabilities = ["data.status-profile-v1"]
 	if stage == "mod":
-		package.content.append("text.csv"); package.capabilities.append("text-catalog-v1")
+		package.content.append_array(["text.csv","fonts.json"])
+		package.capabilities.append_array(["text-catalog-v1","locale-fonts-v1"])
+		var french := {"schema":"locale-fonts-v1","kind":"locale","locale":"fr","roles":{"body":"recovery-sans","title":"recovery-sans","small-ui":"recovery-sans"},"coverage":"Status fixture","offer":false}
+		write(root.path_join("Mods/Status/fonts.json"),JSON.stringify({"domain":"text.fonts","path":"installed","operation":"add","entries":[{"id":"status-fr","value":french}]}))
 		write(root.path_join("Mods/Status/text.csv"),csv([
 			row("healthy","fr","Vous êtes en bonne santé.","add","en","",false,false,false,"status"),
+			row("condition.disease-stomach-rot","fr",rot_fr,"add","en","",false,false,false,"status"),
 			row("effects.menu","en","Old menu translation","replace","en","",false,false,false,"hud"),
 			row("effects.details","en","Inspect reserves","replace","en","",false,false,false,"hud")]))
 	write(root.path_join("Mods/Status/mod.json"),JSON.stringify(package))
 	var profile: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/status.json")).entries[0].value
-	profile.view = "status.fixture"; profile.locations["packs/classic#place-04310"].name = "Modded Hold"
+	profile.details_first = true
+	if stage in ["mod","factory"]: profile.view = "status.fixture"
+	profile.locations["packs/classic#place-04310"].name = "Modded Hold"
 	if stage == "mod": profile.templates.healthy = "You feel well."
 	_valid_mod = {"domain":"ui.status","path":"profiles","operation":"patch","entries":[{"id":"default","value":profile}]}
 	var candidate := _valid_mod.duplicate(true)
-	if invalid: candidate.entries[0].value.weekdays = []
+	if invalid:
+		var validator := preload("res://scripts/data/status_profile.gd").new()
+		for patch in [{"weekdays":[]},{"unknown_key":false},{"details_first":null},{"details_first":1}]:
+			check("invalid Status field "+str(patch),false,validator.validate_record("default",profile.merged(patch,true)).is_empty())
+		candidate.entries[0].value.details_first = "true"
 	_mod_path = root.path_join("Mods/Status/status.json"); write(_mod_path,JSON.stringify(candidate))
-	if not invalid:
-		write(root.path_join("Overrides/status.json"),JSON.stringify({"domain":"ui.status","path":"profiles","operation":"patch","entries":[{"id":"default","value":{"locations":{"packs/classic#place-04310":{"name":"Loose Hold","region":""}}}}]}))
+	var loose := {"locations":{"packs/classic#place-04310":{"name":"Loose Hold","region":""}}}
+	if stage == "loose": loose.details_first = false
+	write(root.path_join("Overrides/status.json"),JSON.stringify({"domain":"ui.status","path":"profiles","operation":"patch","entries":[{"id":"default","value":loose}]}))
 	host.controller.mods.rescan(); host.controller.mods.edit("status.fixture","toggle")
 	check("package-attested Status replacement staged",true,host.controller.providers.status_views.stage("status.fixture","1.0.0",factory.create).ok)
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
-	if stage in ["mod","invalid","factory"]:
+	if stage in ["mod","invalid","factory","loose"]:
 		install_mod(stage == "invalid")
 	var preparation := Time.get_ticks_usec()
 	host.controller.select_folder(fixture.classic_source)
@@ -66,25 +80,61 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("actual complete PH publication",stage != "invalid",host.controller.prepared_content.ok)
 	if stage == "invalid":
 		check("invalid Status data never publishes",true,not host.controller.prepared_content.ok and host.controller.providers.definitions.content_ticket() < 0)
+		var issues: Array = host.controller.prepared_content.get("issues",[])
+		observations.rejection = issues
+		check("invalid policy identifies package",true,issues.size() == 1 and issues[0].provider.provider == "status.fixture" and issues[0].provider.file == "status.json" and issues[0].referring == "ui.status:profiles#default" and issues[0].reason.contains("details_first"))
 		write(_mod_path,JSON.stringify(_valid_mod)); host.controller.mods.rescan(); host.controller.check_content()
 		check("corrected Status data recovers atomically",true,host.controller.prepared_content.ok)
-		return result()
 	if not host.controller.prepared_content.ok: observations.failure = host.controller.prepared_content; return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
-	start_scenario(); await wait_entry(); await frames(5)
+	if stage == "illness":
+		host.set_physics_process(false)
+		if not await preload("res://tests/ph_potion_cases.gd").created_player(self): return result()
+		host.set_physics_process(true)
+	else:
+		start_scenario()
+		await wait_entry()
+	await frames(5)
 	check("actual PH entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.state = core.snapshot(); return result()
+	# The isolated rendered window can start in the background.
+	shell.focus_changed(true)
+	await host.get_tree().process_frame
 	if stage == "factory": factory.fail_after_probe = true # Fail only after all pre-menu probes.
 	var scope: String = core.snapshot().session
 	var hold: int = core.gates.acquire("controlled-status-observation",scope,["simulation"])
+	if stage == "illness":
+		await Illness.run(self,hold)
+		return result()
+	if stage in ["mod","invalid","factory","loose"]:
+		var data: RefCounted = core.actors.definitions
+		var ticket: int = data.content_ticket()
+		var record: Dictionary = data.query("ui.status","profiles","default").record
+		check("winning policy",["@loose" if stage == "loose" else "status.fixture",stage != "loose","@loose"],[record.fields.details_first.provider,record.value.details_first,record.fields.locations.provider])
+		check("no live restaging",true,host.controller.mods.locked and data.prepare(host.controller.mods,false).get("kind") == "locked" and ticket == data.content_ticket())
+	if stage in ["invalid","loose"]:
+		await policy_checks(hold)
+		await return_title()
+		return result()
 	if stage == "pause":
 		await pause_checks("plain")
+		await empty_routes()
 		core.gates.release(hold,"controlled-status-observation")
+		await unpaused()
+		check("ready to test active spell",true,shell.windows.top().is_empty())
 		if shell.windows.top().is_empty() and await cast_light():
 			hold = core.gates.acquire("controlled-status-observation",scope,["simulation"])
 			await pause_checks("active")
 			await inspect_light()
 			core.gates.release(hold,"controlled-status-observation")
+			var gear := preload("res://tests/effect_gear.gd")
+			var ring: String = await gear.equip(self)
+			check("equipped contribution active",true,not gear.active(core,ring).is_empty())
+			await press(KEY_H)
+			await messages("equipped","You are healthy.")
+			await press(KEY_I)
+			check("equipped contribution in Details",true,shell.windows.top().get("window") == "vitals_details" and shell.vitals_view._details.get_child_count() >= 8)
+			await press(KEY_ESCAPE)
 		await return_title()
 		return result()
 	var before := facts()
@@ -94,6 +144,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	await press(KEY_H)
 	if stage == "factory":
 		check("runtime replacement failure has explicit recovery","status-view-recovery",shell.windows.top().get("window"))
+		shell.render()
+		if not select_control("Cancel"): return result()
+		await frames(3)
+		check("cancel returns to play",true,shell.windows.top().is_empty() and core.gates.gameplay_input())
+		await press(KEY_H)
+		check("retry still requests replacement","status-view-recovery",shell.windows.top().get("window"))
 		shell.render(); select_control("Use built-in Status for this opening"); shell.render()
 		check("explicit stock fallback preserves requested profile","stock.status-v1",shell.status_view.get_meta("provider"))
 	var view: Control = shell.status_view
@@ -141,6 +197,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				restore_game_cursor()
 	else: await hooks_and_input()
 	core.gates.release(hold,"controlled-status-observation")
+	if stage in ["mod","factory"]: check("ready for provider with Light",true,shell.windows.top().is_empty())
 	if stage in ["mod","factory"] and shell.windows.top().is_empty() and await cast_light():
 		await press(KEY_H)
 		if stage == "factory":
@@ -150,15 +207,71 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		else: check("effect preserves replacement",true,shell.status_view.get_meta("controlled_replacement",false))
 		check("replacement or explicit recovery keeps summary","status-info",shell.windows.top().get("window"))
 		await press(KEY_H)
+		check("active health from replacement or fallback",2,shell.status_view.stage)
 		await press(KEY_ESCAPE)
+		if stage == "factory":
+			factory.fail_after_probe = false
+			await press(KEY_H)
+			check("provider retried after explicit fallback",true,shell.status_view.get_meta("controlled_replacement",false))
+			await messages("repaired provider","You are healthy.")
+		else: await localized_diagnosis()
 	if stage == "logic": await native_continuation()
 	if fixture.get("interactive",false):
 		await press(KEY_H)
 		while is_instance_valid(host): await host.get_tree().process_frame
-	await return_title()
+	if stage == "preview":
+		await press(KEY_H)
+		await press(KEY_H)
+		check("retire an open health page",2,shell.status_view.stage)
+		shell.request("return")
+		confirm_discard()
+		await wait_entry()
+		await frames(3)
+	else: await return_title()
 	check("retirement releases Status registrations",{},core.status_info.entries)
 	check("retirement releases Status view",true,shell.status_view.model.is_empty() and shell.status_view.scope.is_empty())
 	return result()
+func policy_checks(hold: int) -> void:
+	await press(KEY_H)
+	await messages("empty opt-in","You are healthy.")
+	core.gates.release(hold,"controlled-status-observation")
+	if not await cast_light(): return
+	await press(KEY_H)
+	if stage == "invalid":
+		check("installed opt-in reaches Details","vitals_details",shell.windows.top().get("window"))
+		if not select_control("Status"): return
+		await frames(3)
+	await messages("built-in bypass or loose winner","You are healthy.")
+	await press(KEY_H)
+	check("next opening retains policy","vitals_details" if stage == "invalid" else "status-info",shell.windows.top().get("window"))
+	if stage == "loose": await press(KEY_H)
+	await press(KEY_ESCAPE)
+	check("policy dismissed",true,shell.windows.top().is_empty())
+
+func localized_diagnosis() -> void:
+	var presentation: RefCounted = host.controller.providers.presentation
+	check("French presentation selected",true,presentation.switch_locale("fr"))
+	var progression: Dictionary = core.actors._actors[core.player_actor].record.progression
+	progression.actual_level = 2
+	progression.earned_target = 2
+	if not Illness.expose(self,Illness.ROT): return
+	var row: Dictionary = core.conditions._states[core.player_actor].values().front()
+	await press(KEY_H)
+	await messages("translation stays hidden","Vous êtes en bonne santé.")
+	if not Illness.advance(self,int(row.next_ms)): return
+	await press(KEY_H)
+	await press(KEY_H)
+	var v: Control = shell.status_view
+	check("translated diagnosis disclosed",true,v.stage == 2 and v._scroll.get_child(0).text == rot_fr)
+	if v.stage != 2: return
+	await shot("localized-health")
+	var bar: VScrollBar = v._scroll.get_v_scroll_bar()
+	for i in 20: await pointer(v._scroll.get_global_rect().get_center(),MOUSE_BUTTON_WHEEL_DOWN)
+	check("translated paragraph scrolls through last line",true,v.stage == 2 and bar.value > 0 and bar.value >= bar.max_value-bar.page-1)
+	await shot("localized-tail")
+	await press(KEY_ESCAPE)
+	check("restore English",true,presentation.switch_locale("en"))
+
 func hooks_and_input() -> void:
 	var scope: String = core.snapshot().session
 	check("detach actual MAGIC status section",true,core.status_info.remove(core.conditions,scope,"conditions"))
@@ -226,7 +339,7 @@ func hooks_and_input() -> void:
 	var confirmation_input := InputEventMouseButton.new(); confirmation_input.pressed = true; confirmation_input.button_index = MOUSE_BUTTON_LEFT
 	check("Status does not consume lifecycle confirmation input",false,shell.status_view.route(confirmation_input))
 	select_control("Keep Playing"); shell.render(); await frames(2)
-	check("cancelled operation returns to same Status page",true,shell.status_view.active() and shell.status_view.stage == 1)
+	check("cancelled operation returns to same Status page",true,shell.status_view.active() and shell.status_view.stage == 1 and shell.status_view._scroll.has_focus())
 	await press(KEY_H); await press(KEY_H)
 	# Future disclosed conditions can exceed one page; scrolling stays local.
 	effects.value = {"kind":"known","revision":3,"healthy":false,"messages":["A disclosed condition. ".repeat(35)]}
@@ -242,6 +355,7 @@ func hooks_and_input() -> void:
 		host.get_viewport().push_input(motion); await host.get_tree().process_frame
 		var wheel := InputEventMouseButton.new(); wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN; wheel.position = scroll.get_global_rect().get_center(); wheel.pressed = true
 		host.get_viewport().push_input(wheel); await host.get_tree().process_frame
+	await shot("status-long-scroll")
 	observations.long_scroll.after_wheel = scroll.scroll_vertical
 	check("long disclosed conditions can scroll without closing",true,scroll.scroll_vertical > 0 and shell.status_view.stage == 2)
 	await press(KEY_H); core.status_info.bind(scope,[])
@@ -263,6 +377,7 @@ func pad_tap(code: JoyButton) -> void:
 		event.pressed = down
 		host.get_viewport().push_input(event,true)
 		await frames(3)
+		await host.get_tree().process_frame
 
 func pause_order(label: String, focus: String) -> bool:
 	var controls: Array = host.panel.find_children("*","Button",true,false)
@@ -297,6 +412,8 @@ func pause_click(id: String) -> void:
 			await frames(2)
 
 func pause_checks(label: String) -> void:
+	# Deliver activity performed before the independent observation hold.
+	check("settled prior activity "+label,true,shell.ground.retry_activity().ok)
 	var before := facts()
 	var actions := [core.player_combat._serial,core.interactions._serial]
 	var holds: Dictionary = core.gates._holds.duplicate(true)
@@ -339,7 +456,7 @@ func pause_checks(label: String) -> void:
 
 # One actual learned spell and the same controlled release interval as
 # magic_seven_cases.active_checks. No fabricated disclosure rows.
-func cast_light() -> bool:
+func cast_light(expected_groups := 1) -> bool:
 	var scope: String = core.snapshot().session
 	var actor: String = core.player_actor
 	var rows: Array = core.magic.browse(scope,actor).entries.filter(func(e): return e.spell == "starter-light")
@@ -355,13 +472,131 @@ func cast_light() -> bool:
 	await frames(3)
 	shell.vitals_view.refresh()
 	var groups: Array = shell.vitals_view._model.effects.groups
-	check("one real disclosed group",1,groups.size())
-	return groups.size() == 1
+	check("real disclosed groups after Light",expected_groups,groups.size())
+	return groups.size() == expected_groups
+
+func messages(label: String, expected: String, code := KEY_H, capture_name := "") -> void:
+	var v: Control = shell.status_view
+	check(label+" opens summary",["status-info",1,1],[shell.windows.top().get("window"),v.stage,shell.windows.layers().size()])
+	if not v.active(): return
+	var layer: Dictionary = shell.windows.top()
+	check(label+" actual summary and focus",true,v._scroll.get_child(0).text == v.model.summary and v.model.summary.contains("standing") and v._scroll.has_focus())
+	check(label+" cursor and input",true,shell.view.requested_mouse_mode == Input.MOUSE_MODE_VISIBLE and not core.gates.gameplay_input())
+	if capture_name != "": await shot(capture_name+"-summary")
+	await press(code)
+	check(label+" same layer and token",layer,shell.windows.top())
+	check(label+" layered health",[2,2,expected],[v.stage,v._panels.size(),v._scroll.get_child(0).text])
+	if capture_name != "": await shot(capture_name+"-health")
+	await press(KEY_ESCAPE)
+	check(label+" released",true,shell.windows.top().is_empty() and v.model.is_empty() and v.get_child_count() == 0 and core.gates.gameplay_input() and host.get_viewport().gui_get_focus_owner() == null)
+
+func unpaused() -> void:
+	shell.windows.no_ui_pause = true
+	await press(KEY_H)
+	var view: Control = shell.status_view
+	var before: Dictionary = view.model.duplicate(true)
+	var clock: int = core.calendar.query().timestamp
+	await frames(6)
+	check("no UI pause keeps independent simulation",true,core.gates.simulation() and not core.gates.gameplay_input() and core.calendar.query().timestamp > clock)
+	await press(KEY_H)
+	check("one opening snapshot despite clock",true,view.stage == 2 and view.model == before)
+	await press(KEY_ESCAPE)
+	shell.windows.no_ui_pause = false
+	await press(KEY_H)
+	check("menu pause restored",true,not core.gates.simulation() and shell.status_view.stage == 1)
+	var replaced: Dictionary = shell.windows.replace(view.layer,"controlled-replacement",func(_layer): return {"ok":true})
+	check("replacement clears Status without closing successor",true,replaced.kind == "applied" and view.layer.is_empty() and view.model.is_empty() and not core.gates.gameplay_input())
+	if replaced.kind == "applied": shell.windows.close(shell.windows.top().id)
+	await frames(3)
+	check("replacement releases controls",0,view.get_child_count())
+
+func empty_routes() -> void:
+	var composition: Node = host.controller.providers.view_composition
+	var original: Dictionary = host.controller.controls.effective()
+	var remap := original.duplicate(true)
+	remap.actions.vitals.keyboard[0] = {"kind":"key","code":KEY_U}
+	check("remapped Vitals",true,shell.action_input.configure(remap))
+	for style in ["minimal","labeled"]:
+		composition.select("hud_style",style)
+		await frames(3)
+		key(KEY_H,true); await frames(3)
+		key(KEY_H,true); await frames(2); key(KEY_H,false); await frames(2)
+		await messages(style+" empty","You are healthy.")
+		await press(KEY_I)
+		check("old I idle",true,shell.windows.top().is_empty())
+		await press(KEY_U)
+		check(style+" exact when empty",true,shell.windows.top().get("window") == "vitals_details" and shell.vitals_view._details_scroll.is_visible_in_tree() and shell.vitals_view._details.get_child_count()==4 and composition.configuration.hud_style == style)
+		await shot("empty-"+style)
+		await press(KEY_ESCAPE)
+		check(style+" Back to play",true,shell.windows.top().is_empty() and core.gates.gameplay_input())
+	composition.select("hud_style","minimal")
+	shell.action_input.configure(original)
+	key(KEY_V,true); key(KEY_I,true); key(KEY_H,true); await frames(3)
+	key(KEY_H,false); key(KEY_I,false); key(KEY_V,false)
+	await messages("H before I before map","You are healthy.")
+	await press(KEY_B)
+	await press(KEY_I)
+	check("Inventory retains I",true,shell.windows.top().get("window") == "inventory" and not shell.vitals_view._details_scroll.is_visible_in_tree())
+	await press(KEY_ESCAPE)
+	check("no delayed Vitals after Inventory",true,shell.windows.top().is_empty())
+	key(KEY_V,true); key(KEY_I,true); await frames(3)
+	key(KEY_I,false); key(KEY_V,false)
+	check("I wins over Automap","vitals_details",shell.windows.top().get("window"))
+	await press(KEY_ESCAPE)
+	check("no replay or quick pair",true,shell.windows.top().is_empty() and shell.windows.dispatch_actions(["quicksave","quickload","vitals"]).action == "vitals" and not shell.windows.last_feedback.is_empty())
+
+func device_checks(original: Dictionary) -> void:
+	var remap := original.duplicate(true)
+	remap.actions.status.controller[0] = {"kind":"button","code":JOY_BUTTON_LEFT_STICK}
+	remap.actions.status.controller[1] = {"kind":"trigger","code":JOY_AXIS_TRIGGER_LEFT}
+	remap.actions.status.keyboard[1] = {"kind":"mouse","code":MOUSE_BUTTON_XBUTTON1}
+	var input: RefCounted = shell.action_input
+	var prior: int = input.selected_controller
+	input.connection_changed(42,true)
+	check("configure selected test pad",true,input.select_controller(42) and input.configure(remap))
+	var serials := [core.player_combat._serial,core.interactions._serial]
+	await pad_tap(JOY_BUTTON_LEFT_STICK)
+	check("pad Status opens summary",1,shell.status_view.stage)
+	await pad_tap(JOY_BUTTON_A)
+	check("pad Confirm adds health",2,shell.status_view.stage)
+	await pad_tap(JOY_BUTTON_B)
+	check("pad Back closes both",true,shell.windows.top().is_empty())
+	for amount in [0.7,0.9,0.8,0.0]:
+		var event := InputEventJoypadMotion.new()
+		event.device = 42
+		event.axis = JOY_AXIS_TRIGGER_LEFT
+		event.axis_value = amount
+		host.get_viewport().push_input(event,true)
+		await frames(3)
+		check("held trigger stays on summary "+str(amount),1,shell.status_view.stage)
+	await pad_tap(JOY_BUTTON_LEFT_STICK)
+	await pad_tap(JOY_BUTTON_B)
+	input.select_controller(prior)
+	input.connection_changed(42,false)
+	await press(KEY_F7)
+	check("HUD hidden",false,core.gates.hud_visible())
+	await press(KEY_I)
+	check("hidden HUD admits native Details",true,shell.windows.top().get("window") == "vitals_details" and shell.vitals_view._details_scroll.is_visible_in_tree())
+	await press(KEY_ESCAPE)
+	check("return preserves hidden HUD",true,shell.windows.top().is_empty() and not core.gates.hud_visible())
+	await pointer(host.get_viewport_rect().get_center(),MOUSE_BUTTON_XBUTTON1)
+	await frames(3)
+	check("mouse opens summary despite hidden HUD",1,shell.status_view.stage)
+	await press(KEY_B)
+	check("Inventory key only advances",2,shell.status_view.stage)
+	key(KEY_W,true); await frames(4)
+	check("movement quarantined through dismissal",true,shell.windows.top().is_empty() and input.movement().is_zero_approx() and input.pending_count()==0)
+	key(KEY_W,false)
+	await press(KEY_F7)
+	input.configure(original)
+	check("no attack or interaction",serials,[core.player_combat._serial,core.interactions._serial])
 
 func inspect_light() -> void:
 	var before: Dictionary = core.timed_effects._states[core.player_actor].duplicate(true)
 	await press(KEY_H)
-	check("stock H opens exact active details","vitals_details",shell.windows.top().get("window"))
+	await messages("Light","You are healthy.")
+	await press(KEY_I)
+	check("stock I opens exact active details","vitals_details",shell.windows.top().get("window"))
 	if shell.windows.top().get("window") != "vitals_details": return
 	await shot("active-details")
 	await press(KEY_ESCAPE)
@@ -372,7 +607,9 @@ func inspect_light() -> void:
 	await press(KEY_H)
 	check("old H stays idle",true,shell.windows.top().is_empty())
 	await press(KEY_P)
-	check("mapped Status reaches effects","vitals_details",shell.windows.top().get("window"))
+	await messages("mapped Light","You are healthy.",KEY_P)
+	await press(KEY_I)
+	check("independent Vitals reaches effects","vitals_details",shell.windows.top().get("window"))
 	if not select_control("Status"): return
 	await frames(3)
 	check("Status proceeds to summary",1,shell.status_view.stage)
@@ -380,6 +617,10 @@ func inspect_light() -> void:
 	check("next message is health",2,shell.status_view.stage)
 	await press(KEY_ESCAPE)
 	shell.action_input.configure(original)
+	await device_checks(original)
+	if await open_labeled_details(true):
+		await press(KEY_ESCAPE)
+		restore_game_cursor()
 	check("inspection leaves active facts intact",before,core.timed_effects._states[core.player_actor])
 func native_continuation() -> void:
 	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)

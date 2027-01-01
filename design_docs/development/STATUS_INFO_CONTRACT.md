@@ -11,12 +11,12 @@ records focused extension-boundary repairs and their verification limits.
 ## Entry and current facts
 
 The documented/default Status action is **H** in [INPUT_DEFAULTS](INPUT_DEFAULTS.md).
-It remains remappable. With disclosed groups, stock Status opens
-`vitals_details`. Escape returns to play. Its Status button continues to the
-message chain. With no groups, stock Status opens the messages directly.
-A selected replacement receives the action in either case. Explicit built-in
-Status recovery opens the messages. Labeled HUD Details works even with no
-groups. Minimal indicators stay passive. Stock Pause has no vitals entry.
+As of Assignment Y (2027-01-01), every admitted stock request starts with the
+summary. The HUD layout, visibility, icons, overflow and active effects have
+no bearing on this choice. Remappable Vitals (physical I) opens
+`vitals_details` for exact pools and the full disclosed list even when empty.
+Labeled retains Details and effect buttons. Minimal indicators stay passive.
+Escape returns to play. Stock Pause has no vitals entry.
 
 The first message is a parchment location/time/legal summary over gameplay. A
 fresh click anywhere, ordinary key, current Status binding or mapped controller
@@ -107,6 +107,26 @@ distinguish these from the ordinary empty state and actual hidden and disclosed 
 `ui.status:profiles/default` uses `status-profile-v1`. Validated fields are
 `schema`, selected `view`, bounded stable `locations` display map, seven weekday
 labels, twelve month labels, four ordinal suffixes and complete message templates.
+Existing seven-field profiles remain valid. The optional eighth field
+`details_first` accepts only a JSON boolean. Omission on a full record or
+`false` selects messages. A patch leaves omitted fields intact. To opt into
+the earlier stock shortcut, declare capability `data.status-profile-v1` and
+include this file in the package content list.
+
+```json
+{
+  "domain": "ui.status", "path": "profiles", "operation": "patch",
+  "entries": [{"id": "default", "value": {"details_first": true}}]
+}
+```
+
+A captured loose patch with `false` overrides the package. Only a nonempty
+validated disclosure for the current actor can redirect stock Status to
+Details. Missing or empty disclosure opens messages. A selected trusted
+view takes precedence regardless of the flag. Both the explicit built-in
+recovery choice and Status inside Details always open the built-in messages
+for that opening. Neither changes the selected profile or character SAVE.
+
 Interpolation names are validated against values supplied to that specific
 template: location/region, clock/date, legal standing or pools respectively.
 Unknown/healthy templates accept no placeholders. A placeholder known to a
@@ -129,7 +149,7 @@ mod language/runtime is loaded. A queued-for-deletion instance is not fresh.
 Runtime creation failure has explicit built-in
 fallback/Cancel controls; choosing fallback affects that opening, not configured
 precedence or owner facts. The stock view uses the existing external font,
-parchment, sound, nearest sampling and1.2 aspect correction.
+parchment, nearest sampling and 1.2 aspect correction. The chain is silent.
 
 ## Purpose, consumers and release
 

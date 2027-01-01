@@ -31,7 +31,7 @@ static func defaults() -> Array:
 		KEY_ENTER:"cursor_toggle", KEY_X:"ready_weapon", KEY_Z:"switch_hand", KEY_F:"spellbook",
 		KEY_Q:"recast", KEY_C:"abort_spell", KEY_G:"magic_item", KEY_R:"rest", KEY_T:"transport",
 		KEY_1:"steal_mode", KEY_2:"grab_mode", KEY_3:"info_mode", KEY_4:"talk_mode",
-		KEY_N:"character", KEY_B:"inventory", KEY_H:"status", KEY_K:"journal", KEY_J:"notebook",
+		KEY_N:"character", KEY_B:"inventory", KEY_H:"status", KEY_I:"vitals", KEY_K:"journal", KEY_J:"notebook",
 		KEY_V:"automap", KEY_M:"travel", KEY_F8:"screenshot", KEY_F9:"quicksave", KEY_F11:"quickload",
 		KEY_QUOTELEFT:"console", KEY_F7:"hud_toggle", KEY_BRACKETRIGHT:"next_mode", KEY_BRACKETLEFT:"previous_mode"}
 	for code: int in keys: entries.append({"kind":"key", "code":code, "action":keys[code]})

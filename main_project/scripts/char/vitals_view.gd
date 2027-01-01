@@ -136,6 +136,16 @@ func toggle_details() -> void:
 	if _details_window.is_empty(): open_details()
 	else: close_details()
 
+func has_disclosed_effects() -> bool:
+	if scope.is_empty() or scope != core.snapshot().session: return false
+	var binding := _binding
+	var revision := core.disclosed_effects_revision(scope,actor)
+	if not _current(binding) or revision < 0: return false
+	if revision == _effects_revision:
+		return _model.effects_available and not _model.effects.groups.is_empty()
+	var read := core.disclosed_effects(scope,actor,effect_text)
+	return _current(binding) and groups_valid(read) and read.revision == revision and not read.groups.is_empty()
+
 func open_details() -> void:
 	if windows == null or not _details_window.is_empty() or scope != core.snapshot().session or not core.snapshot().ready or not windows.top().is_empty(): return
 	var binding := _binding

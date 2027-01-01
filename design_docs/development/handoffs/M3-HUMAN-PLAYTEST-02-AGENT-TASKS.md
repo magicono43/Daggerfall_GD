@@ -2,7 +2,7 @@
 
 **Open · Updated January 1, 2027 EST.** These 24 assignments cover the player’s 19 numbered observations (19–37). P2 follows up on report 31. Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
 
-**X awaits player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a`, V through `4633ea01` and W through `c28c1c68` on January 1, 2027 EST.
+**Y is ready for user review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a`, V through `4633ea01`, W through `c28c1c68` and X through `3e61f5e6` on January 1, 2027 EST.
 
 ## Assignment queue
 
@@ -21,8 +21,8 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 | Complete | High | [U · Contextual loot actions](#u-contextual-loot-actions) | 22 | [Accepted pickup, gear and Use](../evidence/M3-PLAYTEST-02-U-2026-12-31.md#user-acceptance) |
 | Complete | High | [V · Levitation controls](#v-levitation-controls) | 21b | [Accepted pitch, Float bindings and posture fixes](../evidence/M3-PLAYTEST-02-V-2027-01-01.md#user-acceptance) |
 | Complete | Check | [W · Potion loot odds](#w-potion-loot-odds) | 21c | [Accepted stock rates and corpse checks](../evidence/M3-PLAYTEST-02-W-2027-01-01.md#user-acceptance) |
-| Player review | High | [X · Armed enemy damage](#x-armed-enemy-damage) | 26 | [Per-strike HP and shared hand selection](../evidence/M3-PLAYTEST-02-X-2027-01-01.md) |
-| Open | High | [Y · Status always opens the messages](#y-status-always-opens-the-messages) | 25a | Make H consistent with or without disclosed effects. |
+| Complete | High | [X · Armed enemy damage](#x-armed-enemy-damage) | 26 | [Accepted per-strike HP and hand selection](../evidence/M3-PLAYTEST-02-X-2027-01-01.md#user-acceptance) |
+| Review | High | [Y · Status always opens the messages](#y-status-always-opens-the-messages) | 25a | [Status on H and Vitals on I](../evidence/M3-PLAYTEST-02-Y-2027-01-01.md) |
 | Open | High | [Z · Disease visibility and spell icons](#z-disease-visibility-and-spell-icons) | 25b, 25c | Hide diseases by default and show meaningful spell art. |
 | Open | High | [AA · Stomach Rot and available cures](#aa-stomach-rot-and-available-cures) | 25d, 25e | Verify the health rule and real player access to cures. |
 | Open | Polish | [AB · Use Magic Item window](#ab-use-magic-item-window) | 24 | Match the DFU picker and preserve real quick use. |
@@ -37,13 +37,13 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 
 ## How to assign the work
 
-For X, use this request.
+For Y, use this request.
 
-> Read AGENTS.md and carry out Assignment X from `design_docs/development/handoffs/M3-PLAYTEST-02-X-ARMED-ENEMY-DAMAGE-PROMPT.md`. Investigate regular Orc damage and the shared armed enemy attack path. Verify each strike against actual HP loss, fix confirmed defects, follow the targeted testing policy and finish with the mod support review.
+> Read AGENTS.md and carry out Assignment Y from `design_docs/development/handoffs/M3-PLAYTEST-02-Y-STATUS-ALWAYS-OPENS-THE-MESSAGES-PROMPT.md`. Make stock Status always open the summary and health messages, preserve separate access to exact vitals and effects in both HUD layouts, verify through real gameplay with targeted tests and finish with the mod support review.
 
-For other assignments, replace X with the chosen letter in this request.
+For other assignments, replace Y with the chosen letter in this request.
 
-> Review the current repository and handle Assignment X from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
+> Review the current repository and handle Assignment Y from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
 
 - **Town work.** Keep the independent N, P, P2 and Q results for the crash, arrival, walking and inn return. Use the recorded town, date, camera and hardware for matched comparisons if AE or AH changes shared presentation. Do not overlap measurements.
 - **Shared code.** Preserve the accepted O and S fixes when changing movement. Preserve T’s potion identity and direct drinking, U’s contextual pickup and V’s flight controls. Keep W’s stock loot separate from the equipment selected for X. Coordinate Y and Z on Status and HUD access. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
@@ -207,20 +207,24 @@ The player accepted the [inventory bottle correction](../evidence/M3-PLAYTEST-02
 
 [Standalone implementation prompt for Assignment X](M3-PLAYTEST-02-X-ARMED-ENEMY-DAMAGE-PROMPT.md)
 
-**January 1 · Player review pending.** [Evidence and limits](../evidence/M3-PLAYTEST-02-X-2027-01-01.md) · [Short retest](../evidence/M3-PLAYTEST-02-X-2027-01-01.md#player-retest).
+**User confirmed complete on January 1, 2027 EST through `3e61f5e6`.** [Evidence and limits](../evidence/M3-PLAYTEST-02-X-2027-01-01.md#user-acceptance) · [Short retest](../evidence/M3-PLAYTEST-02-X-2027-01-01.md#player-retest).
 The regular Orc dealt 11 and 18 HP 200 ms apart in one animation. Each
 marker used only the sword. Fixed the shared right-hand choice for two
 usable weapons. Balance stays unchanged.
 
-- [ ] **26 · Investigate.** Stage a regular orc against a fixed defender. Compare the same orc with no weapon, a weaker one and a stronger one, another weapon user and a natural-only control. Trace the shared path for all eligible enemy families. Record the exact type, weapon, stats, difficulty, target armor, hit and applied HP change.
+- [x] **26 · Investigate.** Stage a regular orc against a fixed defender. Compare the same orc with no weapon, a weaker one and a stronger one, another weapon user and a natural-only control. Trace the shared path for all eligible enemy families. Record the exact type, weapon, stats, difficulty, target armor, hit and applied HP change.
 
 **Trace and check.** `combat/physical_settlement.gd` calls `Rule.prefer_natural`. Inspect `combat/physical_numeric.gd`, `combat/enemy_attacks.gd` and their DFU equivalents. Distinguish source selection from added damage, legitimate multiple strikes, attack frequency, bonuses, mitigation and poison ticks. Prove one settlement per legitimate hit with fixed rolls in `physical_settlement_cases.gd` and a live attack. Check a modded source preference. Correct only demonstrated errors, preserving approved multi-hit cases and balance.
 
 ## Y Status always opens the messages
 
-- [ ] **25a · Change.** With Stomach Rot active the player got Vitals. `session/session_shell.gd::open_status` currently chooses `vitals_details` when there are disclosed groups. Stock Status must always open the normal DFU summary → health → dismiss chain, including H, a remap and controller. Preserve the character sheet Health shortcut and named symptoms when known.
+[Standalone implementation prompt for Assignment Y](M3-PLAYTEST-02-Y-STATUS-ALWAYS-OPENS-THE-MESSAGES-PROMPT.md)
+
+- [ ] **25a · Change.** With Stomach Rot active the player got Vitals. Before Y, `session/session_shell.gd::open_status` chose `vitals_details` when there were disclosed groups. Stock Status must always open the normal DFU summary → health → dismiss chain, including H, a remap and controller. Preserve the character sheet Health shortcut and named symptoms when known.
 
 **Trace and check.** Update [Status](../STATUS_INFO_CONTRACT.md), [input defaults](../INPUT_DEFAULTS.md), [HUD](../../../main_project/scripts/ui/GAMEPLAY_HUD.md), [Vitals](../../../main_project/scripts/char/VITALS_VIEW.md) and affected checks to reflect the change to [M’s accepted routing](../evidence/M3-PLAYTEST-01-M-2026-12-30.md). Keep Pause free of Vitals. Keep exact values and full effect details reachable in both Labeled and Minimal through a separate accessible route. Preserve passive indicators, selected providers and an opt-in details-first path. Resolve any new binding or UI decision against current contracts before adding it.
+
+**Implemented January 1, 2027 EST · awaiting user acceptance.** [Evidence and limits](../evidence/M3-PLAYTEST-02-Y-2027-01-01.md) · [Short retest](../evidence/M3-PLAYTEST-02-Y-2027-01-01.md#player-retest). Stock H opens summary and health with or without disclosed effects. Remappable I reaches exact values in either HUD layout. The old shortcut is an explicit stock-view opt-in.
 
 Use `session/status_info.gd`, `ui/status_view.gd`, `ph_status_cases.gd`, `magic_seven_cases.gd` and affected HUD/resource checks. Exercise empty, incubating, disclosed disease, ordinary spell and mixed states. Check input echo, long health text, closing, focus, token release and no action leaking into play. Z must not determine which screen H opens.
 

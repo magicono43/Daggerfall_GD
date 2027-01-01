@@ -3,7 +3,7 @@
 PH-22 H1 adds the stock Minimal drawing view and a checked `minimal` selection
 under the same `vitals-view-v1` schema. The current
 [HUD contract](../ui/GAMEPLAY_HUD.md) describes its vertical classic reserves,
-warning/overflow icons, scoped whole drawing-view registration and native Status
+warning/overflow icons, scoped whole drawing-view registration and native Vitals
 details. The legacy labeled component remains an explicit alternative. UI-006's
 owner, disclosure, full-reserve and contextual-breath rules below remain binding.
 
@@ -25,7 +25,7 @@ service binding. A view may explicitly bind another current actor for controlled
 qualification. Retirement clears its model, controls and opening state.
 
 Health/fatigue/magicka remain visible at full capacity. Zero maximum renders
-empty without division. Exact authoritative values are shown in status, including
+empty without division. Exact authoritative values are shown in Details, including
 fatigue's internal-64 units; UI does not round or convert gameplay state. Breath
 shows at zero while holding and during owner-reported partial gradual recovery.
 Uninitialized/instant inactive breath is hidden. No display clock consumes or
@@ -95,8 +95,8 @@ package-attested whole drawing-view replacement. It is separate from these
 data-defined selections and introduces no arbitrary package script-path loader.
 
 Labeled Details and effect buttons use the window stack's `vitals_details`
-opening, pause/no-UI-pause policy, input context and close routing. With
-disclosed groups stock Status reaches the same view. Covered HUD controls are inactive. Inspecting,
+opening, pause/no-UI-pause policy, input context and close routing. The Vitals
+action reaches the same view. Covered HUD controls are inactive. Inspecting,
 closing, hiding/revealing, resizing or rebuilding controls produces no gameplay
 request, RNG draw, duration advancement or application notice. Detail opening is
 transient and not serialized. Independent HUD hide reasons cannot strand the
@@ -117,11 +117,13 @@ not make those unavailable integrations ready.
 
 ## Active effects and Status
 
-December 28, IMP-058. With disclosed effects the stock Status action
-(default H) opens full details. Escape returns. The Status control there
-opens location and condition messages. Without effects, Status retains
-its ordinary message flow. A registered Status replacement keeps its
-entry point. As of 2026-12-30, stock Pause omits the vitals action.
+Assignment Y, 2027-01-01. Remappable Vitals (I) opens full details from
+Minimal or Labeled, including with zero disclosed groups. Escape returns.
+Stock Status (H) opens the summary followed by health. The Status button
+in Details always opens those built-in messages directly. Only the
+[opt-in policy](../../../design_docs/development/STATUS_INFO_CONTRACT.md#data-text-and-view-replacement)
+consults disclosed groups for routing. A registered Status replacement
+keeps precedence. Stock Pause omits the vitals action.
 The HUD catalog still resolves `effects.menu` for existing translations.
 It creates no Pause control. Edit `effects.details` for the Labeled HUD
 button and `effects.status` for the action inside the details window.

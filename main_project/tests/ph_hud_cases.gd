@@ -96,7 +96,13 @@ func open_exact_vitals() -> void:
 		await open_labeled_details()
 	else:
 		await press(KEY_H)
-		check("mapped Status reaches disclosed effects","vitals_details",shell.windows.top().get("window"))
+		check("Status with overflow opens summary",["status-info",1],[shell.windows.top().get("window"),shell.status_view.stage])
+		if not shell.status_view.active(): return
+		await press(KEY_H)
+		check("overflow leaves health reachable",2,shell.status_view.stage)
+		await press(KEY_ESCAPE)
+		await press(KEY_I)
+		check("Vitals reaches disclosed effects","vitals_details",shell.windows.top().get("window"))
 	await present_frames()
 func interaction_checks() -> void:
 	var scope: String = core.snapshot().session
@@ -668,6 +674,23 @@ func controlled_checks() -> void:
 			return
 		await disclosure_changes(provider)
 	await press(KEY_ESCAPE)
+	if stage == "details":
+		var composition: Node = host.controller.providers.view_composition
+		var original: Dictionary = host.controller.controls.effective()
+		var remap := original.duplicate(true)
+		remap.actions.vitals.keyboard[0] = {"kind":"key","code":KEY_U}
+		check("remap overflow inspection",true,shell.action_input.configure(remap))
+		for style in ["minimal","labeled"]:
+			composition.select("hud_style",style)
+			await present_frames()
+			await press(KEY_U)
+			check(style+" remap retains full list",true,shell.windows.top().get("window") == "vitals_details" and composition.configuration.hud_style == style and shell.vitals_view._details.get_child_count() >= 28)
+			await press(KEY_ESCAPE)
+		composition.select("hud_style","minimal")
+		shell.action_input.configure(original)
+		# Let the HUD apply Minimal before the detached-packet test freezes it.
+		await present_frames()
+		check("live Minimal restored",true,shell.vitals_view.minimal)
 	# Hard-to-trigger zero capacity/breath view boundary: change only a detached
 	# presentation packet while live HUD processing is paused, never CHAR state.
 	var hud: Control = shell.gameplay_hud

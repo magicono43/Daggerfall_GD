@@ -403,6 +403,10 @@ func open_character(stock_fallback := false) -> Dictionary:
 		made.view.bind(self); made.view.set_meta("provider",selected); host.add_child(made.view)
 		character_view.free(); character_view = made.view
 	return character_view.open()
+func open_vitals() -> Dictionary:
+	vitals_view.open_details()
+	return {"ok":windows.top().get("window") == "vitals_details"}
+
 var _status_failed_provider := ""
 func open_status(stock_fallback := false) -> Dictionary:
 	if status_view.active() or not windows.top().is_empty(): return {"ok":false,"kind":"busy"}
@@ -410,13 +414,10 @@ func open_status(stock_fallback := false) -> Dictionary:
 	var read: Dictionary = core.actors.definitions.query("ui.status","profiles","default")
 	if not read.ok: return read
 	var selected: String = "stock.status-v1" if stock_fallback else read.record.value.view
-	# Keep the mapped Status action and custom views. With disclosed effects
-	# the stock shortcut goes straight to the complete list.
-	if selected == "stock.status-v1" and not stock_fallback:
-		vitals_view.refresh()
-		if not vitals_view._model.get("effects",{}).get("groups",[]).is_empty():
-			vitals_view.open_details()
-			return {"ok":windows.top().get("window") == "vitals_details"}
+	# Only the optional stock shortcut consults disclosure. Recovery and
+	# the Status button in Details always go directly to the messages.
+	if selected == "stock.status-v1" and not stock_fallback and read.record.value.get("details_first",false):
+		if vitals_view.has_disclosed_effects(): return open_vitals()
 	if status_view.get_meta("provider","") != selected:
 		var created: Dictionary = host.controller.providers.status_views.create(selected)
 		if not created.ok:
@@ -2057,6 +2058,7 @@ func deliver_input() -> Array[Dictionary]:
 				"quickload": quickload(); return results
 				"inventory": opened = open_inventory()
 				"status": opened = open_status()
+				"vitals": opened = open_vitals()
 				"character": opened = open_character()
 				"spellbook": opened = open_spellbook()
 				"magic_item": opened = quick_use.open()

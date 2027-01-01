@@ -122,11 +122,11 @@ The passive HUD may use a transparent sampled SubViewport with input disabled;
 the same canvas-coordinate rectangles survive sampling. Menus and details remain
 in the display viewport, above first-person art and HUD. The minimum notice glyph
 height is 12 canvas pixels, with at least eight source pixels when sampled.
-With disclosed effects stock Status (H, remappable) opens exact values and the
-full list. Choose Status there for the summary and health messages. Without
-groups H goes straight to the messages. The Labeled HUD offers a separate
-Details button even with no groups. Minimal hides those rows. Passive cues
-never consume clicks. Stock Pause has no vitals command.
+Stock Status (H) always opens the summary and health messages.
+Vitals (I) opens exact values and the full disclosed list, even with no
+groups, overflow or the HUD hidden. Both actions are remappable.
+Labeled retains Details and effect buttons. Minimal indicators stay passive.
+Stock Pause has no vitals command. See the [optional stock shortcut](../../../design_docs/development/STATUS_INFO_CONTRACT.md#data-text-and-view-replacement).
 
 ## Published DATA and media contract
 
@@ -165,7 +165,7 @@ stay visible. Breath visibility is strictly the existing CHAR projection.
 
 Disclosed effects retain UI-006's stable warning-first order. Up to the configured
 capacity is projected to compact icons; fitting omitted groups use +N. Warning
-is steady. Exact labels and contributions are available through Status. Hidden
+is steady. Exact labels and contributions are available through Vitals. Hidden
 effects never enter order/count. Icons are resolved when their keys enter the
 configured compact slots. Layout/notice redraw does not sort or copy the full definition catalog.
 

@@ -3,7 +3,7 @@ extends RefCounted
 ## UI owns navigation/focus; CORE owns the resulting gates. No command queue:
 ## callers receive immediate applied/busy/stale outcomes; refresh cannot evict work.
 signal changed
-const PRIORITY = ["options", "character", "inventory", "travel", "rest", "transport", "journal", "notebook", "spellbook", "magic_item", "status", "automap", "quicksave", "quickload"]
+const PRIORITY = ["options", "character", "inventory", "travel", "rest", "transport", "journal", "notebook", "spellbook", "magic_item", "status", "vitals", "automap", "quicksave", "quickload"]
 var core: SessionLifecycle
 var _layers: Array[Dictionary] = []
 var _serial := 0

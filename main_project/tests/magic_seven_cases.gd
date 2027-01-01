@@ -183,7 +183,13 @@ func active_checks() -> void:
 	await shot("active-overflow")
 	var facts := current_timed_facts()
 	await press(KEY_H); shell.deliver_input(); await frames(3)
-	check("H reaches full list","vitals_details",shell.windows.top().get("window"))
+	check("overflow H reaches summary",["status-info",1],[shell.windows.top().get("window"),shell.status_view.stage])
+	if not shell.status_view.active(): return
+	await press(KEY_H)
+	check("ordinary magic still healthy",[2,"You are healthy."],[shell.status_view.stage,shell.status_view._scroll.get_child(0).text])
+	await press(KEY_ESCAPE)
+	await press(KEY_I); shell.deliver_input(); await frames(3)
+	check("I reaches full list","vitals_details",shell.windows.top().get("window"))
 	check("details visible and focused",true,shell.vitals_view._details_scroll.is_visible_in_tree() and host.get_viewport().gui_get_focus_owner()!=null)
 	await shot("active-details")
 	var scroll: ScrollContainer = ui._details_scroll
@@ -203,11 +209,16 @@ func active_checks() -> void:
 	var remap := baseline.duplicate(true)
 	remap.actions.status.keyboard[0] = {"kind":"key","code":KEY_P}
 	remap.actions.status.controller[0] = {"kind":"button","code":JOY_BUTTON_LEFT_STICK}
+	remap.actions.vitals.keyboard[0] = {"kind":"key","code":KEY_U}
+	remap.actions.vitals.controller[0] = {"kind":"button","code":JOY_BUTTON_RIGHT_STICK}
 	check("remap effect inspection",true,shell.action_input.configure(remap))
 	await press(KEY_H); shell.deliver_input()
 	check("old binding stays idle",true,shell.windows.top().is_empty())
 	await press(KEY_P); shell.deliver_input()
-	check("mapped status reaches details","vitals_details",shell.windows.top().get("window"))
+	check("mapped Status reaches summary",1,shell.status_view.stage)
+	await press(KEY_P); await press(KEY_ESCAPE)
+	await press(KEY_U); shell.deliver_input()
+	check("mapped Vitals reaches details","vitals_details",shell.windows.top().get("window"))
 	await frames(2)
 	select_control("Status"); await frames(3)
 	check("ordinary status still reachable","status-info",shell.windows.top().get("window"))
@@ -221,6 +232,13 @@ func active_checks() -> void:
 	for down: bool in [true,false]:
 		var event := InputEventJoypadButton.new()
 		event.device = 42; event.button_index = JOY_BUTTON_LEFT_STICK; event.pressed = down
+		host.get_viewport().push_input(event)
+		await frames(2); shell.deliver_input()
+	check("selected pad reaches summary",1,shell.status_view.stage)
+	await press(KEY_P); await press(KEY_ESCAPE)
+	for down: bool in [true,false]:
+		var event := InputEventJoypadButton.new()
+		event.device = 42; event.button_index = JOY_BUTTON_RIGHT_STICK; event.pressed = down
 		host.get_viewport().push_input(event)
 		await frames(2); shell.deliver_input()
 	check("selected pad reaches details","vitals_details",shell.windows.top().get("window"))
