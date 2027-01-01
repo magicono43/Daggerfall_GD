@@ -6,6 +6,7 @@ const VERSION := "quick-use-profile-v1"
 const STOCK := "stock.quick-use-v1"
 const FIELDS := ["list","previous","next","track","detail","use","back"]
 const COLORS := ["normal","hover","selected","selected_hover"]
+const OPTIONS := ["show_actions","empty_window"]
 var views: RefCounted
 
 func declaration() -> Dictionary:
@@ -25,7 +26,12 @@ static func rect(value: Array) -> Rect2:
 
 func validate_record(id: String, v: Dictionary) -> String:
 	var D = preload("res://scripts/magic/definitions.gd")
-	if id != "default" or not D.keys(v,["schema","view","sort"]+FIELDS+COLORS) or v.schema != VERSION or not D.IDs.valid_id(v.view):
+	var fields := ["schema","view","sort"]+FIELDS+COLORS
+	for option: String in OPTIONS:
+		if not v.has(option): continue
+		if not v[option] is bool: return "Boolean required for "+option
+		fields.append(option)
+	if id != "default" or not D.keys(v,fields) or v.schema != VERSION or not D.IDs.valid_id(v.view):
 		return "Complete quick-use profile and stable view required."
 	if v.sort not in ["carried","name"]: return "sort must use carried order or disclosed name."
 	for field: String in COLORS:

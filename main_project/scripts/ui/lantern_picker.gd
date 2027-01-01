@@ -13,6 +13,9 @@ func _ready() -> void:
 func _toggle_action() -> String:
 	return "inventory"
 
+func _show_actions(_count: int) -> bool:
+	return true
+
 func choose(owner: Object, source: Dictionary, model: Dictionary) -> bool:
 	if not layer.is_empty() or not shell.inventory_use_current(source) or model.rows.is_empty(): return false
 	var read: Dictionary = shell.core.items.definitions.query(Profile.DOMAIN,"profiles","default")

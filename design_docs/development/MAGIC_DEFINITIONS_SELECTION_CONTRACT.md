@@ -28,6 +28,17 @@ by default. The optional per-profile `require_identification` boolean can
 restrict both selectors. Knowledge controls disclosure throughout.
 See the [quick-use evidence](evidence/PH-27-QUICK-USE-2026-12-21.md) for stable targets, factory registration and recovery.
 
+**2027-01-01 · [Report 24](evidence/M3-PLAYTEST-02-AB-2027-01-01.md).**
+Apply [UI-014-D02](../design/systems/UI/UI-014.md) to G. Resolve the carried
+projection before opening. A successful empty read gives one localized HUD
+notice. Keep access errors and unfinished drinks distinct. Open a populated
+list with focus and no selection except for an exact pending retry. A single
+click selects, and double-click or explicit Confirm requests revalidation.
+Keep a refusal on the valid choice. A live removal never substitutes a neighbor.
+The two optional v1 booleans `show_actions` and `empty_window` independently
+restore the older populated and empty presentations. Neither changes lantern
+refuelling, activation authority, knowledge, or persistence.
+
 **2026-12-17.** The [PH spellbook follow-up](evidence/PH-SPELL-EFFECTS-DFU-FOLLOWUP-2026-12-17.md)
 selects the first learned row for inspection through MAGIC capture on opening.
 Only an explicit use readies the spell. Target and element are informational.

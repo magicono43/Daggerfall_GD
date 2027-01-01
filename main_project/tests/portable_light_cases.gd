@@ -384,6 +384,7 @@ func _play_ui() -> bool:
 	var initial := entries()
 	if not await _pick(oil): return false
 	h.check("distinct numbered lanterns",true,picker.surface.rows[0].accessibility_name.contains("1. Lantern") and picker.surface.rows[0].accessibility_name.contains("Lit") and picker.surface.rows[1].accessibility_name.contains("2. Lantern"))
+	h.check("lantern retains details and explicit controls",true,picker.selected==0 and picker.surface.buttons.use.is_visible_in_tree() and picker.surface.buttons.back.is_visible_in_tree() and picker.surface.detail.is_visible_in_tree() and not picker.surface.detail.text.is_empty())
 	await _capture("choose-lantern")
 	if h.rendered: _visible_art(picker)
 	var callback: Callable = picker._signals[picker.surface.buttons.use]

@@ -2070,6 +2070,8 @@ func deliver_input() -> Array[Dictionary]:
 				_: opened = {"ok":false,"kind":"unsupported"}
 			if scope != core.gates.session: return results
 			if opened.ok: message = ""
+			elif selected.action == "magic_item" and opened.get("kind") == "quick_notice":
+				gameplay_hud.notify(scope,{"key":opened.key,"context":"magic-item","text":opened.text})
 			elif selected.action=="travel" and opened.get("kind")=="travel_indoors":
 				gameplay_hud.notify(scope,{"key":"travel.indoors","context":"world-map","text":opened.text})
 			elif windows.top().is_empty():

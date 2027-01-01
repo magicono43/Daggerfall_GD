@@ -75,7 +75,6 @@ func open() -> Dictionary:
 	_ticket = c.items.definitions.content_ticket()
 	_profile = read.record.value
 	_locale = shell.host.controller.providers.presentation.locale
-	_font = shell.host.controller.providers.creation_art.popup_font(ThemeDB.fallback_font)
 	var result: Dictionary = shell.windows.present_child("magic_item",scope,_prepare,_valid)
 	if not result.ok:
 		_clear()
@@ -89,16 +88,29 @@ func open() -> Dictionary:
 	return result
 
 func _prepare() -> Dictionary:
+	# Read before acquiring any layer, input, mouse or simulation hold.
+	var c: RefCounted = shell.core
+	var choices: Dictionary = c.items.quick_choices(scope,c.player_actor,_locale)
+	if not choices.ok: return choices
+	if choices.rows.is_empty():
+		var potions: RefCounted = c.health_effects.potions
+		if not potions.capture_ready():
+			return {"ok":false,"kind":"quick_notice","key":"quick-use.pending","text":_text(potions.pending_notice().kind)}
+		if not _profile.get("empty_window",false):
+			return {"ok":false,"kind":"quick_notice","key":"quick-use.empty","text":_text("empty")}
 	var opened: Dictionary = shell.windows.open("magic_item",scope,{"hide_hud":true})
 	if opened.kind != "applied": return {"ok":false,"kind":opened.kind}
 	layer = opened.id
+	_font = shell.host.controller.providers.creation_art.popup_font(ThemeDB.fallback_font)
 	if not _build(_profile.view):
 		if not _offer_recovery(): return {"ok":false,"kind":"unavailable"}
-	elif not refresh(true): return {"ok":false,"kind":"unavailable"}
+	elif not _apply_choices(choices,true): return {"ok":false,"kind":"unavailable"}
 	return {"ok":true,"kind":"opened"}
 
 func _build(provider: String) -> bool:
 	_unwire()
+	_drag = -1.0
+	_visible_page = {}
 	if is_instance_valid(surface):
 		surface.hide()
 		surface.queue_free()
@@ -117,7 +129,7 @@ func _build(provider: String) -> bool:
 	rescale()
 	return true
 
-func _intact() -> bool:
+func _intact(page_size := -1) -> bool:
 	if not is_instance_valid(surface) or surface.is_queued_for_deletion() or not surface.visible: return false
 	if surface.rows.size() != ROWS or surface.buttons.size() != 4 or not surface.buttons.has_all(["use","back","previous","next"]): return false
 	var distinct := {}
@@ -126,6 +138,19 @@ func _intact() -> bool:
 		distinct[control] = true
 	for part in [surface.detail,surface.thumb,surface.track]:
 		if not is_instance_valid(part) or not surface.is_ancestor_of(part) or part.is_queued_for_deletion(): return false
+	if page_size < 0: return true # Detached layout, before the first page.
+	if surface.explicit_actions and not _focusable(surface.buttons.back): return false
+	for slot in page_size:
+		if not _focusable(surface.rows[slot]): return false
+	return true
+
+func _focusable(button: Button) -> bool:
+	# During provisional open the host itself is still hidden.
+	if button.disabled or button.focus_mode == FOCUS_NONE: return false
+	var part: Node = button
+	while part != surface:
+		if part is CanvasItem and not part.visible: return false
+		part = part.get_parent()
 	return true
 
 func _offer_recovery() -> bool:
@@ -138,7 +163,10 @@ func _offer_recovery() -> bool:
 	offset = 0
 	_focus = "back"
 	var envelope: Dictionary = JSON.parse_string(Profile.new().bundled_contributions()[0].bytes.get_string_from_utf8())
-	_profile = envelope.entries[0].value
+	var stock: Dictionary = envelope.entries[0].value
+	for option: String in Profile.OPTIONS:
+		if _profile.has(option): stock[option] = _profile[option]
+	_profile = stock
 	_profile.use = [16,114,104,11]
 	_profile.back = [124,114,48,11]
 	if not _build(Profile.STOCK): return false
@@ -224,6 +252,8 @@ func rescale() -> void:
 	var factor := minf(fit*scale_,minf(area.x/200.0,area.y/(192.0*1.2)))
 	surface.scale = Vector2(factor,factor*1.2)
 	surface.position = ((area-Vector2(200,128)*surface.scale)/2).floor()
+	if surface.thumb.visible and not _visible_page.is_empty():
+		surface.update_thumb(_visible_page.count,offset)
 
 func _process(_delta: float) -> void:
 	if shell.core.snapshot().status == "dead":
@@ -270,18 +300,29 @@ func _display(value: String) -> Dictionary:
 
 func refresh(first := false) -> bool:
 	var started := Time.get_ticks_usec() if sample.is_valid() else 0
-	var previous: Dictionary = _model.rows[selected].target if selected >= 0 else {}
 	var p: RefCounted = shell.host.controller.providers.presentation
 	if p.locale != _locale:
 		_locale = p.locale
 		_copy.clear()
 	var c: RefCounted = shell.core
-	_model = c.items.quick_choices(scope,c.player_actor,_locale)
+	var choices: Dictionary = c.items.quick_choices(scope,c.player_actor,_locale)
+	if choices.ok and choices.rows.is_empty() and not _profile.get("empty_window",false):
+		# A live removal retires the opening. Only a fresh request posts HUD text.
+		close()
+		return false
+	var success := _apply_choices(choices,first)
+	if started and success: sample.call({"event":"refresh","elapsed_us":Time.get_ticks_usec()-started,"rows":_model.rows.size(),"controls":surface.rows.size()})
+	return success
+
+func _apply_choices(choices: Dictionary, first: bool) -> bool:
+	var previous: Dictionary = _model.rows[selected].target if selected >= 0 else {}
+	var p: RefCounted = shell.host.controller.providers.presentation
+	var c: RefCounted = shell.core
+	_model = choices
 	_clicked = -1
 	_drag = -1.0
 	selected = -1
 	if not _model.ok:
-		if first: return false
 		_model = {"rows":[],"revision":c.items.quick_revision(),"binding":c.interactions.player_inventory_binding()}
 		notice = _text("unavailable")
 	for index in _model.rows.size():
@@ -304,15 +345,13 @@ func refresh(first := false) -> bool:
 			selected = i
 			notice = _text("drink_pending")
 			break
-	if first and selected < 0 and not _model.rows.is_empty(): selected = 0
+	if first and selected < 0 and not _model.rows.is_empty() and _profile.get("show_actions",false): selected = 0
 	if selected < 0:
-		_focus = "back"
+		_focus = "back" if _model.rows.is_empty() else "list"
 		if not previous.is_empty(): notice = _text("changed")
 	elif first: _focus = "list"
 	_reveal()
-	var success := _present()
-	if started and success: sample.call({"event":"open" if first else "refresh","elapsed_us":Time.get_ticks_usec()-started,"rows":_model.get("rows",[]).size(),"controls":surface.rows.size()})
-	return success
+	return _present()
 
 func _reveal() -> void:
 	offset = clampi(offset,0,maxi(0,_model.rows.size()-ROWS))
@@ -332,21 +371,32 @@ func _detail() -> String:
 		line += "   "+_text("quantity",{"count":str(row.quantity)})
 	return line
 
+func _show_actions(count: int) -> bool:
+	return _recovering or count == 0 or _profile.get("show_actions",false)
+
 func _present() -> bool:
 	_unwire()
 	_window = shell.windows.context_generation
 	_paint = shell.host.render_generation
 	var count: int = _model.get("rows",[]).size()
-	var page := {"offset":offset,"count":count,"selected":selected-offset,"enabled":selected >= 0 or _recovering,"rows":[],"detail":_display(_detail())}
+	var actions := _show_actions(count)
+	var page := {"offset":offset,"count":count,"selected":selected-offset if selected >= 0 else -1,
+		"enabled":selected >= 0 or _recovering,"rows":[],"detail":_display(_detail() if actions else notice)}
 	for key in ["previous","next","back","use"]: page[key] = _display(_text("builtin" if key == "use" and _recovering else key))
 	for i in range(offset,mini(offset+ROWS,count)): page.rows.append(_display(_model.rows[i].name))
 	_visible_page = page
 	var epoch := _generation
 	accessibility_name = _text("list")
-	if not surface.present(page.duplicate(true)) or not _intact() or not surface.buttons.back.visible or surface.buttons.back.disabled:
+	surface.explicit_actions = actions
+	if not surface.present(page.duplicate(true)) or not _intact(page.rows.size()):
 		return _offer_recovery()
 	if epoch != _generation or not active(): return false
-	for key: String in surface.buttons: _wire(surface.buttons[key],key,-1)
+	if not actions:
+		# Older v1 presenters may always paint captions. Never wire hidden targets.
+		surface.buttons.use.hide()
+		surface.buttons.back.hide()
+	for key: String in surface.buttons:
+		if surface.buttons[key].visible: _wire(surface.buttons[key],key,-1)
 	for i in page.rows.size(): _wire(surface.rows[i],"select",i)
 	_grab()
 	return true
@@ -360,9 +410,12 @@ func _grab() -> void:
 	if not visible: return
 	var button: Button = surface.buttons.back
 	if _focus == "list" and selected >= offset and selected < offset+ROWS: button = surface.rows[selected-offset]
-	elif _focus == "list" and selected >= 0: button = surface.rows[0]
-	elif _focus == "use" and not surface.buttons.use.disabled: button = surface.buttons.use
-	button.grab_focus()
+	elif _focus == "list" and not _visible_page.rows.is_empty(): button = surface.rows[0]
+	elif _focus == "use" and _available(surface.buttons.use): button = surface.buttons.use
+	if _available(button): button.grab_focus()
+
+func _available(button: Button) -> bool:
+	return button.is_visible_in_tree() and not button.disabled
 
 func _current(epoch: int) -> bool:
 	if epoch != _generation or not _closing.is_empty() or not _eligible() or not visible: return false
@@ -382,7 +435,7 @@ func _submit(action: String, slot: int, epoch: int) -> void:
 		return
 	if _recovering: return
 	if action == "select" and slot >= 0 and slot < _visible_page.rows.size(): _select(offset+slot)
-	elif action == "previous": _select(maxi(0,selected-1))
+	elif action == "previous" and selected > 0: _select(selected-1)
 	elif action == "next": _select(mini(_model.rows.size()-1,selected+1))
 
 func _select(index: int) -> void:
@@ -437,7 +490,7 @@ func _pointer(event: InputEvent, pressed: bool) -> bool:
 	if event is InputEventMouseMotion:
 		if _drag < 0.0: return false
 		var local_y := (point.y-surface.track.get_global_rect().position.y)/surface.scale.y
-		var ratio := (local_y-_drag)/(surface.track.size.y-surface.thumb.size.y)
+		var ratio := (local_y-_drag)/(surface.track.size.y-surface.thumb.size.y*surface.thumb.scale.y)
 		_scroll(roundi(ratio*(_model.rows.size()-ROWS)))
 		return true
 	if not pressed:
@@ -449,18 +502,18 @@ func _pointer(event: InputEvent, pressed: bool) -> bool:
 	if event.button_index != MOUSE_BUTTON_LEFT: return true
 	for key: String in surface.buttons:
 		var button: Button = surface.buttons[key]
-		if not button.disabled and button.get_global_rect().has_point(point):
+		if _available(button) and button.get_global_rect().has_point(point):
 			_clicked = -1
 			_submit(key,-1,_generation)
 			return true
 	if _recovering: return true
-	if surface.thumb.visible and surface.track.get_global_rect().has_point(point):
+	if surface.thumb.is_visible_in_tree() and surface.track.get_global_rect().has_point(point):
 		var box := surface.thumb.get_global_rect()
 		if box.has_point(point): _drag = (point.y-box.position.y)/surface.scale.y
 		else: _scroll(offset+(-ROWS if point.y < box.position.y else ROWS))
 		return true
 	for i in _visible_page.rows.size():
-		if not surface.rows[i].get_global_rect().has_point(point): continue
+		if not _available(surface.rows[i]) or not surface.rows[i].get_global_rect().has_point(point): continue
 		if event.double_click and selected == offset+i and _clicked == selected:
 			_clicked = -1
 			_submit("use",-1,_generation)
@@ -473,8 +526,9 @@ func _pointer(event: InputEvent, pressed: bool) -> bool:
 func _navigate(step: int) -> void:
 	var order := []
 	if not _visible_page.rows.is_empty(): order.append("list")
-	if not surface.buttons.use.disabled: order.append("use")
-	order.append("back")
+	if _available(surface.buttons.use): order.append("use")
+	if _available(surface.buttons.back): order.append("back")
+	if order.size() < 2: return
 	_focus = order[posmod(order.find(_focus)+step,order.size())]
 	if _focus == "list" and (selected < offset or selected >= offset+ROWS): _select(offset)
 	else: _grab()
@@ -516,11 +570,12 @@ func route(event: InputEvent) -> bool:
 	if v.kind == "button":
 		key = {JOY_BUTTON_DPAD_DOWN:KEY_DOWN,JOY_BUTTON_DPAD_UP:KEY_UP,JOY_BUTTON_DPAD_LEFT:KEY_LEFT,JOY_BUTTON_DPAD_RIGHT:KEY_RIGHT}.get(v.code,0)
 	if action == "ui_confirm" or key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
-		_submit("back" if _focus == "back" else "use",-1,_generation)
+		if _focus == "back" and _available(surface.buttons.back): _submit("back",-1,_generation)
+		elif selected >= 0 or _recovering: _submit("use",-1,_generation)
 	elif key in [KEY_TAB,KEY_LEFT,KEY_RIGHT]:
 		_navigate(-1 if key == KEY_LEFT or (key == KEY_TAB and event.shift_pressed) else 1)
 	elif not _recovering and key in [KEY_UP,KEY_DOWN,KEY_HOME,KEY_END,KEY_PAGEUP,KEY_PAGEDOWN]:
 		var last: int = _model.rows.size()-1
 		var next: int = {KEY_HOME:0,KEY_END:last,KEY_UP:selected-1,KEY_DOWN:selected+1,KEY_PAGEUP:selected-ROWS,KEY_PAGEDOWN:selected+ROWS}[key]
-		if last >= 0: _select(clampi(next,0,last))
+		if last >= 0 and not (selected < 0 and key == KEY_UP): _select(clampi(next,0,last))
 	return true

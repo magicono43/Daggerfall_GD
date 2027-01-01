@@ -2,7 +2,7 @@
 
 **Open · Updated January 1, 2027 EST.** These 24 assignments cover the player’s 19 numbered observations (19–37). P2 follows up on report 31. Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
 
-**AA is awaiting player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a`, V through `4633ea01`, W through `c28c1c68`, X through `3e61f5e6`, Y through `049b209e` and Z through `07c251fb` on January 1, 2027 EST.
+**AB awaits player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a`, V through `4633ea01`, W through `c28c1c68`, X through `3e61f5e6`, Y through `049b209e`, Z through `07c251fb` and AA through `d73a142d` on January 1, 2027 EST.
 
 ## Assignment queue
 
@@ -24,8 +24,8 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 | Complete | High | [X · Armed enemy damage](#x-armed-enemy-damage) | 26 | [Accepted per-strike HP and hand selection](../evidence/M3-PLAYTEST-02-X-2027-01-01.md#user-acceptance) |
 | Complete | High | [Y · Status always opens the messages](#y-status-always-opens-the-messages) | 25a | [Accepted Status on H and Vitals on I](../evidence/M3-PLAYTEST-02-Y-2027-01-01.md#user-acceptance) |
 | Complete | High | [Z · Disease visibility and spell icons](#z-disease-visibility-and-spell-icons) | 25b, 25c | [Accepted condition visibility and active art](../evidence/M3-PLAYTEST-02-Z-2027-01-01.md#user-acceptance) |
-| Player review | High | [AA · Stomach Rot](#aa-stomach-rot) | 25d | [Daily damage matches DFU. Maximum HP stays unchanged.](../evidence/M3-PLAYTEST-02-AA-2027-01-01.md) |
-| Open | Polish | [AB · Use Magic Item window](#ab-use-magic-item-window) | 24 | Match the DFU picker and preserve real quick use. |
+| Complete | High | [AA · Stomach Rot](#aa-stomach-rot) | 25d | [Daily damage matches DFU. Maximum HP stays unchanged.](../evidence/M3-PLAYTEST-02-AA-2027-01-01.md#user-acceptance) |
+| Review | Polish | [AB · Use Magic Item window](#ab-use-magic-item-window) | 24 | [Plain list and HUD notice](../evidence/M3-PLAYTEST-02-AB-2027-01-01.md) await player review. |
 | Open | Check | [AC · Swing and miss audio](#ac-swing-and-miss-audio) | 23 | Find out whether the static is in the source or playback. |
 | Open | Check | [AD · Exterior music and loop timing](#ad-exterior-music-and-loop-timing) | 28a, 28b | Check the PH boundary and measure silence independently. |
 | Open | Polish | [AE · Outdoor fog and nighttime trees](#ae-outdoor-fog-and-nighttime-trees) | 29, 33 | Match distance haze and foliage brightness independently. |
@@ -37,13 +37,13 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 
 ## How to assign the work
 
-For AA, use this request.
+For AB, use this request.
 
-> Read AGENTS.md and carry out Assignment AA from `design_docs/development/handoffs/M3-PLAYTEST-02-AA-STOMACH-ROT-PROMPT.md`. Verify Stomach Rot against pinned DFU in normal gameplay, including daily damage to current HP and unchanged maximum HP. Fix only confirmed discrepancies, keep testing targeted and finish with the mod support review. Leave cure availability and services for M4.
+> Read AGENTS.md and carry out Assignment AB from `design_docs/development/handoffs/M3-PLAYTEST-02-AB-USE-MAGIC-ITEM-WINDOW-PROMPT.md`. Match DFU’s plain Use Magic Item list and HUD-only empty message by default. Let mods restore the previous layout and empty window independently. Preserve real item use and lantern refuelling, keep testing targeted and finish with the mod support review.
 
-For other assignments, replace AA with the chosen letter in this request.
+For other assignments, replace AB with the chosen letter in this request.
 
-> Review the current repository and handle Assignment AA from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
+> Review the current repository and handle Assignment AB from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
 
 - **Town work.** Keep the independent N, P, P2 and Q results for the crash, arrival, walking and inn return. Use the recorded town, date, camera and hardware for matched comparisons if AE or AH changes shared presentation. Do not overlap measurements.
 - **Shared code.** Preserve the accepted O and S fixes when changing movement. Preserve T’s potion identity and direct drinking, U’s contextual pickup and V’s flight controls. Keep W’s stock loot separate from the equipment selected for X. Preserve Y’s Status (H) and Vitals (I) routes and Z’s condition visibility rules in AA. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
@@ -246,13 +246,17 @@ and [25c · spell and item art](../evidence/M3-PLAYTEST-02-Z-2027-01-01.md#25c-a
 
 [Standalone implementation prompt for Assignment AA](M3-PLAYTEST-02-AA-STOMACH-ROT-PROMPT.md)
 
-- [x] **25d · Verified against pinned DFU, awaiting player review.** Current health fell by 4, 4, 1 and 5 across four midnights with maximum HP fixed at 63. The unshielded course included Loiter, a fresh-process restore and a TIME retry. Gameplay unchanged. [Evidence, mod review and player retest](../evidence/M3-PLAYTEST-02-AA-2027-01-01.md)
+- [x] **25d · Verified against pinned DFU. User confirmed complete on January 1, 2027 EST through `d73a142d`.** Current health fell by 4, 4, 1 and 5 across four midnights with maximum HP fixed at 63. The unshielded course included Loiter, a fresh-process restore and a TIME retry. Gameplay unchanged. [Evidence, mod review and player retest](../evidence/M3-PLAYTEST-02-AA-2027-01-01.md#user-acceptance)
 
 **25e · Deferred to M4 by user direction on January 1, 2027 EST.** This supersedes the earlier Y and Z handoffs. Skip the disease and poison cure search, acquisition, use and service work. Paid temple treatment remains with [IMP-046](../tasks/IMP-046.md).
 
 ## AB Use Magic Item window
 
-- [ ] **24 · Change.** Compare the open, populated, selected, scrolling and empty states of `DaggerfallUseMagicItemWindow` and `DaggerfallListPickerWindow`. Match stock dimensions, background, title, typography, row pitch, colors, scroll affordance, selection, sounds, confirmation and dismissal. Preserve necessary project actions and make extras optional.
+[Standalone implementation prompt for Assignment AB](M3-PLAYTEST-02-AB-USE-MAGIC-ITEM-WINDOW-PROMPT.md)
+
+[Implementation, captures, targeted checks and mod review](../evidence/M3-PLAYTEST-02-AB-2027-01-01.md) · Player acceptance pending.
+
+- [ ] **24 · User direction, January 1, 2027 EST.** Match DFU’s plain Use Magic Item list with no initial selection. Omit the Use/Back buttons and detail strip. Select with a single click and activate with double-click or explicit confirmation. When no items qualify, show “You have no usable magic item” on the HUD and stay in play. Let mods independently restore the previous populated layout and empty window. See [UI-014-D02](../../design/systems/UI/UI-014.md).
 
 **Trace and check.** Inspect `ui/quick_use_picker.gd`, `ui/quick_use_surface.gd`, `data/quick_use_profile.gd` and [quick-use evidence](../evidence/PH-27-QUICK-USE-2026-12-21.md). Use `quick_use_cases.gd` and `quick-play` with T’s known potion, a still-usable unidentified enchanted item, long localized rows and a replacement view. Test one real dose, targeted item use and cancellation, focus return and no double use. Keep inventory and magic authoritative.
 

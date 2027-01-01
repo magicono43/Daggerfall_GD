@@ -4,8 +4,37 @@ const Profile = preload("res://scripts/data/quick_use_profile.gd")
 const PACKAGE := "quick.trial"
 const IDS := ["regular-014","regular-013","regular-030"]
 
+const LONG_NAME := "Potion de vigueur exceptionnelle pour les explorateurs de donjons"
+const EMPTY := "Vous ne portez actuellement aucun objet magique utilisable."
+
+func _options(h, root: String) -> bool:
+	var mods: RefCounted = h.host.controller.mods
+	var actions: bool = h.stage=="quick-actions"
+	var manifest := {"manifest_version":1,"id":PACKAGE,"name":"Picker options","version":"1.0.0",
+		"capabilities":["data.quick-use-profile-v1","data.item-construction-v1","text-catalog-v1","locale-fonts-v1"],
+		"content":["view.json","labels.csv","fonts.json","bottle.json"]}
+	if not Files._put(root.path_join("mod.json"),manifest) or not _translations(root): return false
+	var edits := {"show_actions":true}
+	if not actions:
+		edits.empty_window = true
+		var loose := Files.envelope(Profile.DOMAIN,"profiles","patch",[{"id":"default","value":{"show_actions":false}}])
+		if not Files._put(mods.root.path_join("Overrides/plain.json"),loose): return false
+	var layout := Files.envelope(Profile.DOMAIN,"profiles","patch",[{"id":"default","value":edits}])
+	if not Files._put(root.path_join("view.json"),layout): return false
+	var id := "potion-221871"
+	var entries: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/alchemy.json")).entries
+	var special: Dictionary = entries.filter(func(r): return r.id==id)[0].value.special
+	# The shipped correction applies only to its original input. A package
+	# supplying the entire special record must declare its own knowledge.
+	special.identified = true
+	special.label.fr = LONG_NAME
+	var bottle := Files.envelope("item.construction","profiles","patch",[{"id":id,"value":{"special":special}}])
+	return Files._put(root.path_join("bottle.json"),bottle) and Files._enable(mods,PACKAGE)
+
 func install(h) -> bool:
-	if h.stage not in ["quick-strict","quick-loose","quick-review","quick-potion-review","quick-changed"]: return true
+	if h.stage in ["quick-actions","quick-window"]:
+		return _options(h,h.host.controller.mods.root.path_join("Mods/QuickTrial"))
+	if h.stage not in ["quick-strict","quick-loose","quick-views","quick-review","quick-potion-review","quick-changed"]: return true
 	var mods: RefCounted = h.host.controller.mods
 	var root: String = mods.root.path_join("Mods/QuickTrial")
 	var example := "res://tests/fixtures/IdentifyFirst/"
@@ -13,7 +42,7 @@ func install(h) -> bool:
 	var powers: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(example+"powers.json"))
 	var rows: Array = powers.entries
 	if not Files._put(root.path_join("powers.json"),powers): return false
-	if h.stage == "quick-loose" and not _customize(h,root,manifest): return false
+	if h.stage in ["quick-loose","quick-views"] and not _customize(h,root,manifest): return false
 	if h.stage in ["quick-strict","quick-potion-review"]:
 		manifest.capabilities.append_array(["data.item-construction-v1","data.world-interaction-v1"])
 		manifest.content.append_array(["strict.json","access.json"])
@@ -29,7 +58,7 @@ func install(h) -> bool:
 		var rule := {"id":"ordinary","value":{"drink_from":[]}}
 		if not Files._put(root.path_join("access.json"),Files.envelope("move.interactions","profiles","patch",[rule])): return false
 	if not Files._put(root.path_join("mod.json"),manifest): return false
-	if h.stage == "quick-loose":
+	if h.stage in ["quick-loose","quick-views"]:
 		for row: Dictionary in rows:
 			row.value.require_identification = false
 			if row.id == "regular-014":
@@ -45,7 +74,7 @@ func install(h) -> bool:
 					{"trigger":"used","spell":"classic-spell-034","cost":10},
 					{"trigger":"used","spell":"classic-spell-034","cost":3,"added":true}]
 		if not Files._put(mods.root.path_join("Overrides/allowed.json"),Files.envelope("item.loot","catalog","patch",rows)): return false
-	return Files._enable(mods,PACKAGE) and (h.stage!="quick-loose" or _dependent(mods))
+	return Files._enable(mods,PACKAGE) and (h.stage not in ["quick-loose","quick-views"] or _dependent(mods))
 
 func _dependent(mods: RefCounted) -> bool:
 	var zip := ZIPPacker.new()
@@ -85,6 +114,7 @@ class Replacement:
 	extends "res://scripts/ui/quick_use_surface.gd"
 	var last := {}
 	var reject_page := false
+	var hide_list := false
 	func build(layout: Dictionary, art: Dictionary) -> bool:
 		if not super.build(layout,art): return false
 		name = "TrialView"
@@ -98,6 +128,7 @@ class Replacement:
 		return true
 	func present(page: Dictionary) -> bool:
 		if reject_page: return false
+		if hide_list: rows[0].get_parent().hide()
 		last = page.duplicate(true)
 		return super.present(page)
 
@@ -110,6 +141,17 @@ func create() -> Control:
 func wrong() -> Control:
 	return Control.new()
 
+func _translations(root: String) -> bool:
+	var french := {"schema":"locale-fonts-v1","kind":"locale","locale":"fr","roles":{"body":"recovery-sans","title":"recovery-sans","small-ui":"recovery-sans"},"coverage":"Quick-use fixture only","offer":false}
+	if not Files._put(root.path_join("fonts.json"),Files.envelope("text.fonts","installed","add",[{"id":"trial-fr","value":french}])): return false
+	var file := FileAccess.open(root.path_join("labels.csv"),FileAccess.WRITE)
+	if file == null: return false
+	file.store_line("schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value")
+	for target in [["use",USE],["back",BACK],["empty",EMPTY]]:
+		file.store_line("text-catalog-v1,text-token-v1,quick-use,fr,"+target[0]+",add,en,false,false,,false,"+target[1])
+	file.close()
+	return true
+
 func _customize(h, root: String, manifest: Dictionary) -> bool:
 	var registry: RefCounted = h.host.controller.providers.quick_use_views
 	if not registry.stage(PANEL,"1.0.0",create).ok: return false
@@ -118,16 +160,9 @@ func _customize(h, root: String, manifest: Dictionary) -> bool:
 	manifest.capabilities.append("data.item-construction-v1")
 	var dose := {"id":"dfu-item-078","value":{"special":{"elemental":false,"save":false}}}
 	if not Files._put(root.path_join("dose.json"),Files.envelope("item.construction","profiles","patch",[dose])): return false
-	var french := {"schema":"locale-fonts-v1","kind":"locale","locale":"fr","roles":{"body":"recovery-sans","title":"recovery-sans","small-ui":"recovery-sans"},"coverage":"Quick-use fixture only","offer":false}
-	if not Files._put(root.path_join("fonts.json"),Files.envelope("text.fonts","installed","add",[{"id":"trial-fr","value":french}])): return false
-	var edits := {"view":PANEL,"sort":"name","back":[21,114,52,11],"use":[83,114,78,11],"selected":"602090"}
+	if not _translations(root): return false
+	var edits := {"show_actions":true,"empty_window":true,"view":PANEL,"sort":"name","back":[21,114,52,11],"use":[83,114,78,11],"selected":"602090"}
 	if not Files._put(root.path_join("view.json"),Files.envelope(Profile.DOMAIN,"profiles","patch",[{"id":"default","value":edits}])): return false
-	var file := FileAccess.open(root.path_join("labels.csv"),FileAccess.WRITE)
-	if file == null: return false
-	file.store_line("schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value")
-	for target in [["use",USE],["back",BACK],["empty","Vous ne portez actuellement aucun objet magique utilisable."]]:
-		file.store_line("text-catalog-v1,text-token-v1,quick-use,fr,"+target[0]+",add,en,false,false,,false,"+target[1])
-	file.close()
 	var panel := Image.create(200,128,false,Image.FORMAT_RGBA8)
 	panel.fill(Color("413956"))
 	panel.fill_rect(Rect2i(20,22,150,80),Color("9b8569"))
@@ -141,8 +176,11 @@ func _customize(h, root: String, manifest: Dictionary) -> bool:
 	tone.format = AudioStreamWAV.FORMAT_16_BITS
 	tone.data = samples
 	if tone.save_to_wav(root.path_join("click.wav")) != OK: return false
-	var exports := [Media.export_entry("panel","panel.png"),Media.export_entry("click","click.wav","pcm-wav-v1","audio")]
-	var targets := [Media.target("quick-use.frame",PACKAGE,"panel"),Media.target("quick-use.confirm",PACKAGE,"click","audio")]
+	var thumb := Image.create(5,3,false,Image.FORMAT_RGBA8)
+	thumb.fill(Color.CYAN)
+	if thumb.save_png(root.path_join("thumb.png")) != OK: return false
+	var exports := [Media.export_entry("thumb","thumb.png"),Media.export_entry("panel","panel.png"),Media.export_entry("click","click.wav","pcm-wav-v1","audio")]
+	var targets := [Media.target("quick-use.thumb",PACKAGE,"thumb"),Media.target("quick-use.frame",PACKAGE,"panel"),Media.target("quick-use.confirm",PACKAGE,"click","audio")]
 	return Files._put(root.path_join("exports.json"),Media.envelope("exports","add",exports)) and Files._put(root.path_join("targets.json"),Media.envelope("targets","add",targets))
 
 func review_potions(h, source: String) -> void:
@@ -304,6 +342,16 @@ func review(h, source: String) -> void:
 	manifest.capabilities.append("data.quick-use-profile-v1")
 	manifest.content = ["invalid-view.json"]
 	Files._put(root.path_join("mod.json"),manifest)
+	for option: String in Profile.OPTIONS:
+		var bad := {"id":"default","value":{option:1}}
+		Files._put(root.path_join("invalid-view.json"),Files.envelope(Profile.DOMAIN,"profiles","patch",[bad]))
+		mods.rescan()
+		controller.check_content()
+		var rejected: Dictionary = controller.prepared_content
+		var errors: Array = rejected.get("issues",[])
+		h.observations[option] = errors
+		h.check(option+" attributed, no publication",true,not rejected.ok and registry.content_ticket()<0 and not registry.check_commit(rejected.ticket,mods).ok and errors.size()==1 and errors[0].provider.provider==PACKAGE and errors[0].provider.file=="invalid-view.json" and errors[0].reason.contains(option) and errors[0].omittable)
+		if not h.result().ok: return
 	Files._put(root.path_join("invalid-view.json"),Files.envelope(Profile.DOMAIN,"profiles","patch",[{"id":"default","value":{"view":"unknown.provider"}}]))
 	mods.rescan()
 	controller.check_content()

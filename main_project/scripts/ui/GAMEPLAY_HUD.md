@@ -261,6 +261,10 @@ Context `world-map` merges fresh repeats under the normal policy.
 [Map localization](../../content/geography/MAPS.md#example-package)
 supplies the text. The journal masks the HUD and presents its own
 temporary line, using the same hold and scroll durations.
+G uses `quick-use.empty` for a successful empty list and `quick-use.pending`
+for outstanding dose work without a carried choice. Both default to routine
+in either HUD style with context `magic-item`. The [quick-use catalog](../../content/text/quick_use.csv)
+supplies the text. An explicit route overrides the default.
 Door magic, spell choice and protected mechanisms default to announcement.
 Stock top popups include hand changes, native load/save success,
 pick results, empty remains, arrow transfers and the disclosed `interaction.enemy`

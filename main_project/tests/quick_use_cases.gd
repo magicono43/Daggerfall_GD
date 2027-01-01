@@ -109,12 +109,39 @@ func _setup() -> bool:
 	h.check("quick-use layout and stable action",true,profile.ok and h.shell.action_input.bindings.resolve("key",KEY_G,0,[]) == "magic_item")
 	return _ok()
 
-func _empty() -> bool:
+func _empty(wording := "You have no usable magic item") -> bool:
+	var hud: Control = h.shell.gameplay_hud
+	var art: RefCounted = h.host.controller.providers.spellbook_art
+	var count: int = hud.submitted
+	var clicks: int = art.submissions.confirm
+	var held: Dictionary = c.gates._holds.duplicate(true)
+	var mouse := Input.mouse_mode
+	var focus := q.get_viewport().gui_get_focus_owner()
+	var generation: int = h.shell.windows.context_generation
+	var config: Dictionary = h.host.controller.providers.view_composition.configuration
+	var style: String = config.hud_style
+	for i in 2:
+		if i == 1: config.hud_style = "labeled"
+		h.key(KEY_G,true)
+		await h.frames(3)
+		h.key(KEY_G,true)
+		h.key(KEY_G,false)
+		await h.frames(2)
+		h.check("empty stays in gameplay",true,not q.active() and not q.visible and q.surface == null and q._down.is_empty() and not q.is_processing() and generation == h.shell.windows.context_generation and h.shell.windows.top().is_empty())
+		h.check("empty preserves holds, focus and capture",true,c.gates._holds == held and c.gates.simulation() and c.gates.gameplay_input() and q.get_viewport().gui_get_focus_owner() == focus and Input.mouse_mode == mouse)
+		h.check("once per fresh press without click",true,hud.submitted == count+i+1 and art.submissions.confirm == clicks)
+		var rows: Array = [hud.notices.current]+hud.notices.queued
+		h.check("localized routine notice in "+config.hud_style,true,hud.visible and rows.any(func(n): return n.get("key")=="quick-use.empty" and n.text==wording and n.channel=="routine") and hud._last_packet.get("minimal") == (config.hud_style=="minimal"))
+		if i==0 and h.rendered: await h.capture(h.host,"quick-empty")
+	config.hud_style = style
+	return _ok()
+
+func _empty_window() -> bool:
 	h.key(KEY_G,true)
 	await h.frames(3)
 	h.check("held opening edge presents empty state",true,q.active() and q.visible)
 	if not q.active(): return false
-	h.check("empty localized with Back focus",true,q.selected == -1 and q.surface.detail.text == "You have no usable magic item" and q.surface.buttons.back.has_focus() and q.surface.buttons.use.disabled)
+	h.check("empty localized with Back focus",true,q.selected == -1 and q.surface.detail.text == mods.EMPTY and q.surface.buttons.back.has_focus() and q.surface.buttons.use.disabled)
 	h.check("input and simulation held",true,not c.gates.gameplay_input() and not c.gates.simulation())
 	h.key(KEY_G,true)
 	h.key(KEY_G,false)
@@ -127,6 +154,20 @@ func _empty() -> bool:
 	h.check("fresh toggle closes once",true,not q.active() and c.gates.gameplay_input() and c.gates.simulation())
 	return _ok()
 
+func _page_cost() -> void:
+	if h.stage != "quick-play": return
+	var point: Vector2 = q.surface.rows[0].get_global_rect().get_center()
+	var reads := samples.size()
+	var timings := []
+	for i in 6:
+		var start := Time.get_ticks_usec()
+		_mouse(point,true,MOUSE_BUTTON_WHEEL_DOWN if i%2 == 0 else MOUSE_BUTTON_WHEEL_UP)
+		timings.append(Time.get_ticks_usec()-start)
+		h.check("wheel one row or bounded",mini(q._model.rows.size()-1,1) if i%2 == 0 else 0,q.offset)
+	await h.frames(4)
+	h.observations["wheel_us_"+str(q._model.rows.size())] = timings
+	h.check("wheel and idle reuse page",true,reads == samples.size() and q.surface.rows.size()==9)
+
 func _short() -> bool:
 	var id: Dictionary = ids.doses[0]
 	if not await _take_id(id) or not await _open(): return false
@@ -136,6 +177,7 @@ func _short() -> bool:
 	var name: String = c.items.utility.disclosure(_record(id)).name
 	h.check("known dose and no payload",true,row.name == name and name == "Potion of Stamina" and _record(id).state.knowledge.identity and not JSON.stringify(q._visible_page).contains("221871"))
 	if h.rendered: await h.capture(h.host,"quick-stamina")
+	await _page_cost()
 	q.refresh()
 	var reads := samples.size()
 	var control: Button = q.surface.rows[0]
@@ -143,16 +185,27 @@ func _short() -> bool:
 	h.check("open idle retains row controls without scans",true,reads == samples.size() and control == q.surface.rows[0])
 	var art: RefCounted = h.host.controller.providers.spellbook_art
 	var clicks: int = art.submissions.confirm
-	var button: Button = q.surface.buttons.use
-	var late: Callable = q._signals[button]
+	var late: Callable = q._signals[control]
+	var submitted: int = h.shell.gameplay_hud.submitted
+	_tap(KEY_TAB)
+	_tap(KEY_RIGHT)
+	_tap(KEY_ENTER)
+	h.check("no implicit choice or hidden focus",true,q.active() and q.selected==-1 and control.has_focus() and not q.surface.thumb.visible and art.submissions.confirm==clicks)
+	if not _ok(): return false
 	_click(control)
-	h.check("one click only inspects",true,q.active() and _record(id).quantity == 1)
+	h.check("one click only selects",true,q.active() and q.selected==0 and _record(id).quantity == 1 and art.submissions.confirm==clicks)
+	_click(q.surface.buttons.back)
+	_click(q.surface.buttons.use)
+	h.check("hidden controls inert",true,q.active() and not q.surface.buttons.back.visible and not q.surface.buttons.use.visible and not q.surface.detail.is_visible_in_tree() and art.submissions.confirm==clicks)
+	if not _ok(): return false
+	_click(control)
 	_click(control,true)
 	h.check("confirmation returns to gameplay",true,not q.active() and c.gates.gameplay_input())
 	late.call()
 	h.check("one exact drink despite late callback",true,_record(id).is_empty() and _record(ids.doses[1]).quantity == 1 and art.submissions.confirm == clicks+1)
 	h.check("committed drink sound submitted separately",1,h.shell.local_audio.voices.keys().filter(func(k): return k.begins_with("inventory-use-quick-")).size())
 	await h.frames(4)
+	h.check("no last-drink empty notice",submitted,h.shell.gameplay_hud.submitted)
 	h.check("closed idle releases rows, holds and callbacks",true,samples.size() == reads and q._model.is_empty() and q._signals.is_empty() and not q.is_processing() and not c.casting.readied(actor))
 	return _ok()
 
@@ -174,7 +227,11 @@ func play(test) -> bool:
 func _course() -> bool:
 	if h.stage == "quick-smoke": return await _empty() and await _compare_drinks() and await _boundaries()
 	if h.stage == "quick-writer": return await _writer()
-	if h.stage in ["quick-strict","quick-loose"]: return await _overrides()
+	if h.stage == "quick-bolt":
+		if not await _take_id(ids["regular-013"]): return false
+		return await _bolt(true)
+	if h.stage in ["quick-actions","quick-window"]: return await _options()
+	if h.stage in ["quick-strict","quick-loose","quick-views"]: return await _overrides()
 	return await _navigation()
 
 func _compare_drinks() -> bool:
@@ -198,6 +255,11 @@ func _compare_drinks() -> bool:
 	await h.frames(3)
 	return _ok()
 
+# Simulate delivery of an earlier host confirmation after its opening changed.
+func _late_use() -> Callable:
+	if q.surface.buttons.use.visible: return q._signals[q.surface.buttons.use]
+	return q._submit.bind("use",-1,q._generation)
+
 func _boundaries() -> bool:
 	var editor := LineEdit.new()
 	h.host.add_child(editor)
@@ -209,7 +271,8 @@ func _boundaries() -> bool:
 	editor.queue_free()
 	var id: Dictionary = ids["regular-014"]
 	if not _ok() or not await _take_id(id) or not await _disconnect() or not await _open(): return false
-	var old: Callable = q._signals[q.surface.buttons.use]
+	_tap(KEY_DOWN)
+	var old: Callable = _late_use()
 	var access: Dictionary = c.interactions.player_inventory_context(scope,actor)
 	var cost: int = _record(id).condition
 	var rebound: Dictionary = h.shell.bind_inventory(access.requester.get_ref(),access.context)
@@ -217,14 +280,15 @@ func _boundaries() -> bool:
 	await h.frames(3)
 	h.check("same requester rebind retires old selection callback",true,rebound.ok and q.active() and not c.casting.readied(actor) and cost == _record(id).condition and q._model.binding == c.interactions.player_inventory_binding())
 	if not _ok(): return false
-	var pending_close: Callable = q._signals[q.surface.buttons.use]
+	var pending_close: Callable = _late_use()
 	h.key(KEY_G,true)
 	pending_close.call()
 	h.check("Use cannot race deferred dismissal",true,q.active() and not c.casting.readied(actor))
 	h.key(KEY_G,false)
 	await h.frames(2)
 	if not _ok() or not await _open(): return false
-	var retired: Callable = q._signals[q.surface.buttons.use]
+	_tap(KEY_HOME)
+	var retired: Callable = _late_use()
 	h.shell.request("return")
 	await h.wait_entry()
 	h.confirm_discard()
@@ -245,8 +309,16 @@ func _disconnect() -> bool:
 	await h.frames(3)
 	_joy(JOY_BUTTON_LEFT_SHOULDER,false)
 	if not q.active(): return false
+	_joy(JOY_BUTTON_A,true)
+	_joy(JOY_BUTTON_A,false)
+	h.check("Confirm without selection does nothing",true,q.active() and q.selected==-1)
+	if not _ok(): return false
+	_joy(JOY_BUTTON_DPAD_DOWN,true)
+	_joy(JOY_BUTTON_DPAD_DOWN,false)
+	h.check("D-pad reaches first",0,q.selected)
+	if not _ok(): return false
 	var selected: Dictionary = q._model.rows[q.selected].target
-	var stale: Callable = q._signals[q.surface.buttons.use]
+	var stale: Callable = _late_use()
 	h.shell.controller_connection_changed(7,false)
 	await h.frames(4)
 	var resume: Button = h.button("Continue with Keyboard / Mouse")
@@ -296,7 +368,7 @@ func _strict() -> bool:
 	var binding: Dictionary = c.interactions.player_inventory_context(scope,actor)
 	var owner: Object = binding.requester.get_ref()
 	var wand: Dictionary = ids["regular-014"]
-	if not await _open(): return false
+	if not await _open() or not _highlight(ids.doses[0]): return false
 	h.check("usable hidden dose masked in G",true,q._detail().contains("Potion of Unknown Powers") and not q._detail().contains("Trial"))
 	var art: RefCounted = h.host.controller.providers.inventory_art
 	var icon: Dictionary = art.item_icon(_record(ids.doses[0]))
@@ -351,8 +423,40 @@ func _strict() -> bool:
 	inv.close()
 	return _ok()
 
+func _options() -> bool:
+	var actions: bool = h.stage=="quick-actions"
+	var record: Dictionary = c.items.definitions.query("ui.quick-use","profiles","default").record
+	h.check("profile option winners",true,record.value.show_actions==actions and record.fields.show_actions.provider==(mods.PACKAGE if actions else "@loose") and record.value.get("empty_window",false)==(not actions))
+	if not _ok() or not h.host.controller.providers.presentation.switch_locale("fr"): return false
+	if actions:
+		if not await _empty(mods.EMPTY): return false
+	elif not await _empty_window(): return false
+	var id: Dictionary = ids.doses[0]
+	if not await _take_id(id) or not await _open(): return false
+	var view: Control = q.surface
+	var row: Button = view.rows[0]
+	h.check("package dose starts known",true,_record(id).state.knowledge.identity)
+	h.check("full translated accessible name",mods.LONG_NAME,row.accessibility_name)
+	h.check("long row clipped",true,row.clip_contents and row.get_node("Ink").clip_text)
+	h.check("independent populated layout",true,q.selected==(0 if actions else -1) and view.buttons.use.visible==actions and view.buttons.back.visible==actions and view.detail.is_visible_in_tree()==actions)
+	if not _ok(): return false
+	if h.rendered: await h.capture(h.host,"quick-fr-long")
+	if actions:
+		h.check("quantity and tooltip",true,view.detail.text.contains("Quantity 1") and row.tooltip_text==mods.LONG_NAME)
+		_tap(KEY_TAB)
+		h.check("reachable Use",true,view.buttons.use.has_focus())
+		_click(view.buttons.use)
+	else:
+		_tap(KEY_ENTER)
+		h.check("plain has no default action",true,q.active() and q.selected==-1 and row.tooltip_text.is_empty())
+		_tap(KEY_DOWN)
+		_tap(KEY_ENTER)
+	await h.frames(3)
+	h.check("one dose using selected mode",true,not q.active() and _record(id).is_empty())
+	return _ok()
+
 func _overrides() -> bool:
-	var loose: bool = h.stage == "quick-loose"
+	var loose: bool = h.stage in ["quick-loose","quick-views"]
 	var providers: RefCounted = h.host.controller.providers
 	for id: String in mods.IDS:
 		var row: Dictionary = c.items.definitions.query("item.loot","catalog",id).record
@@ -377,13 +481,14 @@ func _overrides() -> bool:
 	h.check("sort disclosed text only",true,labels == sorted and labels.size() == 6 and labels.count("Wand") == 3)
 	h.check("translated package view, layout, controls",true,mods.latest.get_ref() == q.surface and q.surface.name == "TrialView" and q.surface.buttons.use.position == Vector2(83,114) and q.surface.buttons.use.accessibility_name == mods.USE and q.surface.palette.selected == Color("602090"))
 	var art: RefCounted = providers.spellbook_art
+	h.check("both options and independent thumb reach view",true,q.selected==0 and q.surface.buttons.use.visible and q.surface.detail.is_visible_in_tree() and art.resolve("quick-use.thumb").resolution!="baseline" and q.surface.thumb.texture==art.resolve("quick-use.thumb").texture)
 	h.check("actual panel and click replaced",true,art.resolve("quick-use.frame").resolution != "baseline" and art.media.resolve("quick-use.confirm","audio").get("resolution") != "baseline")
 	if not _ok() or not _highlight(id): return false
 	var page: Dictionary = mods.latest.get_ref().last
 	h.check("bounded disclosure-safe page",true,page.rows.size() == 6 and page.detail.text.begins_with("Wand") and ["target","enchantment","Light","Bolt","regular-","payload","price","material"].all(func(word): return not JSON.stringify(page).contains(word)))
 	if h.rendered: await h.capture(h.host,"quick-custom")
 	var before := _record(id)
-	var stale: Callable = q._signals[q.surface.buttons.use]
+	var stale: Callable = _late_use()
 	var count: int = art.submissions.confirm
 	var windup := []
 	var capture := func(_event: Dictionary): windup.append(_ready_links(_record(id)))
@@ -404,7 +509,7 @@ func _overrides() -> bool:
 	_click(q.surface.buttons.back)
 	await h.frames(2)
 	if not await _open(): return false
-	var retry: Callable = q._signals[q.surface.buttons.use]
+	var retry: Callable = _late_use()
 	_click(q.surface.buttons.use)
 	retry.call()
 	stale.call()
@@ -414,7 +519,7 @@ func _overrides() -> bool:
 	mods.fail_create = false
 	if not await _open(): return false
 	h.check("replacement returns on next open",true,q.surface == mods.latest.get_ref() and not q._recovering)
-	var failed_page: Callable = q._signals[q.surface.buttons.use]
+	var failed_page: Callable = _late_use()
 	mods.latest.get_ref().reject_page = true
 	_tap(KEY_DOWN)
 	failed_page.call()
@@ -423,6 +528,7 @@ func _overrides() -> bool:
 	_tap(KEY_ESCAPE)
 	await h.frames(3)
 	if not _ok(): return false
+	if h.stage == "quick-views": return await _broken_scroll()
 	var used := await _inventory(id)
 	if not used.ok: return false
 	await _settle()
@@ -481,6 +587,29 @@ func _overrides() -> bool:
 	h.check("incompatible dose rejected",false,c.conditions.persistence.save_validate(snapshot).ok)
 	h.check("mixed releases preserve recast and mana",true,c.casting._last == last and mana == c.actors.vital_projection(scope,actor).current.magicka)
 	return _ok() and await _read_recipe() and await _identities() and await _relics()
+
+func _broken_scroll() -> bool:
+	for id in ids.spares.slice(1):
+		if not await _take_id(id): return false
+	if not await _open(): return false
+	var view: Control = q.surface
+	h.check("custom thumb drawn",true,view.thumb.is_visible_in_tree() and view.thumb.texture.get_image().get_pixel(0,0)==Color.CYAN)
+	if not _ok(): return false
+	if h.rendered: await h.capture(h.host,"quick-custom-scroll")
+	var center: Vector2 = view.thumb.get_global_rect().get_center()
+	_mouse(center,true)
+	view.hide_list = true
+	var drag := InputEventMouseMotion.new()
+	drag.position = center+Vector2(0,160)
+	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	h.host.get_viewport().push_input(drag,true)
+	h.host.get_viewport().push_input(drag,true)
+	_mouse(drag.position,false)
+	h.check("hidden list during drag retires gesture and offers Back",true,q._recovering and q._drag<0 and q.surface.buttons.back.has_focus())
+	_tap(KEY_ENTER)
+	await h.frames(2)
+	h.check("recovery Back returns to play",true,not q.active() and c.gates.gameplay_input())
+	return _ok()
 
 func _read_recipe() -> bool:
 	if not await _take_id(ids.recipe): return false
@@ -927,21 +1056,57 @@ func _bindings() -> bool:
 	h.check("Escape release returns to play",true,h.shell.windows.top().is_empty())
 	return _ok()
 
+func _hover(slot: int, color: String) -> void:
+	var row: Button = q.surface.rows[slot]
+	var move := InputEventMouseMotion.new()
+	move.position = row.get_global_rect().get_center()
+	h.host.get_viewport().push_input(move,true)
+	await h.frames(2)
+	var ink: Label = row.get_node("Ink")
+	h.check("hover "+str(slot)+" "+color,true,ink.get_theme_color("font_color")==Color(color) and row.tooltip_text.is_empty() and row.accessibility_name==ink.text)
+	h.check("shadow follows selection",Color.TRANSPARENT if slot==q.selected else Color("5d4d0c"),ink.get_theme_color("font_shadow_color"))
+
+func _visuals() -> bool:
+	var view: Control = q.surface
+	h.check("classic opening",true,q.selected==-1 and q.offset==0 and view.rows[0].has_focus() and not view.buttons.back.visible and not view.buttons.use.visible and not view.detail.is_visible_in_tree() and view.thumb.visible)
+	if not _ok(): return false
+	await _hover(0,"ff8228")
+	await _hover(8,"ff8228")
+	_click(view.rows[3])
+	await _hover(3,"fe3812")
+	if h.rendered: await h.capture(h.host,"quick-selected")
+	await _hover(2,"ff8228")
+	if h.rendered: await h.capture(h.host,"quick-hover")
+	h.check("hover independent of selection",true,q.selected==3 and view.rows[3].get_node("Ink").get_theme_color("font_color")==Color("a2240c"))
+	var track: Rect2 = view.track.get_global_rect()
+	for y in [track.end.y-1,track.position.y+1]:
+		var point := Vector2(track.get_center().x,y)
+		_mouse(point,true)
+		_mouse(point,false)
+		h.check("page preserves selection",true,q.selected==3 and q.offset==(q._model.rows.size()-9 if y>track.get_center().y else 0))
+	# Layout-only large list, then restore the actual page before further input.
+	view.update_thumb(1000,991)
+	h.check("ten screen pixels at end",true,is_equal_approx(view.thumb.get_global_rect().size.y,10.0) and is_equal_approx(view.thumb.get_global_rect().end.y,track.end.y))
+	view.update_thumb(9,0)
+	h.check("one page has no thumb",false,view.thumb.visible)
+	view.update_thumb(q._model.rows.size(),q.offset)
+	return _ok()
+
 func _navigation() -> bool:
-	if not await _empty() or not await _bindings() or not await _short(): return false
+	if not await _empty() or not await _short(): return false
 	var wand: Dictionary = ids["regular-014"]
-	if not await _take_id(wand): return false
+	if not await _take_id(wand) or not await _bindings(): return false
 	h.shell.windows.no_ui_pause = true
 	if not await _open(): return false
 	h.check("live profile retains simulation and blocks gameplay input",true,c.gates.simulation() and not c.gates.gameplay_input())
-	var old: Callable = q._signals[q.surface.buttons.use]
+	_tap(KEY_DOWN)
+	var old: Callable = _late_use()
 	var lost: Dictionary = c.world.piles.drop(c.provider,{"session":scope,"context":actor,"request":"quick-drop","id":wand,"quantity":1},_record(wand).revision)
 	h.check("actual drop removes last eligible source",true,lost.has("pile"))
 	if not lost.has("pile"): return false
 	old.call()
 	await h.frames(3)
-	h.check("stale final row returns to empty Back",true,q.selected == -1 and q.surface.buttons.back.has_focus() and not c.casting.readied(actor) and q.surface.detail.text == "You have no usable magic item")
-	_click(q.surface.buttons.back)
+	h.check("live loss retires last choice",true,not q.active() and q.selected == -1 and q.surface==null and not c.casting.readied(actor) and c.gates.gameplay_input())
 	h.shell.windows.no_ui_pause = false
 	await h.frames(3)
 	if not await _take(h,lost.pile.id,_record(wand)): return false
@@ -984,10 +1149,19 @@ func _navigation() -> bool:
 	h.check("growth beyond page with distinct unknown wands",true,eligible.size() > 9 and q._model.rows.filter(func(r): return r.name == "Wand").size() == 8)
 	h.check("one merged row for all six identical drinks",6,_record(ids.doses[1]).quantity)
 	if not _ok(): return false
+	if h.rendered:
+		var outside := InputEventMouseMotion.new()
+		outside.position = q.surface.get_global_rect().position+Vector2(5,5)
+		h.host.get_viewport().push_input(outside,true)
+		await h.frames(2)
+		await h.capture(h.host,"quick-populated")
+	await _page_cost()
 	q.refresh()
 	var reads := samples.size()
 	var original: Button = q.surface.rows[0]
-	var stale: Callable = q._signals[q.surface.buttons.use]
+	var stale: Callable = _late_use()
+	_click(q.surface.buttons.next)
+	h.check("first arrow selects first",0,q.selected)
 	_click(q.surface.buttons.next)
 	h.check("arrow highlights next",1,q.selected)
 	_click(q.surface.buttons.previous)
@@ -1008,12 +1182,17 @@ func _navigation() -> bool:
 	h.check("scroll, highlight and idle keep controls without rescanning",true,reads == samples.size() and original == q.surface.rows[0] and q.selected == eligible.size()-1 and q.active() and not c.casting.readied(actor))
 	if not q.active(): return false
 	if h.rendered: await h.capture(h.host,"quick-mixed")
+	_tap(KEY_ESCAPE)
+	await h.frames(2)
+	if not await _open() or not await _visuals(): return false
 	if not _highlight(worn.id): return false
 	_tap(KEY_ENTER)
 	h.check("too little condition retains exact selection",true,q.active() and q.notice == "The item is too worn to use." and worn.condition == 9 and not c.casting.readied(actor))
+	h.check("readable refusal",true,q.surface.detail.is_visible_in_tree() and q.surface.detail.text==q.notice and q.selected==_index(worn.id))
+	if h.rendered: await h.capture(h.host,"quick-refusal")
 	if not _highlight(wand): return false
 	h.check("base name and safe detail",true,q._detail().contains("Wand") and not q._detail().contains("Light") and not q._detail().contains("Shining"))
-	var old_action: Callable = q._signals[q.surface.buttons.use]
+	var old_action: Callable = _late_use()
 	var cover: Dictionary = h.shell.windows.open("message",scope,{"text":"Cover"})
 	old_action.call()
 	h.shell.windows.close(cover.id,true)
@@ -1027,7 +1206,7 @@ func _navigation() -> bool:
 	await h.frames(3)
 	h.check("lost focus cancels deferred toggle",true,q.active() and q.visible)
 	if not q.active(): return false
-	var stale_render: Callable = q._signals[q.surface.buttons.use]
+	var stale_render: Callable = _late_use()
 	h.shell.render()
 	stale_render.call()
 	h.check("render invalidates old action",true,q.active() and not c.casting.readied(actor))
@@ -1120,7 +1299,7 @@ func _light() -> bool:
 	h.check("silence retains exact inspectable choice",true,q.active() and q.selected == _index(id) and q.notice == "Silence prevents casting." and not c.casting.readied(actor))
 	if not _ok(): return false
 	if h.rendered: await h.capture(h.host,"quick-silenced")
-	var canceled: Callable = q._signals[q.surface.buttons.use]
+	var canceled: Callable = _late_use()
 	_tap(KEY_ENTER)
 	h.check("picker defers self-cast until after handoff",true,not q.active() and c.casting.readied(actor) and not c.casting.casting(actor))
 	if not c.casting.readied(actor): return false
@@ -1133,7 +1312,7 @@ func _light() -> bool:
 	var released := func(event: Dictionary):
 		if event.actor == actor: releases.append(event)
 	c.casting.released.connect(released)
-	_click(q.surface.buttons.use)
+	_tap(KEY_ENTER)
 	await _settle()
 	c.casting.released.disconnect(released)
 	h.check("quick Light commits once and stays secret",true,releases.size() == 1 and _record(id).condition == before.condition-20 and not _record(id).state.knowledge.identity and c.timed_effects._states.get(actor,{}).values().any(func(r): return r.effect == "light"))
@@ -1144,7 +1323,7 @@ func _pending_drink() -> bool:
 	var other: Dictionary = ids.doses[0]
 	if not await _open() or not _highlight(ward): return false
 	var cue: String = "inventory-use-quick-"+q.layer+"-"+str(q._generation)
-	var interrupted: Callable = q._signals[q.surface.buttons.use]
+	var interrupted: Callable = _late_use()
 	c.health_effects.faults.after_timed_intake = true
 	_silent(true)
 	_tap(KEY_ENTER)
@@ -1166,7 +1345,7 @@ func _pending_drink() -> bool:
 	h.check("second bottle cannot displace retry",true,q.active() and _record(other).quantity == 2 and not c.health_effects.capture_ready())
 	if not _highlight(ward): return false
 	cue = "inventory-use-quick-"+q.layer+"-"+str(q._generation)
-	var once: Callable = q._signals[q.surface.buttons.use]
+	var once: Callable = _late_use()
 	_tap(KEY_ENTER)
 	once.call()
 	h.check("same ward finished once",true,c.health_effects.capture_ready() and _record(ward).is_empty() and _record(other).quantity == 2 and c.timed_effects._states[actor].values().filter(func(r): return r.origin.kind == "potion").size() == 1 and c.timed_effects._states[actor].has(effect[0].id))
@@ -1212,7 +1391,11 @@ func _bolt(quick: bool, attempt := 1) -> bool:
 	c.casting.routine_notice.connect(on_notice)
 	if quick:
 		if not await _open() or not _highlight(id): return false
-		_click(q.surface.buttons.use)
+		var row: Button = q.surface.rows[q.selected-q.offset]
+		if q.surface.buttons.use.visible: _click(q.surface.buttons.use)
+		else:
+			_click(row)
+			_click(row,true)
 	else:
 		if not (await _inventory(id)).ok: return false
 	c.casting.routine_notice.disconnect(on_notice)
@@ -1226,7 +1409,17 @@ func _bolt(quick: bool, attempt := 1) -> bool:
 		await h.frames(3)
 		h.check("ordinary C abort is free",true,not c.casting.readied(actor) and _record(id).condition == prior)
 		if not await _open() or not _highlight(id): return false
-		_tap(KEY_ENTER)
+		if h.stage == "quick-bolt":
+			var input: RefCounted = h.shell.action_input
+			input.connection_changed(7,true)
+			if not input.select_controller(7): return false
+			await h.frames(3)
+			_joy(JOY_BUTTON_A,true)
+			_joy(JOY_BUTTON_A,false)
+			h.check("controller confirms once before fresh aim",true,not q.active() and c.casting.readied(actor) and _record(id).condition==prior)
+			input.select_controller(-1)
+			input.connection_changed(7,false)
+		else: _tap(KEY_ENTER)
 		await h.frames(3)
 	var shots := []
 	var impacts := []
@@ -1280,9 +1473,10 @@ func _bolt(quick: bool, attempt := 1) -> bool:
 	h.check("fresh gameplay click releases one exact charged bolt",true,shots.size() == 1 and shots[0].size() == 1 and shots[0].values()[0].payload.selection.source.id == id and _record(id).condition == prior-10)
 	# Respect a real successful saving throw. Each additional shot needs a
 	# fresh player choice and another full payment, never an automatic retry.
-	if attempt < 5 and _ok() and resolved.any(func(r): return r.target == target and r.effect == "damage-health" and r.kind == "resisted" and r.get("defense") == "save"):
+	if h.stage != "quick-bolt" and attempt < 5 and _ok() and resolved.any(func(r): return r.target == target and r.effect == "damage-health" and r.kind == "resisted" and r.get("defense") == "save"):
 		return await _bolt(quick,attempt+1)
-	h.check("real Force Bolt reaches the selected actor",true,impacts.any(func(event): return event.target == target and event.effect == "damage-health" and event.actual != 0))
+	var resisted := resolved.any(func(r): return r.target == target and r.effect == "damage-health" and r.kind == "resisted" and r.get("defense") == "save")
+	h.check("real Force Bolt reaches the selected actor",true,(h.stage=="quick-bolt" and resisted) or impacts.any(func(event): return event.target == target and event.effect == "damage-health" and event.actual != 0))
 	if not _ok() or not await _open() or not _highlight(id): return false
 	h.check("same wand remains unknown on reopen",true,q._detail().begins_with("Wand") and not q._detail().contains("Bolt") and not _record(id).state.knowledge.identity)
 	_tap(KEY_ESCAPE)
@@ -1327,9 +1521,7 @@ func _candle(strict: bool) -> bool:
 	return _ok()
 
 func _writer() -> bool:
-	if not await _open(): return false
-	_tap(KEY_ESCAPE)
-	await h.frames(3)
+	if not await _empty(): return false
 	if not await _take_set(): return false
 	var last: Dictionary = c.casting._last.duplicate(true)
 	var mana: int = c.actors.vital_projection(scope,actor).current.magicka

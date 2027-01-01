@@ -12,6 +12,8 @@ var thumb: NinePatchRect
 var track: Control
 var frame: TextureRect
 var palette := {}
+var explicit_actions := true
+var _strip: ColorRect
 
 func capabilities() -> Dictionary:
 	return {"contract":CONTRACT,"targets":TARGETS}
@@ -90,10 +92,10 @@ func build(layout: Dictionary, art: Dictionary) -> bool:
 		fill.mouse_filter = MOUSE_FILTER_IGNORE
 		thumb.add_child(fill)
 		fill.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var strip := ColorRect.new()
-	strip.color = Color(0.04,0.025,0.012,0.82)
+	_strip = ColorRect.new()
+	_strip.color = Color(0.04,0.025,0.012,0.82)
 	var box := Profile.rect(layout.detail)
-	_place(strip,self,box)
+	_place(_strip,self,box)
 	detail = Label.new()
 	detail.clip_text = true
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -103,13 +105,13 @@ func build(layout: Dictionary, art: Dictionary) -> bool:
 	detail.add_theme_constant_override("line_spacing",0)
 	detail.add_theme_color_override("font_color",palette.normal)
 	detail.mouse_filter = MOUSE_FILTER_STOP
-	strip.clip_contents = true
-	_place(detail,strip,Rect2(Vector2(2,0),box.size-Vector2(4,0)))
+	_strip.clip_contents = true
+	_place(detail,_strip,Rect2(Vector2(2,0),box.size-Vector2(4,0)))
 	return true
 
 func _ink(button: Button, label: Dictionary, selected := false) -> void:
 	button.accessibility_name = label.text
-	button.tooltip_text = label.text
+	button.tooltip_text = label.text if explicit_actions else ""
 	button.set_meta("selected",selected)
 	var ink: Label = button.get_node("Ink")
 	ink.text = label.text
@@ -130,15 +132,22 @@ func present(page: Dictionary) -> bool:
 	for key in ["previous","next"]:
 		var button: Button = buttons[key]
 		button.accessibility_name = page[key].text
-		button.tooltip_text = page[key].text
+		button.tooltip_text = page[key].text if explicit_actions else ""
 		button.disabled = page.count == 0
 		button.focus_mode = FOCUS_NONE
+	buttons.use.visible = explicit_actions
+	buttons.back.visible = explicit_actions
 	buttons.use.disabled = not page.enabled
-	_ink(buttons.use,page.use)
-	_ink(buttons.back,page.back)
+	if explicit_actions:
+		_ink(buttons.use,page.use)
+		_ink(buttons.back,page.back)
+	update_thumb(page.count,page.offset)
+	detail.visible = explicit_actions or not page.detail.text.is_empty()
+	if is_instance_valid(_strip): _strip.visible = detail.visible
 	detail.text = page.detail.text
 	detail.accessibility_name = detail.text
-	detail.tooltip_text = detail.text
+	detail.tooltip_text = detail.text if explicit_actions else ""
+	if not detail.visible: return true
 	detail.add_theme_font_override("font",page.detail.font)
 	# A translated name or known effect can exceed two stock lines.
 	# Reflow inside the strip while retaining the full accessible string.
@@ -150,9 +159,14 @@ func present(page: Dictionary) -> bool:
 		var factor := maxf(0.62,sqrt(1.8/lines))
 		detail.scale = Vector2.ONE*factor
 		detail.size = box/factor
-	thumb.visible = page.count > ROWS
-	if thumb.visible:
-		var height := maxf(10.0,track.size.y*ROWS/page.count)
-		thumb.size = Vector2(track.size.x,height)
-		thumb.position.y = page.offset*(track.size.y-height)/(page.count-ROWS)
 	return true
+
+func update_thumb(count: int, offset: int) -> void:
+	thumb.visible = count > ROWS
+	if not thumb.visible: return
+	# DFU clamps in screen pixels. Keep the two end slices even at high DPI.
+	var minimum := minf(10.0/scale.y,track.size.y-1.0)
+	var height := maxf(minimum,track.size.y*ROWS/count)
+	thumb.size = Vector2(track.size.x,maxf(2.0,height))
+	thumb.scale.y = height/thumb.size.y
+	thumb.position.y = offset*(track.size.y-height)/(count-ROWS)
