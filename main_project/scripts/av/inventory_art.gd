@@ -175,7 +175,7 @@ func item_icon(record: Dictionary) -> Dictionary:
 		return resolve(display.record.value.icon) if display.ok else {"ok":false}
 	if record.kind == "potion" and not record.state.knowledge.get("identity",false):
 		# Contents are private until Identify succeeds, including the bottle art.
-		return _classic_icon({"kind":"potion","profile":"","visual":record.visual.merged({"archive":205,"record":11},true)},{})
+		return _classic_icon({"kind":"potion","profile":"","dye":record.get("dye"),"visual":record.visual.merged({"archive":205,"record":11},true)},{})
 	var overrides := _inventory_images()
 	if record.kind == "spellbook" and not record.has("visual"):
 		# A semantic item carries its resolved base identity, not a wearable
@@ -215,6 +215,11 @@ func _classic_icon(record: Dictionary, overrides: Dictionary) -> Dictionary:
 	var adapter: Dictionary = visual.get("dye_adapter",{})
 	if record.get("kind") in ["weapon","armor"] and record.get("state",{}).get("enchanted",false) and not record.state.knowledge.get("identity",false):
 		# Do not disclose a hidden metal through its palette or the icon cache.
+		adapter = {"provider":"classic-dye-v1","code":16}
+	elif record.get("kind") == "potion" and record.get("dye") == "unchanged" and adapter.get("provider") == "classic-dye-v1" and adapter.get("code") == 18:
+		# DFU ItemHelper.GetItemImage leaves bottle glass undyed. The stock
+		# Unchanged code shares silver's metal ramp. Cache the identity ramp
+		# instead, keeping explicit dyes and replacement adapters distinct.
 		adapter = {"provider":"classic-dye-v1","code":16}
 	var code := int(adapter.get("code",-1))
 	var clothing: bool = record.get("kind") == "clothing"

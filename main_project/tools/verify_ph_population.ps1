@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('inventory','loot','loot-native','loot-archer','loot-potion','loot-levitation','loot-cast','loot-rogue','loot-orc','loot-rat','loot-mod','loot-mod-reader','loot-clothing','loot-armor','loot-weapon','loot-equip','stronghold','nightblade','nightblade-spell','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','fall-ledge','fall-origin','fall-origin-base','fall-player','fall-run','fall-gallery','fall-gallery-player','fall-rappel','fall-death-bat','fall-death','fall-death-mod','fall-death-unknown','fall-effects','fall-changed','fall-airborne','fall-air-push','fall-level','fall-force','fall-lethal','fall-controls','fall-flight','fall-reader','fall-mod','fall-definitions','corner','corner-ready','recovery','human','rear-hit','shots','moving-shots','archer-pursuit','strafe','voices','combo','shaman','shaman-quiet','shaman-mod','shaman-independent','shaman-ranged','shaman-expanded','shaman-uniform','shaman-wounded','shaman-melee','shaman-cost','shaman-pair','shaman-pair-cost','shaman-pair-blocked','shaman-pair-custom','shaman-pair-stock','shaman-pair-classic','shaman-pair-imp','bear-stairs','first-aggro','prop-pedestal','prop-center','prop-impact','prop-impact-clear','prop-melee','prop-lethal','prop-cleave','prop-stock','prop-miss','prop-cap','prop-loose','prop-melee-reader','prop-return','prop-tables','prop-gap','prop-mod','prop-table-mod','prop-reader','stairs-diagnose','stairs','feedback-mod','orc-doors','door-crowd','back-rooms','back-rooms-writer','back-rooms-reader','back-rooms-stealth','back-rooms-lure','stealth-pace','stealth-sleep','stealth-reader','stealth-managed','stealth-loose','stealth-invalid','stealth-mod-reader','back-rooms-close','back-rooms-south','back-rooms-invalid','back-rooms-mod','back-rooms-refusal','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','rate-walk-60','rate-walk-50','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
+    [ValidateSet('inventory','loot','loot-native','loot-archer','loot-odds-archer','loot-odds-imp','loot-odds-miss','loot-odds-plants','loot-odds-installed','loot-odds-loose','loot-potion','loot-bottles','loot-levitation','loot-cast','loot-rogue','loot-orc','loot-rat','loot-mod','loot-mod-reader','loot-clothing','loot-armor','loot-weapon','loot-equip','stronghold','nightblade','nightblade-spell','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','fall-ledge','fall-origin','fall-origin-base','fall-player','fall-run','fall-gallery','fall-gallery-player','fall-rappel','fall-death-bat','fall-death','fall-death-mod','fall-death-unknown','fall-effects','fall-changed','fall-airborne','fall-air-push','fall-level','fall-force','fall-lethal','fall-controls','fall-flight','fall-reader','fall-mod','fall-definitions','corner','corner-ready','recovery','human','rear-hit','shots','moving-shots','archer-pursuit','strafe','voices','combo','shaman','shaman-quiet','shaman-mod','shaman-independent','shaman-ranged','shaman-expanded','shaman-uniform','shaman-wounded','shaman-melee','shaman-cost','shaman-pair','shaman-pair-cost','shaman-pair-blocked','shaman-pair-custom','shaman-pair-stock','shaman-pair-classic','shaman-pair-imp','bear-stairs','first-aggro','prop-pedestal','prop-center','prop-impact','prop-impact-clear','prop-melee','prop-lethal','prop-cleave','prop-stock','prop-miss','prop-cap','prop-loose','prop-melee-reader','prop-return','prop-tables','prop-gap','prop-mod','prop-table-mod','prop-reader','stairs-diagnose','stairs','feedback-mod','orc-doors','door-crowd','back-rooms','back-rooms-writer','back-rooms-reader','back-rooms-stealth','back-rooms-lure','stealth-pace','stealth-sleep','stealth-reader','stealth-managed','stealth-loose','stealth-invalid','stealth-mod-reader','back-rooms-close','back-rooms-south','back-rooms-invalid','back-rooms-mod','back-rooms-refusal','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','rate-walk-60','rate-walk-50','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
     [string]$SourceRun='',
     [string]$BaselineRun='',
     [switch]$RenderPaced,
@@ -169,8 +169,10 @@ if($Focus.StartsWith('stealth-')){
 if($Focus -eq 'recovery'){$extra+=@('tests/ph_recovery_cases.gd','tests/custody_delivery_cases.gd')}
 if($Focus -in @('human','rear-hit','shots','moving-shots','archer-pursuit','strafe','voices','combo')){$extra+='tests/ph_human_combat_cases.gd'}
 if($Focus.StartsWith('loot')){$extra+='tests/ph_population_loot_cases.gd'}
+if($Focus.StartsWith('loot-odds-')){$extra+=@('tests/created_entry_cases.gd','tests/ph_potion_cases.gd','tests/ph_potion_odds.gd','tests/ph_crossing_mods.gd')}
 if($Focus -in @('loot-levitation','loot-cast')){$extra+='tests/ph_levitation_cases.gd'}
-if($Focus -in @('loot-potion','loot-levitation','loot-cast')){$extra+=@('tests/created_entry_cases.gd','tests/ph_potion_cases.gd')}
+if($Focus -in @('loot-potion','loot-bottles','loot-levitation','loot-cast')){$extra+=@('tests/created_entry_cases.gd','tests/ph_potion_cases.gd')}
+if($Focus -eq 'loot-bottles'){$extra+='tests/ph_crossing_mods.gd'}
 if($Focus -eq 'voices'){$extra+='tests/ph_enemy_voice_cases.gd'}
 if($Focus -eq 'combo'){$extra+='tests/ph_combo_cases.gd'}
 $extra += @('tests/ph_turning_mod_cases.gd')
@@ -209,6 +211,7 @@ try {
     }
     $classicHashes | ConvertTo-Json | Set-Content -LiteralPath "$run/classic-sources.json"
     $stages=@(if($Focus -eq 'native'){'writer';'reader'}elseif($Focus -eq 'loot-native'){'loot-writer';'loot-reader'}elseif($Focus -eq 'loot-mod'){'loot-mod';'loot-mod-reader'}elseif($Focus -eq 'motion'){'motion-writer';'motion-reader'}elseif($Focus -eq 'stairs'){'stairs-writer';'stairs-reader'}else{$Focus})
+    if($Focus -in @('loot-odds-imp','loot-odds-loose')){$stages+=($Focus+'-reader')}
     foreach($stage in $stages){
         $stageRoot=$run
         $fixture=@{sandbox=$stageRoot.Replace('\','/');mode='m2-entry';fixture='ph-population-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed=$(if($stage.StartsWith('fall-')){'0c hex followed by 31 zero bytes'}elseif($stage -eq 'doors'){'14 hex followed by 31 zero bytes'}elseif($stage -in @('types','stronghold')){'01 hex followed by 31 zero bytes'}else{'fixed-32-zero-bytes'});clock='DATA opening';input_sequence="checked PH fixture / resident population and owner boundaries / $stage"}}
@@ -219,7 +222,12 @@ try {
             $fixture.interactive=[bool]$Interactive
         }
         if($stage.StartsWith('loot')){$fixture.inputs.input_sequence='checked PH fixture; controlled lane; walk; stock dagger gesture; Grab; Remove; reopen; optional separate native continuation'}
+        if($stage.StartsWith('loot-odds-')){
+            $fixture.inputs.seed=if($stage -eq 'loot-odds-miss' -or $stage.EndsWith('-reader')){'00'*32}else{'69'+('00'*31)}
+            $fixture.inputs.input_sequence="New Game or cold Load Game / $stage / corpse, Grab, inspect, check custody and reopen"
+        }
         if($stage -in @('loot-levitation','loot-cast')){$fixture.inputs.input_sequence="created player / archer remains / $stage / hover, flight, expiry"}
+        if($stage -eq 'loot-bottles'){$fixture.inputs.input_sequence='Controlled Archer with every potion, Grab, take ten distinct bottles, reopen Clothing and Misc'}
         if($stage -eq 'loot-potion'){$fixture.inputs.input_sequence='created player, guaranteed Healing supplement, actual archer death, Grab, Info, Use, reopen'}
         if($stage -eq 'loot-equip'){$fixture.inputs.input_sequence='checked PH fixture; controlled lane; walk; stock dagger gesture; Grab Thief remains; Equip remote weapon; Remove remaining loot; close'}
         if($stage -eq 'rear-hit'){$fixture.inputs.input_sequence='Stationary rear weapon contact on an unaware Skeletal Warrior in the upper hall'}
@@ -271,6 +279,10 @@ try {
         if(!$fixture.production_frame_pacing){$start.ArgumentList.Add('--max-fps');$start.ArgumentList.Add('60')}
         if($ProfilePort){foreach($argument in @('--remote-debug',"tcp://127.0.0.1:$ProfilePort",'--ignore-error-breaks')){$start.ArgumentList.Add($argument)}}
         if($Mode -eq 'headless'){$start.ArgumentList.Add('--headless')}
+        if($Mode -eq 'rendered' -and $stage -eq 'loot-bottles'){
+            $start.ArgumentList.Add('--resolution')
+            $start.ArgumentList.Add('1280x960')
+        }
         $start.ArgumentList.Add('--'); $start.ArgumentList.Add('--startup-fixture='+$fixturePath)
         $start.Environment['APPDATA']=Join-Path $stageRoot 'roaming'
         $start.Environment['LOCALAPPDATA']=Join-Path $stageRoot 'local'
@@ -295,6 +307,8 @@ try {
         $result=Get-Content -LiteralPath "$run/$stage-result.json" -Raw | ConvertFrom-Json -AsHashtable
         if($melee -and !$result.observations.melee_complete){throw "Incomplete melee course: $run"}
         $minimum=4
+        if($stage -eq 'loot-bottles' -and $result.observations.bottles.Count -ne 10){throw "Incomplete bottle review: $run"}
+        if($stage.StartsWith('loot-odds-') -and !$result.observations.odds_complete){throw "Incomplete potion check: $run"}
         if(!$result.ok -or $result.stage -ne $stage -or $result.fixture -ne 'ph-population-v1' -or $process.ExitCode -ne 0 -or $result.count -lt $minimum -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)'){throw "PH population $stage failed: $run"}
         if($result.engine.major -ne 4 -or $result.engine.minor -ne 7 -or $result.engine.patch -ne 2 -or $result.engine.status -cne 'stable' -or ($Mode -eq 'headless' -and $result.display -cne 'headless') -or ($Mode -eq 'rendered' -and $result.display -ceq 'headless')){throw "Unexpected PH population engine/display: $run"}
         foreach($relative in $identity.files.Keys){if((Get-FileHash -LiteralPath (Join-Path $project $relative)).Hash -cne $identity.files[$relative]){throw "Runtime input changed: $relative"}}

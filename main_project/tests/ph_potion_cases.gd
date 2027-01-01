@@ -2,6 +2,14 @@ extends RefCounted
 ## Only the archer supplement is controlled. The player starts via New Game.
 const Files = preload("res://tests/ph_crossing_mods.gd")
 const HEAL := "potion-4975678"
+# Pinned SetPotionProperties. One example per TEXTURE.205 record first
+# so the pack can show the whole set on one page.
+const BOTTLES := {
+	221871:11,5188896:12,239524:13,221117:14,4975678:15,4937012:16,
+	5017404:32,112080144:33,111516185:34,224588:35,
+	220192:11,228890:11,4870452:14,240081:32,4842851:33,4815872:33,
+	4826108:34,216843:34,5361377:35,2031019196:35,
+}
 
 static func enter(t, fixture: Dictionary) -> bool:
 	var controller: RefCounted = t.host.controller
@@ -19,8 +27,13 @@ static func enter(t, fixture: Dictionary) -> bool:
 		source.source = "Controlled Levitation supplement"
 	var pools := [pool]
 	var stages := [stage]
-	for profile: String in ["dfu-item-008","dfu-item-140","dfu-item-135"]:
-		if flight: break
+	var extras := [] if flight else ["dfu-item-008","dfu-item-140","dfu-item-135"]
+	if t.stage == "loot-bottles":
+		source.source = "Controlled bottle appearance review"
+		pools.clear()
+		stages.clear()
+		extras = BOTTLES.keys().map(func(key): return "potion-"+str(key))
+	for profile: String in extras:
 		var id := "archer-"+profile
 		pools.append({"id":id,"value":pool.value.merged({"candidates":[profile]},true)})
 		stages.append(stage.merged({"id":id,"pool":id,"count":1},true))
@@ -35,6 +48,62 @@ static func enter(t, fixture: Dictionary) -> bool:
 	t.host.render()
 	t.shell.synchronize_startup()
 	t.host.set_physics_process(false)
+	return await created_player(t)
+
+static func review_bottles(t, ui: RefCounted, entries: Array) -> void:
+	var providers: RefCounted = t.host.controller.providers
+	var art: RefCounted = providers.inventory_art
+	var bottles := entries.filter(func(r): return r.kind == "potion")
+	var examples := {}
+	var textures := {}
+	t.check("all controlled doses",BOTTLES.keys(),bottles.map(func(r): return int(r.profile.trim_prefix("potion-"))))
+	if not t.result().ok: return
+	for r: Dictionary in bottles:
+		var index: int = BOTTLES[int(r.profile.trim_prefix("potion-"))]
+		var source: Dictionary = providers.classic.inventory_icon_source(205,index)
+		var icon: Dictionary = art.item_icon(r)
+		t.check(r.profile+" identified source",true,r.state.knowledge.identity and source.ok and icon.ok and icon.record == index)
+		if not t.result().ok: return
+		# Stock bottles have no paper mask. The only transparent index is 0.
+		var pixels: Dictionary = source.pixels
+		var expected := preload("res://scripts/data/classic_image.gd").new().rgba(pixels.merged({"ok":true},true),source.colors,0)
+		t.check(r.profile+" original palette and alpha",true,expected.ok and icon.image.get_data() == expected.rgba)
+		var key: String = r.id.category+"-"+r.id.number
+		var node: TextureRect = ui.buttons["item-remote-"+key].get_parent().artwork
+		var size: Vector2 = Vector2(pixels.width,pixels.height)*(17.0/pixels.height)
+		t.check(r.profile+" remote fit and reuse",true,node.texture == icon.texture and node.size.is_equal_approx(size) and textures.get(index,node.texture) == node.texture)
+		if not examples.has(index): examples[index] = key
+		textures[index] = node.texture
+		if index == 14:
+			# Detached mod projections sharing the same source and adapter.
+			var silver: Dictionary = art.item_icon(r.merged({"dye":"silver"},true))
+			t.check("explicit metal dye stays distinct",true,silver.ok and silver.image.get_data() != expected.rgba and art.item_icon(r).texture == node.texture)
+			var hidden: Dictionary = r.duplicate(true)
+			hidden.state.knowledge.identity = false
+			t.check("hidden bottle still neutral",11,art.item_icon(hidden).record)
+	t.check("all ten bottle sprites",10,examples.size())
+	if not t.result().ok or not await t.click_loot_control(ui,"filter-misc"): return
+	for index in examples:
+		var key: String = "item-remote-"+examples[index]
+		ui.buttons[key].grab_focus()
+		await t.frames(3)
+		if not await t.click_loot_control(ui,key): return
+		t.check("took "+str(index),false,ui.buttons.has(key))
+		if not t.result().ok: return
+	await t.close_inventory()
+	if not await t.open_population_remains(t.subject) or not await t.click_loot_control(ui,"filter-misc"): return
+	for index in examples:
+		var control: Button = ui.buttons["item-carried-"+examples[index]]
+		var node: TextureRect = control.get_parent().artwork
+		t.check("reopened pack "+str(index),true,node.texture == textures[index] and is_equal_approx(node.size.y,17.0) and ui._scrollers.carried.get_global_rect().encloses(node.get_global_rect()))
+	await t.frames(5)
+	if DisplayServer.get_name() != "headless": await t.capture(t.host,"bottles")
+	t.observations.bottles = examples.keys()
+	await t.close_inventory()
+
+## Shared New Game route. Stock odds checks never install archer.doses.
+static func created_player(t) -> bool:
+	var controller: RefCounted = t.host.controller
 	var course = load("res://tests/created_entry_cases.gd").new()
 	course.host = t.host
 	course.core = t.core

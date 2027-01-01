@@ -25,6 +25,11 @@ func install(mods: RefCounted) -> bool:
 		profile.gold = ""
 		if key == "control-bound": profile.limit = ITEMS.size()-1
 		rows.append({"id":key,"value":profile})
+	var pair: Dictionary = helper.stage("potion","select-potion-221871","chance",100)
+	pair.count = 2
+	var double_dose: Dictionary = helper.profile("control-zero",{},[pair])
+	double_dose.gold = ""
+	rows.append({"id":"control-pair","value":double_dose})
 	var manifest := {"manifest_version":1,"id":"retry.loot","name":"Loot retry","version":"1.0.0","capabilities":["data.loot-v1"],"content":["records.json"]}
 	return Mods._put(path.path_join("mod.json"),manifest) and Mods._put(path.path_join("records.json"),Mods.envelope("item.loot","catalog","add",rows)) and Mods._enable(mods,"retry.loot")
 
@@ -45,7 +50,7 @@ func run(h, probe, folder: String) -> void:
 	atlas.encode_u32(offset+10,91)
 	atlas.encode_u16(offset+20,2)
 	h.check("unrecognized multi-frame layout rejected",false,decoder.decode(atlas,"TEXTURE.254",0,0).ok)
-	probe.profiles = PROFILES
+	probe.profiles = PROFILES+["control-pair"]
 	probe.candidates = ITEMS
 	if not h.admit(probe): return
 	var a: RefCounted = h.core.items
@@ -63,7 +68,7 @@ func run(h, probe, folder: String) -> void:
 	var lamp: Dictionary = a.definition("dfu-item-269").record.value
 	lamp.special.interval_ms = 0
 	h.check("zero elapsed interval rejected",false,Light.reason(lamp).is_empty())
-	for id: String in PROFILES:
+	for id: String in PROFILES+["control-pair"]:
 		var create := {"session":scope,"context":"source","action":"create","request":"make-"+id,"name":id}
 		var made: Dictionary = a.collections.execute(probe,create)
 		h.check("create "+id,true,made.ok)
@@ -74,9 +79,18 @@ func run(h, probe, folder: String) -> void:
 		var start: Dictionary = h.core.randomness.snapshot()
 		probe.reject_admit = id == "control-real"
 		var result: Dictionary = a.loot.assign(probe,req)
+		if id == "control-pair":
+			var records: Array = a.collections._records(target)
+			h.check("100 percent check once, singleton picks cost no draws",1,h.core.randomness.snapshot().sources.loot.logical_count-start.sources.loot.logical_count)
+			h.check("one chance awards both individual doses",true,result.ok and records.size()==2 and records[0].id!=records[1].id and records.all(func(r): return r.profile=="potion-221871" and r.quantity==1))
+			continue
 		h.check("no partial publication "+id,0,a.collections._records(target).size())
 		var before: Dictionary = h.core.randomness.snapshot()
 		if id == "control-real":
+			# book-0 alone has two neutral styles. Its constructor follows selection.
+			var pending: Dictionary = a.loot.projection(probe,req).assignment
+			h.check("guaranteed additions skip chance rolls",false,pending.draws.keys().any(func(k): return k.begins_with("stage-roll-")))
+			h.check("singleton pools cost no draws beyond book cover",1,before.sources.loot.logical_count-start.sources.loot.logical_count)
 			h.check("refused by receiver","admission_rejected",result.kind)
 			if result.kind != "admission_rejected": h.observations.failure = result; return
 			probe.reject_admit = false

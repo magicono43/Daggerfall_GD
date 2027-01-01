@@ -1,8 +1,10 @@
 extends "res://tests/ph_population_play_cases.gd"
 ## Stock scenario and live PH actors. Shorten the journey by staging the two
 ## initial poses in the same clear upper corridor as ph_stronghold_cases.
-const CREATED_LOOT := ["loot-potion","loot-levitation","loot-cast"]
+const CREATED_LOOT := ["loot-potion","loot-bottles","loot-levitation","loot-cast"]
+var odds: RefCounted
 const SOURCES := {
+	"imp":["00001","00115"],
 	"thief":["00001","00002"], "archer":["00001","00005"],
 	"rogue":["00004","00016"], "orc":["00001","00004"], "rat":["00001","00108"],
 }
@@ -30,15 +32,24 @@ var expected := {}
 var started := 0
 
 func run(h: Control, fixture: Dictionary) -> Dictionary:
-	if fixture.stage not in CREATED_LOOT: return await super.run(h,fixture)
+	if fixture.stage.begins_with("loot-odds-"):
+		odds = load("res://tests/ph_potion_odds.gd").new()
+	elif fixture.stage not in CREATED_LOOT:
+		return await super.run(h,fixture)
 	host = h
 	shell = host.session_shell
 	core = shell.core
 	sandbox = fixture.sandbox
 	stage = fixture.stage
-	if await preload("res://tests/ph_potion_cases.gd").enter(self,fixture):
+	var entered: bool
+	if odds != null:
+		entered = await odds.enter(self,fixture)
+	else:
+		entered = await preload("res://tests/ph_potion_cases.gd").enter(self,fixture)
+	if entered:
 		await population_gameplay()
 		if shell.inventory_view.active(): await close_inventory()
+		if odds != null: odds.finish(self)
 		await return_title()
 	return finish_population()
 
@@ -177,10 +188,11 @@ func death(fact: Dictionary) -> void:
 func population_gameplay() -> void:
 	observations.erase("native") # The title snapshot is only needed by native_boundaries.
 	kind = "archer" if stage in CREATED_LOOT else stage.trim_prefix("loot-")
+	if odds != null: kind = "archer" if stage == "loot-odds-archer" else "imp"
 	if not SOURCES.has(kind): kind = "thief"
 	var scope: String = core.snapshot().session
 	var p: Dictionary = core.world.population.state
-	if stage not in CREATED_LOOT: check("stock classic assignments at level one",[1,3,6,4,false],[p.context.level,observations.population.by_type.get("dungeon-thief"),observations.population.by_type.get("dungeon-archer"),observations.population.by_type.get("dungeon-rogue"),core.world.population.alternate_random_enemy_selection])
+	if odds == null and stage not in CREATED_LOOT: check("stock classic assignments at level one",[1,3,6,4,false],[p.context.level,observations.population.by_type.get("dungeon-thief"),observations.population.by_type.get("dungeon-archer"),observations.population.by_type.get("dungeon-rogue"),core.world.population.alternate_random_enemy_selection])
 	var sources: Array = p.sources.values().filter(func(s): return s.identity.placement == "placement-"+SOURCES[kind][0] and s.identity.record == "record-"+SOURCES[kind][1])
 	check("one actual placement",1,sources.size())
 	if sources.size() != 1: return
@@ -193,7 +205,8 @@ func population_gameplay() -> void:
 	var living: Array = [] if inventory.is_empty() else core.items.collections._records(inventory)
 	observations.spawn = {"source":source,"actor":subject,"body":resident.body,"level":resident.assignment.level,"loadout":resident.archetype.loadout,"loot":resident.get("loot_result",{}),"inventory":inventory,"items":possessions(living),"equipped":living.filter(func(r): return r.state.equipped).map(func(r): return r.id)}
 	observations.phases = []
-	check("actual armed source or genuinely empty rat",kind != "rat",living.any(func(r): return r.kind == "weapon" and r.state.equipped))
+	check("actual armed source or unarmed control",kind not in ["rat","imp"],living.any(func(r): return r.kind == "weapon" and r.state.equipped))
+	if odds != null: odds.inspect_spawn(self,resident,living)
 	if kind == "rat": check("rat starts without loot",[],living)
 	if stage in WARDROBE_STAGES: verify_mod(resident,living)
 	if not result().ok: return
@@ -205,8 +218,8 @@ func population_gameplay() -> void:
 		# real equipment, lethal contact, preparation and pickup intact.
 		check("wounded Orc setup",true,set_population_pool(subject,"health",8).ok)
 		if not checks.back().actual: return
-	if stage in CREATED_LOOT:
-		check("wounded Archer setup",true,set_population_pool(subject,"health",1).ok)
+	if odds != null or stage in CREATED_LOOT:
+		check("wounded "+kind+" setup",true,set_population_pool(subject,"health",1).ok)
 		if not core.player_combat._drawn:
 			key(KEY_X,true); await tick(); key(KEY_X,false)
 		await tick(32)
@@ -217,26 +230,31 @@ func population_gameplay() -> void:
 	core.physical.component_settled.connect(contact_observer)
 	var movement: Node = shell.placement
 	var lane := LANE
-	if stage in CREATED_LOOT:
+	if odds != null or stage in CREATED_LOOT:
 		var body: Dictionary = core.enemies.placement._bodies[subject]
 		var foot: Vector3 = body.position-Vector3.UP*(float(body.body.height)*0.5-0.01)
-		observations.original_archer = str(body.position)
+		observations["original_"+kind] = str(body.position)
 		var space: PhysicsDirectSpaceState3D = movement._actor.get_world_3d().direct_space_state
 		var surface: Dictionary = shell.ground.profile.surface
 		var policy := {"margin":surface.motion_margin}
 		var clear := false
 		for n in 16:
 			lane = foot+Vector3.FORWARD.rotated(Vector3.UP,n*PI/8)*1.9
+			if kind == "imp":
+				# Flight markers are above the floor. Find nearby walking support.
+				var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(lane+Vector3.UP,lane+Vector3.DOWN*3,1))
+				if floor_hit.is_empty(): continue
+				lane = floor_hit.position
 			var start: Vector3 = lane+Vector3.UP*(movement._shape.shape.height*0.5+0.01)
 			if movement._volume(space,movement._shape.shape,start,policy) and movement._ground_support(space,start,policy,surface,0.08).ok:
 				clear = true
 				break
-		check("clear adjacent archer start",true,clear)
+		check("clear adjacent "+kind+" start",true,clear)
 		if not clear: return
 		observations.lane = str(lane)
 	movement._actor.position = lane+Vector3.UP*(movement._shape.shape.height*0.5+0.01)
 	movement._state.position = movement._actor.position
-	if stage not in CREATED_LOOT: Stronghold.place(self,subject,lane,2.0)
+	if odds == null and stage not in CREATED_LOOT: Stronghold.place(self,subject,lane,2.0)
 	else: core.sensing.relevance.wake(subject)
 	var b: Dictionary = core.enemies.placement._bodies[subject]
 	b.node.look_at(b.position+Vector3(1,0,1))
@@ -333,11 +351,17 @@ func retrieve(corpse: Dictionary, entries: Array) -> void:
 	observations.first = {"lease":core.interactions._lease.duplicate(true),"mode":ui.mode,"filter":ui.category,"visible":possessions(visible)}
 	if DisplayServer.get_name() != "headless": await capture(host,kind+"-loot")
 	check("exact remote and default Remove",[corpse.container,"remove"],[ui.context.remote.inventory,ui.mode])
+	if odds != null:
+		await odds.retrieve(self,ui,entries)
+		return
 	if stage in ["loot-levitation","loot-cast"]:
 		await preload("res://tests/ph_levitation_cases.gd").exercise(self,ui,entries)
 		return
 	if stage == "loot-potion":
 		await preload("res://tests/ph_potion_cases.gd").exercise(self,ui,entries)
+		return
+	if stage == "loot-bottles":
+		await preload("res://tests/ph_potion_cases.gd").review_bottles(self,ui,entries)
 		return
 	check("first pane shows all actor possessions",expected,possessions(visible))
 	var weapon: Array = visible.filter(func(r): return r.kind == "weapon" and r.id in observations.equipped)

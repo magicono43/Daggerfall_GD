@@ -1,3 +1,5 @@
+**[Playtest W, 2027-01-01](evidence/M3-PLAYTEST-02-W-2027-01-01.md).** The PH Imp's empty equipment plan still admits its ordinary D assignment. A keyed enemy's single 3% supplement and a placed N pile's 4% supplement each select one dose on success. Neither corpse preparation nor inspection adds a roll. These are replaceable stock profile values. The audit changes no interface.
+
 **[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** The [live
 tables and stage order](../../main_project/content/items/LOOT_PROVENANCE.md#special-loot-and-use--2026-12-20)
 supersede partial profiles below. A generated pool lists ITEM construction

@@ -2,7 +2,7 @@
 
 **Open · Updated January 1, 2027 EST.** These 24 assignments cover the player’s 19 numbered observations (19–37). P2 follows up on report 31. Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
 
-**V awaits player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a` on January 1, 2027 EST.
+**W awaits player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a` and V through `4633ea01` on January 1, 2027 EST.
 
 ## Assignment queue
 
@@ -19,8 +19,8 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 | Complete | High | [S · Outdoor water and shorelines](#s-outdoor-water-and-shorelines) | 19 | [Accepted coast and settlement water fixes](../evidence/M3-PLAYTEST-02-S-2026-12-31.md#user-acceptance) |
 | Complete | High | [T · Potion identity and remote use](#t-potion-identity-and-remote-use) | 21a | [Accepted potion identity and direct drinking](../evidence/M3-PLAYTEST-02-T-2026-12-31.md#user-acceptance) |
 | Complete | High | [U · Contextual loot actions](#u-contextual-loot-actions) | 22 | [Accepted pickup, gear and Use](../evidence/M3-PLAYTEST-02-U-2026-12-31.md#user-acceptance) |
-| Player review | High | [V · Levitation controls](#v-levitation-controls) | 21b | [Pitch, Float bindings, posture and retest](../evidence/M3-PLAYTEST-02-V-2027-01-01.md) |
-| Open | Check | [W · Potion loot odds](#w-potion-loot-odds) | 21c | Verify humans and imps before changing drop rates. |
+| Complete | High | [V · Levitation controls](#v-levitation-controls) | 21b | [Accepted pitch, Float bindings and posture fixes](../evidence/M3-PLAYTEST-02-V-2027-01-01.md#user-acceptance) |
+| Player review | Check | [W · Potion loot odds](#w-potion-loot-odds) | 21c | [Stock rates, corpse checks and retest](../evidence/M3-PLAYTEST-02-W-2027-01-01.md) |
 | Open | High | [X · Armed enemy damage](#x-armed-enemy-damage) | 26 | Check regular orcs and the shared weapon attack path. |
 | Open | High | [Y · Status always opens the messages](#y-status-always-opens-the-messages) | 25a | Make H consistent with or without disclosed effects. |
 | Open | High | [Z · Disease visibility and spell icons](#z-disease-visibility-and-spell-icons) | 25b, 25c | Hide diseases by default and show meaningful spell art. |
@@ -37,16 +37,16 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 
 ## How to assign the work
 
-For V, use this request.
+For W, use this request.
 
-> Read AGENTS.md and implement Assignment V from `design_docs/development/handoffs/M3-PLAYTEST-02-V-LEVITATION-CONTROLS-PROMPT.md`. Investigate the reported ascent with a known levitation potion and a cast. Verify normal flight controls, fix confirmed defects, follow the targeted testing policy and finish with the mod support review.
+> Read AGENTS.md and carry out Assignment W from `design_docs/development/handoffs/M3-PLAYTEST-02-W-POTION-LOOT-ODDS-PROMPT.md`. Audit potion drops on PH humans and imps against pinned DFU, verify the odds and actual corpse contents, and fix only confirmed discrepancies. Follow the targeted testing policy and finish with the mod support review.
 
-For other assignments, replace V with the chosen letter in this request.
+For other assignments, replace W with the chosen letter in this request.
 
-> Review the current repository and handle Assignment V from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
+> Review the current repository and handle Assignment W from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
 
 - **Town work.** Keep the independent N, P, P2 and Q results for the crash, arrival, walking and inn return. Use the recorded town, date, camera and hardware for matched comparisons if AE or AH changes shared presentation. Do not overlap measurements.
-- **Shared code.** Preserve the accepted O and S fixes when changing movement. In V and AB, keep potion identity and direct drinking from T alongside contextual pickup from U. Compare V’s potion route with an isolated cast. Coordinate Y and Z on Status and HUD access. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
+- **Shared code.** Preserve the accepted O and S fixes when changing movement. Preserve T’s potion identity and direct drinking, U’s contextual pickup and V’s flight controls. Exclude guaranteed potion fixtures from W’s stock counts. Coordinate Y and Z on Status and HUD access. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
 - **Player decisions.** H always opens the Status messages. Stock disease icons stay hidden and mods may show disclosed ones. Paid temple treatment and room rentals stay in M4. The default World Map gets outlined location pixels. Preserve these decisions even where older evidence or DFU settings differ.
 
 ## Shared rules for every assignment
@@ -186,13 +186,18 @@ WORLD block decoding, CHAR archetype work and ITEM validation scans.
 
 [Standalone implementation prompt for Assignment V](M3-PLAYTEST-02-V-LEVITATION-CONTROLS-PROMPT.md)
 
-[Reproduction, fixes and player retest](../evidence/M3-PLAYTEST-02-V-2027-01-01.md) · **Targeted checks, player acceptance pending.**
+[Reproduction, fixes and player retest](../evidence/M3-PLAYTEST-02-V-2027-01-01.md) · **User confirmed complete on January 1, 2027 EST through `4633ea01`.**
 
-- [ ] **21b · Investigate.** The player thinks the drink caused continuous ascent. Confirm the actual effect before changing movement. Use a known levitation potion and the same effect from a cast. Inspect input held across the inventory closing frame, camera pitch, Jump/Crouch release and any inherited velocity.
+- [x] **21b · Investigate.** The player thinks the drink caused continuous ascent. Confirm the actual effect before changing movement. Use a known levitation potion and the same effect from a cast. Inspect input held across the inventory closing frame, camera pitch, Jump/Crouch release and any inherited velocity.
 
 **Trace and check.** Compare pinned `LevitateMotor.cs` with `magic/traversal.gd` and `move/traversal_motor.gd::intent`. In a short room with floor and ceiling, measure no-input height, forward speed looking level/up/down, strafe, intentional ascent/descent, release, obstruction and expiry back to gravity. Extend `magic_traversal_cases.gd` (`verify_magic_traversal.ps1 -Stage basic`). Preserve intentional pitch control, duration, collision, fall handling and replaceable speed. Exercise remote drinking after T if available.
 
 ## W Potion loot odds
+
+[Standalone implementation prompt for Assignment W](M3-PLAYTEST-02-W-POTION-LOOT-ODDS-PROMPT.md)
+
+[Audit and player retest](../evidence/M3-PLAYTEST-02-W-2027-01-01.md) · **Player acceptance pending.** Imps and keyed humans each have one 3% chance for one dose. Stock rates unchanged.
+The player accepted the [inventory bottle correction](../evidence/M3-PLAYTEST-02-W-2027-01-01.md#inventory-bottle-follow-up) separately.
 
 - [ ] **21c · Audit.** Two humans and one imp in one PH run had potions. Identify the actual enemy loot keys and distinguish carried equipment, guaranteed items, generated treasure and extra rolls. Compare DFU eligibility and per-roll odds with the resolved stock tables, including whether an imp can drop a potion at all.
 

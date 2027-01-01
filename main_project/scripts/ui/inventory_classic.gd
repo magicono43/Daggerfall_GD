@@ -402,7 +402,10 @@ func grid_cell(rows: Control, pane: Dictionary, key: String, entries: Array, ind
 	# Preserve the original inset for older complete view replacements.
 	var equipment_margin := float(view._presentation.get("equipment_icon_margin",1.5))
 	var equipment: bool = record.kind in ["weapon","ammo","armor","clothing","accessory"]
-	cell.artwork = icon(control,record,Vector2(25,19),equipment_margin if equipment else 1.5,cell.artwork)
+	var margin := equipment_margin if equipment else 1.5
+	# DFU enhanced ItemListScroller fits bottles inside 23 × 17.
+	if record.kind == "potion": margin = 1.0
+	cell.artwork = icon(control,record,Vector2(25,19),margin,cell.artwork)
 	# A queued signal can outlive the old connection, even when the same
 	# item and control have already been mounted again on another page.
 	cell.listen(control.focus_entered,func():

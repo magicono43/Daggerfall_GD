@@ -122,6 +122,17 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if not matrix(id,profile,MATRICES[id]): return result()
 		if not profile.is_empty() and profile not in profiles: profiles.append(profile)
 	if not matrix("pile","ph-ordinary-treasure","n"): return result()
+	var bottles: Dictionary = meter.definition("special-potion","pool").record.value
+	check("one uniform stock bottle pool",["item.generated-v1",20],[bottles.provider,bottles.candidates.size()])
+	var recipes := {}
+	for id: String in bottles.candidates:
+		var template: Dictionary = core.items.definition(id).record.value
+		if template.type != "potion": check("drinkable "+id,"potion",template.type); return result()
+		var recipe: String = template.special.recipe
+		check("matching recipe "+id,id,core.items.definition(recipe).record.value.special.output)
+		recipes[recipe] = true
+	check("distinct bottle recipes",20,recipes.size())
+	if not result().ok: return result()
 	for pair in [["weapons",113,132],["armor",102,113]]:
 		var pool: Dictionary = meter.definition("ph-ordinary-"+pair[0],"pool")
 		check("uniform pool "+pair[0],range(pair[1],pair[2]).map(func(i): return "dfu-item-"+str(i)),pool.record.value.candidates)
@@ -170,6 +181,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if not admit(probe): return result()
 	var before: Dictionary = core.randomness.snapshot()
 	var counts: Dictionary = core.items.counters()
+	var custody: Dictionary = core.items._possessions.duplicate(true)
+	var members: Dictionary = core.items.collections._members.duplicate(true)
+	check("three percent accepts only 0 to 2",[0,1,2],range(100).filter(func(d): return Rule.success(3,d)))
 	check("diagnostic appearance routing",true,appearance_checks(probe))
 	if not result().ok: return result()
 	observations.distributions = {}
@@ -186,6 +200,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("gold scales "+id,10*samples["1"].total_gold,samples["10"].total_gold)
 		observations.distributions[id] = samples
 	check("no live randomness consumed",true,before == core.randomness.snapshot())
+	check("isolated samples preserve custody",true,custody == core.items._possessions and members == core.items.collections._members)
 	check("no IDs, stock, assignment or delivery created",true,counts == core.items.counters() and meter._states.is_empty() and meter._assigned.is_empty())
 	check("truncated halving",[100,100,50,25,12,6,3,1,0],[200,100,50,25,12.5,6.25,3.125,1.5625,0.78125].map(func(v): return Rule.tested(v)))
 	check("exact cutoff",true,not Rule.success(0,0) and Rule.success(100,99) and Rule.success(2.5,1) and not Rule.success(2.5,2))
@@ -755,9 +770,20 @@ func diagnostic(probe: Probe, id: String, level: int) -> Dictionary:
 	var a: Dictionary = core.items.loot.diagnose(probe,request,0)
 	if not a.ok or a != core.items.loot.diagnose(probe,request,0): return a
 	var batch := {"count":0,"empty":0,"coins_only":0,"non_gold":0,"total_gold":0,"min_gold":2147483647,"max_gold":0,"categories":{},"ammo_selections":0}
+	var candidates: Array = core.items.loot.definition("special-potion","pool").record.value.candidates
+	var cutoff := 4 if id == "ph-ordinary-treasure" else 3
+	var hits := 0
 	for seed_value in SAMPLES:
 		var draw: Dictionary = core.items.loot.diagnose(probe,request,seed_value)
 		if not draw.ok: return draw
+		var roll: int = draw.draws.get("stage-roll-potion",-1)
+		var index: int = draw.draws.get("pool-stage-potion-0",-1)
+		var bottles: Array = draw.selected.filter(func(p): return p.stage == "potion" or p.profile in candidates)
+		var hit := roll < cutoff
+		if roll < 0 or roll > 99 or bottles.size() != int(hit) or (not hit and index != -1) or (hit and (
+				index < 0 or index >= candidates.size() or bottles[0].stage != "potion" or bottles[0].profile != candidates[index])):
+			return {"profile":id,"level":level,"seed":seed_value,"unexpected":draw}
+		hits += int(hit)
 		var gold := 0
 		var items := 0
 		for pick: Dictionary in draw.selected:
@@ -773,4 +799,5 @@ func diagnostic(probe: Probe, id: String, level: int) -> Dictionary:
 		batch.max_gold = maxi(gold,batch.max_gold)
 		batch.total_gold += gold
 		batch.count += 1
+	check("single bottle selections "+id+" L"+str(level),hits,batch.categories.get("potion",0))
 	return batch
