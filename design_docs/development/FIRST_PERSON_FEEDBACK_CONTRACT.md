@@ -252,6 +252,22 @@ emits one nonmodal explanation per attack. During player melee, AV keeps only
 the explanation flag across target releases until COMBAT settles the attack
 or the session retires. Each reached component still has its own impact
 decision and release. See [M3 playtest C](evidence/M3-PLAYTEST-01-C-2026-12-29.md).
+
+Under [playtest AC](evidence/M3-PLAYTEST-02-AC-2027-01-01.md), a current player
+melee component consumes the free swing for that attack before the next
+presentation poll. A failed roll counts as contact. Keep the component's
+positional miss, parry or hit decision, including optional silence. Two
+reached targets may play the same recording. A marker with no such delivery
+still plays the listener-relative swing. Later sweep samples never cancel a
+voice already started. AV reuses its session swing cursor and clears it at
+retirement. No sound history enters SAVE.
+
+`swing_sources` maps weapon profile IDs to arrays of classic ordinals or
+exact audio exports (`provider`, `key`). An absent entry uses `swing` and an
+empty array requests silence. A patch replaces the whole map, so carry forward
+peer entries. Missing or incompatible exports reject preparation with the
+referring field's source, even after a later patch changes another field.
+
 Miss/zero/prevention use explicit
 deflection/miss treatment. Lethal injury can emit impact/blood, with no surviving
 pain voice or ordinary force. Surviving eligible humanoid voice chance is 40%;

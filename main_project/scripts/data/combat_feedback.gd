@@ -86,13 +86,15 @@ func validate_references(resources: Dictionary) -> Array:
 	for id in records:
 		var v: Dictionary = records[id].value
 		for audio_profile in v.get("audio",{}).values():
-			if not resources.get("av.local-audio:profiles",{}).get("records",{}).has(audio_profile): issues.append({"source":id,"target":audio_profile,"reason":"Audio profile missing."})
+			if not resources.get("av.local-audio:profiles",{}).get("records",{}).has(audio_profile):
+				issues.append(_cue_issue(records[id],"audio",audio_profile,"Audio profile missing."))
 		for model_id in v.models:
 			if model_id not in ["humanoid","monster"] and resources.get("combat.physical:profiles",{}).get("records",{}).get(model_id,{}).get("value",{}).get("kind") != "model": issues.append({"source":id,"target":model_id,"reason":"Explicit physical feedback model must exist."})
-		var audio: Array = v.swing.duplicate()
+		_check_exports(resources,records[id],"swing",v.swing,issues)
+		for sounds in v.get("swing_sources",{}).values(): _check_exports(resources,records[id],"swing_sources",sounds,issues)
+		var audio: Array = []
 		for key in ["impact","natural_impact"]: audio.append_array(v.get("shield_melee",{}).get(key,[]))
 		for environment_clips in v.get("environment",{}).values(): audio.append_array(environment_clips)
-		for source_clips in v.get("swing_sources",{}).values(): audio.append_array(source_clips)
 		var images: Array = []
 		for p in v.profiles.values():
 			audio.append_array(p.get("body_fall",[]))
@@ -105,3 +107,18 @@ func validate_references(resources: Dictionary) -> Array:
 				var expected := "audio" if is_same(references,audio) else "image"
 				if resources.get("media.assets:exports/"+reference.provider,{}).get("records",{}).get(reference.key,{}).get("value",{}).get("type") != expected: issues.append({"source":id,"target":reference.provider+"/"+reference.key,"reason":"Compatible cue export required."})
 	return issues
+
+static func _check_exports(resources: Dictionary, record: Dictionary, field: String, references: Array, issues: Array) -> void:
+	for reference in references:
+		if not reference is Dictionary: continue
+		var target: Dictionary = resources.get("media.assets:exports/"+reference.provider,{}).get("records",{}).get(reference.key,{})
+		if target.get("value",{}).get("type") == "audio": continue
+		var issue := _cue_issue(record,field,reference.provider+"/"+reference.key,"Compatible cue export required.")
+		if not target.is_empty(): issue.target_provider = target.fields.type
+		issues.append(issue)
+
+static func _cue_issue(record: Dictionary, field: String, target: String, reason: String) -> Dictionary:
+	# A later patch to a different field does not own this reference.
+	var source: Dictionary = record.fields[field]
+	return {"source":record.identity.record,"referring":record.identity,"field":field,"target":target,"reason":reason,
+		"provider":source,"token":source.get("token",""),"omittable":not str(source.provider).begins_with("@shipped/")}

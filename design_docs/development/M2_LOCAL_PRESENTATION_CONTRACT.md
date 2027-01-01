@@ -56,7 +56,10 @@ rate/channel/frame metadata. Invalid selected exports still fail normal DATA
 configuration; optional playback failure is classified omission, never a hidden
 replacement with another clip. No classic bytes or new native library are added.
 
-Stock player steps/landings/swings are listener-relative. Unclassified actual
+Stock player steps, landings and free swings are listener-relative. A reached
+enemy gets its own positional component cue, including a non-parry miss.
+See [settled cues](FIRST_PERSON_FEEDBACK_CONTRACT.md#settled-cues-randomness-and-preferences).
+Unclassified actual
 supported travel has an explicit stone-style cosmetic fallback in the movement
 definition, without claiming a floor material, traction or noise change. Hard
 landings/splashes use a higher-priority player-local profile. Settled physical

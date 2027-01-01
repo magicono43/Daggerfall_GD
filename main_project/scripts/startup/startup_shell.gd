@@ -1026,6 +1026,7 @@ func run_fixture() -> void:
 			if fixture.get("stage") == "first-aggro": script = "res://tests/ph_first_aggro.gd"
 			if fixture.get("stage") in ["prop-impact","prop-impact-clear"]: script = "res://tests/ph_prop_impact.gd"
 			if fixture.get("stage") in ["prop-melee","prop-lethal","prop-cleave","prop-stock","prop-miss"]: script = "res://tests/ph_melee.gd"
+			if fixture.get("stage") in ["prop-swing","prop-swing-hit","prop-swing-installed","prop-swing-loose"]: script = "res://tests/ph_swing_audio.gd"
 			if fixture.get("stage") in ["prop-cap","prop-loose","prop-melee-reader"]: script = "res://tests/ph_melee_mod.gd"
 			if fixture.get("stage") == "prop-return": script = "res://tests/ph_prop_return.gd"
 			if fixture.get("stage") in ["prop-pedestal","prop-center","prop-tables","prop-gap"]: script = "res://tests/ph_prop_pursuit.gd"

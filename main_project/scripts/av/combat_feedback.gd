@@ -144,6 +144,11 @@ func present(event: Dictionary) -> void:
 	_after_cue = event.cue_sequence
 	if decisions.has(id): return
 	var player: bool = event.target == core.player_actor
+	# Like DFU's hitEnemy, a reached enemy owns feedback even on a failed
+	# roll. Consume only the free swing for this attack. Cleave components
+	# keep their own choices, including intentional silence.
+	if event.get("actor") == core.player_actor and core.physical.player_melee_outcome(event):
+		_consume_swing("swing:"+event.attack)
 	var kind := classification(event.component)
 	var decision := {"kind":kind,"voice":null,"sound":null,"heavy":false,"blood":false}
 	decisions[id] = decision # Reserve through delivery, independently of playback.
@@ -352,6 +357,10 @@ func advance(packet: Dictionary) -> Dictionary:
 		if _packet > int(cue.born): cue.elapsed += elapsed
 	if _packet > _flash_born: _flash_remaining = maxf(0,_flash_remaining-elapsed)
 	return {"ok":true,"kind":"advanced"}
+func _consume_swing(id: String) -> void:
+	if not _swing_id.is_empty(): diagnostics.erase(_swing_id)
+	_swing_id = id
+
 func _process(_delta: float) -> void:
 	if core == null: return
 	if core.physical.available() and core.snapshot().ready and not core.snapshot().session.is_empty():
@@ -361,8 +370,7 @@ func _process(_delta: float) -> void:
 			var attack: Dictionary = projection.get("attack",{})
 			var id: String = "swing:"+str(attack.get("id",""))
 			if attack.get("marker",false) and not attack.get("bow",false) and _swing_id != id:
-				if not _swing_id.is_empty(): diagnostics.erase(_swing_id)
-				_swing_id = id
+				_consume_swing(id)
 				var swings: Array = _policy.get("swing_sources",{}).get(projection.get("source",{}).get("profile","natural"),_policy.swing)
 				if not swings.is_empty(): _sound(id,swings[_rng.randi_range(0,swings.size()-1)],int(_policy.priorities.swing))
 	# Fallback for a newly attached view. Normal composition calls advance after

@@ -79,6 +79,8 @@ func position_rat(id: String, at: Vector3) -> bool:
 	check("supported "+id,true,step.ok)
 	return step.ok
 
+func weapon_profile() -> String: return "dfu-item-122"
+
 func fight() -> void:
 	if not confirm_solids(): return
 	var parked: Dictionary = core.enemies.placement._bodies[archer]
@@ -86,9 +88,15 @@ func fight() -> void:
 	var safe: bool = parked.motor.segment(parked.node.global_position,Vector3.ZERO,surfaces[archer],true).ok
 	check("supported archer",true,safe)
 	if not safe: return
-	await equip_population_weapon("dfu-item-122")
+	# Equip sends B before the first tick can restore fixture focus.
+	if shell._focus_hold != 0:
+		observations.focus_before_equip = trial
+		shell.focus_changed(true)
+	await equip_population_weapon(weapon_profile())
 	var source: Dictionary = core.player_combat.source().source
-	check("ready steel",["dfu-item-122","steel",true],[source.profile,source.material,core.player_combat._drawn])
+	var equipped := [source.get("profile"),source.get("material"),core.player_combat._drawn]
+	check("ready steel",[weapon_profile(),"steel",true],equipped)
+	if equipped != [weapon_profile(),"steel",true]: return
 	if not position_rat(rat,CLEAR): return
 	subjects = [rat]
 	if multiple():

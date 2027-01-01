@@ -53,12 +53,20 @@ func check_miss_swing() -> void:
 	var id := "swing:"+str(attack().get("id"))
 	var audio: Node = shell_owner.local_audio
 	core.gates.release(clock_hold,"player-course")
+	var submitted: int = audio.submissions
 	shell_owner.combat_feedback._process(0.0)
 	check("miss swing reaches existing AV consumer",id,shell_owner.combat_feedback._swing_id)
-	var voice: Dictionary = audio.voices.get(id,{})
+	var contacted: bool = not received.is_empty() and received.back().attack == attack().id
+	var source := id
+	if contacted:
+		var event: Dictionary = received.back()
+		source = JSON.stringify([event.operation,event.component.id,event.target])+":impact"
+		check("contact consumed free swing",[submitted,false],[audio.submissions,audio.voices.has(id)])
+	else:
+		submitted = audio.submissions
+	var voice: Dictionary = audio.voices.get(source,{})
 	check("miss swing has actual playback node",true,voice.get("started",false) and is_instance_valid(voice.get("node")))
 	var av_state: int = shell_owner.combat_feedback._rng.state
-	var submitted: int = audio.submissions
 	shell_owner.combat_feedback._process(0.0)
 	clock_hold = core.gates.acquire("player-course","",["simulation"])
 	check("duplicate presentation does not choose another cue",av_state,shell_owner.combat_feedback._rng.state)
