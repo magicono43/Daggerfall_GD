@@ -84,12 +84,12 @@ void fragment() {
 const COASTAL_SNOW := "4fe36dca936e65f878c2e3b209f586c149b3bd19f5273fc82c8b5f806d786204"
 const TILESET := preload("res://scripts/world/terrain_tiles.gd").RECORDS
 const NAMES := ["bed","shore","meadow","stone"]
-var water := StandardMaterial3D.new()
+var water := _water_material()
 const Foliage = preload("res://scripts/av/terrain_foliage.gd")
 var _foliage := Shader.new()
 var _profile_cutouts := {}
 var _distant := Shader.new()
-var _shader := Shader.new()
+var _shader: Shader
 var _av: RefCounted
 var _season := ""
 var _palette := {}
@@ -103,17 +103,49 @@ var _records := []
 var _ticket := -1
 var metrics := {}
 
+# Only immutable code is shared. Tile bindings, textures and the water
+# material remain private to each view. No cached reference keeps it alive.
+static var _shared_ground: WeakRef
+
+static func _ground_shader() -> Shader:
+	var shader: Shader = _shared_ground.get_ref() if _shared_ground != null else null
+	if shader == null:
+		shader = Shader.new()
+		shader.code = GROUND
+		_shared_ground = weakref(shader)
+	return shader
+
+static func _water_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.18,0.37,0.48,0.82)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.roughness = 0.28
+	return material
+
+# On a cold D3D12 restore, request these variants before layout assembly
+# so the renderer can compile while the CPU builds the destination. Godot
+# shares the StandardMaterial3D shader for matching feature flags.
+static func prepare_restore(av: RefCounted) -> Array:
+	if av == null or DisplayServer.get_name()=="headless" or RenderingServer.get_current_rendering_driver_name()!="d3d12": return []
+	var preset: Dictionary = av.definition(av.selected,"preset")
+	if not preset.ok: return []
+	var boards := preload("res://scripts/av/world_billboards.gd")
+	var placed := boards._batch_shader(preset.value.filter=="nearest",false,true)
+	var ground := _ground_shader()
+	var surface := _water_material()
+	placed.get_rid()
+	ground.get_rid()
+	surface.get_rid()
+	return [placed,ground,surface]
+
 func configure(av: RefCounted, options: Dictionary, season: String) -> void:
 	_av = av
 	_options = options
 	_season = season
-	_shader.code = GROUND
+	_shader = _ground_shader()
 	_foliage.code = Foliage.Cutout.lit(Foliage.SOURCE)
 	_distant.code = Foliage.Cutout.lit(Foliage.DISTANT)
-	water.albedo_color = Color(0.18,0.37,0.48,0.82)
-	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water.cull_mode = BaseMaterial3D.CULL_DISABLED
-	water.roughness = 0.28
 	if av == null: return
 	_ticket = av.definitions.content_ticket()
 	_records = options.get("nature_border",[])

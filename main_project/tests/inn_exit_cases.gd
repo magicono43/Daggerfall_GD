@@ -13,6 +13,50 @@ var return_id := ""
 var approach := Vector3.ZERO
 var modded := false
 
+# Separate owner progress and draw stalls during the first covered load.
+# Record through the settled street so deferring work cannot hide a cost.
+class RestoreProbe:
+	var began := 0
+	var core: RefCounted
+	var rows := []
+	var counters := {}
+	var tree: SceneTree
+
+	func begin(h) -> void:
+		core = h.core
+		core.state_changed.connect(_stage)
+		tree = h.host.get_tree()
+		for key: String in ClassDB.class_get_integer_constant_list("Performance"):
+			if key.begins_with("PIPELINE_COMPILATIONS_"):
+				counters[key.trim_prefix("PIPELINE_COMPILATIONS_")] = ClassDB.class_get_integer_constant("Performance",key)
+		began = Time.get_ticks_usec()
+		tree.process_frame.connect(_process_start)
+		RenderingServer.frame_pre_draw.connect(_pre)
+		RenderingServer.frame_post_draw.connect(_post)
+		_sample("begin")
+
+	func _stage(_previous, _state, reason) -> void:
+		_sample(reason)
+
+	func _process_start() -> void: _sample("process")
+	func _pre() -> void: _sample("pre")
+	func _post() -> void: _sample("post")
+
+	func _sample(tag: String) -> void:
+		if rows.size()>=3600: return
+		var phase: Dictionary = core._operation.get("reconstruction_progress",{})
+		var row := [Time.get_ticks_usec()-began,tag,core.snapshot().phase,phase.get("participant",""),
+			Engine.get_physics_frames(),Performance.get_monitor(Performance.OBJECT_NODE_COUNT)]
+		for monitor: int in counters.values(): row.append(Performance.get_monitor(monitor))
+		rows.append(row)
+
+	func finish() -> Dictionary:
+		core.state_changed.disconnect(_stage)
+		tree.process_frame.disconnect(_process_start)
+		RenderingServer.frame_pre_draw.disconnect(_pre)
+		RenderingServer.frame_post_draw.disconnect(_post)
+		return {"counters":counters.keys(),"rows":rows,"elapsed_us":Time.get_ticks_usec()-began}
+
 func inn(h) -> void:
 	mode = variant(h)
 	modded = mode in ["inn-invalid","inn-loose"]
@@ -27,16 +71,30 @@ func inn(h) -> void:
 	if mode=="inn-room":
 		await _restore_room(h)
 		return
+	var restore: RestoreProbe
+	if h.rendered and mode in ["inn","inn-title"]:
+		# Keep the immediate route comparable to Q and AE. Separately let
+		# the title draw before selecting Load as a player normally would.
+		if mode=="inn-title": await h.frames(120)
+		restore = RestoreProbe.new()
+		restore.begin(h)
 	var start := Time.get_ticks_usec()
 	await h.load_slot(saved.slot)
 	logbook.load_us = Time.get_ticks_usec()-start
+	if restore: restore._sample("loaded")
 	h.player = c.saves.current_character()
 	h.check("restored registered street",true,w.outdoors() and w.playable(w._scope) and w.residency.ready(_position(h)) and not c.travel.active())
-	if not h.result().ok: return
+	if not h.result().ok:
+		if restore: logbook.restore = restore.finish()
+		return
 	h.check("no trip replay",true,h.player==saved.slot.character and Travel.funds(c)==saved.funds and abs(c.calendar.query().timestamp-saved.time)<60000 and str(_position(h))==saved.point)
 	if h.shell.windows.top().get("window")=="pause": await h.resume_play()
 	if h.rendered and h.shell._focus_hold!=0: h.shell.focus_changed(true)
-	if not await _stable(h,"restore"): return
+	var settled: bool = await _stable(h,"restore")
+	if restore:
+		logbook.restore = restore.finish()
+		h.check("complete restore probe",true,logbook.restore.rows.size()<3600 and logbook.restore.elapsed_us>=logbook.load_us)
+	if not settled: return
 	logbook.environment = [RenderingServer.get_video_adapter_name(),RenderingServer.get_current_rendering_driver_name(),
 		RenderingServer.get_current_rendering_method(),h.host.get_window().size,h.shell.view_camera.get_viewport().size,
 		Engine.max_fps,DisplayServer.window_get_vsync_mode(),Engine.physics_ticks_per_second,mode]
@@ -68,7 +126,7 @@ func inn(h) -> void:
 	if visual:
 		await preload("res://tests/exterior_atmosphere_probe.gd").inspect(h,self)
 		if not h.result().ok: return
-	if h.rendered and mode in ["inn","inn-visual","inn-loose","inn-invalid"]:
+	if h.rendered and mode in ["inn","inn-title","inn-visual","inn-loose","inn-invalid"]:
 		await _canopy(h)
 		if not h.result().ok: return
 	if timing and not visual:

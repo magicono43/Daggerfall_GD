@@ -860,6 +860,11 @@ func _build_geometry(packet: Dictionary) -> void:
 	var core: RefCounted = _core.get_ref()
 	if not core.reconstruction.participant_current(self,packet) or _geometry_work != packet: return
 	var assembly := _assembly()
+	# Borrow only through this covered build. Early returns release the same
+	# references. No scene state or readiness depends on shader preparation.
+	var surfaces := []
+	if outdoors() and packet.payload.has("spatial"):
+		surfaces = preload("res://scripts/av/terrain_display.gd").prepare_restore(assembly.presentation)
 	var request := {"id":"native-"+packet.ticket.id,"requester":"WORLD-native-local","session":packet.ticket.scope,"core_ticket":packet.ticket.duplicate(true),"content_ticket":packet.content,"preparation":"native-local","layout":_state.layout,"area":_state.area.duplicate(true)}
 	# LOC chooses RDB by the absence of area. A dungeon kind is not an RMB area.
 	if _state.area.kind == "dungeon":
@@ -916,6 +921,7 @@ func _build_geometry(packet: Dictionary) -> void:
 		if not result.ok: _ticket = {}
 	if not core.reconstruction.participant_current(self,packet) or _geometry_work != packet: return
 	_geometry_work.clear()
+	surfaces.clear()
 	var ready := geometry(packet.ticket.scope)
 	var response := {"ok":not ready.is_empty(),"request":packet,"geometry":ready,"collision_ready":not ready.is_empty()}
 	if ready.is_empty(): response.merge({"kind":"geometry_failed","reason":result.get("reason","Required LOC geometry failed.")})

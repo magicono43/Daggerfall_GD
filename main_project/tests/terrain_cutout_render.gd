@@ -12,6 +12,9 @@ class Cell extends RefCounted:
 	var detail := Detail.new()
 
 class Art extends RefCounted:
+	var selected := "nearest"
+	func definition(id: String, _kind: String) -> Dictionary:
+		return {"ok":false} if id=="missing" else {"ok":true,"value":{"filter":id}}
 	var pixels: Image
 	var value := {"frames":[{}],"static_frame":0,"size":[4,4],"pivot":[0.5,0.5],
 		"alpha":"cutout","facing":"fixed-y","shadows":false,"independent":false,
@@ -36,9 +39,41 @@ func _sample(label: String, left: Color, right: Color, y := 64, spread := 32) ->
 			failed = true
 			push_error(label+" unexpected pixel "+str(i))
 
+const Display = preload("res://scripts/av/terrain_display.gd")
+const Boards = preload("res://scripts/av/world_billboards.gd")
+
+func _borrow_shaders(av: RefCounted, refs: Array) -> bool:
+	var requested := Display.prepare_restore(av)
+	if requested.size()!=3: return false
+	for resource in requested: refs.append(weakref(resource))
+	var display := Display.new()
+	display.configure(null,{},"winter")
+	var nearest: bool = av.selected=="nearest"
+	if requested[0]!=Boards._batch_shader(nearest,false,true) or requested[0]==Boards._batch_shader(nearest,false,false): return false
+	if requested[1]!=display._shader or requested[2]==display.water: return false
+	if requested[2].transparency!=display.water.transparency or requested[2].cull_mode!=display.water.cull_mode: return false
+	requested.clear()
+	return refs[1].get_ref()==display._shader
+
+func _restore_shaders() -> bool:
+	var av := Art.new()
+	av.selected = "missing"
+	if not Display.prepare_restore(av).is_empty(): return false
+	for filtering in ["nearest","linear-mipmap"]:
+		av.selected = filtering
+		var refs := []
+		if not _borrow_shaders(av,refs): return false
+		if not refs.all(func(ref): return ref.get_ref()==null): return false
+	print("restore shader reuse, isolation and release passed")
+	return true
+
 func run() -> void:
 	if DisplayServer.get_name()=="headless":
 		quit(2)
+		return
+	if RenderingServer.get_current_rendering_driver_name()=="d3d12" and not _restore_shaders():
+		push_error("Restore shader identity or lifetime changed.")
+		quit(1)
 		return
 	view = SubViewport.new()
 	view.size = Vector2i(128,128)
