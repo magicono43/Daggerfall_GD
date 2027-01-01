@@ -18,7 +18,8 @@ param(
     [ValidateSet('timeout','overdue','meeting','city','active','terminal','warning','early','decline','pack','changed','pointer')][string]$Opening,
     [ValidateSet('installed','loose')][string]$Gate,
     [ValidateSet('arkay','direct','split')][string]$Biography,
-    [ValidateSet('Summary','Detailed','Full')][string]$OutputLevel='Summary'
+    [ValidateSet('Summary','Detailed','Full')][string]$OutputLevel='Summary',
+    [hashtable]$RunInfo
 )
 # The first two timing launches preserve the original setup and direct-menu pair.
 # Two fresh processes then isolate each route with the opposite cache state.
@@ -40,8 +41,11 @@ if($CapturePerformance){
     if($Stage -notin @('setup','pair','timing','misses','controls')){throw 'INCOMPLETE unsupported timing route'}
     . "$PSScriptRoot/performance_report.ps1"
 }
-$run=Join-Path $project ('tests/.runs/launch-audit-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
+$run=Assert-RunArtifactPath (Join-Path $project ('tests/.runs/launch-audit-'+$Mode+'-'+[Guid]::NewGuid().ToString('N')))
 New-Item -ItemType Directory -Path $run | Out-Null
+# Let the requalification caller track this exact root and child lifetime
+# without scraping console output or selecting the most recent run.
+if($null -ne $RunInfo){$RunInfo.root=$run; $RunInfo.running=$false; $RunInfo.passed=@()}
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 foreach($file in @('tests/startup_media_fixture.gd','tests/lethal_event_cases.gd','tests/climate_course.gd','tests/environment_media_cases.gd','tests/native_cases.gd')){
     $identity.files[$file]=(Get-FileHash -LiteralPath "$project/$file").Hash
@@ -282,6 +286,7 @@ try {
         $start.Environment['LOCALAPPDATA']=Join-Path $run 'local'
         $clock=[Diagnostics.Stopwatch]::StartNew()
         $process=[Diagnostics.Process]::new();$process.StartInfo=$start
+        if($null -ne $RunInfo){$RunInfo.running=$true}
         if(!$process.Start()){throw 'Could not start Launch audit review.'}
         $location=if($OutputLevel -ne 'Summary' -or $course -eq @($stages)[0]){": $run"}else{''}
         Write-Output "Launch audit $Mode $course process $($process.Id)$location"
@@ -293,6 +298,7 @@ try {
             }
             if($clock.Elapsed.TotalSeconds -gt $TimeoutSeconds){$process.Kill($true);$process.WaitForExit();throw "Launch audit timed out: $run"}
         }
+        if($null -ne $RunInfo){$RunInfo.running=$false}
         foreach($phase in @('draw','response','menu','ph')){if(!$markers.Contains($phase) -and (Test-Path -LiteralPath "$caseRoot/$course-$phase-marker.json")){$markers[$phase]=$clock.Elapsed.TotalMilliseconds}}
         @{process_to_marker_ms=$markers;process_exit_ms=$clock.Elapsed.TotalMilliseconds;poll_resolution_ms=50} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/$course-wall.json"
         $stdout.GetAwaiter().GetResult() | Set-Content -LiteralPath "$run/$course-stdout.log"
@@ -329,6 +335,12 @@ try {
         else{Write-Output "PASS: $($result.count) launch-route $course assertions. Reports: $run"}
         if((($course.StartsWith('created') -or $course.StartsWith('traits-')) -and $course -eq @($stages)[-1]) -or $course -in @('stock','compatibility','capture','quest-pack','quest-repair','quest-messages','quest-owner','quest-rewards','quest-execute','quest-fact','quest-fact-growth','quest-membership','quest-membership-growth','quest-membership-repair','quest-time') -or ($CapturePerformance -and $Stage -in @('pair','setup','controls') -and $course -eq @($stages)[-1])){
             Complete-DirectReviewArtifacts -Root $run -OwnedChild $process -Brief:($OutputLevel -eq 'Summary')
+        }
+        if($null -ne $RunInfo){
+            $RunInfo.passed+=$course
+            if($course -in 'baselines','cache-reopen'){
+                Complete-DirectReviewArtifacts -Root $run -OwnedChild $process -Brief
+            }
         }
         $process.Dispose()
     }

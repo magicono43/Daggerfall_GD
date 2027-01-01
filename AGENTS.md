@@ -239,6 +239,9 @@ When shipped DATA domains, resources or record counts change, run
 Reconcile every delta against source before updating reviewed inventory.
 Repeat after corrections. Keep unrelated work on its usual cadence.
 
+After edits to any file in `shipped_cache.gd`'s `GENERATORS` or a pin mismatch, run
+[launch cache requalification](design_docs/development/TARGETED_VERIFICATION.md#launch-cache-requalification).
+
 ## Verification and completion
 
 ### Explicit user authorization for comprehensive verification

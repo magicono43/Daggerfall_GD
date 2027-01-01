@@ -27,6 +27,34 @@ need only text, link and skill checks.
    restores. Controlled fixtures prove only their boundary. Preserve named
    ordinary-entry, real-provider and milestone checks.
 
+## Launch cache requalification
+
+Run `& ./main_project/tools/requalify_launch_cache.ps1` from the repo root
+after final edits to any file in [shipped_cache.gd](../../main_project/scripts/data/shipped_cache.gd)'s
+`GENERATORS` list (including comments), changes to the list, or a reported
+generator mismatch. Skip unrelated work. A matching LF-normalized fingerprint
+returns `SKIP` without a copy or engine launch. Record it as a match only.
+
+The [tool](../../main_project/tools/requalify_launch_cache.ps1) runs the
+[launch checks](../../main_project/tools/profile_launch.ps1) on a mismatch.
+Before updating `GENERATOR_HASH`, it compares fresh and canonical contents,
+original digests and packet sizes and hashes, then tests an isolated candidate
+for cold writes, fresh-process hits, source rejection, independent fallback,
+failed writes, repair, reopening and mod/loose precedence. It checks input
+identity and confirms the update with headless stock and rendered cache runs.
+
+Record the digest and `qualification.json` path. Reuse only successful runs
+with `closed.json`. Investigate failures without hand-editing pins or weakening
+checks. A failed confirmation restores the prior file if unchanged.
+
+After a hard stop, rerun the command. Wait for any surviving launch child.
+The tool reconciles `main_project/tests/.runs/launch-cache.pending` before
+checking for a match, restores only a verified unconfirmed pin and starts
+fresh if needed. Add `-RecoverOnly` to stop after recovery. Give interrupted
+runs no credit. Preserve conflicting edits, legacy or damaged markers and
+backups for investigation. Never delete a marker to force a skip. Apply the
+normal inactivity and retention rules to any abandoned copy.
+
 ## Read verification output
 
 Keep the runner's exit, status, mode, stage, counts, new warnings, failures and

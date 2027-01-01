@@ -99,3 +99,113 @@ missing targets and malformed late rows. Packets contain only shipped rows
 and the layout profile. No mod choice, publication ticket or saved session is
 reused. This check covers registry values and provenance through startup.
 It does not qualify downstream gameplay, new mod APIs or SAVE restoration.
+
+## Automated requalification
+
+The manual run above supplied the reference behavior. The
+[automated command](../../../main_project/tools/requalify_launch_cache.ps1)
+runs only on explicit invocation under the [targeted policy](../TARGETED_VERIFICATION.md#launch-cache-requalification).
+These checks used the working tree at `2f910402` with the tool, launcher and
+cache test edits. All roots below are under `main_project/tests/.runs/`.
+
+- The working project matched the existing pin. The initial command took
+  174 ms and a call with absent engine and classic paths took 136 ms. Neither
+  created a copy, launched Godot or wrote the pin.
+- `& ./main_project/tests/tools/launch_cache_cases.ps1` passed 15 checks in
+  `lcq-tests-14ef05560c99491e95a98ea0a32655ed`. These include LF normalization,
+  declaration-only replacement, malformed inputs and a simulated confirmation
+  failure with byte-exact rollback. Simulated concurrent edits before update and
+  during rollback survived. PowerShell parsing passed. Godot checked
+  `res://tests/launch_cache_cases.gd` in `lcq-parse-9487f0c4a3d94db78ddb4b44fe79de83`.
+- Copied the launch inputs to `lcq-7caa6595860343d99649d2f38098f681/project/`
+  and appended a blank line and `# Requalification integration fixture only.`
+  to its `scripts/data/bsa_reader.gd`. Ran the copy's
+  `tools/requalify_launch_cache.ps1` with default arguments. The following
+  qualification records are relative to **that copy's** `tests/.runs/`.
+- `lcq-34edd13384684fb5b48d718b3bdbdeef/qualification.json` records the
+  410-second run, engine, four child roots, outcomes and identical packets.
+  The tool rejected a simultaneous invocation. Headless baselines passed 40,
+  then six separate headless cache processes passed 95 including committed
+  file checks after both seed and recovery. Only then did the fixture pin
+  change to `6001a0434768fe6cf58b9bebbbd7c43987c623c13f78bf8cb0b53557c3574a5b`.
+  Headless stock passed 11 at 75/98/41,250 and six separate rendered D3D12
+  processes passed 95. Both cache runs included current installed and loose
+  winners. Compared 2,661 input hashes with the original project. Only the
+  intentional comment and the pin differed. Repeating the command skipped in
+  82 ms. Timings are single observations on this host.
+- In the same disposable fixture, changed the generated name for climate 223
+  from `Ocean` to `Oceax`. The input comparison identified `geography_inputs.gd`.
+  In `lcq-f4a99942ce1148d6994a6218b6b8a293/qualification.json` the tool stopped
+  at baselines (`launch-audit-headless-06c6fb74aa594970ad2a290cf61bd199`).
+  Both encoder identity and packet SHA-256 rejected the changed contents,
+  despite matching row count, size and round trip. Verified the pin file
+  remained byte-identical, the marker was released and no candidate ran.
+
+Verified the four successful archive hashes, stage results and failure evidence
+after removing both project copies. No full build retained or global inventory
+taken. No player storage or real generator changed. The helper tests simulate
+final failure and competing edits. A hard process kill was not exercised.
+The authorization limits of the manual checks above still apply.
+
+## Hard termination and recovery
+
+All roots below are under `main_project/tests/.runs/`. Used the same Windows
+engine and sources as above. In each disposable project appended a blank line
+and `# Simulated interruption test.` to `bsa_reader.gd`, then invoked the tool
+in a separate PowerShell process. Waited for the new pin and the stock draw
+marker. Killed just the owned PowerShell process, leaving its Godot child
+alone. See each outer root's `interrupted.json`, `child.log` and
+`project/tests/.runs/` for the exact launches.
+
+- **Before** · `lcq-5def03e228c145d0b6b35a88bd44e741`. A small reproduction
+  in `small/` and the real launch both bypassed the exception rollback.
+  After 40 baseline and 95 cache checks the parent exited −1. Stock continued
+  afterward. The proposed pin `f200b689…` and exact backup survived, with a
+  path-only marker and no qualification report. A retry after child exit
+  remained blocked. No interrupted run counts as a pass.
+- **Repair** · A Windows exclusive handle spans preparation, publication,
+  confirmation and report closure. Redirected children inherit the lock.
+  Before launch the tool atomically publishes the exact run and both source
+  identities. Until the marker moves to `closed.json`, the next invocation
+  checks for recovery ahead of the matching-pin shortcut. It restores only
+  when reversing the single declaration reproduces the verified backup.
+  An already restored original requires no write. The pending record becomes
+  `interrupted.json` and cannot grant credit. The candidate copy is removed
+  before the source change. Recovery never removes an abandoned run tree.
+- **After** · `lcq-64cb46d1e4f54904bab597db01db438d`. Terminated the real
+  parent again after publication. `early.json` records the surviving Godot
+  processes and a blocked `-RecoverOnly` attempt with the file untouched.
+  Once those processes exited, installed the additional recovery checks for
+  inconsistent pin pairs and replayed markers in the fixture. Preserved the
+  earlier helper in `interrupted-helper.txt`. The normal command restored the
+  original bytes before starting a new baseline. Compared its source identity
+  and both publication backups with the working project's unchanged file.
+  The interrupted run is `lcq-653d5faa0a1d44cb874a4c9085563d65` under that
+  fixture's `project/tests/.runs/`.
+- **Fast coverage** · `& ./main_project/tests/tools/launch_cache_interruptions.ps1`
+  passed 21 in `lcq-stop-a524210b69f24e41a0e3f2a80f1a9e2f`.
+  Killed real PowerShell workers around the pin owner before replacement,
+  during confirmation, after rollback and after closure. Exercised active
+  exclusion, repeated recovery, intervening edits, malformed records, invalid
+  run binding, corrupt backup and replay. The first fixtures exposed a string
+  argument selecting the async overload of FileStream. Explicit FileOptions
+  now selects deletion on close. A later test exposed an ambiguous declaration
+  diagnostic for an edited file. Compare the complete identity first.
+  The original helper tests passed 15 in `lcq-tests-4fb0806d669046f28a27af395a4995c1`.
+- **Full retry** · Under the second fixture, the fresh
+  `lcq-5e2931b309be46159c3b9921d9cfc15f/qualification.json` and `closed.json`
+  record 40 baseline, 95 headless cache, 11 stock and 95 rendered cache
+  checks. The 407-second retry repeated all four stages. It retained the same
+  packet identities and stock inventory and honored updated mod and loose
+  winners. The next call skipped and `-RecoverOnly` found no pending run.
+
+Removed the inactive project copies and interrupted runtime caches. Rechecked
+the four archive hashes, results and interrupted launch evidence afterward.
+No full builds retained. Global storage was not measured.
+
+This covers process death on Windows with the console launcher. It does not
+simulate power loss or storage failure. Recovery happens on the next command.
+Legacy path-only markers lack the source hashes needed for automatic rollback.
+Preserve them for manual reconciliation. No changes to runtime code, real
+generator inputs, pin, SAVE, export or milestone status. The scope limits
+above remain in effect.

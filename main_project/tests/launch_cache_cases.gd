@@ -64,6 +64,18 @@ func verify(c: RefCounted, stage: String, audit: RefCounted) -> void:
 	audit.check("fresh loose bytes win","loose-"+stage,records["climate-224"].value.data.name)
 	audit.check("winning provenance",["launch.audit","@loose"],[records["climate-223"].winner.provider,records["climate-224"].winner.provider])
 	audit.check("no stale stage after recovery",fault,FileAccess.file_exists(path+".staged"))
+	if seed or stage == "cache-reopen":
+		# Measure the committed files independently of the writer's report.
+		audit.observations.packets = {}
+		for domain: String in Cache.PINS:
+			var packet: String = c.storage.context.cache.path_join(Cache.VERSION+"-"+domain+".bin")
+			var file := FileAccess.open(packet,FileAccess.READ)
+			var size := file.get_length() if file != null else -1
+			if file != null: file.close()
+			var pin: Dictionary = Cache.PINS[domain]
+			var digest := FileAccess.get_sha256(packet) if size == pin.bytes else ""
+			audit.observations.packets[domain] = {"bytes":size,"sha256":digest}
+			audit.check(domain+" committed packet",[pin.bytes,pin.hash,false],[size,digest,FileAccess.file_exists(packet+".staged")])
 	if stage == "cache-hit":
 		var adapter := Geography.new()
 		var changed := ChangedInventory.new()
@@ -76,3 +88,4 @@ func verify(c: RefCounted, stage: String, audit: RefCounted) -> void:
 		var cache := Cache.new(c.storage.adapter)
 		var inputs: Array = adapter._generate_baseline(true,cache)
 		audit.check("changed source rejects before cached rows",true,inputs[0].has("read") and not inputs[0].read.ok and cache.metrics.is_empty())
+	audit.observations.cache_complete = true
