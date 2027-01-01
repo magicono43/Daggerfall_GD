@@ -342,7 +342,8 @@ the fresh and canonical paths first. Review the encoder digest, packet size
 and digest against fresh results. The generator pin hashes the concatenated
 lowercase SHA-256 hex strings of the listed UTF-8 scripts in order, normalized
 to LF. Recheck separate-process hits and fallback before relying on new pins.
-See the [December launch evidence](../../../design_docs/development/evidence/LAUNCH-PERFORMANCE-2026-12-12.md).
+See the [December launch evidence](../../../design_docs/development/evidence/LAUNCH-PERFORMANCE-2026-12-12.md)
+and [generator requalification](../../../design_docs/development/evidence/M3-CACHE-GENERATOR-2026-12-31.md).
 
 ## Operations, atomicity and provenance
 

@@ -26,23 +26,31 @@ func before_discovery(c: RefCounted, stage: String) -> void:
 			file.store_8(255)
 			file.close()
 		c.storage.adapter.faults.launch_cache = true
+	elif stage == "cache-layout-fault":
+		# Exercise the length guard separately from the same-size geography corruption.
+		write(root.path_join("cache/"+Cache.VERSION+"-layout.inputs.bin"),"truncated")
 
 func verify(c: RefCounted, stage: String, audit: RefCounted) -> void:
 	var registry: RefCounted = c.providers.definitions
 	var timings: Dictionary = registry.timings
 	audit.observations.cache = timings.get("cache",{})
+	audit.observations.cache_generator = timings.get("cache_generator","")
 	audit.observations.prepare_usec = timings.get("prepare_usec",0)
 	audit.check("fresh independent application ticket",1,timings.get("prepare_serial",-1))
+	audit.check("measured generator fingerprint",Cache.GENERATOR_HASH,audit.observations.cache_generator)
 	audit.check("two eligible baselines",2,audit.observations.cache.size())
 	if audit.observations.cache.size() != 2: return
 	var seed := stage == "cache-seed"
-	var hit := stage == "cache-hit"
 	var fault := stage == "cache-fault"
+	var geography_hit := stage in ["cache-hit","cache-layout-fault","cache-reopen"]
+	var layout_hit := not seed and stage != "cache-layout-fault"
 	var metrics: Dictionary = audit.observations.cache
-	audit.check("geography intact hit only",hit,metrics[Geography.DOMAIN].hit)
-	audit.check("independent layout packet",not seed,metrics["layout.inputs"].hit)
-	if not hit:
+	audit.check("geography intact hit only",geography_hit,metrics[Geography.DOMAIN].hit)
+	audit.check("independent layout packet",layout_hit,metrics["layout.inputs"].hit)
+	if not geography_hit:
 		audit.check("write outcome independent of preparation",not fault,metrics[Geography.DOMAIN].get("written"))
+	if not layout_hit:
+		audit.check("layout packet published",true,metrics["layout.inputs"].get("written"))
 	var path: String = c.storage.context.cache.path_join(Cache.VERSION+"-geography.inputs.bin")
 	if not seed:
 		audit.check("checked publication despite disposable faults",true,c.menu_entered)
@@ -56,7 +64,7 @@ func verify(c: RefCounted, stage: String, audit: RefCounted) -> void:
 	audit.check("fresh loose bytes win","loose-"+stage,records["climate-224"].value.data.name)
 	audit.check("winning provenance",["launch.audit","@loose"],[records["climate-223"].winner.provider,records["climate-224"].winner.provider])
 	audit.check("no stale stage after recovery",fault,FileAccess.file_exists(path+".staged"))
-	if hit:
+	if stage == "cache-hit":
 		var adapter := Geography.new()
 		var changed := ChangedInventory.new()
 		changed.inventory_rows = c.providers.classic.inventory().duplicate(true)
