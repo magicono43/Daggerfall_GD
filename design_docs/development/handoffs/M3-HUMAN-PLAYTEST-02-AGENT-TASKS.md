@@ -1,8 +1,8 @@
 # M3 human playtest 02 · Agent assignments
 
-**Open · Updated December 31, 2026 EST.** These 24 assignments cover the player’s 19 numbered observations (19–37). P2 follows up on report 31. Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
+**Open · Updated January 1, 2027 EST.** These 24 assignments cover the player’s 19 numbered observations (19–37). P2 follows up on report 31. Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
 
-**U awaits player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31.
+**V awaits player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a` on January 1, 2027 EST.
 
 ## Assignment queue
 
@@ -18,8 +18,8 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 | Complete | High | [R · Save time and size](#r-save-time-and-size) | 27 | [Accepted investigation and R2–R6 save improvements](../evidence/M3-PLAYTEST-02-R-2026-12-31.md#user-acceptance) |
 | Complete | High | [S · Outdoor water and shorelines](#s-outdoor-water-and-shorelines) | 19 | [Accepted coast and settlement water fixes](../evidence/M3-PLAYTEST-02-S-2026-12-31.md#user-acceptance) |
 | Complete | High | [T · Potion identity and remote use](#t-potion-identity-and-remote-use) | 21a | [Accepted potion identity and direct drinking](../evidence/M3-PLAYTEST-02-T-2026-12-31.md#user-acceptance) |
-| Player review | High | [U · Contextual loot actions](#u-contextual-loot-actions) | 22 | [Checked pickup, gear and Use](../evidence/M3-PLAYTEST-02-U-2026-12-31.md) |
-| Open | High | [V · Levitation controls](#v-levitation-controls) | 21b | Check unwanted ascent and slow directional flight. |
+| Complete | High | [U · Contextual loot actions](#u-contextual-loot-actions) | 22 | [Accepted pickup, gear and Use](../evidence/M3-PLAYTEST-02-U-2026-12-31.md#user-acceptance) |
+| Player review | High | [V · Levitation controls](#v-levitation-controls) | 21b | [Pitch, Float bindings, posture and retest](../evidence/M3-PLAYTEST-02-V-2027-01-01.md) |
 | Open | Check | [W · Potion loot odds](#w-potion-loot-odds) | 21c | Verify humans and imps before changing drop rates. |
 | Open | High | [X · Armed enemy damage](#x-armed-enemy-damage) | 26 | Check regular orcs and the shared weapon attack path. |
 | Open | High | [Y · Status always opens the messages](#y-status-always-opens-the-messages) | 25a | Make H consistent with or without disclosed effects. |
@@ -37,16 +37,16 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 
 ## How to assign the work
 
-For U, use this request.
+For V, use this request.
 
-> Read AGENTS.md and implement Assignment U from `design_docs/development/handoffs/M3-PLAYTEST-02-U-CONTEXTUAL-LOOT-ACTIONS-PROMPT.md`. Make Equip collect corpse gold just like Remove, verify the other loot actions through normal play, follow the targeted testing policy and finish with the mod support review.
+> Read AGENTS.md and implement Assignment V from `design_docs/development/handoffs/M3-PLAYTEST-02-V-LEVITATION-CONTROLS-PROMPT.md`. Investigate the reported ascent with a known levitation potion and a cast. Verify normal flight controls, fix confirmed defects, follow the targeted testing policy and finish with the mod support review.
 
-For other assignments, replace U with the chosen letter in this request.
+For other assignments, replace V with the chosen letter in this request.
 
-> Review the current repository and handle Assignment U from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
+> Review the current repository and handle Assignment V from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
 
 - **Town work.** Keep the independent N, P, P2 and Q results for the crash, arrival, walking and inn return. Use the recorded town, date, camera and hardware for matched comparisons if AE or AH changes shared presentation. Do not overlap measurements.
-- **Shared code.** Preserve the accepted O and S fixes when changing movement. Preserve T’s potion identity and direct use in U and AB. V can use a known cast independently. Coordinate Y and Z on Status and HUD access. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
+- **Shared code.** Preserve the accepted O and S fixes when changing movement. In V and AB, keep potion identity and direct drinking from T alongside contextual pickup from U. Compare V’s potion route with an isolated cast. Coordinate Y and Z on Status and HUD access. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
 - **Player decisions.** H always opens the Status messages. Stock disease icons stay hidden and mods may show disclosed ones. Paid temple treatment and room rentals stay in M4. The default World Map gets outlined location pixels. Preserve these decisions even where older evidence or DFU settings differ.
 
 ## Shared rules for every assignment
@@ -176,13 +176,17 @@ WORLD block decoding, CHAR archetype work and ITEM validation scans.
 
 [Standalone implementation prompt for Assignment U](M3-PLAYTEST-02-U-CONTEXTUAL-LOOT-ACTIONS-PROMPT.md)
 
-[Action table, checks and player retest](../evidence/M3-PLAYTEST-02-U-2026-12-31.md) · **Player acceptance pending.**
+[Action table, checks and player retest](../evidence/M3-PLAYTEST-02-U-2026-12-31.md) · **User confirmed complete on January 1, 2027 EST through `9ed1601a`.**
 
-- [ ] **22 · Change.** Equip on corpse gold currently says “Take this item before equipping it.” Match the normal gold pickup result in Equip and Remove. Trace DFU remote action ordering, including gold before equipment checks, and write a small action table for gold, real gear, consumables and non-equippable goods under Equip, Remove, Use and Info. Correct demonstrated mismatches.
+- [x] **22 · Change.** The player reported that Equip on corpse gold said “Take this item before equipping it.” Match the normal gold pickup result in Equip and Remove. Trace DFU remote action ordering, including gold before equipment checks, and write a small action table for gold, real gear, consumables and non-equippable goods under Equip, Remove, Use and Info. Correct demonstrated mismatches.
 
 **Trace and check.** Work from `ui/inventory_view.gd` through `move/world_interaction.gd` (`equip_from_loot`, `retrieve_before_equip`), ITEM custody and the normal currency owner. Reuse T’s remote guards. Verify one stack, last stack, failed or stale request, restricted source, real equipment with slot constraints and an Info click. Count value, transfer, message and pickup cue once, refresh both panes and verify persistence. Keep modded restrictions effective and unrelated equipment failures informative.
 
 ## V Levitation controls
+
+[Standalone implementation prompt for Assignment V](M3-PLAYTEST-02-V-LEVITATION-CONTROLS-PROMPT.md)
+
+[Reproduction, fixes and player retest](../evidence/M3-PLAYTEST-02-V-2027-01-01.md) · **Targeted checks, player acceptance pending.**
 
 - [ ] **21b · Investigate.** The player thinks the drink caused continuous ascent. Confirm the actual effect before changing movement. Use a known levitation potion and the same effect from a cast. Inspect input held across the inventory closing frame, camera pitch, Jump/Crouch release and any inherited velocity.
 

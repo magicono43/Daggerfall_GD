@@ -630,7 +630,9 @@ The user confirmed [S · Outdoor water and shorelines](evidence/M3-PLAYTEST-02-S
 complete through `0703bbf0` on December 31.
 The user confirmed [T · Potion identity and remote use](evidence/M3-PLAYTEST-02-T-2026-12-31.md#user-acceptance)
 complete through `5138a17e` on December 31.
-[U · Contextual loot actions](evidence/M3-PLAYTEST-02-U-2026-12-31.md) awaits player review.
+The user confirmed [U · Contextual loot actions](evidence/M3-PLAYTEST-02-U-2026-12-31.md#user-acceptance)
+complete through `9ed1601a` on January 1, 2027 EST.
+[V · Levitation controls](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#v-levitation-controls) awaits [player review](evidence/M3-PLAYTEST-02-V-2027-01-01.md).
 Paid temple treatment and room rentals stay in M4. This list does not change milestone gates.
 
 **World Map and Fast Travel moved into M3 by user direction on 2026-12-22.**

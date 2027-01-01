@@ -118,6 +118,17 @@ func prepare_swim_posture(owner: RefCounted, scope: String, desired: String, tun
 	if not _volume(_actor.get_world_3d().direct_space_state,shape,center,p) or not _current_actor_volume(shape,center,p.margin): return {"ok":false,"reason":"Swim shape obstructed."}
 	return {"ok":true,"session":scope,"serial":_serial,"from":_actor.position,"from_height":_shape.shape.height,"position":center,"height":height,"actual":"swimming","desired":desired,"pending_stand":false,"tuning":tuning.duplicate(true)}
 
+## Flight retains the actual land capsule, including a deferred stand. Keep
+## the desired land posture separate until the ordinary exit clearance check.
+func prepare_flight_posture(owner: RefCounted, scope: String, tuning: Dictionary, mechanism: Dictionary = {}) -> Dictionary:
+	var desired: String = _state.get("desired_posture","standing")
+	var actual: String = _state.get("physical",{}).get("posture","")
+	var posture := prepare_ground_posture(owner,scope,desired if actual == "swimming" else actual,tuning,mechanism)
+	if posture.ok:
+		posture.desired = desired
+		posture.pending_stand = desired == "standing" and posture.actual == "crouched"
+	return posture
+
 ## Full-shape swept free motion. The ground coordinator supplies the sole
 ## sequence and CHAR performed interval; this never charges or advances time.
 func advance_traversal(owner: RefCounted, r: Dictionary) -> Dictionary:
@@ -125,7 +136,7 @@ func advance_traversal(owner: RefCounted, r: Dictionary) -> Dictionary:
 	var caps: Dictionary = preload("res://scripts/magic/traversal.gd").capabilities(core.timed_effects,core.player_actor)
 	var water := traversal_water_context()
 	if not water.ok or (r.mode == "levitation" and not caps.levitation) or (r.mode == "swimming" and (caps.levitation or not water.swimming)): return {"ok":false,"reason":"Actual current traversal capability/context required."}
-	var checked: Dictionary = prepare_swim_posture(owner,r.session,r.posture.desired,r.posture.tuning) if r.mode == "swimming" else prepare_ground_posture(owner,r.session,r.posture.desired,r.posture.tuning)
+	var checked: Dictionary = prepare_swim_posture(owner,r.session,r.posture.desired,r.posture.tuning) if r.mode == "swimming" else prepare_flight_posture(owner,r.session,r.posture.tuning)
 	if not checked.ok or checked != r.posture or not air.pending.is_empty(): return {"ok":false,"reason":"Traversal posture changed or landing unfinished."}
 	_committing = true
 	var p: Dictionary = _receipts[_state.handoff_id].policy.duplicate(); p.height = checked.height; p.margin = checked.tuning.motion_margin
@@ -1647,7 +1658,7 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 ## This is the same capsule, never an independent mechanism collision callback.
 func commit_air_mechanism(owner: RefCounted, scope: String, packet: Dictionary, tuning: Dictionary) -> Dictionary:
 	if _committing or _ground_owner == null or _ground_owner.get_ref() != owner or scope != _actor_scope: return {"ok":false,"reason":"Current coordinated air mechanism authority required."}
-	var checked := prepare_ground_posture(owner,scope,_state.get("desired_posture",_state.physical.posture),tuning,packet)
+	var checked := prepare_flight_posture(owner,scope,tuning,packet) if _state.physical.mode=="levitation" else prepare_ground_posture(owner,scope,_state.get("desired_posture",_state.physical.posture),tuning,packet)
 	if not checked.ok: return checked
 	var plan: Dictionary = checked.mechanism
 	_committing = true

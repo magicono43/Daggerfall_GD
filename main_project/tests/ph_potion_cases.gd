@@ -13,9 +13,14 @@ static func enter(t, fixture: Dictionary) -> bool:
 	var source := {"source":"Controlled Healing and contextual pickup supplement"}
 	var pool := {"id":"archer-healing","value":{"schema":"loot-v1","kind":"pool","provider":"item.generated-v1","candidates":[HEAL],"provenance":source}}
 	var stage := {"id":"healing","mode":"guaranteed","chance":100,"count":3,"pool":pool.id,"provenance":source}
+	var flight: bool = t.stage in ["loot-levitation","loot-cast"]
+	if flight:
+		pool.value.candidates = ["potion-228890"]
+		source.source = "Controlled Levitation supplement"
 	var pools := [pool]
 	var stages := [stage]
 	for profile: String in ["dfu-item-008","dfu-item-140","dfu-item-135"]:
+		if flight: break
 		var id := "archer-"+profile
 		pools.append({"id":id,"value":pool.value.merged({"candidates":[profile]},true)})
 		stages.append(stage.merged({"id":id,"pool":id,"count":1},true))

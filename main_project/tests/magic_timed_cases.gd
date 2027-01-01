@@ -82,7 +82,9 @@ func install_timed() -> void:
 		extra.append(authored("timed-native-suppressed","self","magic",[
 			{"effect":"paralysis","variant":"paralysis.default","settings":{"duration":{"base":3,"plus":0,"per_level":1},"chance":{"base":100,"plus":0,"per_level":1}}},
 			{"effect":"free-action","variant":"free-action.default","settings":{"duration":{"base":1,"plus":0,"per_level":1}}}]))
-	if stage in ["boundaries","mod","invalid"]: install_boundary_models(root,package,extra)
+	# Traversal isolates a bad speed. Do not also break the Strength clock.
+	if stage in ["boundaries","mod","invalid"] and host.fixture.fixture != "magic-traversal-v1":
+		install_boundary_models(root,package,extra)
 	var grants: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry.json")).entries[0].value.magic.grants
 	for spell: Dictionary in extra: grants.append({"spell":spell.id,"source":"timed-fixture","protected":false})
 	write(root.path_join("spells.json"),JSON.stringify({"domain":Magic.DOMAIN,"path":"catalog","operation":"add","entries":extra}))

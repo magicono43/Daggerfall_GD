@@ -2,11 +2,15 @@ extends RefCounted
 ## One specialist in ground_coordinator's authority phase; never a second motor.
 var owner: WeakRef
 var _mode := ""
-var _up_ready := false
-var _down_ready := false
+var _blocked := {} # Only vertical actions already held on entry.
 func _init(ground: RefCounted) -> void: owner = weakref(ground)
 func reset(_reason := "") -> void:
-	_up_ready = false; _down_ready = false
+	_blocked.clear()
+
+func released(action: String) -> void:
+	# Release and a fresh press can both arrive between physics ticks.
+	_blocked.erase(action)
+
 func inspect() -> Dictionary:
 	var g: RefCounted = owner.get_ref()
 	# Reuse MOVE's immutable DATA lookup, never its current physical water facts.
@@ -32,14 +36,20 @@ func active() -> bool:
 func intent(mode: String, facing: Dictionary, allowed: bool) -> Vector3:
 	var g: RefCounted = owner.get_ref()
 	if _mode != mode:
-		_mode = mode; reset()
-	if not g.input.held("jump"): _up_ready = true
-	if not g.input.held("crouch"): _down_ready = true
+		_mode = mode
+		reset()
+		for action in ["jump","crouch","float_up","float_down"]:
+			if g.input.held(action): _blocked[action] = true
 	if not allowed or g.gait.landing_hold: return Vector3.ZERO
 	var pair: Vector2 = g.input.movement()
-	var vertical := int(_up_ready and g.input.held("jump"))-int(_down_ready and g.input.held("crouch"))
+	var up: bool = g.input.held("jump") and not _blocked.has("jump")
+	var down: bool = g.input.held("crouch") and not _blocked.has("crouch")
 	var value := Vector3(pair.x,0.0,pair.y)
-	if mode == "levitation": value = value.rotated(Vector3.RIGHT,deg_to_rad(float(facing.pitch)))
-	value.y += float(vertical)
+	if mode == "levitation":
+		up = up or (g.input.held("float_up") and not _blocked.has("float_up"))
+		down = down or (g.input.held("float_down") and not _blocked.has("float_down"))
+		# View pitch is positive looking down. Camera forward is local -Z.
+		value = value.rotated(Vector3.RIGHT,deg_to_rad(-float(facing.pitch)))
+	value.y += int(up)-int(down)
 	return value.rotated(Vector3.UP,deg_to_rad(-float(facing.yaw))).limit_length()
 func leave() -> void: _mode = ""; reset()

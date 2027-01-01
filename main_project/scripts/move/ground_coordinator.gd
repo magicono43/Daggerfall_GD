@@ -239,6 +239,8 @@ func _dungeon_actions() -> RefCounted:
 	return loc.scripts if loc != null else null
 
 func edge(value: Dictionary) -> bool:
+	if value.get("kind") == "released": traversal.released(value.get("action",""))
+	if value.get("action") in ["float_up","float_down"] and not scope.is_empty() and core.timed_effects.traversal_for(actor).levitation: return true
 	if value.get("action") in ["jump","crouch","autorun"]:
 		var actions := _dungeon_actions()
 		if actions != null and actions.landing_hold(): return true
@@ -1099,8 +1101,11 @@ func _advance_traversal(delta: float, mode: Dictionary) -> Dictionary:
 	var restrictions: Dictionary = restriction_owner.ground_restrictions(context.duplicate(true))
 	var traits: Dictionary = traits_owner.ground_traits(context.duplicate(true))
 	if not restrictions.get("ok",false) or not traits.get("ok",false): return {"ok":false,"reason":"Required traversal trait/restriction provider unavailable."}
-	var desired := gait.desired_posture(input)
-	var posture: Dictionary = placement.prepare_swim_posture(self,scope,desired,profile.surface) if mode.mode == "swimming" else placement.prepare_ground_posture(self,scope,desired,profile.surface)
+	var posture: Dictionary
+	if mode.mode == "swimming":
+		posture = placement.prepare_swim_posture(self,scope,gait.desired_posture(input),profile.surface)
+	else:
+		posture = placement.prepare_flight_posture(self,scope,profile.surface)
 	if not posture.ok: return posture
 	var selected := gait.resolve(input,capability,_gait_profile,"walk","standing")
 	if not selected.ok: return selected
@@ -1428,6 +1433,7 @@ func retire(session: String) -> void:
 	if session != scope: return
 	measure_source_motion = false; source_costs.clear()
 	climbing.retire()
+	traversal.leave()
 	last.clear()
 	feedback.reset("",-1)
 	mechanisms.detach()
@@ -1470,6 +1476,7 @@ func dispose() -> void:
 	gait.formula = Callable()
 	input.invalidated.disconnect(gait.interrupt)
 	input.invalidated.disconnect(_interrupt_jump)
+	input.invalidated.disconnect(traversal.reset)
 	core.retiring.disconnect(retire)
 	placement.pose_committed.disconnect(_placed)
 	for event: Signal in [committed,failed,landed,feedback_ready,presentation_reset,feedback.cue,feedback.noise_distance]:

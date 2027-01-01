@@ -47,6 +47,17 @@ ground or unsupported falling with zero initial vertical speed and current
 horizontal travel. Native reconstruction preserves a physical support marker and
 does not replay that entry transition.
 
+**2027-01-01 · [Playtest V](evidence/M3-PLAYTEST-02-V-2027-01-01.md).**
+Forward follows the camera's local −Z, with negative X rotation for a
+positive downward view pitch. Add held Jump or Float Up and subtract
+held Crouch or Float Down in world space before limiting length. Each
+side contributes at most once. MOVE blocks each vertical action already
+held at entry until its release. Input invalidation clears logical holds
+and that block. A still-held ordinary direction can resume after a menu.
+The native handoff requires neutral input. Flight and mechanism preparation
+retain the current standing or crouched capsule separately from desired
+land posture. Ground reconciliation checks clearance on exit.
+
 ## Water and breath boundary
 
 `move.traversal:policy/player` supplies the replaceable native swim shape/eye,
