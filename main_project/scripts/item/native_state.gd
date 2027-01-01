@@ -101,7 +101,7 @@ func _definitions(component: Dictionary, possessions: Dictionary) -> Dictionary:
 		if selected.has(key): continue
 		var read: Dictionary = a.definitions.query("item.equipment","profiles",key)
 		if not read.ok: return fail("Missing selected equipment definition: "+key)
-		selected[key] = Hash.digest(read.record.value)
+		selected[key] = Hash.digest_plain(read.record.value)
 		for field in ["condition","protection"]:
 			if read.record.value.has(field): keys.append(read.record.value[field])
 	return {"ok":true,"value":selected}
@@ -139,7 +139,9 @@ func validate(component: Variant, p: Dictionary, records: Dictionary, containers
 			if requester == core.enemies and script != null and script.resource_path == "res://scripts/npc/enemy_construction.gd" and a.equipment.get_script() == preload("res://scripts/item/equipment.gd"):
 				if requester != inspected:
 					inspected = requester
-					npc_methods = requester.get_method_list()
+					# Keep every equipment signature in declaration order.
+					# The binding validator still checks each required hook.
+					npc_methods = requester.get_method_list().filter(func(method: Dictionary): return str(method.name).begins_with("equipment_"))
 				valid = a.equipment._binding_valid(requester,context.equipment,npc_methods)
 			else:
 				valid = a.equipment.binding_valid(requester,context.equipment)

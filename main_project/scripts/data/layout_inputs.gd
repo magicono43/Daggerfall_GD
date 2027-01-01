@@ -545,6 +545,14 @@ func street_headers(registry: RefCounted, p: Dictionary) -> Dictionary:
 	return {"ok":true,"definition":{"building_inputs":headers}}
 
 func decode_block(registry: RefCounted, ref_: String, street := false) -> Dictionary:
+	return _decode_block(registry,ref_,street,null)
+
+## For one synchronous pair of WORLD marker checks. Reopen and verify
+## the winning source each time. Only identical pure decode inputs match.
+func marker_reader() -> Callable:
+	return _decode_block.bind(false,{})
+
+func _decode_block(registry: RefCounted, ref_: String, street: bool, markers: Variant) -> Dictionary:
 	if not _index.get("ok",false) or registry.content_ticket() != _ticket: return F.fail("Published block index required.",ref_)
 	var read := lookup(registry,ref_)
 	if not read.ok: return read
@@ -558,6 +566,27 @@ func decode_block(registry: RefCounted, ref_: String, street := false) -> Dictio
 		if not raw.ok: return raw
 		mapping = _blocks[v.data.mapping]
 		annotation = _context_annotations.get("special_blocks",{}).get(v.data.mapping,{})
+	if markers != null and v.data.mode == "classic-source" and v.data.format == "RDB":
+		var prior: Dictionary = markers.get(ref_,{})
+		markers.erase(ref_)
+		if (not prior.is_empty() and prior.registry == registry and prior.ticket == _ticket
+				and prior.record == read.record and prior.bytes == raw.bytes
+				and prior.mapping == mapping and prior.annotation == annotation):
+			return prior.block
+		var decoded := decode_selected(read,ref_,raw,mapping,annotation,_ticket,false)
+		if not decoded.ok: return decoded
+		# Preserve record order (including non-flats) and every field used
+		# by LOC.guard_matches. No geometry or save verdict survives the call.
+		var records := []
+		for r: Dictionary in decoded.definition.records:
+			var marker := {"id":r.id,"type":r.type}
+			if r.type == "flat":
+				marker.marker_purpose = r.get("marker_purpose")
+				marker.transform = r.get("transform")
+			records.append(marker)
+		var block := {"ok":true,"definition":{"records":records,"environment_observation":{"source_input":v.input}}}
+		markers[ref_] = {"registry":registry,"ticket":_ticket,"record":read.record,"bytes":raw.bytes,"mapping":mapping.duplicate(true),"annotation":annotation.duplicate(true),"block":block}
+		return block.duplicate(true)
 	return decode_selected(read,ref_,raw,mapping,annotation,_ticket,street)
 
 ## No registry, adapter or archive access below this boundary. A private

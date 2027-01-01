@@ -178,3 +178,114 @@ static func custody(h: RefCounted, entries: Dictionary, actor: String) -> void:
 	h.check("wrong treasure context rejected",false,treasure.validate_links(world,items).ok)
 	chest.context = source.id
 	h.check("no retained index after rejection",true,corpses.save_validate_links(p).ok and enemies.save_validate_links(p).ok and treasure.validate_links(world,items).ok)
+	repeated_inputs(h,p)
+
+## Only detached slot data is edited. A successful first validation
+## must never become the verdict for the next owner payload.
+static func repeated_inputs(h: RefCounted, payloads: Dictionary) -> void:
+	var core: RefCounted = h.core
+	var world: Dictionary = payloads["base/world"]
+	marker_inputs(h,world.layout)
+	var validate_world: Callable = core.world.capture_validator()
+	h.check("first source pass",true,validate_world.call(world).ok)
+	var source: Dictionary = world.treasure.values().back()
+	var definition: String = source.definition
+	source.definition = "changed"
+	h.check("second pass checks the saved source","dungeon_treasure_unavailable",validate_world.call(world).get("kind"))
+	source.definition = definition
+	var member: Dictionary = world.population.sources.values().back()
+	definition = member.definition
+	member.definition = "changed"
+	h.check("changed population rejected","dungeon_population_unavailable",core.world.save_validate(world).get("kind"))
+	member.definition = definition
+	h.check("fresh WORLD validation recovers",true,core.world.save_validate(world).ok)
+	var items: Dictionary = payloads["base/item"]
+	var validate_item: Callable = core.items.persistence.validate_payload
+	h.check("first ITEM pass",true,validate_item.call(items).ok)
+	var nested := {"category":"stack","number":"18446744073709551615"}
+	items.references.append([{"inner":[nested]}])
+	h.check("deeply nested excess claim","invalid_identity",validate_item.call(items).get("kind"))
+	items.references.pop_back()
+	for key in ["definition","compatibility","state","provenance","visual"]:
+		h.check("mod data is not a claim "+key,true,core.items.persistence._claims({key:[[nested]]},items.counters))
+	var last: Dictionary = items.possessions.filter(func(r): return r.has("visual")).back()
+	last.visual.record += 1
+	h.check("second pass rechecks appearance","invalid_reference",validate_item.call(items).get("kind"))
+	last.visual.record -= 1
+	h.check("fresh ITEM validation recovers",true,core.items.persistence.validate_payload(items).ok)
+	var actors: Dictionary = payloads["base/character"]
+	var seen := {}
+	var repeated := {}
+	for entry: Dictionary in actors.records.values():
+		if entry.kind != "enemy": continue
+		var record: Dictionary = entry.record
+		var key := str(record.career,"/",record.enemy.assignment.level)
+		if seen.has(key): repeated = record
+		seen[key] = true
+	h.check("repeated enemy level",true,not repeated.is_empty())
+	if repeated.is_empty(): return
+	h.observations.enemy_inputs = [actors.records.size()-1,seen.size()]
+	var owner: RefCounted = core.actors.persistence
+	repeated.skills.destruction += 1
+	h.check("later enemy skill rejected","invalid_character",owner.save_validate(actors).get("kind"))
+	repeated.skills.destruction -= 1
+	var health: int = repeated.enemy.assignment.health.total
+	repeated.enemy.assignment.health.total = 0
+	h.check("later enemy assignment rejected","invalid_character",owner.save_validate(actors).get("kind"))
+	repeated.enemy.assignment.health.total = health
+	h.check("fresh CHAR validation recovers",true,owner.save_validate(actors).ok)
+
+## Copy one published block into a disposable reader. Corrupt only that
+## fixture between reads, never the installation or the live DATA owner.
+class BlockSource:
+	extends RefCounted
+	var raw: Dictionary
+	var reads := 0
+	func read_record(_file: String, _record: Variant) -> Dictionary:
+		reads += 1
+		return raw.duplicate(true)
+
+static func marker_inputs(h: RefCounted, layout: String) -> void:
+	const Layout = preload("res://scripts/data/layout_inputs.gd")
+	var assembly: Node = h.core.placement.assembly
+	var registry: RefCounted = assembly.registry
+	var live: RefCounted = assembly.layouts
+	var input: Dictionary = live.location_inputs(registry,layout)
+	const Hash = preload("res://scripts/data/variant_resolution.gd")
+	var authored := {"z":[{"ß":"quote\"","a":-1.25},false,null],"a":{"東京":1.0,"b":7}}
+	h.check("nested mod definition fingerprint",Hash.digest(authored),Hash.digest_plain(authored))
+	h.check("published layout fingerprint",Hash.digest(input.data),Hash.digest_plain(input.data))
+	var same := true
+	for s: Dictionary in input.data.population.sources:
+		for placement: Dictionary in input.data.placements:
+			if placement.id == s.placement and placement.block == s.guard.block:
+				var pair := [s,placement]
+				same = same and Hash.digest(pair) == Hash.digest_plain(pair)
+	h.check("population definition fingerprints",true,same)
+	var source: Dictionary = input.data.treasure.filter(func(s): return s.enabled).front()
+	var ref_: String = source.guard.block
+	var read := Layout.lookup(registry,ref_)
+	var key: String = read.record.value.data.mapping
+	var fixture := Layout.new()
+	fixture._ticket = registry.content_ticket()
+	fixture._index = {"ok":true}
+	fixture._blocks[key] = live._blocks[key].duplicate(true)
+	var provider := BlockSource.new()
+	provider.raw = live._classic_block(read,ref_)
+	fixture.classic = provider
+	var reader := fixture.marker_reader()
+	var first: Dictionary = reader.call(registry,ref_)
+	h.check("published block marker available",true,first.ok)
+	if not first.ok: return
+	first.definition.records.clear()
+	var second: Dictionary = reader.call(registry,ref_)
+	h.check("marker inputs detached and source reopened",true,second.ok and not second.definition.records.is_empty() and provider.reads==2)
+	reader = fixture.marker_reader()
+	h.check("new marker pass",true,reader.call(registry,ref_).ok)
+	provider.raw.bytes[0] ^= 1
+	h.check("changed source fails before reuse",false,reader.call(registry,ref_).ok)
+	provider.raw.bytes[0] ^= 1
+	h.check("repaired source",true,reader.call(registry,ref_).ok)
+	fixture._blocks[key].records.clear()
+	h.check("changed address mapping rejects",false,reader.call(registry,ref_).ok)
+	h.check("each validation rereads source",6,provider.reads)

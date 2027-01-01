@@ -65,6 +65,18 @@ NPC requester's method declarations may be inspected once per pass.
 Validate every binding and record. Release all such inputs on return,
 including rejection. No reuse between capture forms, restores or jobs.
 
+**[R6, 2026-12-31](evidence/M3-PLAYTEST-02-R6-2026-12-31.md).**
+During one complete CHAR validation, with the stock derivation safeguards
+from [capture](SAVE_CAPTURE_FORMAT_CONTRACT.md), the owner may use the
+detached archetype from the compatibility read against the same published
+registry and ticket. Resolve expected stats and spells per career and
+assigned level. Check each assignment and actor independently, including
+all current formula calls. Discard the inputs on return or failure.
+Preflight reads WORLD sources independently of capture. The stock NPC
+equipment signature scan keeps every equipment method in order and
+still validates every binding. All definition fingerprints retain their
+original sorted JSON representation.
+
 **[R2](evidence/M3-PLAYTEST-02-R2-2026-12-31.md) and
 [R5](evidence/M3-PLAYTEST-02-R5-2026-12-31.md), 2026-12-31.**
 Capture and preflight use the same `generation_bundle.gd` link inputs.

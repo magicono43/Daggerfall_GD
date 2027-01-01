@@ -25,7 +25,7 @@ func validation_current(operation: Dictionary) -> bool:
 	var core: RefCounted = a._core.get_ref()
 	return _validating and not _validation.is_empty() and operation == _validation and a.definitions == _definitions and a.definitions.content_ticket() == operation.content and core.ticket() == _validation_ticket and operation.session == core.snapshot().session
 
-func _compatibility(records: Dictionary) -> Dictionary:
+func _compatibility(records: Dictionary, inputs: Dictionary = {}) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var policies := {}
 	for path in ["policy","activity","recovery","death"]:
@@ -33,17 +33,17 @@ func _compatibility(records: Dictionary) -> Dictionary:
 		for id in ids:
 			var read: Dictionary = a.definitions.query("actor.baseline",path,id)
 			if not read.ok: return read
-			policies[path+"/"+id] = Hash.digest(read.record.value)
+			policies[path+"/"+id] = Hash.digest_plain(read.record.value)
 	var reflexes: Dictionary = a.definitions.query("char.identity","policy","stock")
 	if not reflexes.ok: return reflexes
-	policies["reflexes"] = Hash.digest(reflexes.record.value.reflexes)
+	policies["reflexes"] = Hash.digest_plain(reflexes.record.value.reflexes)
 	# Stock cadence is part of the baseline. Pin custom environmental and
 	# interval semantics so an override cannot silently shift a pending phase.
 	if a._core.get_ref().magic.definitions != null:
 		var config: Dictionary = a.definitions.query("magic.definitions","catalog","career-passives")
 		if not config.ok: return config
 		if not str(config.record.winner.provider).begins_with("@shipped/"):
-			policies["career-passives"] = Hash.digest(config.record.value)
+			policies["career-passives"] = Hash.digest_plain(config.record.value)
 	var careers := {}
 	for entry: Dictionary in records.values():
 		var record: Dictionary = entry.record
@@ -53,7 +53,7 @@ func _compatibility(records: Dictionary) -> Dictionary:
 			if record.get("choices") is Dictionary and record.choices.has("origin"):
 				var policy: Dictionary = a.definitions.query("char.career","policy","stock")
 				if not policy.ok or not record.choices.get("custom_career") is Dictionary: return fail("Missing creation rules.")
-				policies["creation"] = Hash.digest({"rules":policy.record.value,"mappings":reflexes.record.value.mappings,"portraits":reflexes.record.value.portraits})
+				policies["creation"] = Hash.digest_plain({"rules":policy.record.value,"mappings":reflexes.record.value.mappings,"portraits":reflexes.record.value.portraits})
 				if record.career == a.Created.CUSTOM:
 					careers["player/"+record.career] = Hash.digest(record.choices.custom_career)
 					continue
@@ -61,7 +61,9 @@ func _compatibility(records: Dictionary) -> Dictionary:
 		if careers.has(key): continue
 		var read: Dictionary = a.definitions.query("npc.archetypes","catalog",record.career) if entry.kind == "enemy" else a.definitions.query("actor.inputs","catalog",record.career)
 		if not read.ok: return read
-		careers[key] = Hash.digest(read.record.value)
+		careers[key] = Hash.digest_plain(read.record.value)
+		if entry.kind == "enemy" and not inputs.is_empty():
+			inputs.archetypes[record.career] = read
 	return {"ok":true,"value":{"policies":policies,"careers":careers,"rules":a._core.get_ref().formulas.persistence_compatibility(["char."])}}
 
 func save_revision(scope: String) -> String:
@@ -137,7 +139,13 @@ func _stage(payload: Dictionary, player_only := false) -> Dictionary:
 		var entry: Variant = payload.records[id]
 		if not a.Paths.valid_id(id) or not entry is Dictionary or entry.size() != 2 or entry.get("kind") not in ["player","enemy"] or not entry.get("record") is Dictionary or entry.record.get("actor") != id or entry.record.get("session") != Context.SCOPE or entry.record.get("content") != 0 or not entry.record.get("career") is String: return fail("Invalid native actor identity/context.")
 		if (id == payload.player) != (entry.kind == "player"): return fail("Exactly one saved player is required.")
-	var compatible := _compatibility(payload.records)
+	# The published registry returns detached records. Keep only the inputs
+	# for this validation, never an actor's assignment or formula results.
+	var inputs := {}
+	if (not player_only and a.definitions.get_script() == preload("res://scripts/data/definition_registry.gd")
+			and _pure_derivation(a,core,payload.records[payload.player].record)):
+		inputs = {"registry":a.definitions,"ticket":a.definitions.content_ticket(),"archetypes":{},"levels":{}}
+	var compatible := _compatibility(payload.records,inputs)
 	if not compatible.ok: return compatible
 	if payload.compatibility != compatible.value: return fail("Required CHAR definitions or rule providers changed; migration is required.","incompatible_character")
 	var policy: Dictionary = a.definitions.query("actor.baseline","policy","player")
@@ -159,7 +167,7 @@ func _stage(payload: Dictionary, player_only := false) -> Dictionary:
 		var record: Dictionary = Context.rebind(entry.record,Context.SCOPE,scope if not scope.is_empty() else "native-preflight",0,content)
 		a._operation = {"session":scope,"actor":id,"serial":0,"content":content,"core_ticket":_validation_ticket.duplicate(true)}
 		_validation = a._operation.duplicate(true)
-		var checked := _record(record,entry.kind)
+		var checked := _record(record,entry.kind,inputs)
 		if not validation_current(_validation): checked = fail("CHAR validation lost its request/content identity.","stale_character")
 		if not checked.ok:
 			failure = checked
@@ -174,7 +182,7 @@ func _stage(payload: Dictionary, player_only := false) -> Dictionary:
 	_validating = false
 	return {"ok":true,"entries":entries,"policy":policy.record,"content":content} if failure.is_empty() else failure
 
-func _record(record: Dictionary, kind: String) -> Dictionary:
+func _record(record: Dictionary, kind: String, inputs: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var enemy: bool = kind == "enemy"
 	var expected: Array = BASE.duplicate()
@@ -189,7 +197,7 @@ func _record(record: Dictionary, kind: String) -> Dictionary:
 	var career := {}
 	var npc := {}
 	if enemy:
-		var checked := _enemy(record)
+		var checked := _enemy(record,inputs)
 		if not checked.ok: return checked
 		npc = checked
 		career = checked.career
@@ -300,22 +308,28 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if record.current.magicka > capacity: return fail("Saved magicka exceeds the capacity at the saved time and site.")
 	return {"ok":true}
 
-func _enemy(record: Dictionary) -> Dictionary:
+func _enemy(record: Dictionary, inputs: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
-	var read: Dictionary = a.definitions.query("npc.archetypes","catalog",record.career)
+	var reuse: bool = (not inputs.is_empty() and inputs.registry == a.definitions
+		and inputs.ticket == a.definitions.content_ticket() and inputs.archetypes.has(record.career))
+	var read: Dictionary = inputs.archetypes[record.career] if reuse else a.definitions.query("npc.archetypes","catalog",record.career)
 	if not read.ok: return read
 	var v: Dictionary = read.record.value
 	var e: Variant = record.enemy
 	if v.kind != "archetype" or not e is Dictionary or e.size() != 5 or not a.Paths.valid_id(e.get("operation")) or not e.get("assignment") is Dictionary or e.assignment.size() != 2 or not a._number(e.assignment.get("level"),1,4096) or not preload("res://scripts/rule/enemy_health.gd").valid_assignment(e.assignment.get("health"),int(e.assignment.get("level",0)),v.health): return fail("Invalid retained NPC assignment.")
 	var level: int = e.assignment.level
-	var profile: Dictionary = Plain.normalize(v.health.duplicate(true))
-	if profile.mode == "class": profile.level = level
-	var spells: Array = Plain.normalize(preload("res://scripts/data/enemy_archetypes.gd").spells_at(v,level))
-	var attributes := {}; var skills := {}
-	for id in a.Policy.ATTRIBUTES: attributes[id] = int(v.attributes[id])
-	for id in a.Policy.SKILLS: skills[id] = mini(int(v.setup.skill_cap),int(v.setup.skill_per_level)*level+int(v.setup.skill_offset))
-	if not spells.is_empty():
-		for id in ["destruction","restoration","illusion","alteration","thaumaturgy","mysticism"]: skills[id] = int(v.setup.casting_skill)
+	var levels: Dictionary = inputs.levels.get_or_add(record.career,{}) if reuse else {}
+	if not levels.has(level):
+		var expected := {"spells":Plain.normalize(preload("res://scripts/data/enemy_archetypes.gd").spells_at(v,level)),"attributes":{},"skills":{}}
+		for id in a.Policy.ATTRIBUTES: expected.attributes[id] = int(v.attributes[id])
+		var skill := mini(int(v.setup.skill_cap),int(v.setup.skill_per_level)*level+int(v.setup.skill_offset))
+		for id in a.Policy.SKILLS: expected.skills[id] = skill
+		if not expected.spells.is_empty():
+			for id in ["destruction","restoration","illusion","alteration","thaumaturgy","mysticism"]: expected.skills[id] = int(v.setup.casting_skill)
+		levels[level] = expected
+	var spells: Array = levels[level].spells
+	var attributes: Dictionary = levels[level].attributes
+	var skills: Dictionary = levels[level].skills
 	if record.base_health != e.assignment.health.total or record.identity != {"name":record.career,"race":"enemy","gender":"none","portrait":"neutral-capsule"} or record.attributes != attributes or record.skills != skills or record.base_armor != v.base_armor or record.progression != {"actual_level":level,"pending":[]} or record.breath != {"reserve":null,"policy":"unavailable"} or record.choices != {"custom_career":{"traits":[]}} or (not record.required_sources.is_empty() and (not record.has("magic_modifiers") or not record.required_sources is Dictionary or record.required_sources.keys() != ["magic-timed"])) or e.body != v.body or e.spells != spells or e.casting_ready != false: return fail("NPC assignment, definition or retained base facts differ.")
 	return {"ok":true,"career":{"record":read.record,"hp":int(v.health.get("hp_per_level",0)),"multiplier":{"numerator":0,"denominator":1}},"magicka":0 if spells.is_empty() else int(v.setup.magicka_per_level)*level+int(v.setup.magicka_offset)}
 

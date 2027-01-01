@@ -140,6 +140,17 @@ as preflight. Each pass owns its copies. Shared native records are
 recursively read-only. Replacement participants still receive independent
 full copies. Keep whole-snapshot, worker and readback checks unchanged.
 
+**[R6, 2026-12-31](evidence/M3-PLAYTEST-02-R6-2026-12-31.md).**
+For the exact native WORLD collector and M2 layout provider, the owner
+may bind one marker reader for the two synchronous checks. DATA must
+reselect the block, reopen the classic file and verify its identity and
+digest on each read. Only identical registry, content ticket, winner,
+bytes, mapping and annotation allow reuse of a detached classic RDB
+marker projection. Recheck each declaration, role, transform, payload
+guard, appearance and saved source independently. Release on completion
+or rejection. No reuse for another capture, authored blocks, replacement
+validators or preflight. ITEM inputs still end with each individual pass.
+
 CORE checks ready/alive/safe/current state, lifecycle notification/replacement
 exclusion and existing save restrictions, then acquires only `save:capture`'s
 simulation/input token. Concurrent/reentrant capture and session replacement

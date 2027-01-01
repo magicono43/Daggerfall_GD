@@ -527,6 +527,15 @@ func validate_presence(scope: String) -> Dictionary:
 func save_validate(payload: Dictionary) -> Dictionary:
 	return _validate_context(payload,false)
 
+## SAVE holds this reader for the original and normalized payload only.
+func capture_validator() -> Callable:
+	var assembly := _assembly()
+	if (is_instance_valid(assembly) and assembly.layouts != null and assembly.registry != null
+			and assembly.layouts.get_script() == preload("res://scripts/data/m2_layout_inputs.gd")
+			and assembly.registry.get_script() == preload("res://scripts/data/definition_registry.gd")):
+		return _validate_context.bind(false,assembly.layouts.marker_reader())
+	return save_validate
+
 func validate_fresh(payload: Dictionary) -> Dictionary:
 	return _validate_context(payload,true)
 
@@ -600,7 +609,7 @@ func _validate_traversal(payload: Dictionary, dungeon: bool, fresh := false) -> 
 		if not dormant.ok: return dormant
 	return {"ok":true}
 
-func _validate_context(payload: Dictionary, fresh: bool) -> Dictionary:
+func _validate_context(payload: Dictionary, fresh: bool, read_block := Callable()) -> Dictionary:
 	var dungeon: bool = payload.get("area") == {"kind":"dungeon"}
 	var optional := 0
 	for key in ["fixtures","piles","treasure","population","scenario","traversal","dormant","geography","routes","spatial"]:
@@ -682,11 +691,15 @@ func _validate_context(payload: Dictionary, fresh: bool) -> Dictionary:
 	var reading := preload("res://scripts/world/readables.gd").validate(assembly.registry,knowledge)
 	if not reading.ok: return reading
 	var input: Dictionary = assembly.layouts.location_inputs(assembly.registry,payload.layout)
-	if not input.ok or input.data.location != payload.location or Hash.digest(input.data) != payload.definition: return fail("Saved layout/location or resolved input definition changed.")
+	if not input.ok or input.data.location != payload.location or Hash.digest_plain(input.data) != payload.definition: return fail("Saved layout/location or resolved input definition changed.")
 	if not fresh and not visit.unvisited(payload):
 		var population_check: Dictionary = population.validate(payload.get("population",{}),payload)
 		if not population_check.ok: return population_check
-		var source_check: Dictionary = treasure.validate(payload.get("treasure",{}),payload)
+		var source_check: Dictionary
+		if read_block.is_valid() and treasure.get_script() == preload("res://scripts/world/dungeon_treasure.gd"):
+			source_check = treasure._validate(payload.get("treasure",{}),payload,read_block)
+		else:
+			source_check = treasure.validate(payload.get("treasure",{}),payload)
 		if not source_check.ok: return source_check
 	return reading
 

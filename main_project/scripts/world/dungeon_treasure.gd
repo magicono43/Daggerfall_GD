@@ -135,6 +135,9 @@ func visible(id: String) -> bool:
 func appearance(r: Dictionary) -> String: return r.appearance
 func snapshot() -> Dictionary: return records.duplicate(true)
 func validate(value: Variant, world: Dictionary) -> Dictionary:
+	return _validate(value,world,Callable())
+
+func _validate(value: Variant, world: Dictionary, read_block: Callable) -> Dictionary:
 	if not value is Dictionary or value.size() > 1024: return fail("Current dungeon source map required.")
 	var c: RefCounted = core()
 	var a: Node = c.placement.assembly
@@ -149,7 +152,11 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 		# Source interpretation is knowable before destructive native replacement.
 		# Decode each required block once; never build geometry or a catalog graph.
 		if not blocks.has(s.guard.block):
-			var block: Dictionary = a.layouts.decode_block(a.registry,s.guard.block)
+			var block: Dictionary
+			if read_block.is_valid() and read_block.get_object() == a.layouts:
+				block = read_block.call(a.registry,s.guard.block)
+			else:
+				block = a.layouts.decode_block(a.registry,s.guard.block)
 			if not block.ok: return block
 			blocks[s.guard.block] = block
 			var index := {}

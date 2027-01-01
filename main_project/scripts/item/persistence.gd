@@ -278,6 +278,8 @@ func _id(id: Variant, category: String, counters: Dictionary) -> bool:
 func _custody(v: Variant, contexts: Dictionary) -> bool:
 	return v is Dictionary and v.get("owner") is String and v.get("context") is String and contexts.has(v.owner+":"+v.context)
 
+const PROPERTY_FIELDS := ["state","provenance","visual","definition","compatibility"]
+
 func _claims(v: Variant, counters: Dictionary) -> bool:
 	if v is Dictionary:
 		if v.has("category") and v.has("number"):
@@ -285,11 +287,11 @@ func _claims(v: Variant, counters: Dictionary) -> bool:
 		for key in v:
 			# These are definition/property payloads, never persistent-ID claims.
 			# Mod content may legitimately use fields named category and number.
-			if key in ["state","provenance","visual","definition","compatibility"]: continue
-			if not _claims(v[key],counters): return false
+			var child: Variant = v[key]
+			if (child is Dictionary or child is Array) and key not in PROPERTY_FIELDS and not _claims(child,counters): return false
 	elif v is Array:
 		for entry in v:
-			if not _claims(entry,counters): return false
+			if (entry is Dictionary or entry is Array) and not _claims(entry,counters): return false
 	return true
 
 # Private to one validation of the possession array. Share detached, read-only

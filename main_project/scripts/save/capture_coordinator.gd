@@ -585,7 +585,10 @@ func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, reques
 	var validation := contracts(profile,core,clock.payload)
 	for id in records:
 		if records[id].payload == null: continue # Explicit optional omission above.
-		var checked: Variant = validation[id].validate.call(records[id].payload.duplicate(true))
+		var validate: Callable = validation[id].validate
+		if collected.has(id) and id == "base/world" and profile[id].owner == core.world:
+			validate = core.world.capture_validator()
+		var checked: Variant = validate.call(records[id].payload.duplicate(true))
 		if not checked is Dictionary or typeof(checked.get("ok")) != TYPE_BOOL or not checked.ok:
 			# Preserve native checkpoint failure kinds at the original check.
 			if checked is Dictionary and checked.get("ok") == false:
@@ -598,7 +601,7 @@ func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, reques
 		# Plain.decode applies this same projection. Keep JSON encoding/parsing
 		# on the isolated worker rather than repeating it during the capture hold.
 		var canonical: Variant = Plain.normalize(records[id].payload.duplicate(true))
-		var transported: Variant = validation[id].validate.call(canonical)
+		var transported: Variant = validate.call(canonical)
 		if not transported is Dictionary or typeof(transported.get("ok")) != TYPE_BOOL or not transported.ok: return fail("invalid_payload",("Owner rejects its canonical JSON payload: "+id+" "+str(transported.get("reason","") if transported is Dictionary else "")).left(2048))
 	var payloads := {}
 	for id in records:
