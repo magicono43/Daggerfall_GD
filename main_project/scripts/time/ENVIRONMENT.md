@@ -100,6 +100,23 @@ fades out the old density and then fades in the new one. `ambient_scale`
 and `sun_scale` multiply the current daylight and weather energy, default
 1 and supported from 0 to 16.
 
+Outdoor exponential densities are in inverse metres. The shipped
+`exterior-daylight.mist` input of 0.006 selects DFU 1.1.1 calibration
+only while that field still comes from the original shipped definition.
+Sunny and Cloudy use 0.0005, Overcast 0.0008, Rain, Thunder and Snow 0.003,
+and Fog 0.05. An authored daylight `mist` (even 0.006) retains the v1
+multipliers of 1, 1.15, 1.5, 1.9, 2.2, 2.1 and 3.6 respectively.
+An atmosphere's `fog` wins over either default. A custom weather ID uses
+its mapped profile for defaults and its own ID for atmosphere overrides.
+Patching a weather key replaces that key's whole atmosphere. Other keys survive.
+
+Ordinary haze uses the resolved panorama's lower west sample, or the
+procedural horizon on fallback. Positive exponential Fog uses neutral
+gray and includes the sky. Other profiles and depth ranges exclude it.
+Explicit `fog_color` wins in either case. No second sun scattering or
+aerial perspective tint is added. Underwater composition remains local
+to the camera and blends back to current weather.
+
 Blend times use presentation seconds, including zero. A compatible `image`
 or `night_image` names an exact media export, for example
 `{"provider":"coast","key":"panorama"}`. Use a 1024 × 220 full panorama

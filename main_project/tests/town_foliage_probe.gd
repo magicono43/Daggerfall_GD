@@ -5,7 +5,7 @@ const Mods = preload("res://tests/ph_crossing_mods.gd")
 const DOMAIN := "av.world-presentation"
 const PROFILE := "classic-scenery-504-12"
 
-static func install_boards(mods: RefCounted, invalid: bool) -> bool:
+static func install_boards(mods: RefCounted, invalid: bool, lighting := false) -> bool:
 	var folder: String = mods.root.path_join("Mods/Grove")
 	var manifest := {"manifest_version":1,"id":"grove","version":"1.0.0","name":"Grove",
 		"content":["winter.json","camera.json"],"capabilities":["data.world-presentation-v1"]}
@@ -16,6 +16,9 @@ static func install_boards(mods: RefCounted, invalid: bool) -> bool:
 	var patch := {"facing":"camera","size":[6,7]}
 	if not Mods._put(folder.path_join("camera.json"),Mods.envelope(DOMAIN,"catalog","patch",[{"id":PROFILE,"value":patch}])): return false
 	var loose := {"size":[0 if invalid else 12,7]}
+	if lighting:
+		loose.nature_unlit = true
+		if not Mods._put(mods.root.path_join("Overrides/palette.json"),_tint([0.3,1,0.3])): return false
 	if not Mods._put(mods.root.path_join("Overrides/size.json"),Mods.envelope(DOMAIN,"catalog","patch",[{"id":PROFILE,"value":loose}])): return false
 	return Mods._enable(mods,"grove")
 

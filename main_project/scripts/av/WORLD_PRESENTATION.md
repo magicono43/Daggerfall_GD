@@ -113,7 +113,8 @@ the restored location and TIME before exposure.
 billboard resources for one paired exterior. [WORLD](../world/TERRAIN.md)
 owns the body lifetime, vertices, installed contacts and plant addresses.
 Terrain follows the LOC parent exactly once. No AV work authorizes motion.
-The existing daylight profile supplies sun, mist, sky and ground colors.
+The daylight profile supplies sun, mist, sky and ground colors. See
+[weather and mist precedence](../time/ENVIRONMENT.md#art-and-local-sound).
 At a misty mapped horizon, blend the lower sky from the same horizon
 color toward the configured ground at nadir.
 
@@ -172,13 +173,28 @@ first pass. Cull far sectors beyond the maximum plus 120 m. Fog, terrain
 and resident coverage can reduce visibility before these thresholds.
 Seasonal publication keeps transforms and swaps both materials together.
 See the [range comparison](../../../design_docs/development/evidence/M3-TERRAIN-RANGE-2026-12-29.md). Custom
-lists, oversized art, blended or full-camera sprites use separate profile
+lists, oversized art, unlit, blended or full-camera sprites use separate profile
 batches. A single incompatible record can switch the entire bank. In those
 batches, cutouts use the same binary coverage, far depth for holes and
 minimum priority as the near pass. They keep their own texture, facing
 and range without the sector distance split. Blended profiles retain
 ordinary alpha blending. The v1 plant pool retains its 520 m batch range and 18% scale
 for scrub and off-bed anchors. Vegetation stays decorative.
+
+Exterior nature receives current ambient, sun and local light. Stock near,
+far, separate cutouts and placed batches use a horizontal surface for the
+sun and accept local illumination on both faces. This keeps lighting
+independent of a tree's rotation toward the viewer. Independent placed
+sprites and generated blends use Godot's shaded billboard materials.
+Generated art retains the exterior `tint` multiplier. Placed art continues
+to use its own frame colors. Lighting adds no shadow pass.
+
+For deliberately full-bright nature set `"nature_unlit": true` on the
+resolved `billboard` in `av.world-presentation`. This optional boolean
+defaults to false. It affects exterior nature uses only. It leaves fog,
+tint, coverage and the authored shadow choice intact. Like full-camera
+facing it selects the separate profile path for that generated bank.
+Ordinary decorations and indoor placements retain their prior lighting.
 
 **PH scenery submission, 2026-12-12.** Each published AV binding indexes
 independent sprites, full-camera and fixed-Y batches, and loops grouped by

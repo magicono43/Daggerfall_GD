@@ -58,6 +58,19 @@ func inn(h) -> void:
 	logbook.reference = reference
 	await _settled(h,"before")
 	if not h.result().ok: return
+	if mode=="inn-air":
+		await preload("res://tests/exterior_atmosphere_probe.gd").weather(h,self)
+		var bindings := _retiring(h)
+		await h.return_title()
+		await h.frames(5)
+		_retired(h,bindings)
+		return
+	if visual:
+		await preload("res://tests/exterior_atmosphere_probe.gd").inspect(h,self)
+		if not h.result().ok: return
+	if h.rendered and mode in ["inn","inn-visual","inn-loose","inn-invalid"]:
+		await _canopy(h)
+		if not h.result().ok: return
 	if timing and not visual:
 		probe = ExitProbe.new()
 		probe.begin(h,"control",false)
@@ -75,6 +88,23 @@ func inn(h) -> void:
 	await h.return_title()
 	await h.frames(5)
 	_retired(h,old)
+
+func _canopy(h) -> void:
+	var yaw: float = h.shell.view.facing.x
+	var view: Camera3D = h.shell.view_camera
+	var lighting: Node = h.core.provider._lighting
+	var uploads: int = lighting.classic_sky.uploads
+	logbook.canopy = {}
+	for side in ["away","toward"]:
+		await Turn.new()._turn(h,yaw+180 if side=="away" else yaw,0)
+		var block := {"pose":_camera(h),"landscape":_landscape(h)}
+		if visual:
+			await _picture(h,side)
+		else:
+			block.sample = await Sampler.measure(view.get_viewport())
+			h.check(side+" fresh timing",true,block.sample.ok)
+		logbook.canopy[side] = block
+	logbook.sky_upload_delta = lighting.classic_sky.uploads-uploads
 
 func _camera(h) -> Dictionary:
 	var camera: Camera3D = h.shell.view_camera
@@ -258,6 +288,9 @@ func _settled(h, tag: String) -> void:
 	h.check(tag+" winter street",true,r._jobs.size()==9 and _lamps(h)==[37,0 if mode=="inn-day" else 37] and bank.selection.nature==505 and art.selection.nature==505 and c.climate.view.season=="winter")
 	if modded:
 		Grove.street(h,"snapshot-boards-invalid" if mode=="inn-invalid" else "snapshot-boards")
+		var material: ShaderMaterial = bank.trees[12].material
+		h.check(tag+" generated lighting",mode=="inn-loose",material.shader.code.contains("unshaded"))
+		h.check(tag+" generated tint",true,material.get_shader_parameter("tint").is_equal_approx(Color(0.3,1,0.3)))
 		logbook[tag+"_art"] = h.observations.street_art
 	if visual:
 		if tag!="before":
@@ -305,6 +338,7 @@ func _mod_views(h) -> void:
 	camera.make_current()
 	for key in targets:
 		var node: MultiMeshInstance3D = targets[key]
+		h.check(key+" lighting",mode=="inn-loose",node.multimesh.mesh.material.shader.code.contains("unshaded"))
 		var desired := Vector3(6496,155.95,5600) if key=="town" else Vector3(6643.2,157.336,5875.2)
 		var best := Vector3.INF
 		for i in node.multimesh.instance_count:

@@ -50,6 +50,10 @@ func run() -> void:
 	camera.environment = Environment.new()
 	camera.environment.background_mode = Environment.BG_COLOR
 	camera.environment.background_color = Color.RED
+	camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	camera.environment.ambient_light_color = Color.WHITE
+	camera.environment.ambient_light_sky_contribution = 0
+	camera.environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	view.add_child(camera)
 	var trees := {}
 	for record in range(1,32):
@@ -64,8 +68,8 @@ func run() -> void:
 	trees[1].material.set_meta("cutout",pixels)
 	var near := Shader.new()
 	var far := Shader.new()
-	near.code = Foliage.SOURCE
-	far.code = Foliage.DISTANT
+	near.code = Foliage.Cutout.lit(Foliage.SOURCE)
+	far.code = Foliage.Cutout.lit(Foliage.DISTANT)
 	var bank := {"combined":QuadMesh.new(),"distant":ShaderMaterial.new()}
 	Foliage.publish(bank,Foliage.prepare(near,trees,[1,1,1]),far)
 	var grove := Node3D.new()
@@ -87,16 +91,33 @@ func run() -> void:
 	await _sample("later transparent draw behind",Color.BLUE,Color.GREEN)
 	plane.position.z = -2
 	await _sample("later transparent draw in front",Color.BLUE,Color.BLUE)
+	# Use the live translucent water material under neutral diffuse light.
+	var terrain := preload("res://scripts/av/terrain_display.gd").new()
+	terrain.configure(null,{},"winter")
+	plane.material_override = terrain.water
+	plane.position.z = -6
+	var water := Color(0.18,0.37,0.48).srgb_to_linear()
+	await _sample("water behind holes",Color.RED.lerp(water,0.82).linear_to_srgb(),Color.GREEN)
+	plane.position.z = -2
+	await _sample("water before tree",Color.RED.lerp(water,0.82).linear_to_srgb(),Color.GREEN.lerp(water,0.82).linear_to_srgb())
+	plane.material_override = mat
 	plane.hide()
 	grove.position.z = -0.4
 	await _sample("near rejection",Color.RED,Color.RED)
 	grove.position.z = -200
 	await _sample("near range inclusive",Color.RED,Color.GREEN)
+	camera.environment.ambient_light_energy = 0
+	await _sample("dark near",Color.RED,Color.BLACK)
+	camera.environment.ambient_light_energy = 1
 	grove.position.z = -201
 	# Forward+ blends linear light before the viewport's sRGB encoding.
 	var blend := Color(0.5,0.5,0).linear_to_srgb()
 	await _sample("far coverage",blend,blend)
+	camera.environment.ambient_light_energy = 0
+	var dark := Color(0.5,0,0).linear_to_srgb()
+	await _sample("dark far",dark,dark)
 	grove.position.z = -4
+	await _compare(grove,bank.combined.material)
 	# A later, overlapping sector sees the depth only on the solid half.
 	var second := {"combined":QuadMesh.new(),"distant":ShaderMaterial.new()}
 	pixels.fill(Color.BLUE)
@@ -116,6 +137,37 @@ func run() -> void:
 	view.free()
 	quit(1 if failed else 0)
 
+# A uniform environmental gain can follow a blend but cannot respond to a
+# point light within a single crown. Compare with identical texture and depth.
+func _compare(grove: Node3D, lit: ShaderMaterial) -> void:
+	var camera := view.get_camera_3d()
+	var env: Environment = camera.environment
+	var sampler = preload("res://tests/held_view_sampler.gd")
+	var shader := Shader.new()
+	shader.code = Foliage.SOURCE.replace("void fragment()", "uniform float gain; void fragment()").replace("pixel.rgb * tint","pixel.rgb * tint * gain")
+	var shared := Foliage.Cutout.material(shader)
+	for key in ["sheet","sizes","regions","tint"]: shared.set_shader_parameter(key,lit.get_shader_parameter(key))
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(1,0,-3)
+	lamp.omni_range = 3
+	lamp.light_energy = 8
+	view.add_child(lamp)
+	var mesh: QuadMesh = grove.get_child(0).multimesh.mesh
+	for test in [shared,lit]:
+		mesh.material = test
+		var label := "shared" if test==shared else "scene"
+		lamp.visible = false
+		for gain in [1.0,0.25,0.0]:
+			env.ambient_light_energy = gain
+			shared.set_shader_parameter("gain",gain)
+			await _sample(label+" gain "+str(gain),Color.RED,Color(0,gain,0).linear_to_srgb())
+		lamp.visible = true
+		await _sample(label+" lamp",Color.RED,Color.BLACK if test==shared else Color.GREEN)
+		var timing: Dictionary = await sampler.measure(view)
+		print(label," valid ",timing.ok," gpu ",timing.get("gpu")," cpu ",timing.get("cpu")," calls ",timing.get("visible_calls"))
+	lamp.free()
+	env.ambient_light_energy = 1
+
 func _separate(plane: MeshInstance3D) -> bool:
 	var art := Art.new()
 	art.pixels = Image.create_empty(2,1,false,Image.FORMAT_RGBA8)
@@ -133,6 +185,9 @@ func _separate(plane: MeshInstance3D) -> bool:
 		var plants := display.decorate(Cell.new(),Vector3(0,0,-4),bank)
 		view.add_child(plants)
 		await _sample("fallback "+facing,Color.BLUE,Color.GREEN)
+		camera.environment.ambient_light_energy = 0
+		await _sample("dark fallback "+facing,Color.BLUE,Color.BLACK)
+		camera.environment.ambient_light_energy = 1
 		plane.hide()
 		camera.rotation.x = -PI/3
 		camera.position = Vector3(0,0,-4)+camera.basis.z*4
@@ -156,6 +211,10 @@ func _separate(plane: MeshInstance3D) -> bool:
 	view.add_child(patch)
 	var cyan := Color(0,0.5,0.5).linear_to_srgb()
 	await _sample("blended profile",cyan,cyan)
+	camera.environment.ambient_light_energy = 0
+	var dim := Color(0,0,0.5).linear_to_srgb()
+	await _sample("dark blended profile",dim,dim)
+	camera.environment.ambient_light_energy = 1
 	patch.free()
 	art.value.alpha = "cutout"
 	var boards := preload("res://scripts/av/world_billboards.gd").new()
@@ -181,6 +240,7 @@ func _separate(plane: MeshInstance3D) -> bool:
 			if pair[0].get_shader_parameter("frames")==pair[1].get_shader_parameter("frames"): return false
 			variants.append(pair[0].shader)
 	art.value.shadows = false
+	boards._profiles.tree.lit = true
 	var instances := {"plant":{"profile":"tree","anchor":Vector3(0,0,-4),"visible":true}}
 	var overlap := display.decorate(Cell.new(),Vector3(0,0,-3),{"combined":QuadMesh.new(),"trees":{12:tinted.mesh}})
 	view.add_child(overlap)
@@ -189,11 +249,15 @@ func _separate(plane: MeshInstance3D) -> bool:
 		var built := boards.build(instances,boards._profiles,false,{"filter":filter})
 		if not built.ok or not built.batches.has("tree"): return false
 		var material: ShaderMaterial = built.batches.tree.node.multimesh.mesh.material
+		if variants.has(material.shader): return false
 		if material.render_priority!=Material.RENDER_PRIORITY_MIN or material.shader.code.contains("discard"): return false
 		boards.add_child(built.root)
 		boards.elapsed = 0.0
 		boards._publish(built,false)
 		await _sample("batch "+filter,Color.BLUE,Color.GREEN)
+		camera.environment.ambient_light_energy = 0
+		await _sample("dark batch "+filter,Color.BLUE,Color.BLACK)
+		camera.environment.ambient_light_energy = 1
 		plane.position.z = -2
 		await _sample("transparent foreground "+filter,Color.BLUE,Color.BLUE)
 		plane.position.z = -6
@@ -232,5 +296,18 @@ func _separate(plane: MeshInstance3D) -> bool:
 			if instance.sprite.alpha_cut!=cut: return false
 		if mode=="blend": await _sample("independent blend",cyan,cyan)
 		else: await _sample(mode+" cutout",Color.BLUE,Color.GREEN)
+		camera.environment.ambient_light_energy = 0
+		if mode=="blend": await _sample("dark independent blend",dim,dim)
+		else: await _sample("dark "+mode,Color.BLUE,Color.BLACK)
+		camera.environment.ambient_light_energy = 1
+	# Same art outside the exterior nature binding stays unlit.
+	camera.environment.ambient_light_energy = 0
+	boards._profiles.tree.erase("lit")
+	art.value.alpha = "cutout"
+	var decoration := boards.build(instances,boards._profiles,false,{"filter":"nearest"})
+	if not decoration.ok: return false
+	boards.add_child(decoration.root)
+	boards._publish(decoration,false)
+	await _sample("unrelated decoration",Color.BLUE,Color.GREEN)
 	boards.free()
 	return true

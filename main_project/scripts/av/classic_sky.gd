@@ -133,7 +133,9 @@ func _init(classic: RefCounted, exports: RefCounted = null, window := false, fra
 		pane = pane.replace("render_mode disable_fog;","render_mode unshaded, fog_disabled, cull_disabled;")
 		pane = pane.replace("void sky() {","void fragment() { vec3 ray = -(mat3(INV_VIEW_MATRIX)*VIEW);")
 		shader.code = pane.replace("EYEDIR","ray").replace("COLOR = incoming;",PANE_FINISH if framed else "ALBEDO = incoming;")
-	else: shader.code = SHADER
+	# Outdoor sky participation is controlled by Environment.fog_sky_affect.
+	# Window and intermediate blend shaders still bypass outdoor fog.
+	else: shader.code = SHADER.replace("render_mode disable_fog;","")
 	material.shader = shader
 
 func _bind(frame: Dictionary, old: bool) -> void:

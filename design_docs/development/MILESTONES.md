@@ -648,7 +648,9 @@ The user confirmed [AB · Use Magic Item window](evidence/M3-PLAYTEST-02-AB-2027
 complete through `195a19c5` on January 1, 2027 EST.
 The user confirmed [AC · Swing and miss audio](evidence/M3-PLAYTEST-02-AC-2027-01-01.md#user-acceptance)
 complete through `6bed5b6d` on January 1, 2027 EST.
-[AD · Exterior music and loop timing](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#ad-exterior-music-and-loop-timing) is next for reports 28a and 28b.
+The user confirmed [AD · Exterior music and loop timing](evidence/M3-PLAYTEST-02-AD-2027-01-01.md#user-acceptance)
+complete through `61b2db76` on January 1, 2027 EST.
+[AE · Outdoor fog and nighttime trees](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#ae-outdoor-fog-and-nighttime-trees) awaits [player review](evidence/M3-PLAYTEST-02-AE-2027-01-01.md) for reports 29 and 33.
 The user deferred the cure availability check (25e) to M4.
 Paid temple treatment and room rentals stay in M4. This list does not change milestone gates.
 

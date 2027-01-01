@@ -2,6 +2,7 @@ extends "res://scripts/av/precipitation.gd"
 ## TIME supplies a committed outdoor target. No RNG, saved nodes or gameplay
 ## exposure in the renderer. A covered landing always snaps to its target.
 var _profile: Dictionary
+var _stock_mist := false
 var _sun: DirectionalLight3D
 var _sky: ProceduralSkyMaterial
 var classic_sky: RefCounted
@@ -19,6 +20,10 @@ func prepare(registry: RefCounted, landscape := false) -> Dictionary:
 	var selected: Dictionary = registry.query(Data.DOMAIN,"catalog","exterior-daylight")
 	if not selected.ok: return {"ok":false,"reason":"Missing exterior daylight presentation."}
 	var profile: Dictionary = selected.record.value
+	# Match the shipped input only. A mod patch to a different daylight
+	# property must neither undo calibration nor replace an authored mist.
+	var mist_source: Dictionary = selected.record.fields.mist
+	_stock_mist = str(mist_source.provider).begins_with("@shipped/") and profile.mist==0.006
 	var material := ProceduralSkyMaterial.new()
 	material.sky_top_color = _rgb(profile.sky)
 	material.sky_horizon_color = _rgb(profile.horizon)
@@ -42,9 +47,11 @@ func prepare(registry: RefCounted, landscape := false) -> Dictionary:
 	environment.ambient_light_color = _rgb(profile.ambient)
 	environment.ambient_light_energy = profile.ambient_energy
 	environment.fog_enabled = profile.mist > 0
-	environment.fog_density = profile.mist
+	environment.fog_density = DENSITY.Sunny if _stock_mist else profile.mist
 	environment.fog_light_color = _rgb(profile.horizon)
 	environment.fog_sky_affect = 0
+	environment.fog_sun_scatter = 0
+	environment.fog_aerial_perspective = 0
 	var atmosphere := WorldEnvironment.new()
 	atmosphere.environment = environment
 	add_child(atmosphere)
@@ -62,6 +69,10 @@ func prepare(registry: RefCounted, landscape := false) -> Dictionary:
 	prepare_precipitation()
 	return {"ok":true}
 
+# DFU 1.1.1 DaggerfallUnityGame.unity, WeatherManager. Inverse metres.
+const DENSITY := {"Sunny":0.0005,"Cloudy":0.0005,"Overcast":0.0008,
+	"Fog":0.05,"Rain":0.003,"Snow":0.003,"Thunder":0.003}
+# Brightness and the original weather multipliers for authored daylight mist.
 const WEATHER := {"Sunny":[1.0,1.0],"Cloudy":[0.81,1.15],"Overcast":[0.61,1.5],
 	"Fog":[0.63,3.6],"Rain":[0.55,1.9],"Snow":[0.79,2.1],"Thunder":[0.39,2.2]}
 
@@ -96,8 +107,12 @@ func apply(state: Dictionary, covered: bool) -> void:
 		_channel(_sky,"ground_horizon_color",horizon*brightness,seconds)
 		_channel(_sky,"ground_bottom_color",_rgb(_profile.ground)*brightness,seconds)
 	_channel(_environment,"ambient_light_energy",_profile.ambient_energy*brightness*settings.get("ambient_scale",1.0),seconds)
+	var density: float = DENSITY[effect] if _stock_mist else _profile.mist*clouds[1]
+	var heavy: bool = effect=="Fog" and not settings.has("fog_range") and settings.get("fog",density)>0
+	if heavy: fog_color = Color(0.5,0.5,0.5)
 	_channel(_environment,"fog_light_color",_rgb(settings.fog_color) if settings.has("fog_color") else fog_color,seconds)
-	_fog(settings,_profile.mist*clouds[1],seconds)
+	_channel(_environment,"fog_sky_affect",float(heavy),seconds)
+	_fog(settings,density,seconds)
 	_channel(_sun,"light_energy",_profile.sun_energy*day*clouds[0]*settings.get("sun_scale",1.0),seconds)
 	_channel(_sun,"rotation_degrees",Vector3(_profile.sun_degrees[0]*day,_profile.sun_degrees[1]+(arc-0.5)*160.0,0),seconds)
 
@@ -157,3 +172,6 @@ func _set_mode(distances: Array) -> void:
 		_environment.fog_mode = Environment.FOG_MODE_DEPTH
 		_environment.fog_depth_begin = distances[0]
 		_environment.fog_depth_end = distances[1]
+	# Godot resets density to 1 (depth) or 0.01 (exponential) on mode
+	# changes. Start the incoming tween at zero. Snaps set their amount next.
+	_environment.fog_density = 0

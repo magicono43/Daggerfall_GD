@@ -8,6 +8,19 @@ const SINGLE_SIDED := """shader_type spatial;
 render_mode unshaded, depth_draw_always;
 """
 
+# Treat foliage as a crown, not a rotating sheet of paper. Sample sunlight
+# on a horizontal surface and let local lights reach both sides of leaves.
+# Godot supplies ambient, attenuation, fog and the current view's light list.
+const NATURE_LIGHT := """
+void light() {
+	float incidence = LIGHT_IS_DIRECTIONAL ? max(dot(VIEW_MATRIX[1].xyz, LIGHT), 0.0) : 1.0;
+	DIFFUSE_LIGHT += LIGHT_COLOR * (ATTENUATION * incidence / PI);
+}
+"""
+
+static func lit(source: String) -> String:
+	return source.replace("unshaded", "specular_disabled") + NATURE_LIGHT
+
 # Avoid the discard/scissor depth path implicated in Intel D3D12 hangs.
 # Holes preserve the background with zero alpha and reverse-Z far depth.
 const COVERAGE := """

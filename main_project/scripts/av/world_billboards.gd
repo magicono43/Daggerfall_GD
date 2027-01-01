@@ -101,6 +101,7 @@ func prepare(placements: Array, expected: Dictionary, nature := {}) -> Dictionar
 				extent = extent.max(decoded.image.get_size())
 			if extent.x*extent.y*images.size()*4 > 64*1024*1024: return {"ok":false,"kind":"billboard_texture_capacity"}
 			profiles[placement.profile] = {"value":profile.value,"images":images,"extent":extent,"provenance":receipts}
+			profiles[placement.profile].lit = nature.has(placement.profile) and not profile.value.get("nature_unlit",false)
 		instances[placement.id] = {"profile":placement.profile,"anchor":placement.anchor,"frame":0,"visible":true}
 	if expected != token(): return {"ok":false,"kind":"stale_presentation"}
 	_prepared = {"token":expected.duplicate(true),"instances":instances,"profiles":profiles}
@@ -140,28 +141,30 @@ func _publish(candidate: Dictionary, replacing_view: bool) -> void:
 	_root.visible = true
 	if is_instance_valid(old): old.free()
 
-# Main-thread batches share only immutable shader code. The four filter/shadow
+# Main-thread batches share only immutable shader code. Filter/shadow/lighting
 # combinations do not depend on a profile, preset ID, content epoch or texture.
 # Materials own the shader lifetime, including across a staged replacement.
 static var _batch_shaders := {}
 
-static func _batch_shader(nearest: bool, shadows: bool) -> Shader:
-	var variant := int(nearest) + 2 * int(shadows)
+static func _batch_shader(nearest: bool, shadows: bool, lit := false) -> Shader:
+	var variant := int(nearest) + 2 * int(shadows) + 4 * int(lit)
 	if _batch_shaders.has(variant):
 		var existing: Shader = _batch_shaders[variant].get_ref()
 		if existing != null: return existing
 	var filtering := "filter_nearest" if nearest else "filter_linear_mipmap_anisotropic"
-	var shader := Shader.new()
+	var source: String
 	if shadows:
 		# Keep the opaque cutout path for profiles that cast silhouette shadows.
-		shader.code = "shader_type spatial; render_mode unshaded, cull_disabled;" + BATCH % [filtering,"if (pixel.a < 0.5) { discard; }"]
+		source = "shader_type spatial; render_mode unshaded, cull_disabled;" + BATCH % [filtering,"if (pixel.a < 0.5) { discard; }"]
 	else:
-		shader.code = Cutout.DOUBLE_SIDED + BATCH % [filtering,Cutout.COVERAGE]
+		source = Cutout.DOUBLE_SIDED + BATCH % [filtering,Cutout.COVERAGE]
+	var shader := Shader.new()
+	shader.code = Cutout.lit(source) if lit else source
 	_batch_shaders[variant] = weakref(shader)
 	return shader
 
-static func _batch_material(texture: Texture2DArray, nearest: bool, shadows: bool) -> ShaderMaterial:
-	var shader := _batch_shader(nearest,shadows)
+static func _batch_material(texture: Texture2DArray, nearest: bool, shadows: bool, lit := false) -> ShaderMaterial:
+	var shader := _batch_shader(nearest,shadows,lit)
 	var material := ShaderMaterial.new() if shadows else Cutout.material(shader)
 	if shadows: material.shader = shader
 	material.set_shader_parameter("frames",texture)
@@ -188,7 +191,7 @@ func build(instances: Dictionary, profiles: Dictionary, force_independent: bool,
 			var sprite := Sprite3D.new()
 			sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y if value.facing == "fixed-y" else BaseMaterial3D.BILLBOARD_ENABLED
 			sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD if value.alpha == "cutout" else SpriteBase3D.ALPHA_CUT_DISABLED
-			sprite.alpha_scissor_threshold = 0.5; sprite.shaded = false; sprite.double_sided = true
+			sprite.alpha_scissor_threshold = 0.5; sprite.shaded = profile.get("lit",false); sprite.double_sided = true
 			sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if value.shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST if preset.value.filter == "nearest" else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 			var textures: Array = []
@@ -208,7 +211,7 @@ func build(instances: Dictionary, profiles: Dictionary, force_independent: bool,
 					images.append(pixels)
 				var texture := Texture2DArray.new()
 				if texture.create_from_images(images) != OK: root.free(); return {"ok":false,"kind":"billboard_texture_unavailable"}
-				var material := _batch_material(texture,preset.value.filter=="nearest",value.shadows)
+				var material := _batch_material(texture,preset.value.filter=="nearest",value.shadows,profile.get("lit",false))
 				var mesh := QuadMesh.new(); mesh.size = Vector2(value.size[0],value.size[1]); mesh.center_offset = Vector3((0.5-value.pivot[0])*value.size[0],(value.pivot[1]-0.5)*value.size[1],0)
 				mesh.material = material
 				var multi := MultiMesh.new(); multi.transform_format = MultiMesh.TRANSFORM_3D; multi.use_custom_data = true; multi.mesh = mesh

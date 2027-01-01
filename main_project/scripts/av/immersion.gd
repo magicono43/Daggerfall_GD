@@ -83,7 +83,7 @@ func _compose() -> void:
 			density /= maxf(1.0,_base.fog_depth_end)
 	_overlay.fog_density = lerpf(density,_profile.get("fog",0.25),_blend)
 	_overlay.fog_light_color = _base.fog_light_color.lerp(Color(tint[0],tint[1],tint[2]),_blend)
-	_overlay.fog_sky_affect = _blend
+	_overlay.fog_sky_affect = lerpf(_base.fog_sky_affect,1.0,_blend)
 	_overlay.ambient_light_energy = _base.ambient_light_energy*lerpf(1.0,_profile.get("attenuation",0.55),_blend)
 
 func _exit_tree() -> void:

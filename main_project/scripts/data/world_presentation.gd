@@ -87,7 +87,11 @@ func validate_record(_id: String, v: Dictionary) -> String:
 				for key in rule.when:
 					if key not in ["climate","season","daylight","fog","space"] or not rule.when[key] is String or rule.when[key].is_empty() or rule.when[key].length() > 80: return "Only committed named context selectors supported."
 		"billboard":
-			if not E.keys(v,["schema","kind","frames","durations","static_frame","phase","group","size","pivot","alpha","facing","independent","shadows","provenance"]) or not v.frames is Array or v.frames.is_empty() or v.frames.size() > 256 or not v.durations is Array or v.durations.size() != v.frames.size(): return "Complete bounded frame sequence and durations required."
+			var fields := ["schema","kind","frames","durations","static_frame","phase","group","size","pivot","alpha","facing","independent","shadows","provenance"]
+			if v.has("nature_unlit"):
+				if not v.nature_unlit is bool: return "Expected a boolean nature_unlit switch."
+				fields.append("nature_unlit")
+			if not E.keys(v,fields) or not v.frames is Array or v.frames.is_empty() or v.frames.size() > 256 or not v.durations is Array or v.durations.size() != v.frames.size(): return "Complete bounded frame sequence and durations required."
 			for frame in v.frames:
 				if not asset(frame,false): return "Exact image export or explicit classic frame required."
 			for duration in v.durations:

@@ -97,6 +97,10 @@ static func vectors(h) -> void:
 	h.check("malformed season map",false,Art.validate("test",records["exterior-ocean"].value.merged({"nature":{"fall":400}},true)).is_empty())
 	h.check("malformed exact selector",false,registry.point_query(Data.DOMAIN,{"op":"nature","archive":505}).ok)
 	h.check("invalid selected media",false,av.image({"kind":"media","provider":"absent","key":"absent"}).ok)
+	var tree: Dictionary = registry.query(Data.DOMAIN,"catalog","classic-scenery-504-12").record.value
+	var validator := Data.new()
+	h.check("unlit nature allowed","",validator.validate_record("tree",tree.merged({"nature_unlit":true},true)))
+	h.check("unlit requires boolean",false,validator.validate_record("tree",tree.merged({"nature_unlit":1},true)).is_empty())
 	_banks(h,av)
 
 static func _banks(h, av: RefCounted) -> void:

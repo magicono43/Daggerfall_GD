@@ -120,6 +120,7 @@ static func run(h) -> void:
 			{"intervals":{"Coast":{"Drizzle":[1,0.5]}}},{"intervals":{"Coast":{"Drizzle":[0.0000001,1]}}},
 			{"schedules":{"default":[15,8,17,8]}},{"atmosphere":{"Rain":{"curve":0}}},
 			{"atmosphere":{"Rain":{"frames":[0,1]}}},{"atmosphere":{"Rain":{"fog_range":[50,10]}}},
+			{"atmosphere":{"Rain":{"fog":1.1}}},{"atmosphere":{"Rain":{"ambient_scale":-1}}},
 			{"atmosphere":{"Rain":{"sun_scale":-1}}},{"atmosphere":{"Rain":{"fog_color":[0,2,0]}}},
 			{"layers":{"bad":{"weather":"Missing","sounds":[1]}}},{"layers":{"bad":{"sounds":[389],"wait":[0,4]}}}]:
 		h.check("reject "+str(fault),false,Policy.validate(Policy.merge(patch,fault)).is_empty())

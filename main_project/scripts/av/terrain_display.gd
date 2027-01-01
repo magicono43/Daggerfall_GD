@@ -87,7 +87,7 @@ const NAMES := ["bed","shore","meadow","stone"]
 var water := StandardMaterial3D.new()
 const Foliage = preload("res://scripts/av/terrain_foliage.gd")
 var _foliage := Shader.new()
-var _profile_cutout: Shader
+var _profile_cutouts := {}
 var _distant := Shader.new()
 var _shader := Shader.new()
 var _av: RefCounted
@@ -108,8 +108,8 @@ func configure(av: RefCounted, options: Dictionary, season: String) -> void:
 	_options = options
 	_season = season
 	_shader.code = GROUND
-	_foliage.code = Foliage.SOURCE
-	_distant.code = Foliage.DISTANT
+	_foliage.code = Foliage.Cutout.lit(Foliage.SOURCE)
+	_distant.code = Foliage.Cutout.lit(Foliage.DISTANT)
 	water.albedo_color = Color(0.18,0.37,0.48,0.82)
 	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	water.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -356,15 +356,17 @@ func _tree(selected: Dictionary, record: int) -> Dictionary:
 	mesh.center_offset = Vector3((0.5-v.pivot[0])*mesh.size.x,(v.pivot[1]-0.5)*mesh.size.y,0)
 	var texture := ImageTexture.create_from_image(result.image)
 	var tint := Color(selected.tint[0],selected.tint[1],selected.tint[2])
+	var lit: bool = not v.get("nature_unlit",false)
 	if v.alpha=="cutout":
-		if _profile_cutout==null:
-			_profile_cutout = Shader.new()
-			_profile_cutout.code = Foliage.PROFILE
-		var material := Foliage.Cutout.material(_profile_cutout)
+		if not _profile_cutouts.has(lit):
+			var shader := Shader.new()
+			shader.code = Foliage.Cutout.lit(Foliage.PROFILE) if lit else Foliage.PROFILE
+			_profile_cutouts[lit] = shader
+		var material := Foliage.Cutout.material(_profile_cutouts[lit])
 		material.set_shader_parameter("plant",texture)
 		material.set_shader_parameter("tint",tint)
 		material.set_shader_parameter("fixed_y",v.facing=="fixed-y")
-		if v.facing=="fixed-y": material.set_meta("cutout",result.image)
+		if lit and v.facing=="fixed-y": material.set_meta("cutout",result.image)
 		mesh.material = material
 	else:
 		var material := StandardMaterial3D.new()
@@ -373,7 +375,8 @@ func _tree(selected: Dictionary, record: int) -> Dictionary:
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		material.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y if v.facing=="fixed-y" else BaseMaterial3D.BILLBOARD_ENABLED
 		material.billboard_keep_scale = true
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		if not lit: material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		mesh.material = material
 	_meshes[id] = {"size":mesh.size,"offset":mesh.center_offset,"material":weakref(mesh.material)}
