@@ -16,6 +16,33 @@ var start: Vector2
 var moved := false
 var identify := Vector2.INF
 var visible_flash := false
+var region_mask: Texture2D
+var _mask_sheet := -1
+var _pin_texture: Texture2D
+var _offset := Vector2.ONE
+
+func fit_edges(scale_factor: Vector2) -> void:
+	var offset := Vector2.ONE/scale_factor
+	if offset==_offset: return
+	_offset = offset
+	if not dots.is_empty(): queue_redraw()
+
+func player_mask(sheet: int) -> bool:
+	if sheet==_mask_sheet: return region_mask!=null
+	_mask_sheet = sheet
+	region_mask = null
+	if sheet<0 or not view.by_sheet.has(sheet): return false
+	var picker: PackedByteArray = view.planes.picker
+	var first := 12*320
+	var end := first+320*160
+	var index := picker.find(128+sheet,first)
+	if index<0 or index>=end: return false
+	var image := Image.create(320,160,false,Image.FORMAT_RGBA8)
+	while index>=0 and index<end:
+		image.set_pixel(index%320,(index-first)/320,Color.WHITE)
+		index = picker.find(128+sheet,index+1)
+	region_mask = ImageTexture.create_from_image(image)
+	return true
 
 func setup(owner_view: Control) -> void:
 	view = owner_view
@@ -88,13 +115,34 @@ func magnify(factor: float, at := Vector2.INF) -> void:
 
 func project_pins() -> void:
 	dots.clear()
+	_pin_texture = null
 	for row: Dictionary in view.pins:
 		var point := Sheets.project(view.sheet,view.page,Vector2(row.pixel))
 		if not Rect2(Vector2.ZERO,size).has_point(point): continue
 		if not dots.has(point): dots[point] = []
 		dots[point].append(row)
+	# A single palette raster serves all five passes at any zoom. Rebuild only
+	# for a changed sheet or disclosure, never during pan or identification.
+	if view.settings.symbols.pin=="square" and not dots.is_empty() and not is_instance_valid(view.custom):
+		var image := Image.create(320,160,false,Image.FORMAT_RGBA8)
+		for point: Vector2 in dots:
+			image.set_pixel(int(point.x),int(point.y),_pin_color(point))
+		_pin_texture = ImageTexture.create_from_image(image)
 	queue_redraw()
 	overlay.queue_redraw()
+
+func _pin_color(point: Vector2) -> Color:
+	var type: int = dots[point][0].type
+	if view.pin_override or type<0 or type>=Sheets.PIN_COLORS or type==13: return Color(view.settings.colors.pin)
+	return view.planes.colors[type]
+
+func _pins(offset: Vector2, edge: bool) -> void:
+	var tint := Color8(0,0,0,128) if edge else Color.WHITE
+	if _pin_texture!=null:
+		draw_texture(_pin_texture,offset,tint)
+	else:
+		for point: Vector2 in dots:
+			_symbol(self,point+Vector2(0.5,0.5)+offset,view.settings.symbols.pin,tint if edge else _pin_color(point),1.5)
 
 func _draw() -> void:
 	if not is_instance_valid(view) or view.layer.is_empty() or is_instance_valid(view.custom): return
@@ -103,13 +151,11 @@ func _draw() -> void:
 	elif view.sheet_image!=null:
 		draw_set_transform_matrix(matrix)
 		draw_texture_rect(view.sheet_image,Rect2(Vector2.ZERO,size),false)
-		for point: Vector2 in dots:
-			var type: int = dots[point][0].type
-			var color: Color = view.planes.colors[type] if type>=0 and type<view.planes.colors.size() else Color(view.settings.colors.pin)
-			if view.pin_override or type==13: color = Color(view.settings.colors.pin)
-			_symbol(self,point+Vector2(0.5,0.5),view.settings.symbols.pin,color,0.5 if view.settings.symbols.pin=="square" else 1.5)
+		if view.settings.outlines:
+			for direction: Vector2 in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
+				_pins(direction*_offset/zoom,true)
+		_pins(Vector2.ZERO,false)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
-		if zoom==1 and view.art.has("border"): draw_texture_rect(view.art.border,Rect2(Vector2.ZERO,size),false)
 
 func _symbol(canvas: Control, p: Vector2, shape: String, color: Color, radius: float) -> void:
 	match shape:
@@ -154,11 +200,16 @@ func paint() -> void:
 	if not is_instance_valid(view) or view.layer.is_empty() or is_instance_valid(view.custom): return
 	var colors: Dictionary = view.settings.colors
 	if not view.local:
+		var color := Color(colors.identify)
+		if view.destinations.region.is_empty():
+			if visible_flash and region_mask!=null: overlay.draw_texture(region_mask,Vector2.ZERO,color)
+			return
 		if visible_flash and identify.is_finite():
-			var p := matrix*(identify+Vector2(0.5,0.5))
-			var color := Color(colors.selected)
-			overlay.draw_line(Vector2(0,p.y),Vector2(size.x,p.y),color,1.0)
-			overlay.draw_line(Vector2(p.x,0),Vector2(p.x,size.y),color,1.0)
+			var p := matrix*identify
+			overlay.draw_rect(Rect2(0,p.y,size.x,zoom),color)
+			overlay.draw_rect(Rect2(p.x,0,zoom,size.y),color)
+		if zoom==1 and view.sheet_image!=null:
+			overlay.draw_texture_rect(view.art.border,Rect2(Vector2.ZERO,size),false)
 		return
 	if view.model.is_empty(): return
 	_labels()
@@ -207,11 +258,14 @@ func pointer(event: InputEvent) -> void:
 		elif not view.local and event.shift_pressed and zoom>1:
 			center = event.position
 			update_transform()
+			view.hover_point(event.position,hit(event.position))
 		else: view.hover_point(event.position,hit(event.position))
 	elif event is InputEventMouseButton:
 		if event.pressed:
 			grab_focus()
-			if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			if not view.local and event.button_index==MOUSE_BUTTON_MIDDLE:
+				view.command("inspect" if event.shift_pressed else "recenter")
+			elif event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 				magnify(1.25 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 0.8,event.position)
 			elif event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
 				drag = event.button_index
@@ -222,5 +276,12 @@ func pointer(event: InputEvent) -> void:
 			if moved or not view.refresh(): return
 			if event.button_index==MOUSE_BUTTON_RIGHT:
 				if view.local: view.command("recenter")
-				else: magnify(0.5 if zoom>1 else 2.0,event.position)
+				elif not view.destinations.region.is_empty():
+					if zoom>1: recenter()
+					else:
+						center = event.position.floor()
+						zoom = 2.0
+						update_transform()
+					view.hover_point(event.position,hit(event.position))
+			elif event.button_index==MOUSE_BUTTON_LEFT and view.finish_find(): return
 			else: view.pick_point(event.position,hit(event.position))

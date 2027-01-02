@@ -46,6 +46,7 @@ func _find(h) -> bool:
 		if not h.result().ok: return false
 		v.dialog.entries[index].grab_focus()
 		await map.press(h,KEY_ENTER)
+	if not await map.accept_target(h): return false
 	var plan: Dictionary = w.crossing.travel_plan(SITE_ID,[PIXEL.x,PIXEL.y])
 	var q: Dictionary = v.dialog.token
 	h.observations.selection = [v.dialog.kind,q,plan,w.discovery.site(w._scope,SITE_ID),h.core.calendar.query()]

@@ -12,6 +12,13 @@ static func run(h, registry: RefCounted) -> void:
 	for value in [true,false,1,0,"false",null,{}]:
 		var candidate := stock.merged({"places":{"allow_indoor_browsing":value}},true)
 		h.check("strict indoor setting "+str(value),value is bool,validator.validate_record("default",candidate)=="")
+	for flag in ["region_first","extra_controls","pointer_borders","outlines"]:
+		for value in [true,false,"true",0,null]:
+			h.check("strict "+flag+" "+str(value),value is bool,profile.validate({flag:value})=="")
+	for value in [100,5000,99,5001,100.5,"500",false]:
+		h.check("interval "+str(value),value is int and value in [100,5000],profile.validate({"identify_ms":value})=="")
+	for value in ["f036AC","-10000","abcd","oops!!",123456]:
+		h.check("identify ink "+str(value),value is String and value=="f036AC",profile.validate({"colors":{"identify":value}})=="")
 	var words := profile.settings({"translations":{"fr":{"travel_indoors":"fr"},"fr-CA":{"travel_indoors":"ca"},"default":{"travel_indoors":"fallback"}}})
 	for pair in [["fr-CA","ca"],["fr_BE","fr"],["de","fallback"]]:
 		h.check("map locale "+pair[0],pair[1],profile.text(words,pair[0]).travel_indoors)
@@ -21,7 +28,7 @@ static func run(h, registry: RefCounted) -> void:
 	var providers: RefCounted = h.host.controller.providers
 	var art: RefCounted = providers.automap_art
 	var planes: Dictionary = providers.classic.map_planes()
-	h.check("world picker plane and palette",true,planes.ok and planes.picker.size()==64000 and planes.colors.size()==14)
+	h.check("world picker plane and palette",true,planes.ok and planes.picker.size()==64000 and planes.colors.size()==15 and planes.colors[14]==Color8(163,39,15))
 	for id in ["legend","overview","region-17-0","find","enabled","disabled","border","right"]:
 		var image: Dictionary = art.sheet(id)
 		h.check("published map art "+id,true,image.ok)

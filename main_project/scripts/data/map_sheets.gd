@@ -49,7 +49,9 @@ const TILES := {
 const ART := {"legend":"TOWN00I0.IMG","overview":"TRAV0I00.IMG","border":"MBRD00I0.IMG",
 	"enabled":"TRAV01I0.IMG","disabled":"TRAV01I1.IMG","find":"TRAV0I03.IMG",
 	"down":"TRAVAI05.IMG","up":"TRAVBI05.IMG","right":"TRAVCI05.IMG","left":"TRAVDI05.IMG"}
-const PALETTE := [33,35,37,53,237,96,39,240,51,101,243,55,246,0]
+# map_planes returns the location types in order, followed by the identification ink.
+const PIN_COLORS := 14
+const PALETTE := [33,35,37,53,237,96,39,240,51,101,243,55,246,0,244]
 const SIZE := Vector2(320,160)
 
 static func files() -> Dictionary:

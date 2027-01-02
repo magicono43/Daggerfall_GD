@@ -31,6 +31,7 @@ func quote_and_cancel(h) -> bool:
 	v.dialog.editor.text = "Burgley"
 	await map.press(h,KEY_ENTER)
 	if v.dialog.kind=="choices": await map.press(h,KEY_ENTER)
+	if not await map.accept_target(h,true): return false
 	h.observations.outdoor_quote = v.dialog.token.duplicate()
 	h.check("outdoor intercell quote",true,v.dialog.kind=="preview" and v.dialog.token.get("site")==AWAY and v.dialog.token.minutes>0 and not h.core.travel._draft.is_empty())
 	if not h.result().ok: return false
@@ -356,7 +357,7 @@ func outside(h, loaded: bool) -> void:
 		h.shell.windows.no_ui_pause = true
 		await map.press(h,KEY_M)
 		h.check("live World Map",true,h.shell.place_map.active() and h.core.gates.simulation())
-		if not h.result().ok: return
+		if not h.result().ok or not await map.current_region(h): return
 	elif not await map._open(h,KEY_M,"world"): return
 	var v: Control = h.shell.place_map
 	if clue:
@@ -386,12 +387,8 @@ func outside(h, loaded: bool) -> void:
 		var index: int = v.dialog.rows.map(func(row):return row.id).find(target)
 		h.observations.choices = [v.dialog.rows.size(),index]
 		if index>=0 and index<v.dialog.entries.size(): v.dialog.entries[index].grab_focus()
-		var started := Time.get_ticks_usec()
-		h.key(KEY_ENTER,true)
-		h.observations.first_quote_us = Time.get_ticks_usec()-started
-		await h.frames(2)
-		h.key(KEY_ENTER,false)
-		await h.frames(2)
+		await map.press(h,KEY_ENTER)
+	if not await map.accept_target(h): return
 	if not h.core.travel._draft.is_empty():
 		h.observations.visited = h.core.travel._draft.terms.route.visited
 	h.observations.selected = v.destinations.preview().get("destination",{})

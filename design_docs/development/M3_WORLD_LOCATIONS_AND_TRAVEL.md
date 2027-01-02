@@ -121,7 +121,8 @@ boundary. The later DFU naming clarification controls the stock seed example.
 owns local geometry, names, labels and [UI-019](../design/systems/UI/UI-019.md)
 map interaction. Integrate [TIME-012](../design/systems/TIME/TIME-012.md)
 from [IMP-059](tasks/IMP-059.md#approved-travel-increments) here. The first
-World Map must open from outdoor gameplay, show the world and regional views,
+World Map must open from outdoor gameplay on the full overview under
+[UI-019-D04](../design/systems/UI/UI-019.md#confirmed-requirements), show regional views,
 support region changes, browsing, type filters, region-scoped localized
 search and deliberate destination selection. Keep same-name and same-pixel
 sites distinct. Preserve approved local and dungeon map behavior.

@@ -46,7 +46,12 @@ var compass: Control
 var heading: Label
 var buttons := {}
 var _title := ""
-var _flash := 0.0
+var navigation: RefCounted
+var _ticks := 0
+var _next_flash := 0
+var _pending_site := ""
+var _find_focus: WeakRef
+var _destination_title := ""
 var _poll := 0.0
 var _repair := false
 var _return_focus: WeakRef
@@ -81,6 +86,10 @@ func _read_art(profile: Dictionary) -> bool:
 	else:
 		planes = providers.classic.map_planes()
 		if not planes.ok: return false
+		if not profile.get("places",{}).get("colors",{}).has("identify"):
+			settings.colors.identify = planes.colors[Sheets.PIN_COLORS].to_html(false)
+		if not profile.get("places",{}).get("colors",{}).has("ink"):
+			settings.colors.ink = "f3ef2c"
 	for id: String in Sheets.ART:
 		if local!=(id=="legend"): continue
 		var read: Dictionary = source.sheet(id)
@@ -138,6 +147,12 @@ func open(town_map: bool, owner: Object = null, link := {}) -> Dictionary:
 	for id: String in regions:
 		var index: int = regions[id].sheet
 		if Sheets.TILES.has(index): by_sheet[index] = id
+	if not local and selection.is_empty():
+		# JSON numbers may arrive as floats. Resolve through the same typed
+		# sheet keys as hit testing and identification before the first draw.
+		var player_sheet: int = regions.get(frame.region,{}).get("sheet",-1)
+		if not settings.region_first or by_sheet.get(player_sheet)!=frame.region:
+			destinations.change_region("")
 	if not _read_art(read.value) or frame!=world.maps.context(scope):
 		clear()
 		return unavailable
@@ -149,6 +164,7 @@ func open(town_map: bool, owner: Object = null, link := {}) -> Dictionary:
 		clear()
 		return unavailable
 	layer = opened.id
+	navigation = preload("res://scripts/ui/navigation_frame.gd").new()
 	build()
 	world.discovery.changed.connect(_invalidate)
 	input.arm()
@@ -170,8 +186,8 @@ func open(town_map: bool, owner: Object = null, link := {}) -> Dictionary:
 			hover("")
 			dialog.choices(destinations.pins(true),"town")
 	else:
-		var selected_pixel: Vector2 = Vector2(selection.destination.pixel) if selection.has("destination") else Vector2(frame.pixel[0],frame.pixel[1])
-		region_view(Vector2.INF if selection.get("precision")=="partial" else selected_pixel)
+		if selection.is_empty(): region_view(player_point())
+		else: region_view(Vector2(selection.destination.pixel) if selection.has("destination") else Vector2.INF)
 		# A refusing display owns the child until the user chooses recovery.
 		# Leave the attested selection with TIME, without quoting behind it.
 		if not selection.is_empty():
@@ -227,7 +243,14 @@ func clear() -> void:
 	text = {}
 	settings = {}
 	buttons = {}
-	_flash = 0
+	_ticks = 0
+	_next_flash = 0
+	_pending_site = ""
+	_find_focus = null
+	_destination_title = ""
+	navigation = null
+	sheet = -1
+	page = 0
 	_poll = 0
 	_title = ""
 	_repair = false
@@ -258,6 +281,7 @@ func back() -> void:
 		if dialog.kind=="preview" and is_instance_valid(dialog.trip): dialog.trip.back()
 		elif dialog.kind=="repair": close()
 		else: dialog.dismiss()
+	elif not _pending_site.is_empty(): cancel_target()
 	elif _origin_link.is_empty() and not local and not destinations.region.is_empty(): change_region("")
 	else: close()
 
@@ -265,6 +289,7 @@ func fit() -> void:
 	var area := get_viewport_rect().size
 	var factor := minf(area.x/320.0,area.y/240.0)*minf(1.0,providers.view_composition.effective_ui_scale())
 	canvas.scale = Vector2(factor,1.2*factor)
+	if factor>0: surface.fit_edges(canvas.scale)
 	canvas.position = ((area-canvas.size*canvas.scale)*0.5).floor()
 
 func click() -> void:
@@ -309,8 +334,9 @@ func button(parent: Control, value: String, rect: Rect2, transparent: bool) -> B
 		style.set_content_margin_all(0)
 		style.bg_color = Color.TRANSPARENT if transparent or state=="focus" else Color("372918" if state=="normal" else "533719")
 		style.border_color = Color(settings.colors.ink)
-		style.set_border_width_all(1 if state=="focus" or state=="hover" else 0)
+		style.set_border_width_all(1 if state=="focus" or (state=="hover" and settings.pointer_borders) else 0)
 		item.add_theme_stylebox_override(state,style)
+	if not settings.pointer_borders: navigation.styled(item)
 	parent.add_child(item)
 	item.size = rect.size
 	return item
@@ -352,7 +378,8 @@ func build() -> void:
 		compass.size = Vector2(76,17)*factor
 		compass.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		canvas.add_child(compass)
-	heading = ink(canvas,"",Rect2(134,3,183,10) if local else Rect2(72,2,206,10))
+	var title_rect := Rect2(72,2,206,10) if settings.extra_controls else Rect2(0,2,320,10)
+	heading = ink(canvas,"",Rect2(134,3,183,10) if local else title_rect)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	icons = Control.new()
@@ -362,6 +389,7 @@ func build() -> void:
 	icons.draw.connect(_icons)
 	for id: String in (settings.town if local else settings.region):
 		var extra: bool = id in (["town","label","inspect"] if local else ["world","list","zoom_out","zoom_in","recenter"])
+		if extra and not local and not settings.extra_controls: continue
 		var caption: String = {"zoom_in":"+","zoom_out":"-","recenter":"o"}.get(id,text[id]) if extra else ""
 		var item := button(canvas,caption,_rect(id),not extra)
 		buttons[id] = item
@@ -473,14 +501,27 @@ func select_mark(key: Array, focus: bool) -> void:
 	dialog.inspect(mark)
 
 func region_name() -> String:
-	return regions.get(destinations.region,{}).get("name",text.world)
+	return regions.get(destinations.region,{}).get("name","")
 
-func change_region(id: String) -> void:
+func player_point() -> Vector2:
+	if destinations.region.is_empty() or destinations.region!=frame.region: return Vector2.INF
+	return Vector2(frame.pixel[0],frame.pixel[1])
+
+func identify_player() -> void:
+	if destinations.region.is_empty():
+		var index: int = regions.get(frame.region,{}).get("sheet",-1)
+		var valid: bool = index>=0 and by_sheet.get(index)==frame.region and surface.player_mask(index)
+		identify(Vector2.INF,8 if valid else 0)
+	elif sheet_image!=null:
+		identify(Vector2(frame.pixel[0],frame.pixel[1]),8)
+	else: identify(Vector2.INF,0)
+
+func change_region(id: String, play_click := true) -> void:
 	if destinations.change_region(id):
-		if not id.is_empty(): click()
-		region_view()
+		if play_click and not id.is_empty(): click()
+		region_view(player_point())
 
-func region_view(at := Vector2.INF, forced_page := -1, reset := true) -> void:
+func region_view(at := Vector2.INF, forced_page := -1) -> void:
 	var id: String = destinations.region
 	sheet = regions.get(id,{}).get("sheet",-1)
 	var count: int = Sheets.TILES.get(sheet,[]).size()
@@ -492,30 +533,82 @@ func region_view(at := Vector2.INF, forced_page := -1, reset := true) -> void:
 	buttons.horizontal.visible = count>1
 	buttons.vertical.visible = count>2
 	buttons.find.visible = not id.is_empty() or settings.scope=="world"
-	for key in ["world","zoom_in","zoom_out","recenter"]: buttons[key].visible = not id.is_empty()
+	if settings.extra_controls:
+		for key in ["world","zoom_in","zoom_out","recenter"]: buttons[key].visible = not id.is_empty()
+	if get_viewport().gui_get_focus_owner()==null: surface.grab_focus()
 	_title = region_name()
 	hover("")
-	reload_pins()
-	if reset: surface.recenter()
-	if not id.is_empty() and sheet_image==null: dialog.message(text.layout)
-	if at.is_finite(): identify(at,4 if destinations.preview().get("ok",false) else 8)
-	else: identify(Vector2.INF,0)
+	if forced_page>=0:
+		# Page arrows change the projection only. Keep the current camera,
+		# disclosure and remaining identification phases.
+		surface.project_pins()
+		icons.queue_redraw()
+		_project_player()
+		represent()
+	else:
+		reload_pins(false)
+		surface.recenter()
+	if not id.is_empty() and sheet_image==null and not _repair: dialog.message(text.layout)
+	if forced_page>=0: return
+	if at.is_finite() and destinations.preview().ok: identify(at,4)
+	elif _origin_link.get("precision")=="partial": identify(Vector2.INF,0)
+	else: identify_player()
 
-func reload_pins() -> void:
+func _project_player() -> void:
+	if _ticks==0 or sheet_image==null or not _pending_site.is_empty() or not _destination_title.is_empty(): return
+	surface.identify = Sheets.project(sheet,page,Vector2(frame.pixel[0],frame.pixel[1]))
+	surface.overlay.queue_redraw()
+
+func reload_pins(notify := true) -> void:
 	pins = destinations.pins()
 	surface.project_pins()
 	icons.queue_redraw()
-	represent()
+	if notify: represent()
 
 func identify(at: Vector2, ticks: int) -> void:
 	surface.identify = Sheets.project(sheet,page,at) if at.is_finite() else Vector2.INF
-	_flash = 0.5*ticks
+	_ticks = ticks
+	_next_flash = Time.get_ticks_msec()+int(settings.identify_ms) if ticks>0 else 0
 	surface.visible_flash = ticks>0
 	surface.overlay.queue_redraw()
 
-func select_place(id: String, from: String) -> void:
+func enter_region() -> bool:
+	if local or _ticks==0 or not destinations.region.is_empty() or not _origin_link.is_empty(): return false
+	if not refresh(): return true
+	if not regions.has(frame.region): return false
+	change_region(frame.region)
+	return true
+
+func cancel_target() -> void:
+	_pending_site = ""
+	_restore_find_focus()
+	_destination_title = ""
+	destinations.cancel()
+	identify(Vector2.INF,0)
+	hover("")
+
+func _restore_find_focus() -> void:
+	if _find_focus==null: return
+	var previous: Control = _find_focus.get_ref()
+	_find_focus = null
+	if surface.has_focus() and is_instance_valid(previous) and previous.is_visible_in_tree(): previous.grab_focus()
+
+func finish_find() -> bool:
+	if _pending_site.is_empty(): return false
+	var id := _pending_site
+	_pending_site = ""
+	_restore_find_focus()
+	identify(Vector2.INF,0)
+	var result: Dictionary = destinations.preview()
+	if result.get("site")==id and dialog.layer.is_empty(): dialog.confirm(result)
+	else: cancel_target()
+	return true
+
+func select_place(id: String, from: String, ask := false) -> void:
+	if not _pending_site.is_empty(): cancel_target()
 	var result: Dictionary = destinations.choose(id,from)
 	if not result.ok: dialog.message(text.lost); return
+	if ask and not dialog.layer.is_empty(): dialog.dismiss(false)
 	var at := Vector2(result.destination.pixel)
 	if sheet!=regions[destinations.region].sheet or not Rect2(Vector2.ZERO,surface.size).has_point(Sheets.project(sheet,page,at)):
 		region_view(at)
@@ -525,7 +618,23 @@ func select_place(id: String, from: String) -> void:
 			surface.center = point
 			surface.update_transform()
 		identify(at,4)
-	dialog.preview(result)
+	if _repair:
+		cancel_target()
+		return
+	_destination_title = region_name()+" : "+result.destination.name
+	hover("")
+	if not ask: dialog.preview(result)
+	elif sheet_image==null:
+		# A disclosed text result remains usable even without a regional raster.
+		dialog.confirm(result)
+	elif from in ["search","picker"]:
+		_pending_site = id
+		var previous := get_viewport().gui_get_focus_owner()
+		if previous!=null: _find_focus = weakref(previous)
+		surface.grab_focus()
+	else:
+		identify(Vector2.INF,0)
+		dialog.confirm(result)
 
 func _other_region(point: Vector2) -> String:
 	if sheet_image==null: return ""
@@ -537,6 +646,7 @@ func _other_region(point: Vector2) -> String:
 func hover(value: String) -> void:
 	if not is_instance_valid(heading) or layer.is_empty(): return
 	var label := _title if value.is_empty() else value
+	if not _destination_title.is_empty(): label = _destination_title
 	if heading.text!=label: heading.text = letters(heading,label)
 
 func hover_point(p: Vector2, found: Array) -> void:
@@ -560,10 +670,11 @@ func pick_point(p: Vector2, found: Array) -> void:
 	if local: select_mark(found[0],false)
 	elif destinations.region.is_empty(): change_region(found[0])
 	elif found.size()>1: dialog.choices(found,"pin")
-	else: select_place(found[0].id,"pin")
+	else: select_place(found[0].id,"pin",true)
 
 func command(id: String, step := 0.08) -> void:
 	if not active() or not dialog.layer.is_empty(): return
+	if not _pending_site.is_empty() and id not in MapInput.HOLD and id!="exit": cancel_target()
 	match id:
 		"exit": back()
 		"recenter": surface.recenter()
@@ -596,9 +707,13 @@ func command(id: String, step := 0.08) -> void:
 		"find":
 			if local or buttons.find.visible: dialog.find(local)
 		"world":
-			if not local: change_region("")
+			if not local:
+				change_region("")
+				if dialog.layer.is_empty(): surface.grab_focus()
 		"at":
-			if not local and destinations.change_region(frame.region): region_view(Vector2(frame.pixel[0],frame.pixel[1]))
+			if not local:
+				identify_player()
+				surface.grab_focus()
 		"horizontal","vertical":
 			if not local and buttons[id].visible: region_view(Vector2.INF,page^(1 if id=="horizontal" else 2))
 		_:
@@ -633,6 +748,7 @@ func use_stock() -> void:
 	_repair = false
 	dialog.dismiss(false)
 	if local and not model.is_empty(): surface.reset_tiles(true)
+	elif not local: surface.project_pins()
 	surface.update_transform()
 	refresh()
 	# A later display failure during navigation must not reopen the
@@ -655,7 +771,7 @@ func refresh() -> bool:
 	var language: String = providers.presentation.locale
 	if current.revision!=frame.revision or language!=locale or current.town!=frame.town or current.region!=frame.region:
 		var region: String = destinations.region
-		var preview: bool = dialog.kind=="preview"
+		var preview: bool = dialog.kind in ["preview","confirm"]
 		if language!=locale:
 			locale = language
 			text = Profile.text(settings,locale)
@@ -684,16 +800,21 @@ func refresh() -> bool:
 				dialog.message(text.layout)
 		else:
 			_title = region_name()
+			if not _pending_site.is_empty() and not destinations.preview().ok: cancel_target()
+			elif _pending_site.is_empty():
+				if not preview and old.region!=frame.region and _origin_link.is_empty(): identify_player()
+				else: identify(Vector2.INF,0)
 			hover("")
-			identify(Vector2.INF,0)
 			reload_pins()
 			if preview and not destinations.preview().ok:
-				identify(Vector2.INF,0)
+				cancel_target()
 				dialog.message(text.lost)
 		return false
+	var moved: bool = not local and _ticks>0 and frame.pixel!=current.pixel
 	frame = current
-	if dialog.kind=="preview" and not destinations.preview().ok:
-		identify(Vector2.INF,0)
+	if moved: _project_player()
+	if dialog.kind in ["preview","confirm"] and not destinations.preview().ok:
+		cancel_target()
 		dialog.message(text.lost)
 		return false
 	if local and shell.windows.no_ui_pause and not model.is_empty():
@@ -719,12 +840,14 @@ func _process(delta: float) -> void:
 		if not refresh(): return
 		fit()
 	_poll += delta
-	if _flash>0:
-		_flash = maxf(0,_flash-delta)
-		var lit := ceili(_flash*2)%2==0 and _flash>0
+	if _ticks>0 and Time.get_ticks_msec()>=_next_flash:
+		_ticks -= 1
+		_next_flash = Time.get_ticks_msec()+int(settings.identify_ms) if _ticks>0 else 0
+		var lit := _ticks>0 and _ticks%2==0
 		if lit!=surface.visible_flash:
 			surface.visible_flash = lit
 			surface.overlay.queue_redraw()
+		if _ticks==0 and not _pending_site.is_empty(): finish_find()
 	if dialog.layer.is_empty():
 		input.advance(minf(delta,0.05))
 		if local: compass.set_camera_yaw(surface.angle)

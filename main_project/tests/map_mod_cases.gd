@@ -98,6 +98,15 @@ static func install(h) -> bool:
 	var style := {"scope":"world","matching":"prefix","limit":8,"colors":{"shop":"d49336","pin":"ffdd42"},
 		"town":{"forward":[126,171,21,19],"backward":[105,171,21,19]},
 		"symbols":{"pin":"diamond"},"keys":{"detail":KEY_B},"translations":{"default":{"town":"Villes"}},"view":"crossroads"}
+	style.region_first = true
+	if h.map_review in ["installed","loose"]:
+		style.merge({"extra_controls":true,"outlines":false,"pointer_borders":true,
+			"allow_indoor_browsing":true,"identify_ms":300,
+			"region":{"find":[3,186,45,11],"at":[3,175,45,11]}})
+		style.colors.identify = "00ffff"
+		if h.map_review=="loose":
+			var winner := {"view":"crossroads","scope":"world","colors":{"identify":"e300ff"},"identify_ms":750}
+			if not Mods._put(mods.root.path_join("Overrides/maps.json"),Mods.envelope("loc.automap","profiles","patch",[{"id":"default","value":{"places":winner}}])): return false
 	var config := {"manifest_version":1,"id":"crossroads","version":"1.0.0","name":"Crossroads",
 		"capabilities":["data.dungeon-crossing-v1","data.automap-profile-v1","data.geography-inputs-v1"],
 		"content":["rules.json","towns.json","maps.json"]}
@@ -111,7 +120,7 @@ static func install(h) -> bool:
 	if h.stage=="town-map-mod-read": rules.prefix = ["Revised Bank"]
 	if not Mods._put(mods.root.path_join("Overrides/market.json"),Mods.envelope(Mods.DOMAIN,"packs/ph","patch",[{"id":"entrance","value":{"building_rules":rules}}])): return false
 	if h.stage=="town-map-invalid":
-		for fault in [{"allow_indoor_browsing":1},{"indoor_teleport":true}]:
+		for fault in [{"allow_indoor_browsing":1},{"indoor_teleport":true},{"identify_ms":50},{"outlines":"yes"}]:
 			var filename := "Overrides/z-"+str(fault.keys()[0])+".json"
 			if not Mods._put(mods.root.path_join(filename),Mods.envelope("loc.automap","profiles","patch",[{"id":"default","value":{"places":fault}}])): return false
 		var broken := {"recipes":{"rulers":{"packs/classic#region-99":"Empress"}}}
@@ -149,13 +158,81 @@ func grant(h, target: Variant, source: String, remove := false, host := HOST) ->
 
 func recover_view(h, code: Key, tag: String) -> bool:
 	var v: Control = h.shell.place_map
-	if not await _open(h,code,tag): return false
+	if not await _open(h,code,tag,false): return false
+	if code==KEY_M:
+		var raw: Variant = v.regions[v.frame.region].sheet
+		h.observations[tag+"_sheet"] = [type_string(typeof(raw)),raw,v.Sheets.TILES.has(raw),v.settings.region_first,v.sheet]
+		h.check("opening follows profile "+tag,int(raw) if v.settings.region_first else -1,v.sheet)
 	var provider: Control = v.custom
+	if is_instance_valid(provider):
+		var snapshot: Dictionary = provider.seen
+		var mode := "town" if code==KEY_V else ("world" if v.sheet==-1 else "region")
+		h.check("detached "+mode,true,snapshot.mode==mode and snapshot.region==v.destinations.region and snapshot.dots.size()==v.surface.dots.size() and not snapshot.map.has("origin"))
+		snapshot.filters.clear()
+		snapshot.dots.clear()
+		snapshot.map.clear()
+		h.check("host retains "+mode,true,not v.model.is_empty() if v.local else (v.surface.dots.is_empty() if v.sheet==-1 else not v.surface.dots.is_empty()))
 	h.check("failed renderer recovery and sealed result",true,v.dialog.kind=="repair" and is_instance_valid(provider) and not provider.visible and not str(provider.seen).contains("Secret Workshop") and not v.pins.any(func(r):return r.name=="Changed copy"))
 	if not h.result().ok: return false
 	await press(h,KEY_ENTER)
 	h.check("explicit stock recovery",true,v.active() and v.custom==null and v.dialog.layer.is_empty())
 	return h.result().ok
+
+func browse_inside(h) -> bool:
+	if not await recover_view(h,KEY_M,"indoor"): return false
+	var v: Control = h.shell.place_map
+	v.select_place(BURG,"picker")
+	if not await load("res://tests/fast_travel_cases.gd").new().indoor_preview(h): return false
+	await press(h,KEY_ESCAPE)
+	return await _close(h,KEY_M)
+
+func review(h) -> bool:
+	var v: Control = h.shell.place_map
+	var installed: bool = h.map_review=="installed"
+	providers(h)
+	var record: Dictionary = v.providers.definitions.query("loc.automap","profiles","default").record
+	h.check("whole places winner","crossroads" if installed else "@loose",record.fields.places.provider)
+	if not h.result().ok or not await recover_view(h,KEY_V,"town-display"): return false
+	if not await _close(h,KEY_V) or not await recover_view(h,KEY_M,"travel-display"): return false
+	h.check("winning options",true,v.settings.region_first==installed and v.buttons.has("world")==installed and v.settings.outlines!=installed and v.settings.pointer_borders==installed and v.settings.scope=="world" and v.settings.allow_indoor_browsing==installed)
+	var pointer := preload("res://tests/pointer_focus_cases.gd")
+	var find: Button = v.buttons.find
+	h.check("separate Find geometry and global availability",true,find.visible and find.position==Vector2(3,186 if installed else 175))
+	if not h.result().ok: return false
+	await click(h,v.buttons.at)
+	var color := Color("00ffff" if installed else "e300ff")
+	var stamp := Time.get_ticks_msec()
+	h.check("override lit",true,v.surface.visible_flash and Color(v.settings.colors.identify)==color)
+	var image: Image = await pointer.frame(h,"winner-lit")
+	if image!=null:
+		var p := Vector2(70.5,30) if installed else Vector2(54.5,56.5)
+		h.check("winner visible",true,image.get_pixelv(v.surface.get_global_transform_with_canvas()*p).is_equal_approx(color))
+	while v.surface.visible_flash and Time.get_ticks_msec()-stamp<1200: await h.host.get_tree().process_frame
+	var elapsed := Time.get_ticks_msec()-stamp
+	h.observations.lit_ms = elapsed
+	h.check("winner cadence",true,absi(elapsed-(300 if installed else 750))<160 and v._ticks==7)
+	pointer.move(h,find.get_global_rect().get_center())
+	await pointer.frame(h,"winner-hover")
+	h.check("hover border opt-in",installed,find.get_theme_stylebox("hover").border_width_top==1)
+	await click(h,find)
+	h.check("winning Find hit",true,v.dialog.kind=="find" and v.dialog.editor.has_focus())
+	if not h.result().ok: return false
+	await press(h,KEY_ESCAPE)
+	await pointer.inspect(h,find,"winner-focus",true,Color(v.settings.colors.ink))
+	if installed:
+		await click(h,v.buttons.world)
+		h.check("optional World button",true,v.sheet==-1 and v.buttons.list.visible)
+		if not await current_region(h): return false
+		await click(h,v.buttons.list)
+		h.check("optional List button",true,v.dialog.source=="picker")
+		await press(h,KEY_ESCAPE)
+	else:
+		h.check("loose resets installed geometry and symbols",true,v.settings.symbols.pin=="square" and v.sheet==-1)
+		if not await current_region(h): return false
+		h.check("outlined shared location",true,v.surface.dots[Vector2(70,53)].size()==2 and v.surface._pin_texture!=null)
+		await capture(h,"shared")
+	if not await _close(h,KEY_M): return false
+	return await world(h) if installed else h.result().ok
 
 func burgley(h, loaded: bool) -> bool:
 	var v: Control = h.shell.place_map
@@ -245,7 +322,8 @@ func world(h) -> bool:
 	await press(h,KEY_ENTER)
 	if not await _preview(h,v,EAST): return false
 	h.check("cross-region selection goes to correct sheet",20,v.sheet)
-	await press(h,KEY_A)
+	await press(h,KEY_W)
+	if not await current_region(h): return false
 	if callback.is_valid(): callback.call()
 	h.check("late result ignored",true,v.destinations.region==AREA and not v.destinations.preview().ok)
 	await click(h,v.surface,at)
@@ -281,6 +359,15 @@ func world(h) -> bool:
 	h.check("lost preview and hits",true,v.dialog.kind=="missing" and not v.destinations.preview().ok and not _can_find(v,HIDDEN) and not v.surface.hit(at).any(func(row):return row.id==HIDDEN))
 	if not h.result().ok: return false
 	await press(h,KEY_ESCAPE)
+	h.check("temporary Find grant",true,grant(h,HIDDEN,"quest"))
+	await _present(h)
+	await press(h,KEY_F)
+	v.dialog.editor.text = "Sealed"
+	await press(h,KEY_ENTER)
+	h.check("withdraw pending Find",true,v._pending_site==HIDDEN and grant(h,HIDDEN,"quest",true))
+	await _present(h)
+	await h.host.get_tree().create_timer(2.1,true,false,true).timeout
+	h.check("no revoked Find action",true,v._pending_site=="" and v.dialog.layer.is_empty() and not v.destinations.preview().ok and h.core.travel._draft.is_empty() and not v.heading.text.contains("Secret"))
 	if not await _close(h,KEY_M): return false
 	# Live profile. Let the real calendar discharge the only timed mark.
 	h.shell.windows.no_ui_pause = true
@@ -294,6 +381,7 @@ func world(h) -> bool:
 	await _present(h)
 	h.check("clock expires a mark during live browsing",true,h.core.calendar.committed_ms(v.scope)>=before+100 and not _can_find(v,HIDDEN) and not v.destinations.preview().ok)
 	h.check("withdraw remaining partial",true,grant(h,HIDDEN,"rumor",true))
+	await press(h,KEY_M)
 	await press(h,KEY_M)
 	h.shell.windows.no_ui_pause = false
 	return h.result().ok

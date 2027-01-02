@@ -166,7 +166,7 @@ func click(h, control: Control, point := Vector2.INF, index := MOUSE_BUTTON_LEFT
 		h.host.get_viewport().push_input(event,true)
 		await h.frames(2)
 
-func _open(h, code: Key, tag: String) -> bool:
+func _open(h, code: Key, tag: String, enter_current := true) -> bool:
 	var at := Time.get_ticks_usec()
 	h.key(code,true)
 	h.shell.deliver_input()
@@ -177,12 +177,51 @@ func _open(h, code: Key, tag: String) -> bool:
 	var v: Control = h.shell.place_map
 	h.observations[tag+"_map"] = [h.shell.windows.top().get("window"),v.frame,v.model.get("name"),v.marker,v.regions.size(),v.sheet,v.pins.size()]
 	h.check(tag+" normal input, stock pause",true,v.active() and v.local==(code==KEY_V) and not h.core.gates.simulation())
+	if h.result().ok and code==KEY_M and enter_current: return await current_region(h)
+	return h.result().ok
+
+func current_region(h) -> bool:
+	var v: Control = h.shell.place_map
+	if v.destinations.region=="":
+		if not v._ticks or not v.surface.has_focus(): await press(h,KEY_A)
+		await press(h,KEY_ENTER)
+	h.check("entered player region",true,v.sheet>=0 and v.destinations.region==v.frame.region)
+	return h.result().ok
+
+func accept_target(h, wait_for_flash := false) -> bool:
+	var v: Control = h.shell.place_map
+	if not v._pending_site.is_empty():
+		h.check("target before child",true,v.surface.visible_flash and v.dialog.layer.is_empty() and h.core.travel._draft.is_empty())
+		if wait_for_flash:
+			await capture(h,"find-flash")
+			var start := Time.get_ticks_msec()
+			var phases := [true]
+			while v.active() and not v._pending_site.is_empty() and Time.get_ticks_msec()-start<3500:
+				await h.host.get_tree().process_frame
+				if phases.back()!=v.surface.visible_flash: phases.append(v.surface.visible_flash)
+			h.observations.find_ms = Time.get_ticks_msec()-start
+			h.check("two lit phases",phases,[true,false,true,false])
+		else: await press(h,KEY_ENTER)
+	h.check("unquoted confirmation",true,v.dialog.kind=="confirm" and h.core.travel._draft.is_empty())
+	if not h.result().ok: return false
+	if wait_for_flash: await capture(h,"confirm")
+	var start := Time.get_ticks_usec()
+	h.key(KEY_Y,true)
+	h.observations.first_quote_us = Time.get_ticks_usec()-start
+	await h.frames(2)
+	h.key(KEY_Y,false)
+	await h.frames(2)
+	h.check("one preview",true,v.dialog.kind=="preview" and v._pending_site.is_empty())
 	return h.result().ok
 
 func _close(h, code: Key) -> bool:
 	var v: Control = h.shell.place_map
 	var owner: WeakRef = weakref(v.canvas)
 	var old: RefCounted = v.destinations
+	if code==KEY_M and v.destinations.region!="" and v._origin_link.is_empty():
+		await press(h,code)
+		h.check("Travel returns one level",true,v.active() and v.sheet==-1 and v.surface.visible_flash)
+		if not h.result().ok: return false
 	await press(h,code)
 	h.check("release map and all transient resources",true,not v.active() and v.art.is_empty() and v.model.is_empty() and v.pins.is_empty() and not v.is_processing() and owner.get_ref()==null and not old.current() and h.core.gates.simulation())
 	return h.result().ok
@@ -303,6 +342,8 @@ func travel(h) -> bool:
 	h.check("region normal input, stock pause",true,v.active() and not v.local and not h.core.gates.simulation())
 	h.check("one admitted view reads world art",true,sample.area=="exterior" and sample.sheets>0 and sample.planes and sample.canvas and sample.holds==1 and sample.layers==1 and sample.stack_changes==1)
 	if not h.result().ok: return false
+	h.check("overview before region",true,v.sheet==-1 and v.pins.is_empty() and v.sheet_image==null and v.surface.visible_flash and sample.sheets==v.Sheets.ART.size()-1)
+	if not h.result().ok or not await current_region(h): return false
 	h.check("current region and known pin",true,v.sheet==17 and v.sheet_image!=null and v.pins.any(func(row):return row.id==SITE))
 	if not h.result().ok: return false
 	await capture(h,"regional")
@@ -351,6 +392,7 @@ func _places(h, v: Control) -> bool:
 	return h.result().ok
 
 func _preview(h, v: Control, id: String) -> bool:
+	if not await accept_target(h): return false
 	var result: Dictionary = v.destinations.preview()
 	h.check("known destination only "+id,true,result.ok and result.site==id and result.origin==v.frame and not result.travel_ready and not h.core.travel.active() and v.dialog.kind=="preview")
 	if not h.result().ok: return false
@@ -370,12 +412,18 @@ func _regional(h, v: Control) -> bool:
 	h.check("zoom and hit align",true,v.surface.zoom==2 and v.surface.hit(v.surface.matrix*at).any(func(row):return row.id==SITE))
 	if not h.result().ok: return false
 	await click(h,v.surface,v.surface.matrix*at)
+	await capture(h,"direct-confirm")
 	if not await _preview(h,v,SITE): return false
 	await click(h,v.buttons.towns)
 	h.check("filter covers pins, picker and search",true,not v.destinations.search("Gothway Garden").rows.any(func(r):return r.id==SITE) and not v.pins.any(func(r):return r.id==SITE) and not v.destinations.choose(SITE,"pin").ok)
 	if not h.result().ok: return false
 	await press(h,KEY_L)
 	h.check("manual picker obeys filter",true,v.dialog.kind=="choices" and not v.dialog.rows.any(func(row):return row.id==SITE))
+	await press(h,KEY_ESCAPE)
+	await press(h,KEY_F)
+	v.dialog.editor.text = "Gothway Garden"
+	await press(h,KEY_ENTER)
+	h.check("filtered Find",true,not v.dialog.rows.any(func(row):return row.id==SITE) and not v.destinations.preview().ok)
 	await press(h,KEY_ESCAPE)
 	await click(h,v.buttons.towns)
 	await click(h,v.buttons.find)
@@ -418,7 +466,10 @@ func _regional(h, v: Control) -> bool:
 	await click(h,v.surface,Vector2(pixel%320+0.5,pixel/320-12+0.5))
 	h.check("chosen region",20,v.sheet)
 	await press(h,KEY_A)
-	h.check("I'm At regional return",17,v.sheet)
+	h.check("I'm At keeps selected region",20,v.sheet)
+	await press(h,KEY_W)
+	if not await current_region(h): return false
+	h.check("regional return",17,v.sheet)
 	h.check("no simulation, travel charge, RNG, lock or knowledge effects",true,state==_effects(h))
 	return h.result().ok
 

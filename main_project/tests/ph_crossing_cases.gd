@@ -18,6 +18,7 @@ const MarkerMods = preload("res://tests/ph_return_mods.gd")
 var expected := {}
 var player := ""
 var start_time := 0
+var map_review := ""
 var case_mode := ""
 var seasonal := ""
 var seasonal_before := {}
@@ -42,6 +43,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	core = shell.core
 	sandbox = fixture.sandbox
 	stage = fixture.stage
+	if FileAccess.file_exists(sandbox.path_join("map-review")):
+		map_review = FileAccess.get_file_as_string(sandbox.path_join("map-review")).strip_edges()
 	if FileAccess.file_exists(sandbox.path_join("seasonal")): seasonal = FileAccess.get_file_as_string(sandbox.path_join("seasonal")).strip_edges()
 	edge_delay_ms = int(fixture.get("edge_delay_ms",0))
 	rendered = DisplayServer.get_name() != "headless"
@@ -322,7 +325,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if FileAccess.file_exists(sandbox.path_join("work-issuer")) or FileAccess.file_exists(sandbox.path_join("guide-prompt")):
 			# Same disposable arrival as Clue, without a new campaign.
 			opened = start_scenario()
-		elif stage in ["book-info-entry","book-reader-stock"] or seasonal=="room" or FileAccess.file_exists(sandbox.path_join("commerce")) or stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer","applicant"]):
+		elif map_review!="" or stage in ["book-info-entry","book-reader-stock"] or seasonal=="room" or FileAccess.file_exists(sandbox.path_join("commerce")) or stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer","applicant"]):
 			var course = load("res://tests/created_entry_cases.gd").new()
 			course.host = host
 			course.core = core
@@ -719,6 +722,8 @@ func _play() -> void:
 		if not await disposition.setup(self): return
 		if not checks.all(func(row): return row.expected == row.actual): return
 	if origin_cases != null and not await origin_cases.indoor(self): return
+	if map_review=="play" and not await load("res://tests/map_cases.gd").new().dungeon(self): return
+	if map_review=="installed" and not await map_factory.browse_inside(self): return
 	var approached := await _approach()
 	check("controlled or walked arch approach",true,approached)
 	if not approached:

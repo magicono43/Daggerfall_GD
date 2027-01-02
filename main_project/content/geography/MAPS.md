@@ -18,13 +18,20 @@ Inside a building, V opens the existing interior map. Town Map (T with
 stock controls) shows the parent. Back returns to the interior camera.
 In the wilderness the town picker gives access to remote settlements.
 
-Outdoors, Travel (stock M) opens the current region. Use World (W) for the overview,
-click a region or use List (L). Click a pin, use List or Find (F), or
-choose a row with the focus controls. Toggle the four groups in the legend.
-Right-click toggles 2× zoom. Shift and pointer move the zoomed window.
-I'm At (A) returns to the current region. A known destination opens a
-preview. From a safe street, select an exact place in another cell to
-see a quote. Choose Cautious or Reckless (S), Inns or Camp Out (N).
+Outdoors, Travel (stock M) opens the full Iliac Bay overview. Click a
+region at any time. With the map focused, press Enter during the four
+red flashes to open your region, or after them to choose from the list.
+I'm At (A) repeats identification in the displayed view. W returns to the
+overview. Exit, Back or another M goes back one level.
+
+In a region, toggle the four groups in the legend. Click a pin, use List
+(L or I), or enter up to 32 characters in Find (F) and press Enter.
+Choose a result if prompted. Wait for two flashes or press Enter to skip
+to the question. Escape cancels. Yes opens a quote. Begin is separate.
+Right-click centers 2× zoom on the pointer and toggles it off. Hold Shift
+to track the pointer while zoomed. Drag or use the arrows to pan.
+Home or middle click recenters. Shift+middle click opens the list.
+Choose Cautious or Reckless (S), Inns or Camp Out (N).
 The wheel toggles a group over its buttons. B begins, including free
 trips. Read the precise minutes, carried coin, charges and risk lines
 below the classic panel. Scroll if needed. A warning requires Yes.
@@ -39,7 +46,8 @@ stay intact. A known exact building link can still open its town map.
 
 Tab and Shift+Tab step focus, Enter activates, Escape goes back. On the
 selected controller X steps focus, the D-pad moves the map or focus,
-shoulders zoom, Y inspects, Confirm activates and Back returns. The
+shoulders zoom, Y inspects, right stick click recenters the regional
+map, Confirm activates and Back returns. The
 stock pause and live menu setting use the same CORE gates as Automap.
 Only independent simulation advances in live mode.
 
@@ -572,6 +580,30 @@ change the boolean to false. Repeat any other settings you want to keep.
 Missing keys use stock text. `travel_indoors` supplies both refusal
 surfaces and the separate indoor departure reason. The [HUD route](../../scripts/ui/GAMEPLAY_HUD.md#notices-and-message-classification)
 is `travel.indoors`. Restart after changing the content profile.
+
+Each playtest AF setting is independent. Set any subset in the winning
+`loc.automap` patch. This example restores the extra top controls, opens
+in the current region, enables pointer borders on both maps, disables
+pin outlines, flashes cyan every 300 ms and swaps Find with I'm At.
+
+```json
+{
+  "domain": "loc.automap", "path": "profiles", "operation": "patch",
+  "entries": [{"id": "default", "value": {"places": {
+    "region_first": true, "extra_controls": true, "pointer_borders": true,
+    "outlines": false, "identify_ms": 300, "colors": {"identify": "00ffff"},
+    "region": {"find": [3,186,45,11], "at": [3,175,45,11]}
+  }}}]
+}
+```
+
+These four booleans default to false, false, false and true respectively.
+`identify_ms` accepts integers from 100 through 5000 per lit or dark phase
+(default 500). Without `colors.identify` the map reads FMAP_PAL slot 244.
+The winning `places` replaces the entire previous field. Omitted options
+use stock defaults. Set `scope` to `world` separately to enable cross-region
+Find, including on the overview. Entry and search never grant knowledge.
+Translate `travel_question` and `travel_target` (keep `{place}`) separately.
 
 The stock table defines allowed color slots (six hex digits), symbols (square, diamond,
 ring or cross), layers, logical town/region control rectangles, physical

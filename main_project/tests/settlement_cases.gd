@@ -361,6 +361,10 @@ func outside(h) -> void:
 		if not await _settle_streets(h,"shop"): return
 		await _enter(h)
 		return
+	if h.get("map_review") and h.stage=="town-map":
+		if await _settle_streets(h,"map"):
+			h.check("short map course",true,await load("res://tests/map_review.gd").new().run(h))
+		return
 	if h.stage=="town-map" and not await load("res://tests/map_cases.gd").new().before_info(h): return
 	if h.rendered or site == EXTRA or h.stage in ["town-map","town-world"]:
 		if h.rendered: await h.capture(h.host,"threshold")
@@ -1230,6 +1234,8 @@ static func recover(h) -> bool:
 		pending = {"z-region.json":["Missing rulers reference","building_rules"],"z-view.json":["Required place map view","default"]}
 		pending["z-allow_indoor_browsing.json"] = ["Expected boolean allow_indoor_browsing","default"]
 		pending["z-indoor_teleport.json"] = ["Invalid place map field indoor_teleport","default"]
+		pending["z-identify_ms.json"] = ["Invalid map identify_ms","default"]
+		pending["z-outlines.json"] = ["Expected boolean outlines","default"]
 	if h.stage=="town-placed-invalid":
 		pending = {"z-fiction.json":["Invalid placed reference absent-work","placed.fixtures.packs/inn.staff#case.work"],
 			"z-duplicate.json":["Conflicting fixture","placed.fixtures.packs/inn.staff#double.record"],
@@ -1303,7 +1309,7 @@ static func install(h) -> bool:
 	var mods: RefCounted = h.host.controller.mods
 	var root: String = mods.root.path_join("Mods/Crossroads")
 	var mode: String = h.case_mode
-	if mode in ["town-map-mod","town-map-invalid"]: return load("res://tests/map_mod_cases.gd").install(h)
+	if mode in ["town-map-mod","town-map-invalid"] or h.get("map_review") in ["installed","loose"]: return load("res://tests/map_mod_cases.gd").install(h)
 	if mode == "town-auto-mod":
 		var resources := ["rules.json"]
 		var change := {"place-04329/placement-00000/building-0010":{"name":"Burgley Exchange","locked":true}}

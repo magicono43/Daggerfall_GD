@@ -13,6 +13,7 @@ var source := ""
 var page := 0
 var capped := false
 var editor: LineEdit
+var picker: Control
 var notice: Label
 var token := {}
 var focus_before: WeakRef
@@ -51,6 +52,7 @@ func clear_page() -> void:
 	entries.clear()
 	rows = []
 	editor = null
+	picker = null
 	token = {}
 	kind = ""
 	source = ""
@@ -59,9 +61,7 @@ func clear_page() -> void:
 func dismiss(validate := true) -> void:
 	if layer.is_empty() or view.shell.windows.top().get("id")!=layer: return
 	view.shell.windows.close(layer,true)
-	if kind=="preview":
-		view.destinations.cancel()
-		view.identify(Vector2.INF,0)
+	if kind in ["preview","confirm"]: view.cancel_target()
 	layer = ""
 	clear_page()
 	hide()
@@ -139,6 +139,19 @@ func submit() -> void:
 	if _submit.is_valid(): _invoke(_submit,epoch)
 
 func find(towns: bool) -> void:
+	var prompt_display: Dictionary = view.display(view.text.find_prompt)
+	var width := ceilf(prompt_display.font.get_string_size(prompt_display.text,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x)
+	if not towns and width<=200:
+		if not open("find","",37): return
+		panel.position.x = 6
+		panel.size.x = 308
+		view.ink(panel,view.text.find_prompt,Rect2(10,12,200,9))
+		_input_line("",32,_search.bind(false))
+		editor.position = Vector2(width+10,8)
+		editor.size = Vector2(299-editor.position.x,13)
+		notice.position = Vector2(10,21)
+		notice.size.y = 10
+		return
 	if not open("find",view.text.find_prompt,90): return
 	_input_line("",32,_search.bind(towns))
 	_footer("find",submit,0)
@@ -163,6 +176,17 @@ func description(row: Dictionary) -> String:
 	return row.area+" / "+_type(row)+" / "+row.id
 
 func choices(items: Array, from: String, start := 0, limited := false) -> void:
+	# Keep the annotated, paged alternative for ambiguous names, truncation
+	# and cross-region search. Only simple regional results fit PICK00I0.
+	if from=="search" and view.settings.scope=="region" and not limited and not items.is_empty():
+		var labels := []
+		var font: Font = view.providers.creation_art.popup_font(ThemeDB.fallback_font)
+		for row: Dictionary in items:
+			if row.name.is_empty() or row.name in labels or view.display(row.name).font!=font or font.get_string_size(row.name,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x>138: break
+			labels.append(row.name)
+		if labels.size()==items.size():
+			_results(items,labels,font)
+			return
 	var towns := from=="town"
 	var title: String = view.text.choose
 	if from=="regions": title = view.text.region
@@ -199,6 +223,29 @@ func choices(items: Array, from: String, start := 0, limited := false) -> void:
 	_footer("back",dismiss,2)
 	entries[0].grab_focus()
 
+func _results(items: Array, labels: Array, font: Font) -> void:
+	if not open("choices","",128): return
+	rows = items
+	source = "search"
+	panel.position = Vector2(60,36)
+	panel.size.x = 200
+	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	var art: RefCounted = view.providers.creation_art
+	picker = preload("res://scripts/ui/classic_list_picker.gd").new()
+	panel.add_child(picker)
+	picker.configure(labels,font,art.resolve("creation.list-picker").get("texture"),false,0,0,
+		art.resolve("creation.scrollbar-thumb").get("texture"),9,7,view.text)
+	for i in rows.size():
+		var item: Button = picker.buttons[i]
+		item.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		item.add_theme_color_override("font_color",Color(view.settings.colors.ink))
+		item.add_theme_color_override("font_focus_color",Color(view.settings.colors.ink))
+		item.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
+		item.focus_entered.connect(picker.select_item.bind(i))
+		item.pressed.connect(_invoke.bind(pick.bind(rows[i],source),epoch))
+		entries.append(item)
+	entries[0].grab_focus()
+
 func turn(direction: int) -> void:
 	choices(rows,source,page+direction*PER_PAGE,capped)
 
@@ -218,19 +265,65 @@ func pick(row: Dictionary, from: String) -> void:
 				if view.destinations.change_region(row.id): choices(view.destinations.pins(true),"town")
 			else:
 				dismiss()
-				view.change_region(row.id)
+				view.change_region(row.id,false) # _invoke already submitted the click.
 		"marks":
 			dismiss()
 			view.select_mark(row.building,true)
 		_:
-			view.select_place(row.id,from)
+			view.select_place(row.id,from,true)
+
+func confirm(result: Dictionary) -> void:
+	if not open("confirm","",55):
+		view.cancel_target()
+		return
+	var question: String = view.text.travel_question
+	var target: String = view.text.travel_target.replace("{place}",result.destination.name)
+	var width := 154.0
+	for line: String in [question,target]:
+		var font: Font = view.display(line).font
+		width = maxf(width,ceilf(font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x)+22)
+	var height := 55 if width<=308 else 102
+	panel.size = Vector2(minf(width,308),height)
+	panel.position = ((size-panel.size)*0.5).floor()
+	if height==55:
+		for i in 2:
+			var label: Label = view.ink(panel,[question,target][i],Rect2(6,13+6*i,panel.size.x-12,9))
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	else:
+		paragraph(question+"\n"+target,10,60)
+	for id: String in ["yes","no"]:
+		var image: Dictionary = view.providers.creation_art.resolve("creation.dialog."+id)
+		var classic: bool = image.ok and view.text[id]==view.Profile.TEXT[id]
+		var rect := Rect2(panel.size.x*0.5+(-48 if id=="yes" else 16),height-27,32,13)
+		var item: Button = view.button(panel,"" if classic else view.text[id],rect,classic)
+		item.set_meta("accessible_label",view.text[id])
+		if not classic: item.tooltip_text = view.text[id]
+		if classic:
+			var face := TextureRect.new()
+			face.texture = image.texture
+			face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			face.size = rect.size
+			face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			panel.add_child(face)
+			face.position = rect.position
+			item.move_to_front()
+		item.pressed.connect(_invoke.bind(_accept.bind(result.site) if id=="yes" else dismiss,epoch))
+		entries.insert(0 if id=="yes" else 1,item)
+	entries[0].grab_focus()
+
+func _accept(id: String) -> void:
+	var current: Dictionary = view.destinations.preview()
+	if current.get("site")==id: preview(current)
+	else:
+		view.cancel_target()
+		message(view.text.lost)
 
 func preview(result: Dictionary) -> void:
 	if not result.ok: message(view.text.lost); return
 	if not open("preview","",200): return
 	var sheet: Dictionary = view.providers.automap_art.sheet("travel")
 	if not sheet.ok:
-		view.destinations.cancel()
+		view.cancel_target()
 		message(view.text.unavailable)
 		return
 	panel.position = Vector2.ZERO

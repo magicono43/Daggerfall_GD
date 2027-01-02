@@ -2,7 +2,7 @@
 
 **Open · Updated January 1, 2027 EST.** These 24 assignments cover the player’s 19 numbered observations (19–37). P2 follows up on report 31. Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
 
-**AE awaits player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a`, V through `4633ea01`, W through `c28c1c68`, X through `3e61f5e6`, Y through `049b209e`, Z through `07c251fb`, AA through `d73a142d`, AB through `195a19c5`, AC through `6bed5b6d` and AD through `61b2db76` on January 1, 2027 EST.
+**AF awaits player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a`, V through `4633ea01`, W through `c28c1c68`, X through `3e61f5e6`, Y through `049b209e`, Z through `07c251fb`, AA through `d73a142d`, AB through `195a19c5`, AC through `6bed5b6d`, AD through `61b2db76` and AE through `743793c2` on January 1, 2027 EST.
 
 ## Assignment queue
 
@@ -28,8 +28,8 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 | Complete | Polish | [AB · Use Magic Item window](#ab-use-magic-item-window) | 24 | [Accepted plain list and HUD notice](../evidence/M3-PLAYTEST-02-AB-2027-01-01.md#user-acceptance) |
 | Complete | Check | [AC · Swing and miss audio](#ac-swing-and-miss-audio) | 23 | [Removed extra free swing on contact. End pop unresolved.](../evidence/M3-PLAYTEST-02-AC-2027-01-01.md#user-acceptance) |
 | Complete | Check | [AD · Exterior music and loop timing](#ad-exterior-music-and-loop-timing) | 28a, 28b | [Entrance selection, shared pixels and measured repeats](../evidence/M3-PLAYTEST-02-AD-2027-01-01.md#user-acceptance) |
-| Review | Polish | [AE · Outdoor fog and nighttime trees](#ae-outdoor-fog-and-nighttime-trees) | 29, 33 | [Matched views, costs and player retest](../evidence/M3-PLAYTEST-02-AE-2027-01-01.md) |
-| Open | Polish | [AF · World Map opening and controls](#af-world-map-opening-and-controls) | 30a, 30b, 32a | Restore the overview and markers, and fix pointer feedback on both maps. |
+| Complete | Polish | [AE · Outdoor fog and nighttime trees](#ae-outdoor-fog-and-nighttime-trees) | 29, 33 | [Player acceptance and evidence](../evidence/M3-PLAYTEST-02-AE-2027-01-01.md#user-acceptance) |
+| Review | Polish | [AF · World Map opening and controls](#af-world-map-opening-and-controls) | 30a, 30b, 32a | [Targeted evidence and retest](../evidence/M3-PLAYTEST-02-AF-2027-01-01.md) · Awaiting player acceptance. |
 | Open | Polish | [AG · Settlement Local Map tiles](#ag-settlement-local-map-tiles) | 32b | Identify and remove incorrect light-brown wet areas. |
 | Open | Polish | [AH · Fast travel quote and blackout](#ah-fast-travel-quote-and-blackout) | 30c, 30d | Simplify the quote and use a plain black transition. |
 | Open | Check | [AI · Tavern NPC animation](#ai-tavern-npc-animation) | 34 | Establish which placed people should animate. |
@@ -37,13 +37,13 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 
 ## How to assign the work
 
-For AE, use this request.
+For AF, use this request.
 
-> Read AGENTS.md and carry out Assignment AE from `design_docs/development/handoffs/M3-PLAYTEST-02-AE-OUTDOOR-FOG-AND-NIGHTTIME-TREES-PROMPT.md`. Match DFU outdoor fog and fix the nighttime foliage glow. Preserve the transparency and depth fixes from N, measure performance before and after, and check real gameplay using short exterior setups without a full PH walkthrough. Finish with the mod support review.
+> Read AGENTS.md and carry out Assignment AF from `design_docs/development/handoffs/M3-PLAYTEST-02-AF-WORLD-MAP-OPENING-AND-CONTROLS-PROMPT.md`. Open the World Map on the full overview, match DFU identification and controls, enable thin black location outlines by default, and fix mouse focus borders on both the World Map and settlement Local Map. Verify the real map and travel routes with short setups and no full PH walkthrough. Finish with the mod support review.
 
-For other assignments, replace AE with the chosen letter in this request.
+For other assignments, replace AF with the chosen letter in this request.
 
-> Review the current repository and handle Assignment AE from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
+> Review the current repository and handle Assignment AF from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
 
 - **Town work.** Keep the independent N, P, P2 and Q results for the crash, arrival, walking and inn return. Use the recorded town, date, camera and hardware for matched comparisons if AE or AH changes shared presentation. Do not overlap measurements.
 - **Shared code.** Preserve the accepted O and S fixes when changing movement. Preserve T’s potion identity and direct drinking, U’s contextual pickup and V’s flight controls. Keep W’s stock loot separate from the equipment selected for X. Preserve Y’s Status (H) and Vitals (I) routes and Z’s condition visibility rules in AA. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
@@ -285,14 +285,18 @@ Use `ph_dungeon_music_cases.gd` and `ph_music_fixtures.gd` with timing metadata 
 
 [Standalone implementation prompt for Assignment AE](M3-PLAYTEST-02-AE-OUTDOOR-FOG-AND-NIGHTTIME-TREES-PROMPT.md)
 
-[Implementation and measurements](../evidence/M3-PLAYTEST-02-AE-2027-01-01.md) · [Short player retest](../evidence/M3-PLAYTEST-02-AE-2027-01-01.md#short-player-retest). Acceptance pending.
+[Implementation and measurements](../evidence/M3-PLAYTEST-02-AE-2027-01-01.md) · [Short player retest](../evidence/M3-PLAYTEST-02-AE-2027-01-01.md#short-player-retest). [User confirmed complete](../evidence/M3-PLAYTEST-02-AE-2027-01-01.md#user-acceptance) through `743793c2` on January 1, 2027 EST.
 
-- [ ] **29 · Fog.** Compare a fixed landmark at several measured distances against pinned DFU under matched clear daylight and a relevant weather change. Trace `av/exterior_lighting.gd::_fog` and `av/classic_sky.gd`. Separate fog curve/density, sky contribution, tint, exposure and visibility distance. Check horizons while turning toward and away from the light.
-- [ ] **33 · Trees.** The player confirmed in DFU that foliage beyond the light pool lacks the glow seen here. At the same night hour, compare trees near and far, inside and outside lamp influence, against ground, walls and other flats. Follow `av/terrain_foliage.gd` and `av/world_billboards.gd` through material, shading, tint and distance changes. Hold fog fixed while testing the tree path.
+- [x] **29 · Fog.** Compare a fixed landmark at several measured distances against pinned DFU under matched clear daylight and a relevant weather change. Trace `av/exterior_lighting.gd::_fog` and `av/classic_sky.gd`. Separate fog curve/density, sky contribution, tint, exposure and visibility distance. Check horizons while turning toward and away from the light.
+- [x] **33 · Trees.** The player confirmed in DFU that foliage beyond the light pool lacks the glow seen here. At the same night hour, compare trees near and far, inside and outside lamp influence, against ground, walls and other flats. Follow `av/terrain_foliage.gd` and `av/world_billboards.gd` through material, shading, tint and distance changes. Hold fog fixed while testing the tree path.
 
 Use [seasonal evidence](../evidence/M3-SEASONAL-EXTERIOR-2026-12-28.md), `seasonal_cases.gd` and `climate_cases.gd`. Keep matched stills and sample brightness at identifiable points. Preserve regional and seasonal variants, weather changes, day/night transitions, light sources and modded palettes. Avoid global darkening to compensate for one material. Preserve [N’s cutout mitigation](../evidence/M3-PLAYTEST-02-N-FOLIAGE-2026-12-30.md). Compare matched frame costs and [Q’s tree visibility](../evidence/M3-PLAYTEST-02-Q-2026-12-31.md#trees-and-frame-comparisons) before and after.
 
 ## AF World Map opening and controls
+
+[Standalone implementation prompt for Assignment AF](M3-PLAYTEST-02-AF-WORLD-MAP-OPENING-AND-CONTROLS-PROMPT.md)
+
+[AF results and mod review](../evidence/M3-PLAYTEST-02-AF-2027-01-01.md) · **Awaiting player acceptance.** Outside in Gothway Garden, press M, watch the red region, then use I'm At and Enter. Check the red cross, outlined dots and right-click zoom. Find Burgley, pick it, wait for the flashes, choose Yes and cancel the quote. Use M twice and reopen. Hover and click Towns here and Detail on V, then try Tab or controller X. Only navigation should show a border. Leave the quote breakdown and arrival screen to AH.
 
 - [ ] **30a · Change.** Ordinary World Map opening starts on the full region-selection overview. Flash the current region red, then support normal selection and return. Use red “You are here” bars in the region view. Enable DFU’s optional thin black outline around location pixels by default and keep it configurable. Keep start-in-region behavior available to mods.
 - [ ] **30b · Change.** Compare the extra World Map controls with DFU, preserve needed access and move extras behind replaceable opt-ins. Remove the yellow pointer focus borders from stock buttons. Verify both hover and post-click paint.

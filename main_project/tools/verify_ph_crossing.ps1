@@ -44,8 +44,10 @@ param(
     [ValidateSet('stock','plain','capture','installed','loose','invalid','refusal','snapshot','snapshot-edge','snapshot-ground','snapshot-far','snapshot-tint','snapshot-invalid','snapshot-boards','snapshot-boards-invalid')][string]$NightCase='stock',
     [switch]$SlopeProbe,
     [switch]$AutomapArch,
+    [ValidateSet('cost','play','installed','loose')][string]$MapReview,
     [switch]$VerboseEngine
 )
+if($MapReview -and $Focus -ne 'town-map'){throw 'Use -MapReview with town-map.'}
 if($Commerce -eq 'guild'){
     if(!(($Focus -eq 'town-placed-quest' -and $Membership -eq 'sorcerer') -or
          ($Focus -eq 'town-placed-quest-read' -and $Membership -eq 'visit'))){throw 'Use the sorcerer writer or visit reader.'}
@@ -245,6 +247,7 @@ if($QuestSites){
     New-Item -ItemType File -Path (Join-Path $run 'quest-sites') | Out-Null
 }
 if($QuestKnowledge){New-Item -ItemType File -Path (Join-Path $run 'quest-knowledge') | Out-Null}
+if($MapReview){Set-Content -LiteralPath "$run/map-review" -Value $MapReview}
 if($IndoorMap){Set-Content -LiteralPath "$run/indoor-map" -Value $IndoorMap}
 if($QuestRecovery){
     New-Item -ItemType File -Path (Join-Path $run 'quest-recovery') | Out-Null
@@ -319,6 +322,7 @@ if($Focus -like 'town-night*'){
     $NightCase | Set-Content -LiteralPath "$run/night-case" -Encoding ascii
     $identity.night_case=$NightCase
 }
+if($MapReview){$extra+=@('tests/map_review.gd','tests/pointer_focus_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/creation_biography_ui_cases.gd','tests/title_cases.gd')}
 if($Focus -like 'town-*'){$extra+=@('tests/talk_mod_cases.gd','tests/talk_cases.gd','tests/placed_cases.gd','tests/civilian_cases.gd','tests/settlement_cases.gd','tests/map_name_cases.gd','tests/map_cases.gd','tests/fast_travel_cases.gd','tests/map_mod_cases.gd','tests/terrain_play_cases.gd','tests/exterior_area_cases.gd')}
 if($Focus -like 'area-water-*' -or $Focus -eq 'water-inputs'){$extra+=@('tests/outdoor_water_cases.gd','tests/terrain_cases.gd','tests/ph_crossing_mods.gd','tests/terrain_play_cases.gd','tests/terrain_climb_cases.gd','tools/verify_ph_crossing.ps1')}
 $extra+=@('tests/terrain_cases.gd','tests/geography_source_observation.json','tests/startup_media_fixture.gd','tests/climate_cases.gd')
