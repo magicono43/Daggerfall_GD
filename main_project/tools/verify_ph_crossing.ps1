@@ -44,7 +44,7 @@ param(
     [ValidateSet('stock','plain','capture','installed','loose','invalid','refusal','snapshot','snapshot-edge','snapshot-ground','snapshot-far','snapshot-tint','snapshot-invalid','snapshot-boards','snapshot-boards-invalid')][string]$NightCase='stock',
     [switch]$SlopeProbe,
     [switch]$AutomapArch,
-    [ValidateSet('cost','play','installed','loose')][string]$MapReview,
+    [ValidateSet('cost','play','installed','loose','tiles','tile-cost','legacy','disabled')][string]$MapReview,
     [switch]$VerboseEngine
 )
 if($MapReview -and $Focus -ne 'town-map'){throw 'Use -MapReview with town-map.'}

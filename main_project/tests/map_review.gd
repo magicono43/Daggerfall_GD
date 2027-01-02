@@ -3,8 +3,9 @@ const Pointer = preload("res://tests/pointer_focus_cases.gd")
 ## Short created-character course at the Gothway shop. Measurements exclude captures.
 func run(h) -> bool:
 	var v: Control = h.shell.place_map
+	if h.map_review in ["tiles","tile-cost"]: return await _tiles(h,v)
 	if h.map_review=="play": return await play(h,v)
-	if h.map_review!="cost": return await h.map_factory.review(h)
+	if h.map_review!="cost": return await h.map_factory.review(h,self)
 	for cycle in 2:
 		var stats := {"draws":0,"overlays":0}
 		h.observations["cost"+str(cycle)] = stats
@@ -62,6 +63,146 @@ func run(h) -> bool:
 		if not await _close(h,KEY_M): return false
 		stats.retained = [v.get_child_count(),v.art.size(),v.planes.size(),v.pins.size(),Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)]
 	return true
+
+func _tap(h, code: Key) -> void:
+	h.key(code,true)
+	h.key(code,false)
+
+func _phase(h, tag: String, keys: Array, frames: int) -> void:
+	var stats := {"dispatch":0,"peak":0}
+	var tree: SceneTree = h.host.get_tree()
+	await tree.process_frame
+	var stamp := Time.get_ticks_usec()
+	if h.rendered:
+		RenderingServer.frame_post_draw.connect(func(): stats.draw = Time.get_ticks_usec()-stamp,CONNECT_ONE_SHOT)
+	for i in frames:
+		if i<keys.size():
+			_tap(h,keys[i])
+			if keys[i]==KEY_V: h.shell.deliver_input()
+			stats.dispatch = maxi(stats.dispatch,Time.get_ticks_usec()-stamp)
+		await tree.process_frame
+		var now := Time.get_ticks_usec()
+		if i==0:
+			stats.first = now-stamp
+			if h.rendered: h.check(tag+" first draw",true,stats.has("draw"))
+		stats.peak = maxi(stats.peak,now-stamp)
+		stamp = now
+	h.observations[tag] = stats
+
+func _tiles(h, v: Control) -> bool:
+	var climate: RefCounted = h.core.climate
+	var world: RefCounted = h.core.world
+	var prior: Dictionary = world._state.knowledge.duplicate(true)
+	var timed: bool = h.map_review=="tile-cost"
+	for sky in ["Sunny","Rain"]:
+		# Arrange the daily choice only. TIME establishes the current environment.
+		climate.retain_daily(world._state.weather,climate.view.group,sky,sky)
+		if not climate.establish(world._scope): return false
+		climate._present(h.core)
+		await h.frames(8)
+		h.check("committed "+sky,{"ok":true,"sky":sky},climate.outdoor_sky(world._scope,SITE))
+		if timed: await _phase(h,sky+"-open",[KEY_V],5)
+		elif not await _open(h,KEY_V,sky): return false
+		h.check("fresh map "+sky,true,v.active() and v.surface.has_focus() and not h.core.gates.simulation() and v.model.get("site")==SITE and v.marker.get("kind")=="player" and v.marker.direction.dot(Vector2.LEFT)>0.99 and v.surface.center.distance_to(Vector2(318.6,-58.575))<0.08 and not v.detail)
+		if not h.result().ok: return false
+		if h.rendered:
+			await Pointer.frame(h,sky+"-shop")
+			verify_street(h,v,{"point":Vector2(313.6,-60.8)})
+		if not await pond(h,v,sky,timed): return false
+		var old: WeakRef = weakref(v.surface.camera)
+		if timed:
+			await _phase(h,sky+"-detail",[KEY_D],5)
+		else:
+			var before: Transform2D = v.surface.matrix
+			if not await focus(h,v,sky): return false
+			h.check("child return "+sky,before,v.surface.matrix)
+		h.check("detail replaced tiles",true,v.detail and old.get_ref()==null)
+		if not await samples(h,v,sky+"-detail"): return false
+		await press(h,KEY_D)
+		old = weakref(v.surface.camera)
+		if timed: await _phase(h,sky+"-close",[KEY_V],5)
+		elif not await _close(h,KEY_V): return false
+		h.check("released "+sky,true,old.get_ref()==null and not v.active() and v.get_child_count()==0 and v.model.is_empty() and v.surface==null and h.core.gates.simulation() and world._state.knowledge==prior)
+		if not h.result().ok: return false
+	return true
+
+func pond(h, v: Control, tag: String, timed := false) -> bool:
+	var loc: Node = h.core.world._assembly()
+	var grid: Dictionary = loc.registry.point_query("layout.inputs",{"op":"classic-grid","site":SITE})
+	h.check("committed pond",true,grid.ok and grid.pixel==[109,159] and grid.blocks[9].id=="placement-00009" and grid.blocks[9].block=="packs/classic#block-0825" and grid.blocks[9].payload=="ed20123066be2bacfd882d56ab3a516f0fc916346b61a34000cbc085a82bb0ee" and v.model.placements[9].transform.origin.distance_to(Vector2(102.4,-307.2))<0.01)
+	if not h.result().ok: return false
+	var camera: Node2D = v.surface.camera
+	var stats := {"draws":0,"textures":0,"layers":camera.get_child_count()}
+	for layer in camera.get_children():
+		stats.textures += layer.tiles.size()-layer.tiles.count(null)+1 # Includes palette.
+		if timed: layer.draw.connect(func(): stats.draws+=1)
+	h.observations[tag+"-layers"] = stats
+	if timed: await _phase(h,tag+"-idle",[],48)
+	var keys := []
+	keys.resize(16)
+	keys.fill(KEY_LEFT)
+	for i in 25: keys.append(KEY_UP)
+	if timed: await _phase(h,tag+"-pan",keys,43)
+	else:
+		for code in keys: _tap(h,code)
+		await h.frames(3)
+	h.check("pan to pond",true,v.surface.center.distance_to(Vector2(190.6,-258.575))<0.1)
+	if not await samples(h,v,tag+"-basic"): return false
+	if timed: await _phase(h,tag+"-zoom",[KEY_EQUAL],5)
+	else:
+		_tap(h,KEY_EQUAL)
+		await h.frames(3)
+	h.check("second scale",true,is_equal_approx(v.surface.zoom,1.05))
+	if not await samples(h,v,tag+"-zoom"): return false
+	_tap(h,KEY_E)
+	await h.frames(3)
+	h.check("transform only",true,camera==v.surface.camera and is_equal_approx(v.surface.angle,deg_to_rad(12)) and stats.draws==0)
+	return await samples(h,v,tag+"-turn")
+
+func samples(h, v: Control, tag: String) -> bool:
+	var image: Image = await Pointer.frame(h,tag)
+	var legacy: bool = h.map_review=="legacy"
+	var enabled: bool = legacy or h.map_review=="installed"
+	var ground := "26344a" if h.map_review in ["installed","disabled","legacy"] else "534a3c"
+	var road_color := "776950" if legacy else "19cdd2"
+	h.check(tag+" layers",2 if enabled else 1,v.surface.camera.get_child_count())
+	var probes := {}
+	h.observations[tag+"-samples"] = [v.canvas.scale,v.surface.matrix,probes]
+	# Independent expected raw bytes and RGB. Ground slots cover 4x4 map pixels.
+	for pair in [[30,4],[94,20],[95,149],[104,111],[105,238],[106,183],[108,21],[109,64],[110,64],[124,86],[155,147]]:
+		var slot: int = pair[0]
+		var placement: Dictionary = v.model.placements[10 if slot==155 else 9]
+		var data: Dictionary = v.model.tiles[placement.tile]
+		var top := Vector2i(slot%16,slot/16)*4
+		var index := top.y*64+top.x
+		# The adjacent block's record 19 has a partially covered edge.
+		var center := Vector2(2.5,2.5) if slot==155 else Vector2(2,2)
+		var clear := true
+		var samples_per_axis := [2] if slot==155 else range(4)
+		for y in samples_per_axis:
+			for x in samples_per_axis:
+				if data.pixels[index+y*64+x]!=0: clear = false
+		h.check(tag+" clear "+str(slot),[pair[1],true],[data.ground[slot],clear])
+		var road: bool = (pair[1]&63) in ([4,19,20,21,22] if legacy else [46,47,55])
+		_pixel(h,v,image,probes,placement,Vector2(top)+center,str(slot),road_color if enabled and road else ground)
+	var block: Dictionary = v.model.placements[9]
+	var below := road_color if enabled and not legacy else ground
+	for point in [[53,20,12,"457dc3"],[9,47,16,"557530"],[22,60,19,"453c28"],[46,22,250,"889475" if v.detail else below]]:
+		h.check(tag+" structure code",point[2],v.model.tiles[block.tile].pixels[point[1]*64+point[0]])
+		_pixel(h,v,image,probes,block,Vector2(point[0]+0.5,point[1]+0.5),"structure"+str(point[2]),point[3])
+	return h.result().ok
+
+func _pixel(h, v: Control, image: Image, probes: Dictionary, placement: Dictionary, pixel: Vector2, id: String, expected: String) -> void:
+	var local: Vector2 = v.surface.matrix*(placement.transform*(pixel*1.6))
+	var at := Vector2i(v.surface.get_global_transform_with_canvas()*local)
+	h.check("unobscured "+id,true,Rect2(1,15,316,153).has_point(local) and v.surface.hit(local).is_empty() and local.distance_to(v.surface.matrix*v.marker.point)>7)
+	if image==null: return
+	if not Rect2i(Vector2i.ZERO,image.get_size()).has_point(at):
+		h.check("on screen "+id,true,false)
+		return
+	var actual := image.get_pixelv(at).to_html(false)
+	probes[id] = [at,actual]
+	h.check("pixel "+id,expected,actual)
 
 func play(h, v: Control) -> bool:
 	if not await travel(h): return false

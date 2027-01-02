@@ -651,7 +651,9 @@ complete through `6bed5b6d` on January 1, 2027 EST.
 The user confirmed [AD · Exterior music and loop timing](evidence/M3-PLAYTEST-02-AD-2027-01-01.md#user-acceptance)
 complete through `61b2db76` on January 1, 2027 EST.
 The user [confirmed AE · Outdoor fog and nighttime trees complete](evidence/M3-PLAYTEST-02-AE-2027-01-01.md#user-acceptance) through `743793c2` on January 1, 2027 EST for reports 29 and 33.
-[AF · World Map opening and controls](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#af-world-map-opening-and-controls) awaits player review of [reports 30a, 30b and 32a](evidence/M3-PLAYTEST-02-AF-2027-01-01.md).
+The user confirmed [AF · World Map opening and controls](evidence/M3-PLAYTEST-02-AF-2027-01-01.md#user-acceptance)
+complete through `1d093b1e` on January 1, 2027 EST for reports 30a, 30b and 32a.
+[AG · Settlement Local Map tiles](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#ag-settlement-local-map-tiles) awaits player review of [report 32b](evidence/M3-PLAYTEST-02-AG-2027-01-01.md).
 The user deferred the cure availability check (25e) to M4.
 Paid temple treatment and room rentals stay in M4. This list does not change milestone gates.
 

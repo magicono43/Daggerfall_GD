@@ -70,7 +70,7 @@ func reset_tiles(build: bool) -> void:
 	for ground in [true,false]:
 		if ground and not view.settings.layers.roads: continue
 		var tiles := Tiles.new()
-		tiles.build(view.model,ground,view.settings.colors,view.detail and view.settings.layers.landmarks)
+		tiles.build(view.model,ground,view.settings,view.detail and view.settings.layers.landmarks)
 		camera.add_child(tiles)
 
 func update_transform() -> void:

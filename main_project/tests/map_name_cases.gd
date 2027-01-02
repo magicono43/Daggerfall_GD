@@ -8,6 +8,16 @@ static func run(h, registry: RefCounted) -> void:
 	var profile := preload("res://scripts/data/place_map_profile.gd")
 	var validator := preload("res://scripts/data/automap_profile.gd").new()
 	var stock: Dictionary = registry.query("loc.automap","profiles","default").record.value
+	for places in [stock.get("places",{}),{"layers":{"details":true}},{"colors":{"road":"ff00ff"}}]:
+		var resolved := profile.settings(places)
+		h.check("roads require opt-in",true,not resolved.layers.roads and resolved.road_records==[46,47,55])
+	for value in [true,false,1,"false",null]:
+		h.check("road flag "+str(value),value is bool,profile.validate({"layers":{"roads":value}})=="")
+	for records in [[0,63],[46.0,55.0,47.0],[4,19,20,21,22],range(64)]:
+		h.check("valid road set "+str(records),"",profile.validate({"road_records":records}))
+	for records in [false,null,"46",{},[],[true],["46"],[-1],[64],[128],[46.5],[46,46.0],range(65)]:
+		var invalid := stock.merged({"places":{"road_records":records}},true)
+		h.check("invalid road set "+str(records),true,validator.validate_record("default",invalid).contains("road_records"))
 	h.check("omitted indoor access defaults closed",false,profile.settings(stock.get("places",{})).allow_indoor_browsing)
 	for value in [true,false,1,0,"false",null,{}]:
 		var candidate := stock.merged({"places":{"allow_indoor_browsing":value}},true)

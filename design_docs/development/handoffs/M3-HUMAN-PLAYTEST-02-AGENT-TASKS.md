@@ -2,7 +2,7 @@
 
 **Open · Updated January 1, 2027 EST.** These 24 assignments cover the player’s 19 numbered observations (19–37). P2 follows up on report 31. Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
 
-**AF awaits player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a`, V through `4633ea01`, W through `c28c1c68`, X through `3e61f5e6`, Y through `049b209e`, Z through `07c251fb`, AA through `d73a142d`, AB through `195a19c5`, AC through `6bed5b6d`, AD through `61b2db76` and AE through `743793c2` on January 1, 2027 EST.
+**AG awaits player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a`, V through `4633ea01`, W through `c28c1c68`, X through `3e61f5e6`, Y through `049b209e`, Z through `07c251fb`, AA through `d73a142d`, AB through `195a19c5`, AC through `6bed5b6d`, AD through `61b2db76`, AE through `743793c2` and AF through `1d093b1e` on January 1, 2027 EST.
 
 ## Assignment queue
 
@@ -29,25 +29,25 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 | Complete | Check | [AC · Swing and miss audio](#ac-swing-and-miss-audio) | 23 | [Removed extra free swing on contact. End pop unresolved.](../evidence/M3-PLAYTEST-02-AC-2027-01-01.md#user-acceptance) |
 | Complete | Check | [AD · Exterior music and loop timing](#ad-exterior-music-and-loop-timing) | 28a, 28b | [Entrance selection, shared pixels and measured repeats](../evidence/M3-PLAYTEST-02-AD-2027-01-01.md#user-acceptance) |
 | Complete | Polish | [AE · Outdoor fog and nighttime trees](#ae-outdoor-fog-and-nighttime-trees) | 29, 33 | [Player acceptance and evidence](../evidence/M3-PLAYTEST-02-AE-2027-01-01.md#user-acceptance) |
-| Review | Polish | [AF · World Map opening and controls](#af-world-map-opening-and-controls) | 30a, 30b, 32a | [Targeted evidence and retest](../evidence/M3-PLAYTEST-02-AF-2027-01-01.md) · Awaiting player acceptance. |
-| Open | Polish | [AG · Settlement Local Map tiles](#ag-settlement-local-map-tiles) | 32b | Identify and remove incorrect light-brown wet areas. |
+| Complete | Polish | [AF · World Map opening and controls](#af-world-map-opening-and-controls) | 30a, 30b, 32a | [Player acceptance and evidence](../evidence/M3-PLAYTEST-02-AF-2027-01-01.md#user-acceptance) |
+| Player review | Polish | [AG · Settlement Local Map tiles](#ag-settlement-local-map-tiles) | 32b | [Stock tint removed, optional road records and pixel checks](../evidence/M3-PLAYTEST-02-AG-2027-01-01.md) |
 | Open | Polish | [AH · Fast travel quote and blackout](#ah-fast-travel-quote-and-blackout) | 30c, 30d | Simplify the quote and use a plain black transition. |
 | Open | Check | [AI · Tavern NPC animation](#ai-tavern-npc-animation) | 34 | Establish which placed people should animate. |
 | Open | Check | [AJ · Innkeeper interaction](#aj-innkeeper-interaction) | 35 | Make current service availability clear and keep rentals in M4. |
 
 ## How to assign the work
 
-For AF, use this request.
+For AG, use this request.
 
-> Read AGENTS.md and carry out Assignment AF from `design_docs/development/handoffs/M3-PLAYTEST-02-AF-WORLD-MAP-OPENING-AND-CONTROLS-PROMPT.md`. Open the World Map on the full overview, match DFU identification and controls, enable thin black location outlines by default, and fix mouse focus borders on both the World Map and settlement Local Map. Verify the real map and travel routes with short setups and no full PH walkthrough. Finish with the mod support review.
+> Read AGENTS.md and carry out Assignment AG from `design_docs/development/handoffs/M3-PLAYTEST-02-AG-SETTLEMENT-LOCAL-MAP-TILES-PROMPT.md`. Match DFU on the settlement Local Map by disabling separate road tint in both stock views. Keep the road layer available to mods under the amended WORLD-016. Verify the actual map pixels in normal play using short, disposable setups without a full PH walkthrough. Preserve AF controls and outdoor water behavior. Finish with the mod support review.
 
-For other assignments, replace AF with the chosen letter in this request.
+For other assignments, replace AG with the chosen letter in this request.
 
-> Review the current repository and handle Assignment AF from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
+> Review the current repository and handle Assignment AG from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
 
 - **Town work.** Keep the independent N, P, P2 and Q results for the crash, arrival, walking and inn return. Use the recorded town, date, camera and hardware for matched comparisons if AE or AH changes shared presentation. Do not overlap measurements.
-- **Shared code.** Preserve the accepted O and S fixes when changing movement. Preserve T’s potion identity and direct drinking, U’s contextual pickup and V’s flight controls. Keep W’s stock loot separate from the equipment selected for X. Preserve Y’s Status (H) and Vitals (I) routes and Z’s condition visibility rules in AA. Let AF settle shared map controls before AG or AH changes the same surfaces. AI and AJ can share one tavern fixture.
-- **Player decisions.** H always opens the Status messages. Stock disease and poison icons stay hidden, including poison from enemy weapons. Mods may show disclosed conditions. Cure availability (25e), paid temple treatment and room rentals stay in M4. The default World Map gets outlined location pixels. Preserve these decisions even where older evidence or DFU settings differ.
+- **Shared code.** Preserve the accepted O and S fixes when changing movement. Preserve T’s potion identity and direct drinking, U’s contextual pickup and V’s flight controls. Keep W’s stock loot separate from the equipment selected for X. Preserve Y’s Status (H) and Vitals (I) routes and Z’s condition visibility rules in AA. Preserve AF’s controls and pointer feedback while working on AG or AH. AI and AJ can share one tavern fixture.
+- **Player decisions.** H always opens the Status messages. Stock disease and poison icons stay hidden, including poison from enemy weapons. Mods may show disclosed conditions. Cure availability (25e), paid temple treatment and room rentals stay in M4. The default World Map gets outlined location pixels. Both settlement Local Map views omit road tint by default under [amended WORLD-016-D01](../../design/systems/WORLD/WORLD-016.md#confirmed-requirements). Preserve these decisions even where older evidence or DFU settings differ.
 
 ## Shared rules for every assignment
 
@@ -296,11 +296,11 @@ Use [seasonal evidence](../evidence/M3-SEASONAL-EXTERIOR-2026-12-28.md), `season
 
 [Standalone implementation prompt for Assignment AF](M3-PLAYTEST-02-AF-WORLD-MAP-OPENING-AND-CONTROLS-PROMPT.md)
 
-[AF results and mod review](../evidence/M3-PLAYTEST-02-AF-2027-01-01.md) · **Awaiting player acceptance.** Outside in Gothway Garden, press M, watch the red region, then use I'm At and Enter. Check the red cross, outlined dots and right-click zoom. Find Burgley, pick it, wait for the flashes, choose Yes and cancel the quote. Use M twice and reopen. Hover and click Towns here and Detail on V, then try Tab or controller X. Only navigation should show a border. Leave the quote breakdown and arrival screen to AH.
+[AF results and mod review](../evidence/M3-PLAYTEST-02-AF-2027-01-01.md) · [User confirmed complete](../evidence/M3-PLAYTEST-02-AF-2027-01-01.md#user-acceptance) through `1d093b1e` on January 1, 2027 EST. Outside in Gothway Garden, press M, watch the red region, then use I'm At and Enter. Check the red cross, outlined dots and right-click zoom. Find Burgley, pick it, wait for the flashes, choose Yes and cancel the quote. Use M twice and reopen. Hover and click Towns here and Detail on V, then try Tab or controller X. Only navigation should show a border. Leave the quote breakdown and arrival screen to AH.
 
-- [ ] **30a · Change.** Ordinary World Map opening starts on the full region-selection overview. Flash the current region red, then support normal selection and return. Use red “You are here” bars in the region view. Enable DFU’s optional thin black outline around location pixels by default and keep it configurable. Keep start-in-region behavior available to mods.
-- [ ] **30b · Change.** Compare the extra World Map controls with DFU, preserve needed access and move extras behind replaceable opt-ins. Remove the yellow pointer focus borders from stock buttons. Verify both hover and post-click paint.
-- [ ] **32a · Change.** Apply the same pointer rule to the settlement Local Map. Check keyboard/controller focus stays visible and follows the last actual input method on both maps, including after closing a child window.
+- [x] **30a · Change.** Ordinary World Map opening starts on the full region-selection overview. Flash the current region red, then support normal selection and return. Use red “You are here” bars in the region view. Enable DFU’s optional thin black outline around location pixels by default and keep it configurable. Keep start-in-region behavior available to mods.
+- [x] **30b · Change.** Compare the extra World Map controls with DFU, preserve needed access and move extras behind replaceable opt-ins. Remove the yellow pointer focus borders from stock buttons. Verify both hover and post-click paint.
+- [x] **32a · Change.** Apply the same pointer rule to the settlement Local Map. Check keyboard/controller focus stays visible and follows the last actual input method on both maps, including after closing a child window.
 
 **Trace and check.** Compare DFU `DaggerfallTravelMapWindow` opening, identification and region close, palette 244 (RGB 163, 39, 15), half-second cadence, current versus selected counts and `TravelMapLocationsOutline`. Inspect `ui/place_map_view.gd::open`, `ui/place_surface.gd::paint`, `ui/place_map_input.gd` and `data/place_map_profile.gd`. Trace both focus and hover artwork with [G’s input rules](../evidence/M3-PLAYTEST-01-G-2026-12-29.md).
 
@@ -308,9 +308,13 @@ Use [map evidence](../evidence/IMP-026-2-MAPS-2026-12-23.md), `map_cases.gd` and
 
 ## AG Settlement Local Map tiles
 
-- [ ] **32b · Investigate and repair.** Pin a wet-looking patch to the exact town, block, ground index, rotation/flip and map pixel. Compare dry and rainy views with the same location in DFU `DaggerfallExteriorAutomapWindow`. Determine whether the display comes from water, rain state, roads, footprints or a palette fallback.
+[Standalone implementation prompt for Assignment AG](M3-PLAYTEST-02-AG-SETTLEMENT-LOCAL-MAP-TILES-PROMPT.md)
 
-**Trace and check.** `ui/place_tiles.gd` classifies masked indices 4 and 19–22 as road candidates. Check the source classification before changing it. Compare the offending patch alongside a real road, building, bridge or water edge at two zoom levels in `town-auto`. Match DFU’s default and preserve a mod override, coordinate alignment, building colors and player marker. Keep physical water behavior in S.
+[AG results and mod review](../evidence/M3-PLAYTEST-02-AG-2027-01-01.md) · Awaiting player review. In Gothway Garden open V and pan northwest from First Class Supply Store to the blue guild by the pond. Check both Detail states and zoom, then close and reopen.
+
+- [x] **32b · Investigate and repair.** Pin a wet-looking patch to the exact town, block, ground index, rotation/flip and map pixel. Compare dry and rainy views with the same location in DFU `DaggerfallExteriorAutomapWindow`. Determine whether the display comes from water, rain state, roads, footprints or a palette fallback.
+
+**Trace and check.** `ui/place_tiles.gd` treats records 4 and 19–22 as roads. Records 20 and 21 overlap stock shallows. Compare [S’s Gothway Garden pond](../evidence/M3-PLAYTEST-02-S-2026-12-31.md#two-different-failures) with road and corner records 46, 47 and 55, plus a building and water edge at two zoom levels. Reuse [AF’s short town setup](../evidence/M3-PLAYTEST-02-AF-2027-01-01.md#reproduction-and-boundaries) for V. `town-auto` visits Burgley. Match DFU with no separate road tint in either stock view and keep an opt-in for mods. Preserve coordinate alignment, building colors, player marker and S’s physical water behavior.
 
 ## AH Fast travel quote and blackout
 

@@ -119,7 +119,9 @@ boundary. The later DFU naming clarification controls the stock seed example.
 
 [IMP-026 Increment 2](tasks/IMP-026.md#approved-discovery-increments)
 owns local geometry, names, labels and [UI-019](../design/systems/UI/UI-019.md)
-map interaction. Integrate [TIME-012](../design/systems/TIME/TIME-012.md)
+map interaction. Under [amended WORLD-016-D01](../design/systems/WORLD/WORLD-016.md#confirmed-requirements)
+both stock town views omit separate road tint. The optional ground layer
+stays below the authorized structure raster. Integrate [TIME-012](../design/systems/TIME/TIME-012.md)
 from [IMP-059](tasks/IMP-059.md#approved-travel-increments) here. The first
 World Map must open from outdoor gameplay on the full overview under
 [UI-019-D04](../design/systems/UI/UI-019.md#confirmed-requirements), show regional views,

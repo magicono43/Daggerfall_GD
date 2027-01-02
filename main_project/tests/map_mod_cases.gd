@@ -9,6 +9,7 @@ const AREA := "packs/classic#region-17"
 const TWIN := "packs/crossroads#west"
 const EAST := "packs/crossroads#east"
 const HIDDEN := "packs/crossroads#hidden"
+const PROTECTED := [SITE,SITE,"placement-00001","building-0000"]
 const LONG := "Les Jardins de l'Étoile et la Maison des Voyageurs du Nord"
 const GRANTS := {"rumor":{"precision":"partial","duration_ms":0,"revocable":true},
 	"quest":{"precision":"exact","duration_ms":0,"revocable":true},
@@ -99,13 +100,18 @@ static func install(h) -> bool:
 		"town":{"forward":[126,171,21,19],"backward":[105,171,21,19]},
 		"symbols":{"pin":"diamond"},"keys":{"detail":KEY_B},"translations":{"default":{"town":"Villes"}},"view":"crossroads"}
 	style.region_first = true
-	if h.map_review in ["installed","loose"]:
+	if h.map_review in ["installed","loose","disabled","legacy"]:
+		names["place-04328/placement-00001/building-0000"] = {"inspect":false,"enter":false,"name":"Protected house","disclosures":GRANTS}
+		style.layers = {"roads":h.map_review!="disabled"}
+		style.colors.ground = "26344a"
+		if h.map_review=="legacy": style.road_records = [4,19,20,21,22]
+		else: style.colors.road = "19cdd2"
 		style.merge({"extra_controls":true,"outlines":false,"pointer_borders":true,
 			"allow_indoor_browsing":true,"identify_ms":300,
 			"region":{"find":[3,186,45,11],"at":[3,175,45,11]}})
 		style.colors.identify = "00ffff"
 		if h.map_review=="loose":
-			var winner := {"view":"crossroads","scope":"world","colors":{"identify":"e300ff"},"identify_ms":750}
+			var winner := {"view":"crossroads","scope":"world","colors":{"identify":"e300ff","road":"ff0088"},"identify_ms":750}
 			if not Mods._put(mods.root.path_join("Overrides/maps.json"),Mods.envelope("loc.automap","profiles","patch",[{"id":"default","value":{"places":winner}}])): return false
 	var config := {"manifest_version":1,"id":"crossroads","version":"1.0.0","name":"Crossroads",
 		"capabilities":["data.dungeon-crossing-v1","data.automap-profile-v1","data.geography-inputs-v1"],
@@ -120,7 +126,8 @@ static func install(h) -> bool:
 	if h.stage=="town-map-mod-read": rules.prefix = ["Revised Bank"]
 	if not Mods._put(mods.root.path_join("Overrides/market.json"),Mods.envelope(Mods.DOMAIN,"packs/ph","patch",[{"id":"entrance","value":{"building_rules":rules}}])): return false
 	if h.stage=="town-map-invalid":
-		for fault in [{"allow_indoor_browsing":1},{"indoor_teleport":true},{"identify_ms":50},{"outlines":"yes"}]:
+		for fault in [{"allow_indoor_browsing":1},{"indoor_teleport":true},{"identify_ms":50},{"outlines":"yes"},
+				{"layers":{"roads":1}},{"road_records":[46,64]},{"colors":{"road":"brown"}}]:
 			var filename := "Overrides/z-"+str(fault.keys()[0])+".json"
 			if not Mods._put(mods.root.path_join(filename),Mods.envelope("loc.automap","profiles","patch",[{"id":"default","value":{"places":fault}}])): return false
 		var broken := {"recipes":{"rulers":{"packs/classic#region-99":"Empress"}}}
@@ -168,6 +175,14 @@ func recover_view(h, code: Key, tag: String) -> bool:
 		var snapshot: Dictionary = provider.seen
 		var mode := "town" if code==KEY_V else ("world" if v.sheet==-1 else "region")
 		h.check("detached "+mode,true,snapshot.mode==mode and snapshot.region==v.destinations.region and snapshot.dots.size()==v.surface.dots.size() and not snapshot.map.has("origin"))
+		if tag=="town-display":
+			var masked: Dictionary = snapshot.map.tiles[snapshot.map.placements[1].tile]
+			var pond: Dictionary = snapshot.map.tiles[snapshot.map.placements[9].tile]
+			h.check("protected snapshot",true,masked.pixels.is_empty() and masked.ground.size()==256 and snapshot.map.marks.is_empty() and not str(snapshot).contains("Protected house"))
+			pond.ground[108] = 46
+			pond.pixels[0] = 4
+			var host_tile: Dictionary = v.model.tiles[v.model.placements[9].tile]
+			h.check("detached tile bytes",true,host_tile.ground[108]==21 and host_tile.pixels[0]!=4)
 		snapshot.filters.clear()
 		snapshot.dots.clear()
 		snapshot.map.clear()
@@ -186,13 +201,24 @@ func browse_inside(h) -> bool:
 	await press(h,KEY_ESCAPE)
 	return await _close(h,KEY_M)
 
-func review(h) -> bool:
+func review(h, course: RefCounted) -> bool:
 	var v: Control = h.shell.place_map
 	var installed: bool = h.map_review=="installed"
 	providers(h)
 	var record: Dictionary = v.providers.definitions.query("loc.automap","profiles","default").record
-	h.check("whole places winner","crossroads" if installed else "@loose",record.fields.places.provider)
+	var loose: bool = h.map_review=="loose"
+	h.check("whole places winner","@loose" if loose else "crossroads",record.fields.places.provider)
 	if not h.result().ok or not await recover_view(h,KEY_V,"town-display"): return false
+	if loose: h.check("loose tint alone",true,not record.value.places.has("layers") and v.settings.colors.road=="ff0088")
+	h.check("winning town text","Towns" if loose else "Villes",v.buttons.town.text)
+	if h.rendered:
+		await course.Pointer.frame(h,"winner-shop")
+		verify_street(h,v,{"point":Vector2(313.6,-60.8)},"be5518" if loose else "d49336")
+	if not await _protected(h,v) or not await course.pond(h,v,"winner"): return false
+	await press(h,KEY_D if loose else KEY_B)
+	h.check("winning Detail shortcut",true,v.detail and v.model.tiles[v.model.placements[1].tile].pixels.is_empty())
+	if not await course.samples(h,v,"winner-detail"): return false
+	if h.map_review in ["legacy","disabled"]: return await _close(h,KEY_V)
 	if not await _close(h,KEY_V) or not await recover_view(h,KEY_M,"travel-display"): return false
 	h.check("winning options",true,v.settings.region_first==installed and v.buttons.has("world")==installed and v.settings.outlines!=installed and v.settings.pointer_borders==installed and v.settings.scope=="world" and v.settings.allow_indoor_browsing==installed)
 	var pointer := preload("res://tests/pointer_focus_cases.gd")
@@ -233,6 +259,22 @@ func review(h) -> bool:
 		await capture(h,"shared")
 	if not await _close(h,KEY_M): return false
 	return await world(h) if installed else h.result().ok
+
+func _protected(h, v: Control) -> bool:
+	h.check("disclose one building",true,grant(h,PROTECTED,"quest"))
+	await _present(h)
+	h.check("refreshed placement",true,v.model.marks.size()==1 and v.model.marks[0].building==PROTECTED and v.model.tiles[v.model.placements[1].tile].pixels.size()==4096)
+	if not h.result().ok: return false
+	v.select_mark(PROTECTED,true)
+	await press(h,KEY_ESCAPE)
+	var point: Vector2 = v.surface.matrix*v.current_mark().point
+	h.check("authorized hit",[PROTECTED],v.surface.hit(point))
+	var old: WeakRef = weakref(v.surface.camera)
+	h.check("immediate withdrawal",true,grant(h,PROTECTED,"quest",true) and not v.surface.camera.visible and v.surface.hit(point).is_empty())
+	await _present(h)
+	h.check("no retained selection or shape",true,old.get_ref()==null and v.selected.is_empty() and v.surface.hits.is_empty() and v.model.marks.is_empty() and v.model.tiles[v.model.placements[1].tile].pixels.is_empty())
+	await press(h,KEY_HOME)
+	return h.result().ok
 
 func burgley(h, loaded: bool) -> bool:
 	var v: Control = h.shell.place_map

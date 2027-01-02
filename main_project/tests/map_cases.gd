@@ -473,10 +473,10 @@ func _regional(h, v: Control) -> bool:
 	h.check("no simulation, travel charge, RNG, lock or knowledge effects",true,state==_effects(h))
 	return h.result().ok
 
-func verify_street(h, v: Control, mark: Dictionary) -> void:
+func verify_street(h, v: Control, mark: Dictionary, shop := "be5518") -> void:
 	var image: Image = h.host.get_viewport().get_texture().get_image()
 	var matrix: Transform2D = v.surface.get_global_transform_with_canvas()*v.surface.matrix
-	var expected := Color(v.settings.colors.shop)
+	var expected := Color(shop)
 	var pixels := 0
 	for dx in range(-10,11):
 		for dz in range(-10,11):

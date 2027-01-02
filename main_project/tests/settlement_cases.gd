@@ -1236,6 +1236,9 @@ static func recover(h) -> bool:
 		pending["z-indoor_teleport.json"] = ["Invalid place map field indoor_teleport","default"]
 		pending["z-identify_ms.json"] = ["Invalid map identify_ms","default"]
 		pending["z-outlines.json"] = ["Expected boolean outlines","default"]
+		pending["z-road_records.json"] = ["Expected unique map road_records","default"]
+		pending["z-layers.json"] = ["Expected enabled map layers","default"]
+		pending["z-colors.json"] = ["Expected six-digit map color road","default"]
 	if h.stage=="town-placed-invalid":
 		pending = {"z-fiction.json":["Invalid placed reference absent-work","placed.fixtures.packs/inn.staff#case.work"],
 			"z-duplicate.json":["Conflicting fixture","placed.fixtures.packs/inn.staff#double.record"],
@@ -1309,7 +1312,7 @@ static func install(h) -> bool:
 	var mods: RefCounted = h.host.controller.mods
 	var root: String = mods.root.path_join("Mods/Crossroads")
 	var mode: String = h.case_mode
-	if mode in ["town-map-mod","town-map-invalid"] or h.get("map_review") in ["installed","loose"]: return load("res://tests/map_mod_cases.gd").install(h)
+	if mode in ["town-map-mod","town-map-invalid"] or h.get("map_review") in ["installed","loose","legacy","disabled"]: return load("res://tests/map_mod_cases.gd").install(h)
 	if mode == "town-auto-mod":
 		var resources := ["rules.json"]
 		var change := {"place-04329/placement-00000/building-0010":{"name":"Burgley Exchange","locked":true}}

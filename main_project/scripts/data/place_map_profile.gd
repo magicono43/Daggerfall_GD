@@ -8,13 +8,14 @@ const FILTERS := ["towns","towns","towns","homes","dungeons","temples","towns","
 const TYPES := ["City","Hamlet","Village","Farm","Labyrinth","Temple","Tavern","Keep","Estate","Cult","Ruin","House","Graveyard","Coven"]
 const COLORS := {"ground":"534a3c","road":"776950","common":"453c28","shop":"be5518","temple":"457dc3","tavern":"557530","landmark":"889475","player":"ff2525","entrance":"41f69c","selected":"ffde63","quest":"82dcff","ink":"f4d873","pin":"e3b490","identify":"a3270f"}
 const KEYS := {"left":KEY_LEFT,"right":KEY_RIGHT,"forward":KEY_UP,"backward":KEY_DOWN,"zoom_in":KEY_EQUAL,"zoom_out":KEY_MINUS,"recenter":KEY_HOME,"inspect":KEY_I,"find":KEY_F,"list":KEY_L,"world":KEY_W,"detail":KEY_D,"rotate_left":KEY_Q,"rotate_right":KEY_E,"label":KEY_N,"town":KEY_T,"at":KEY_A}
-const LAYERS := {"roads":true,"landmarks":true,"labels":true,"details":false}
+const LAYERS := {"roads":false,"landmarks":true,"labels":true,"details":false}
 const SYMBOLS := {"pin":"square","entrance":"diamond","selected":"ring","quest":"diamond"}
 const TOWN := {"recenter":[3,171,74,19],"detail":[78,171,27,19],"forward":[105,171,21,19],"backward":[126,171,21,19],"left":[149,171,21,19],"right":[170,171,21,19],"rotate_left":[193,171,21,19],"rotate_right":[214,171,21,19],"zoom_in":[237,171,21,19],"zoom_out":[258,171,21,19],"exit":[281,171,28,19],"town":[2,2,41,11],"inspect":[45,2,44,11],"label":[91,2,40,11]}
 const REGION := {"find":[3,175,45,11],"at":[3,186,45,11],"dungeons":[50,175,99,11],"temples":[50,186,99,11],"homes":[149,175,80,11],"towns":[149,186,80,11],"horizontal":[231,176,22,20],"vertical":[254,176,22,20],"exit":[278,175,39,22],"world":[1,1,39,10],"list":[42,1,29,10],"zoom_out":[279,1,11,10],"zoom_in":[292,1,11,10],"recenter":[305,1,13,10]}
 const TRIP_KEYS := {"begin":KEY_B,"exit":KEY_E,"speed":KEY_S,"transport":KEY_T,"lodging":KEY_N}
 const TRIP := {"begin":[222,98,48,10],"exit":[222,112,48,10],"cautious":[50,51,108,9],"reckless":[50,61,108,9],"foot":[163,51,108,9],"ship":[163,61,108,9],"inn":[50,83,108,9],"camp":[163,83,108,9]}
 const DEFAULTS := {"region_first":false,"extra_controls":false,"pointer_borders":false,"outlines":true,"identify_ms":500,
+	"road_records":[46,47,55],
 	"view":"stock.place-maps","allow_indoor_browsing":false,"scope":"region","matching":"near","ranking":"prefix","limit":64,"filters":{},"translations":{},"components":{},"colors":COLORS,"symbols":SYMBOLS,"trip_keys":TRIP_KEYS,"trip":TRIP,"keys":KEYS,"layers":LAYERS,"town":TOWN,"region":REGION}
 const TEXT := {"travel_question":"Do you wish to travel to","travel_target":"{place}?",
 	"find_prompt":"Enter name of place : ","switch":"Switch To: {region} Region","empty":"Enter a name to search.","missing":"Place not found.","narrow":"First {limit} matches. Narrow your search.","known":"Known destination","unavailable":"Travel is unavailable.","lost":"This destination is no longer available.","layout":"No local map is available.","elsewhere":"You are elsewhere.","indoors":"You are indoors.","entrance":"Entrance","clue":"You have a clue in this region.","unknown":"No name recorded.","rejected":"Enter a label of 1 to 80 characters.","town":"Towns","parent":"Town Map","label":"Label","inspect":"Inspect","list":"List","world":"World","find":"Find","at":"At","region":"Region","save":"Save","clear":"Clear","cancel":"Cancel","back":"Back","ok":"OK","exit":"Exit","dungeons":"Dungeons","temples":"Temples","homes":"Homes","towns":"Towns","all":"All regions","place":"Place","basic":"Basic","detailed":"Detailed","detail":"Detail","recenter":"Recenter","forward":"Pan north","backward":"Pan south","left":"Pan left","right":"Pan right","zoom_in":"Zoom in","zoom_out":"Zoom out","rotate_left":"Rotate left","rotate_right":"Rotate right","horizontal":"East / West","vertical":"North / South","repair":"The selected map display is unavailable.","builtin":"Use built-in map","choose":"Choose a place","location":"Location","pan":"Pan","previous":"Previous","next":"Next","sale":"House for Sale",
@@ -86,6 +87,13 @@ static func validate(v: Variant) -> String:
 		if shape not in ["square","diamond","ring","cross"]: return "Unknown place symbol."
 	for enabled in s.layers.values():
 		if not enabled is bool: return "Expected enabled map layers."
+	if not s.road_records is Array or s.road_records.is_empty() or s.road_records.size()>64:
+		return "Expected 1 to 64 map road_records."
+	var records := {}
+	for value in s.road_records:
+		if not Numbers.integer(value,0,63) or records.has(int(value)):
+			return "Expected unique map road_records from 0 to 63."
+		records[int(value)] = true
 	for shortcuts in [s.keys,s.trip_keys]:
 		var seen := {}
 		for code in shortcuts.values():

@@ -18,6 +18,10 @@ Inside a building, V opens the existing interior map. Town Map (T with
 stock controls) shows the parent. Back returns to the interior camera.
 In the wilderness the town picker gives access to remote settlements.
 
+Basic and Detailed both show the normal background on uncovered roads,
+water and shorelines. Detail adds landmarks where disclosure permits.
+Rain and water depth have no effect on the map palette.
+
 Outdoors, Travel (stock M) opens the full Iliac Bay overview. Click a
 region at any time. With the map focused, press Enter during the four
 red flashes to open your region, or after them to choose from the list.
@@ -604,6 +608,31 @@ The winning `places` replaces the entire previous field. Omitted options
 use stock defaults. Set `scope` to `world` separately to enable cross-region
 Find, including on the overview. Entry and search never grant knowledge.
 Translate `travel_question` and `travel_target` (keep `{place}`) separately.
+
+To tint streets in both views, use this alternative `maps.json` with
+the Crossroads manifest above. Include any other desired `places` options
+in this same field. Installed and loose patches replace the whole field.
+
+```json
+{
+  "domain": "loc.automap", "path": "profiles", "operation": "patch",
+  "entries": [{"id":"default","value":{"places":{
+    "layers":{"roads":true},
+    "colors":{"ground":"26344a","road":"19cdd2","shop":"d49336"}
+  }}}]
+}
+```
+
+Omitting `layers.roads` is equivalent to `false`, even with a road color
+or record list. No road textures are built. Stock ground, road and shop
+colors are `534a3c`, `776950` and `be5518`. With roads enabled, the default
+`places.road_records` is `[46,47,55]` (straight, dirt corner, grass corner).
+Supply 1–64 distinct integers from 0 through 63. For the former look use
+`"places":{"layers":{"roads":true},"road_records":[4,19,20,21,22]}`.
+That also tints shallow water. The 16×16 ground lookup ignores rotation
+and flip bits. The 64×64 structure raster above it uses the full byte.
+For example, structure 4 remains a shop. These settings only affect the
+built-in renderer, including recovery from a refusing trusted view.
 
 The stock table defines allowed color slots (six hex digits), symbols (square, diamond,
 ring or cross), layers, logical town/region control rectangles, physical

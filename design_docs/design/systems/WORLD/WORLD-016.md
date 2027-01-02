@@ -1,6 +1,6 @@
 # WORLD-016 — Exterior map layout and labels
 
-**Approval status — Approved, finalized v1.** The user approved Draft v1 on 2026-11-14 with “I approve”. Updated 2026-11-14.
+**Approval status — Approved, finalized v1.** The user approved Draft v1 on 2026-11-14 with “I approve”. Amended 2027-01-01 by user direction for [report 32b](../../../development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#ag-settlement-local-map-tiles).
 
 ## Gameplay purpose and intended player experience
 
@@ -8,7 +8,7 @@ Help players navigate settlements with readable exterior maps, useful landmarks 
 
 ## Confirmed requirements
 
-- **WORLD-016-D01.** Offer a basic view with roads and ordinary building outlines and a detailed view with additional authorized exterior geometry and landmarks. Both honor the same discovery permissions for exact marks, names and aliases, including concealment at the precision required by policy.
+- **WORLD-016-D01.** Basic shows ordinary building outlines. Detailed adds authorized exterior geometry and landmarks. Both honor the same discovery permissions for exact marks, names and aliases, including concealment at the precision required by policy. The January 1, 2027 amendment supersedes the original requirement to show roads in Basic. Match DFU by default in both views, with no separate road tint. Mods may enable an independent road layer.
 - **WORLD-016-D02.** Open on the committed settlement, including from one of its interiors. Allow explicit selection of other known settlements, including ones sharing a pixel. If the player is elsewhere, omit the player arrow and indicate that they are elsewhere. For a known entrance associated with the current interior, show a distinct entrance marker.
 - **WORLD-016-D03.** Prioritize the selected building and authorized active quest marks, reduce other labels at lower zoom, and allow inspection of visible buildings for their full authorized labels. Apply WORLD-015 naming precedence. Mods can define symbols and detail layers under the same visibility rules.
 
@@ -16,7 +16,7 @@ The [gameplay decision log](../../GAMEPLAY_DECISIONS.md#world-016-interview-deci
 
 ## Existing Daggerfall Unity behavior
 
-Static inspection of local DFU 1.1.1. `Assets/Scripts/Game/ExteriorAutomap.cs#CreateExteriorLayoutTexture` builds layout textures from exterior block data. Original, Extra and All vary inclusion of additional building categories and ground flats. `CreateBuildingNameplates` checks discovery and quest context, `ComputeNameplateOffsets` adjusts label layout, and `UpdatePlayerMarker` updates position and facing. `OnMapPixelChanged` can rebuild the map from the new pixel's location.
+Static inspection of local DFU 1.1.1. `Assets/Scripts/Game/ExteriorAutomap.cs#CreateExteriorLayoutTexture` builds layout textures from exterior block data. Original, Extra and All vary inclusion of additional building categories and ground flats. `CreateBuildingNameplates` checks discovery and quest context, `ComputeNameplateOffsets` adjusts label layout, and `UpdatePlayerMarker` updates position and facing. `OnMapPixelChanged` can rebuild the map from the new pixel's location. The window composites the 64×64 block automap over its background. It does not tint roads or water edges using the separate 16×16 ground grid.
 
 ## Detailed rules and behaviors
 
@@ -61,7 +61,7 @@ Target Godot 4.7.2. Use stable world and layout coordinates across rebases. Keep
 
 ## Acceptance criteria
 
-1. Basic and detailed modes vary authorized layout detail while preserving identical disclosure restrictions. Hidden or partial knowledge cannot be upgraded through inspection or a mod layer.
+1. Basic and detailed modes vary authorized layout detail while preserving identical disclosure restrictions. Hidden or partial knowledge cannot be upgraded through inspection or a mod layer. In both stock views, uncovered road, water and shore cells show the normal map background. Enabling a road layer through a mod preserves building colors, disclosure and marker alignment.
 2. Opening selects the committed settlement where available. Known same-pixel settlements can be selected independently. Remote views omit the player arrow and indicate that the player is elsewhere.
 3. A known indoor entrance uses a distinct marker. Unknown entrance and provisional or failed transition data cannot produce a false player position.
 4. Crowded labels favor selected and authorized quest marks. Visible buildings can be inspected for their full authorized label using WORLD-015 precedence.

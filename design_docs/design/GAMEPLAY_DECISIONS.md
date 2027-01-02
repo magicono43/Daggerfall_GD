@@ -776,6 +776,7 @@ The user answered “Yes” to each of the three interview recommendations.
 
 - **WORLD-016-A01 — 2026-11-14.** The user approved Draft v1 with “I approve”. The [WORLD-016 specification](systems/WORLD/WORLD-016.md) is finalized as v1, including shared discovery permissions across detail views, stable settlement selection, distinct player and entrance markers, and label priorities.
 - **WORLD-016-D01 — 2026-11-14.** Use basic and detailed exterior views with the same discovery permissions. Detailed views can add authorized geometry and landmarks.
+- **WORLD-016-D01 amendment — 2027-01-01.** User direction for [AG, report 32b](../development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#ag-settlement-local-map-tiles) supersedes the Basic view's visible-road requirement. Match DFU with no separate road tint by default in Basic or Detailed. Keep an optional road layer available to mods with the same discovery rules.
 - **WORLD-016-D02 — 2026-11-14.** Open on the committed settlement, including from its interiors. Allow explicit selection of other known settlements in the same or another pixel. Indicate when the player is elsewhere and distinguish a known indoor entrance from the player arrow.
 - **WORLD-016-D03 — 2026-11-14.** Prioritize selected buildings and authorized quest marks, declutter at lower zoom and allow full authorized label inspection. Preserve WORLD-015 precedence and support mod symbols and detail layers under the same permissions.
 
