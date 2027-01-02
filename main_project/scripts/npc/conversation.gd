@@ -20,6 +20,7 @@ var places := Places.new()
 var work := preload("res://scripts/npc/work_visit.gd").new()
 var window := ""
 var prompt := ""
+var _reply_id := ""
 var menu := {}
 var greeting := {}
 var facts := {}
@@ -139,6 +140,7 @@ func close(back := false, invalid := false) -> void:
 	var origin := menu
 	var layer := window if window!="" else prompt
 	prompt = ""
+	_reply_id = ""
 	menu = {}
 	var resume: bool = not invalid and (back or policy.get("return_menu",false))
 	_reset()
@@ -150,7 +152,7 @@ func close(back := false, invalid := false) -> void:
 		if resume and guild.resume_menu(old.claim): return
 		guild.close()
 	elif resume and not origin.is_empty() and not old.is_empty() and c.placed_people.speaking(origin,true):
-		if _merchant(origin): return
+		if _merchant(origin,"talk"): return
 	if invalid and c.gates.session==scope and not c.busy():
 		shell().gameplay_hud.notify(scope,{"key":"talk.unavailable","context":"speaker","text":c.placed_people._line("stale")})
 
@@ -163,9 +165,9 @@ func placed(owner: RefCounted, claim: Dictionary) -> bool:
 	if busy() or owner!=core().placed_people or not owner.speaking(claim,true): return false
 	return _merchant(claim) if claim.route=="service" else _from_claim(claim,false)
 
-func _merchant(claim: Dictionary) -> bool:
-	var people: RefCounted = core().placed_people
+func _merchant(claim: Dictionary, focus := "") -> bool:
 	var service: Dictionary = claim.service
+	if service.capability=="inn": return _tavern(claim,focus)
 	var caption: String = {"sell":"Sell","sell-repair":"Sell","bank":"Banking"}.get(service.capability,service.capability.capitalize())
 	var labels := [Words.line(shell(),"talk","Talk"),Words.line(shell(),"service."+service.capability,caption),Words.line(shell(),"exit","Exit")]
 	menu = claim.duplicate(true)
@@ -174,22 +176,63 @@ func _merchant(claim: Dictionary) -> bool:
 	if prompt.is_empty(): menu = {}
 	return not prompt.is_empty()
 
-func _reply(reply: Dictionary) -> Dictionary:
+func _tavern(claim: Dictionary, focus: String) -> bool:
+	var c := core()
+	if claim.service.provider!=claim.actor or not claim.dialogue: return false
+	var read: Dictionary = c.actors.definitions.point_query("world.arrivals",{"op":"talk","host":c.placed_people.live.host})
+	if not read.ok: return false
+	var order: Array = read.policy.tavern_order
+	var responses := order.duplicate()
+	responses.append("cancel")
+	menu = claim.duplicate(true)
+	prompt = shell().show_prompt({"kind":"quest-choice","dungeon":true,"hide_hud":true,
+		"tavern":true,"order":order,"shortcuts":read.policy.tavern_keys,"responses":responses,
+		"selection":focus if focus in order else "goodbye","resumed":focus!=""},_reply)
+	if prompt.is_empty(): menu = {}
+	return not prompt.is_empty()
+
+func _reply(reply: Dictionary, return_to := "") -> Dictionary:
 	if prompt=="" or prompt!=reply.prompt or menu.is_empty(): return {"ok":false}
-	var old := prompt
+	_reply_id = prompt
 	prompt = ""
-	call_deferred("_choose",menu,reply.response,old)
+	# respond() drops the old layer synchronously. Bridge only the gap to
+	# the deferred child so a physics tick cannot resume play between them.
+	var hold := 0
+	if menu.service.capability=="inn" and (return_to!="" or reply.response not in ["cancel","goodbye"]):
+		var gates: RefCounted = core().gates
+		hold = gates.acquire(_reply_id,menu.session,["input","hud"]) if shell().windows.no_ui_pause else gates.acquire_menu_pause(_reply_id,menu.session,["hud"])
+	call_deferred("_choose",menu,reply.response,_reply_id,return_to,hold)
 	return {"ok":true}
 
-func _choose(claim: Dictionary, choice: String, _old: String) -> void:
-	if menu!=claim: return
+func _choose(claim: Dictionary, choice: String, old: String, return_to := "", hold := 0) -> void:
+	# MOVE needs an eligible cursor for the synchronous recast below.
+	if hold!=0: core().gates.release(hold,old)
+	if old=="" or _reply_id!=old or not is_same(menu,claim): return
+	_reply_id = ""
 	var people: RefCounted = core().placed_people
-	if choice=="cancel":
+	if return_to=="" and choice in ["cancel","goodbye"]:
 		close()
 		return
 	if not shell().windows.top().is_empty() or not people.speaking(claim,true):
 		close(false,true)
 		return
+	if claim.service.capability=="inn":
+		# speaking() recast MOVE and matched the live service (including its
+		# reason), provider and quest route. No M3 inn action enters trade.
+		if return_to!="":
+			if not _tavern(claim,return_to): close(false,true)
+			return
+		if choice in ["room","food"]:
+			var line: String = people._line(claim.service.reason) if claim.service.reason!="" else ""
+			if line.is_empty():
+				line = Words.line(shell(),"tavern."+choice+".unavailable","Rooms are unavailable." if choice=="room" else "Food and drinks are unavailable.")
+			prompt = shell().show_prompt({"kind":"information","dungeon":true,"hide_hud":true,
+				"text":line,"responses":["ok","cancel"]},_reply.bind(choice))
+			if prompt=="": close()
+			return
+		if choice!="talk":
+			close(false,true)
+			return
 	if choice=="talk":
 		if not _from_claim(claim,false): close(false,true)
 		return

@@ -1316,6 +1316,38 @@ Use explicit image targets `talk.window`, `talk.options`, `talk.categories`,
 320×200 composition, two option strips, four category strips and 9×152
 arrow proportions. No executable hooks are needed.
 
+For the innkeeper, patch the same `talk` object. These are the defaults.
+
+```json
+{
+  "tavern_order": ["room", "talk", "food", "goodbye"],
+  "tavern_keys": {"room":"R", "talk":"T", "food":"F", "goodbye":"G"}
+}
+```
+
+Supply either complete field. Each action must appear once. Bind distinct
+uppercase A–Z keys by action, independent of order. Room activates on press.
+The others click on press and act on release. Escape and controller Back
+remain available. `return_menu` applies to Talk completion.
+
+Add optional HUD catalog entries `talk.tavern.room`, `talk.talk` (shared),
+`talk.tavern.food`, `talk.tavern.goodbye`, `talk.tavern.room.unavailable`
+and `talk.tavern.food.unavailable` without placeholders. Specific access
+reasons such as `placed.closed` take precedence. The `talk.tavern` image
+target uses a captioned 130×44 panel or proportional enlargement in stock
+order. Keep row hits at x 5, y 5/14/23/32, 120×7 in original pixels.
+Changed labels or order use an opaque, wrapping interior with the selected
+frame. Missing or incompatible geometry uses text controls.
+
+The [disposable InnStaff variation](../../tests/keeper_cases.gd) assigns
+an explicit `lodging` service with capability `inn`, establishment ownership,
+hours `[0,1]` and an authorized deputy, beside an actor-owned trainer.
+Hours use local time with an exclusive end. Installed order, panel and
+Lodging caption survive later loose key and meal-caption edits. See
+[placed slots](../../content/geography/MAPS.md#placed-people-package).
+Only authorized providers can open this menu. A caption, image, shortcut
+or position cannot grant a room or sell a meal.
+
 The loader rejects malformed records or unresolved required references
 before publication. Repair the named contribution and prepare again.
 An older candidate cannot be committed after rescan. Locked gameplay uses

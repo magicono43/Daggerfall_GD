@@ -24,6 +24,23 @@ modal release before Talk and on Back. Never call visit, review, recharge,
 Get Quest or a sale from Talk. Back requires the current provider and fresh
 terms. Stock Goodbye releases the entire interaction.
 
+For a disclosed `inn` capability on the exact provider, Conversation opens
+Room, Talk, Food & Drinks and Goodbye. Explicit slots take precedence over
+the merchant mapping. A patron without a service goes directly to Talk.
+Room and Food & Drinks show the current ECON access reason or their own
+unavailable message. Neither opens trade. Lodging belongs to IMP-060 in M4.
+Food and drink purchases still need separate scope.
+
+The stack validates responses. Conversation holds one prompt ID across
+deferred dispatch. For inn child transitions it covers the intervening
+input and HUD gap, pausing simulation only under the regular menu policy.
+Release that hold before MOVE recasts. Recheck the original claim through
+`speaking` before entry or return. OK or Back on an availability message
+restores the selected row. Talk Back and configured Talk completion restore
+Talk. A stale response closes only its own interaction. The view owns
+shortcut edges and focus. Closing or retiring releases this transient state
+without saving the menu, pending reply or selection.
+
 Only the [authorized guild service](../quest/EXECUTION.md#guild-decisions)
 requests a guild job. It shares active giver occupancy with social work.
 Both paths exclude a Talk or Grab reservation. Other services keep their

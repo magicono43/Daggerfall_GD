@@ -83,6 +83,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage.begins_with("town-"):
 		if FileAccess.file_exists(sandbox.path_join("membership")):
 			check("membership setup",true,load("res://tests/membership_cases.gd").install_membership(self))
+		elif stage=="town-keeper-mod":
+			check("keeper package setup",true,load("res://tests/keeper_cases.gd").install(self))
 		elif stage.begins_with("town-placed") and stage!="town-placed-inputs":
 			check("placed package setup",true,load("res://tests/placed_cases.gd").setup(self))
 			if stage.begins_with("town-placed-quest"):
@@ -775,6 +777,9 @@ func _play() -> void:
 			return
 		if FileAccess.file_exists(sandbox.path_join("commerce")):
 			await load("res://tests/merchant_cases.gd").new().shop(self,false)
+			return
+		if stage.begins_with("town-keeper"):
+			await load("res://tests/keeper_cases.gd").new().outside(self)
 			return
 		if stage.begins_with("town-placed"):
 			await load("res://tests/placed_cases.gd").new().outside(self)

@@ -2,7 +2,7 @@
 
 **Open · Updated January 1, 2027 EST.** These 24 assignments cover the player’s 19 numbered observations (19–37). P2 follows up on report 31. Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
 
-**AH is ready for player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a`, V through `4633ea01`, W through `c28c1c68`, X through `3e61f5e6`, Y through `049b209e`, Z through `07c251fb`, AA through `d73a142d`, AB through `195a19c5`, AC through `6bed5b6d`, AD through `61b2db76`, AE through `743793c2`, AF through `1d093b1e` and AG through `126be280` on January 1, 2027 EST.
+**AJ is the last open assignment in this list.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a`, V through `4633ea01`, W through `c28c1c68`, X through `3e61f5e6`, Y through `049b209e`, Z through `07c251fb`, AA through `d73a142d`, AB through `195a19c5`, AC through `6bed5b6d`, AD through `61b2db76`, AE through `743793c2`, AF through `1d093b1e`, AG through `126be280` and AH through `8c37b569` on January 1, 2027 EST. The user also closed [AI](#ai-tavern-npc-animation) on January 1 after checking the same NPC in DFU.
 
 ## Assignment queue
 
@@ -31,22 +31,18 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 | Complete | Polish | [AE · Outdoor fog and nighttime trees](#ae-outdoor-fog-and-nighttime-trees) | 29, 33 | [Player acceptance and evidence](../evidence/M3-PLAYTEST-02-AE-2027-01-01.md#user-acceptance) |
 | Complete | Polish | [AF · World Map opening and controls](#af-world-map-opening-and-controls) | 30a, 30b, 32a | [Player acceptance and evidence](../evidence/M3-PLAYTEST-02-AF-2027-01-01.md#user-acceptance) |
 | Complete | Polish | [AG · Settlement Local Map tiles](#ag-settlement-local-map-tiles) | 32b | [Player acceptance and evidence](../evidence/M3-PLAYTEST-02-AG-2027-01-01.md#user-acceptance) |
-| Player review | Polish | [AH · Fast travel quote and blackout](#ah-fast-travel-quote-and-blackout) | 30c, 30d | [Classic quote, countdown and plain black loading](../evidence/M3-PLAYTEST-02-AH-2027-01-01.md) |
-| Open | Check | [AI · Tavern NPC animation](#ai-tavern-npc-animation) | 34 | Establish which placed people should animate. |
-| Open | Check | [AJ · Innkeeper interaction](#aj-innkeeper-interaction) | 35 | Make current service availability clear and keep rentals in M4. |
+| Complete | Polish | [AH · Fast travel quote and blackout](#ah-fast-travel-quote-and-blackout) | 30c, 30d | [Player acceptance and evidence](../evidence/M3-PLAYTEST-02-AH-2027-01-01.md#user-acceptance) |
+| Complete | Check | [AI · Tavern NPC animation](#ai-tavern-npc-animation) | 34 | Player confirmed the reported NPC is also static in DFU. |
+| Player review | Retest | [AJ · Innkeeper interaction](#aj-innkeeper-interaction) | 35 | [Keeper and patron checks](../evidence/M3-PLAYTEST-02-AJ-2027-01-01.md) · rentals remain in M4. |
 
 ## How to assign the work
 
-For AH, use this request.
+AJ is ready for [player review](../evidence/M3-PLAYTEST-02-AJ-2027-01-01.md#player-retest). Original assignment follows.
 
-> Read AGENTS.md and carry out Assignment AH from `design_docs/development/handoffs/M3-PLAYTEST-02-AH-FAST-TRAVEL-QUOTE-AND-BLACKOUT-PROMPT.md`. Match DFU’s three Fast Travel totals and brief day countdown on the quote, then show plain black while loading. Keep the detailed breakdown and progress text opt-in for mods. Preserve departure checks and recovery. Verify a real trip and targeted failure paths with short disposable setups and no full PH walkthrough. Finish with the mod support review.
-
-For other assignments, replace AH with the chosen letter in this request.
-
-> Review the current repository and handle Assignment AH from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
+> Read AGENTS.md and carry out Assignment AJ from `design_docs/development/handoffs/M3-PLAYTEST-02-AJ-INNKEEPER-INTERACTION-PROMPT.md`. Match DFU’s innkeeper menu and make unavailable services clear. Keep room rentals in M4 and leave food and drink purchases out of scope. Verify the real innkeeper and a patron with short disposable setups and no full PH walkthrough. Finish with the mod support review.
 
 - **Town work.** Keep the independent N, P, P2 and Q results for the crash, arrival, walking and inn return. Use the recorded town, date, camera and hardware for matched comparisons if AE or AH changes shared presentation. Do not overlap measurements.
-- **Shared code.** Preserve the accepted O and S fixes when changing movement. Preserve T’s potion identity and direct drinking, U’s contextual pickup and V’s flight controls. Keep W’s stock loot separate from the equipment selected for X. Preserve Y’s Status (H) and Vitals (I) routes and Z’s condition visibility rules in AA. Preserve AF’s controls and pointer feedback while working on AG or AH. AI and AJ can share one tavern fixture.
+- **Shared code.** Preserve the accepted O and S fixes when changing movement. Preserve T’s potion identity and direct drinking, U’s contextual pickup and V’s flight controls. Keep W’s stock loot separate from the equipment selected for X. Preserve Y’s Status (H) and Vitals (I) routes and Z’s condition visibility rules in AA. Preserve AF’s controls and pointer feedback while working on AG or AH. Keep AJ focused on interaction. AI closed on the player’s comparison.
 - **Player decisions.** H always opens the Status messages. Stock disease and poison icons stay hidden, including poison from enemy weapons. Mods may show disclosed conditions. Cure availability (25e), paid temple treatment and room rentals stay in M4. The default World Map gets outlined location pixels. Both settlement Local Map views omit road tint by default under [amended WORLD-016-D01](../../design/systems/WORLD/WORLD-016.md#confirmed-requirements). Preserve these decisions even where older evidence or DFU settings differ.
 
 ## Shared rules for every assignment
@@ -320,23 +316,27 @@ Use [map evidence](../evidence/IMP-026-2-MAPS-2026-12-23.md), `map_cases.gd` and
 
 [Standalone implementation prompt for Assignment AH](M3-PLAYTEST-02-AH-FAST-TRAVEL-QUOTE-AND-BLACKOUT-PROMPT.md)
 
-[AH results and mod review](../evidence/M3-PLAYTEST-02-AH-2027-01-01.md) · Implemented for player review. Try the paid trip to Burgley and a free return. Check the countdown, cancellation and first steps after arrival. Acceptance remains open.
+[AH results and mod review](../evidence/M3-PLAYTEST-02-AH-2027-01-01.md) · [User confirmed complete](../evidence/M3-PLAYTEST-02-AH-2027-01-01.md#user-acceptance) through `8c37b569` on January 1, 2027 EST. Try the paid trip to Burgley and a free return. Check the countdown, cancellation and first steps after arrival.
 
-- [ ] **30c · Change.** Under the January 1 [TIME-014 amendment](../../design/systems/TIME/TIME-014.md#confirmation-and-commitment-handoff), show DFU’s carried gold, total fare and rounded days. No lower parchment, detail inspector or breakdown prompt in stock. Keep exact terms, waiver, tender, waits and extra risk information available to mods. Preserve disease or poison confirmation for disclosed conditions, refusals and owner revalidation.
-- [ ] **30d · Change.** Follow [amended UI-020](../../design/systems/UI/UI-020.md#detailed-rules-and-behaviors). Count down days on the quote as in DFU, then show plain black for ordinary loading. Keep timing replaceable and progress text opt-in. Preserve visible interruptions, actionable failures and recovery. Show the destination when ready and release input exactly once.
+- [x] **30c · Change.** Under the January 1 [TIME-014 amendment](../../design/systems/TIME/TIME-014.md#confirmation-and-commitment-handoff), show DFU’s carried gold, total fare and rounded days. No lower parchment, detail inspector or breakdown prompt in stock. Keep exact terms, waiver, tender, waits and extra risk information available to mods. Preserve disease or poison confirmation for disclosed conditions, refusals and owner revalidation.
+- [x] **30d · Change.** Follow [amended UI-020](../../design/systems/UI/UI-020.md#detailed-rules-and-behaviors). Count down days on the quote as in DFU, then show plain black for ordinary loading. Keep timing replaceable and progress text opt-in. Preserve visible interruptions, actionable failures and recovery. Show the destination when ready and release input exactly once.
 
 **Trace and check.** Follow `ui/travel_popup.gd`, `time/fast_travel.gd` and `session/session_shell.gd::travel_progress` against [travel evidence](../evidence/IMP-059-FAST-TRAVEL-2026-12-23.md). Use `fast_travel_cases.gd` with one short real trip from the map, a multi-day countdown, changed terms, refusal, cancellation before debit and a failed arrival. Capture the quote, transition frames and first controllable draw. Verify one charge and time advance on success. Time the countdown separately to keep P’s timings comparable and avoid extending the blackout to disguise a stall.
 
 ## AI Tavern NPC animation
 
-- [ ] **34 · Investigate.** The precise tavern flat is unknown. Identify representative people in an actual inn by town, building, placement, archive and record. Verify frame counts and whether DFU actually animates each one. Distinguish an authored static pose from an animated sequence or directional frames.
+- [x] **34 · Matches DFU.** The user checked the same tavern NPC in DFU and confirmed it is also static. The user closed AI on January 1, 2027 EST. No animation change is needed for this sighting.
 
-**Trace and check.** Inspect `loc/location_assembly.gd::_placed_flats`, `npc/placed_people.gd` and `av/world_billboards.gd` against [placed-person evidence](../evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md). Separate placed service NPCs from roaming civilians. Compare a known animated record with a static control over a full cycle. Check cadence, pause, interaction target, return visit, resource release and a replacement flat. Avoid frame work for static or retired records. Document tested identities and leave the exact sighting unverified if it cannot be identified.
+The comparison covers that NPC only. Its exact placement and archive record were not recorded. No separate animation audit or game change was performed.
 
 ## AJ Innkeeper interaction
 
-- [ ] **35 · Audit and repair the existing menu.** The player saw Talk and Inn, then “That interaction is unavailable.” Compare the occupied tavern’s actual innkeeper and a regular patron against DFU `DaggerfallTavernWindow` (Talk, Room, Food and Drink). Identify what each currently delivered capability can really do, including hours and refusal. Explain which differences are pending features.
+[Standalone implementation prompt for Assignment AJ](M3-PLAYTEST-02-AJ-INNKEEPER-INTERACTION-PROMPT.md)
 
-**Trace and check.** Follow `npc/placed_people.gd::_offer`, `data/placed_policy.gd` and `ui/dungeon_message.gd::_service_menu` through the selected provider. Correct misleading generic or dead options using the established unavailable-service convention. Keep Talk, working routes and authorized mod providers reachable. Verify open, cancel, return to play, off-hours and a missing provider with `placed_cases.gd` and `town-placed-hours`. No charge or claimed benefit on failure.
+[Implementation and mod review](../evidence/M3-PLAYTEST-02-AJ-2027-01-01.md) await player acceptance. Use Info on the keeper and a patron. Try R and F on the keeper, return with Escape or Enter, then try T and G. The patron should go straight to dialogue.
 
-**Boundary.** The user accepts unfinished services for now. Leave property and room entitlements to [IMP-060](../tasks/IMP-060.md) and paid service routing to [IMP-046](../tasks/IMP-046.md). Record missing food/drink support for later scoping. Do not invent meals, beds or paid services, or treat travel lodging costs as room ownership.
+- [ ] **35 · Audit and repair the existing menu.** The player saw Talk and Inn followed by a generic refusal. Compare the occupied tavern’s actual innkeeper and a regular patron against DFU `DaggerfallTavernWindow` (Room, Talk, Food & Drinks, Goodbye). Identify what each currently delivered capability can really do, including hours and refusal. Explain which differences are pending features.
+
+**Trace and check.** Follow the placed provider through `npc/conversation.gd::_merchant`, `_choose` and `ui/dungeon_message.gd::_service_menu`. Keep Talk, working routes and authorized mod providers reachable. Show a specific reason for unavailable actions without charging or granting benefits. Use Burgley’s actual keeper. Stock taverns open 0–24. Test closure with a scoped hours override. `town-placed-hours` covers a shop and `town-placed-inn` targets a modded trainer.
+
+**Boundary.** Room rental and extension stay in M4 under [IMP-060](../tasks/IMP-060.md). [IMP-046](../tasks/IMP-046.md) covers paid item, training and magical services. Record missing food and drink support for later scoping. No new meals, beds, payments or lodging rights. Fast Travel inn fees confer no room entitlement.

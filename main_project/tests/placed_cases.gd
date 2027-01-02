@@ -943,7 +943,7 @@ func _quarantine(h,row: Dictionary) -> bool:
 	h.check("restriction ended","ending",c.world.regional(scope).conditions.plague.phase)
 	return h.result().ok
 
-func _inn(h, terrain) -> void:
+func _enter_inn(h, terrain) -> void:
 	var w: RefCounted = h.core.world
 	for marker in [Vector2(270,405),Vector2(686,544),Vector2(1070,744),Vector2(1490,810)]:
 		if not await terrain._place(h,marker.x,marker.y,90): return
@@ -963,6 +963,11 @@ func _inn(h, terrain) -> void:
 	await use._press(h,KEY_2)
 	if not await _trip(h,use,"building",false): return
 	await h.frames(6)
+
+func _inn(h, terrain) -> void:
+	await _enter_inn(h,terrain)
+	if not h.result().ok: return
+	var w: RefCounted = h.core.world
 	var npc: RefCounted = h.core.placed_people
 	var room: RefCounted = npc.live
 	var row: Dictionary = room.rows["record-00491"]

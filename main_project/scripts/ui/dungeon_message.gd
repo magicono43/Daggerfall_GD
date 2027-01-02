@@ -2,6 +2,8 @@ extends "res://scripts/session/session_prompt.gd"
 ## RDB text and riddles share the session's required-choice and IME owner.
 ## The world stays visible. The sender alone resolves an accepted reply.
 const Message = preload("res://scripts/ui/status_view.gd")
+const Tavern = preload("res://scripts/ui/tavern_menu.gd")
+var _tavern: TextureRect
 var _shell: WeakRef
 var _pressed := ""
 var _guild_key := 0
@@ -56,6 +58,17 @@ func reveal_native() -> void:
 
 func open(shell: RefCounted, ticket: Dictionary, callback: Callable) -> void:
 	var canvas := _canvas(shell,ticket,callback)
+	if layer.data.get("tavern",false):
+		_frame = preload("res://scripts/ui/navigation_frame.gd").new()
+		_frame.use_navigation(layer.data.resumed)
+		shell.action_input.controller_changed.connect(_controller_changed)
+		_tavern = Tavern.new()
+		canvas.add_child(_tavern)
+		presentation = shell.host.controller.providers.presentation
+		presentation.bind_view(self)
+		commit_locale(prepare_locale(presentation.locale))
+		_process(0)
+		return
 	if layer.data.get("merchant",false) or (layer.data.kind=="guild" and layer.data.stage=="menu"):
 		_service_menu(canvas,shell.host.controller.providers)
 		_process(0)
@@ -113,6 +126,9 @@ func open(shell: RefCounted, ticket: Dictionary, callback: Callable) -> void:
 	_process(0)
 
 func prepare_locale(selected: String) -> Dictionary:
+	if _tavern!=null:
+		return {"ok":true,"window":layer.id,"context":bound_context,"scope":layer.scope,
+			"labels":Tavern.captions(_shell.get_ref().host.controller.providers,selected)}
 	if layer.data.has("refusal"):
 		var output := preload("res://scripts/ui/talk_words.gd").display(_shell.get_ref(),layer.data.refusal,selected)
 		return output.merged({"window":layer.id,"context":bound_context,"scope":layer.scope})
@@ -132,6 +148,9 @@ func locale_plan_current(plan: Dictionary) -> bool:
 	return is_inside_tree() and visible and _delivery.current(plan.window) and windows.context_generation==bound_context and _epoch==plan.epoch and plan.index==_page_index and plan.selection==_selected
 
 func commit_locale(plan: Dictionary) -> void:
+	if _tavern!=null:
+		_tavern.display(self,_shell.get_ref().host.controller.providers,plan.labels)
+		return
 	if layer.data.has("refusal"):
 		var canvas := _scroll.get_parent().get_parent()
 		_scroll.get_parent().hide()
@@ -463,6 +482,7 @@ func route(event: InputEvent) -> bool:
 		# Unselected pads and stick noise must not reach implicit GUI navigation.
 		return _frame!=null and (event is InputEventJoypadButton or event is InputEventJoypadMotion)
 	if _delivery!=null: return _authored_input(event,value)
+	if _tavern!=null: return _tavern_input(value)
 	if layer.data.get("merchant",false):
 		if value.kind!="key" or value.code not in [KEY_T,KEY_S,KEY_E,KEY_ESCAPE]: return false
 		if value.pressed and not value.echo: _answer({KEY_T:"talk",KEY_S:"service"}.get(value.code,"cancel"))
@@ -517,6 +537,58 @@ func route(event: InputEvent) -> bool:
 	elif _pressed == code:
 		_pressed = ""
 		submit("ok")
+	return true
+
+func _tavern_focus(id: String) -> void:
+	if _selected!=id: _disarm()
+	_selected = id
+	windows.remember_focus(layer.id,id)
+
+func _tavern_input(value: Dictionary) -> bool:
+	if value.kind=="mouse":
+		if value.pressed: _disarm()
+		return false # Native buttons require a click inside the row.
+	if value.echo: return true
+	var key: int = value.code if value.kind=="key" else 0
+	var pad: int = value.code if value.kind=="button" else -1
+	var action: String = "" if key else _shell.get_ref().host.controller.controls.resolve_ui(value.kind,value.code)
+	if key==KEY_ESCAPE or action=="ui_back":
+		if value.pressed:
+			_disarm()
+			submit("cancel")
+		return true
+	var order: Array = layer.data.order
+	if key in [KEY_UP,KEY_DOWN,KEY_TAB] or pad in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN]:
+		if value.pressed:
+			_disarm()
+			_frame.use_navigation(true)
+			var step := -1 if key==KEY_UP or pad==JOY_BUTTON_DPAD_UP else 1
+			focus_current(answers[order[posmod(order.find(_selected)+step,order.size())]])
+		return true
+	var id := ""
+	if action=="ui_confirm" or key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
+		id = _selected
+	elif key>=KEY_A and key<=KEY_Z:
+		for candidate: String in order:
+			if layer.data.shortcuts[candidate]==String.chr(key): id = candidate
+	if id=="": return true
+	var edge := "%s/%s"%[value.kind,value.code]
+	if value.pressed:
+		if _pressed!="": return true
+		_frame.use_navigation(true)
+		focus_current(answers[id])
+		# Room uses DFU's normal simulated click. The three explicit
+		# keyboard handlers cue now but dispatch on matching release.
+		if key>=KEY_A and key<=KEY_Z and id=="room":
+			_answer(id)
+			return true
+		_pressed = edge
+		_armed = id
+		_armed_pad = value.device
+		_cue()
+	elif _pressed==edge and _armed_pad==value.device and _armed==id:
+		_disarm()
+		submit(id)
 	return true
 
 func _service_menu(canvas: Control, providers: RefCounted) -> void:

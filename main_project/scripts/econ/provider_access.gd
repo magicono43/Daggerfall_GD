@@ -6,7 +6,7 @@ extends RefCounted
 static func guild_staff(room: RefCounted, row: Dictionary, core: RefCounted = null) -> Dictionary:
 	if row.service.get("capability")!="guild": return {}
 	var access := _staff(room,row,true)
-	if core!=null and access.reason=="closed" and row.service.hours=="guild" and not room.clock.holiday and not room.clock.locked and room.clock.permission and core.factions.membership.benefits.hall(core.gates.session,room.rule,"entry"):
+	if core!=null and access.reason=="closed" and row.service.hours is String and row.service.hours=="guild" and not room.clock.holiday and not room.clock.locked and room.clock.permission and core.factions.membership.benefits.hall(core.gates.session,room.rule,"entry"):
 		access.reason = ""
 	if core!=null: regional(core,core.gates.session,room,access)
 	return access
@@ -39,10 +39,11 @@ static func _staff(room: RefCounted, row: Dictionary, audience: bool) -> Diction
 	if not row.active or not row.provider or row.flags.get("hidden",false): assignment.reason = "unstaffed"
 	elif room.rule.type==18 and room.rule.faction!=0 and not row.flags.get("member",false): assignment.reason = "restricted"
 	elif row.flags.get("permission",false) or row.flags.get("faction",false) or row.flags.get("quest",false) or row.flags.get("ownership",false): assignment.reason = "restricted"
+	elif schedule is Array:
+		if room.clock.holiday or room.clock.hour<schedule[0] or room.clock.hour>=schedule[1]: assignment.reason = "closed"
 	elif schedule=="guild":
 		if not room.clock.hours: assignment.reason = "closed"
 		elif service.capability!="guild" and not row.flags.get("qualified",false): assignment.reason = "restricted"
 	elif schedule=="building" and not room.clock.hours: assignment.reason = "closed"
-	elif schedule is Array and (room.clock.holiday or room.clock.hour<schedule[0] or room.clock.hour>=schedule[1]): assignment.reason = "closed"
 	if assignment.reason=="" and service.capability=="guild" and not audience: assignment.reason = "restricted"
 	return assignment

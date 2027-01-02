@@ -349,10 +349,17 @@ Copy [mod.json](../../tests/fixtures/InnStaff/mod.json) and
 a session. Optionally put [the loose example](../../tests/fixtures/inn_staff_loose.json)
 in `Overrides/placed.json`. It changes both staff images to 184/2 and opens the reading cabinet to nonmembers. Enter First Class Supply Store in Gothway Garden during opening hours.
 Both people answer to Éloi. Use Info, then Grab or Talk on each. The clerk
-offers the store's sell and repair service, the assistant its training
-service. Both currently give the normal unavailable message in play.
-In Burgley the factionless trainer at the inn has a personal service.
+offers the store's Sell route. The assistant offers training. In Burgley
+the factionless trainer has a personal service separate from the keeper.
 The example contains no transaction code.
+
+In a stock Burgley inn, use Info (3) to identify a person, then Talk (4)
+or Grab (2) and click. The keeper offers Room (R), Talk (T), Food & Drinks
+(F) and Goodbye (G). Room and Food & Drinks explain availability. Enter
+or Escape returns to the same choice. Talk uses that person's conversation.
+Goodbye leaves the menu. A patron can talk without offering inn services.
+Paying for inns during Fast Travel gives no local booking.
+See [tavern customization](../../scripts/mod/README.md#configure-talk).
 
 Use the existing `data.dungeon-crossing-v1` capability to patch
 `world.arrivals`, path `packs/ph`, entry `entrance`, field `placed`. Patches

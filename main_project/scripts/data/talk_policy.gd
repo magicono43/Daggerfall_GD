@@ -2,7 +2,9 @@ extends RefCounted
 ## NPC-018/019. The first two columns are Commoners, then Merchants.
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Geo = preload("res://scripts/data/geography_inputs.gd")
+const TAVERN := ["room","talk","food","goodbye"]
 const DEFAULTS := {
+	"tavern_order":TAVERN,"tavern_keys":{"room":"R","talk":"T","food":"F","goodbye":"G"},
 	"pause":true,"return_menu":false,"allowance":1,"practice":1,"cadence":1,
 	"hard":-20,"bands":[0,10,30],"duration":86400000,"mark":35,
 	"polite":[-10,5,10,15,-15],"blunt":[10,5,-10,-15,15],
@@ -36,6 +38,16 @@ static func validate(v: Variant) -> String:
 		var x: Variant = v[key]
 		if DEFAULTS[key] is bool:
 			if not x is bool: return "Expected boolean Talk "+key
+		elif key=="tavern_order":
+			if not x is Array or x.size()!=TAVERN.size(): return "Expected four tavern actions."
+			for id in TAVERN:
+				if x.count(id)!=1: return "Missing or repeated tavern action "+id
+		elif key=="tavern_keys":
+			if not x is Dictionary or x.size()!=TAVERN.size(): return "Expected four tavern shortcuts."
+			for id in TAVERN:
+				var letter: Variant = x.get(id)
+				if not letter is String or letter.length()!=1 or letter<"A" or letter>"Z" or x.values().count(letter)!=1:
+					return "Invalid or repeated tavern shortcut for "+id
 		elif key=="work_roles":
 			if not x is Array or not x.all(func(i):return N.integer(i,0,10) and x.count(i)==1): return "Invalid work role."
 		elif key in ["work_odds","castle_odds"]:
