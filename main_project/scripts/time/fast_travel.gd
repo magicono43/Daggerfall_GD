@@ -119,7 +119,10 @@ func _build(selection: RefCounted, options: Dictionary) -> Dictionary:
 	for row: Dictionary in known.groups: risks.append([row.id,row.label])
 	var traits: Dictionary = c.timed_effects.career.travel_risks()
 	if traits.vampire and c.climate.view.daylight: return _blocked("sunlight")
-	if traits.sun and _sunlight(route,now,policy): risks.append(["sun"])
+	# This switch only adds informed consent. MAGIC still receives every
+	# leg's exposure context, regardless of the forecast or the answer.
+	if traits.sun and _shell().place_map.settings.trip_sun_warning and _sunlight(route,now,policy):
+		risks.append(["sun"])
 	return {"ok":true,"session":scope,"actor":actor,"content":content,"origin":c.world.spatial.point(),
 		"frame":frame.generation,"serial":c.placement.placement_serial(),"start":now,"plan":access,
 		"equipment":gear.revision,"capabilities":traits,
@@ -157,7 +160,7 @@ func quote(selection: RefCounted, options: Dictionary) -> Dictionary:
 	_draft = {"selection":weakref(selection),"terms":terms,"revision":_serial}
 	var p: Dictionary = terms.price
 	return {"ok":true,"revision":_serial,"site":terms.site,"minutes":terms.route.minutes,"wait":terms.route.wait,
-		"slots":p.slots,"rate":p.rate,"waived":p.waived,"funds":p.funds,"gold":p.gold,
+		"tender":p.tender,"slots":p.slots,"rate":p.rate,"waived":p.waived,"funds":p.funds,"gold":p.gold,
 		"warning":not terms.risks.is_empty(),"sun":["sun"] in terms.risks,
 		"ill":terms.risks.any(func(row): return row.size()==2)}
 
@@ -174,40 +177,62 @@ func _admitted(selection: RefCounted) -> bool:
 		if c.gates.blocked_except_scoped(channel,tokens.keys(),map.scope,tokens): return false
 	return true
 
+func countdown_ready(selection: RefCounted) -> bool:
+	return not active() and not _busy and _admitted(selection)
+
+func _check(selection: RefCounted, revision: int, consent: bool) -> Dictionary:
+	if _draft.get("revision")!=revision or _draft.selection.get_ref()!=selection: return _blocked("changed")
+	var accepted: Dictionary = _draft.terms
+	if not _admitted(selection): return _blocked("movement")
+	var fresh := _build(selection,accepted.route.options)
+	if not fresh.ok: return fresh
+	if not _admitted(selection) or _draft.get("revision")!=revision or not _same_terms(accepted,fresh):
+		return _blocked("changed")
+	if not fresh.risks.is_empty() and not consent: return _blocked("warning")
+	if not fresh.price.covered: return _blocked("funds")
+	return fresh
+
+## Read-only admission before animating. Leave the accepted draft untouched
+## and let live menus continue. Only begin may flush movement and pay.
+func preflight(selection: RefCounted, revision: int, consent: bool) -> Dictionary:
+	if _busy or active(): return _blocked("changed")
+	_busy = true
+	var fresh := _check(selection,revision,consent)
+	_busy = false
+	return {"ok":true} if fresh.ok else fresh
+
 func begin(selection: RefCounted, revision: int, consent: bool) -> Dictionary:
 	if _busy or active() or _draft.get("revision")!=revision or _draft.selection.get_ref()!=selection: return _blocked("changed")
-	var accepted: Dictionary = _draft.terms
-	if not accepted.risks.is_empty() and not consent: return _blocked("warning")
-	var c: RefCounted = _core.get_ref()
 	if not _admitted(selection): return _blocked("movement")
+	var c: RefCounted = _core.get_ref()
+	var scope: String = _draft.terms.session
 	_busy = true
-	_hold = c.gates.acquire(_gate,accepted.session,["simulation","input","hud","save","suspend_menu_audio","music"])
-	var fresh := _build(selection,accepted.route.options)
-	var reason := ""
-	if not fresh.ok: reason = fresh.reason
-	elif not _admitted(selection) or _draft.get("revision")!=revision or not _same_terms(accepted,fresh): reason = "changed"
-	elif not fresh.price.covered: reason = "funds"
-	elif not _shell().ground.crossing_ready(accepted.session):
+	_hold = c.gates.acquire(_gate,scope,["simulation","input","hud","save","suspend_menu_audio","music"])
+	var fresh := _check(selection,revision,consent)
+	if fresh.ok and not _shell().ground.crossing_ready(scope):
 		# Settle only already-performed movement, then recheck any CHAR
 		# consequences before the payer or the advance can be authorized.
-		if not _shell().ground.retry_activity().ok or not _shell().ground.crossing_ready(accepted.session):
-			reason = "movement"
+		if not _shell().ground.retry_activity().ok or not _shell().ground.crossing_ready(scope):
+			fresh = _blocked("movement")
 		else:
-			fresh = _build(selection,accepted.route.options)
-			if not fresh.ok: reason = fresh.reason
-			elif not _admitted(selection) or _draft.get("revision")!=revision or not _same_terms(accepted,fresh): reason = "changed"
-	if not reason.is_empty():
+			fresh = _check(selection,revision,consent)
+	if not fresh.ok:
 		_release()
 		_busy = false
-		return _blocked(reason)
+		return fresh
 	_draft = {}
 	_work = fresh
 	# Consent and admission are settled. Remaining owners need the accepted
 	# timeline, payment, landing and completion inputs only.
-	for key in ["ok","frame","serial","equipment","capabilities","risks"]: _work.erase(key)
+	for key in ["ok","frame","serial","equipment","capabilities","risks","orders"]: _work.erase(key)
 	_work.route = {"segments":fresh.route.segments,"duration_ms":fresh.route.duration_ms,"minutes":fresh.route.minutes}
+	var map: Control = _shell().place_map
+	var words := {"travel_failed":map.text.travel_failed,"interrupted":map.text.interrupted}
+	if map.settings.trip_progress:
+		for key in ["departing","travelling","preparing"]: words[key] = map.text[key]
+		words.ink = map.settings.colors.ink
 	_work.merge({"id":"trip-"+str(revision),"phase":"payment","index":0,"segment":{},"result":{},
-		"elapsed":0,"interrupted":false,"text":_shell().place_map.text.duplicate(),"failed":false})
+		"elapsed":0,"interrupted":false,"text":words,"failed":false})
 	var payment: Dictionary = fare.settle(self,_work.session,_work.id,_work.price)
 	if not payment.ok and not payment.get("committed",false):
 		_work = {}
@@ -219,7 +244,8 @@ func begin(selection: RefCounted, revision: int, consent: bool) -> Dictionary:
 	var shell := _shell()
 	shell.begin_crossing()
 	shell.place_map.close()
-	shell.travel_progress(_work.text.departing)
+	shell.cover_travel(true)
+	if words.has("departing"): shell.travel_progress(words.departing,words.ink)
 	if payment.ok: _depart()
 	else: _fail("payment")
 	_busy = false
@@ -301,7 +327,8 @@ func _advance() -> void:
 			else: result = clock.continue_pending(self,clock.scheduler.ticket())
 		else: result = c.advance_calendar_request(self,_work.segment)
 		_work.elapsed = clock.committed_ms(_work.session)-_work.start
-		_shell().travel_progress(_work.text.travelling.format({"minutes":_work.elapsed/60000,"total":_work.route.minutes}))
+		if _work.text.has("travelling"):
+			_shell().travel_progress(_work.text.travelling.format({"minutes":_work.elapsed/60000,"total":_work.route.minutes}),_work.text.ink)
 		if result.get("kind")=="pending-budget": return
 		if not result.ok: return _fail(result.get("reason","clock"))
 		_work.result = result
@@ -326,7 +353,7 @@ func _destination() -> void:
 	var c: RefCounted = _core.get_ref()
 	if c.quests.book.settle_one(c.calendar.committed_ms(_work.session)):
 		_work.phase = "placement"
-		_shell().travel_progress(_work.text.preparing)
+		if _work.text.has("preparing"): _shell().travel_progress(_work.text.preparing,_work.text.ink)
 
 func _place() -> void:
 	var c: RefCounted = _core.get_ref()
@@ -350,20 +377,25 @@ func _reveal() -> void:
 	for key in ["completion","pools"]: _work.erase(key)
 	_work.phase = "fade"
 	_work.fade = 0.0
-	_shell().travel_progress("")
+	_shell().clear_travel_progress()
 
 func _fail(reason: String) -> void:
 	_work.failed = true
 	_core.get_ref().diagnostic.emit("Travel "+phase()+": "+reason)
-	_shell().travel_progress("")
-	_shell()._arrival_layer.layer = -1
+	_shell()._arrival_cover.color = Color.BLACK
+	_shell().clear_travel_progress()
+	_shell().cover_travel(false)
 	_shell().recovery.synchronize()
 
 func retry(owner: Object, id: String) -> bool:
 	if _busy or not failed() or not _current(_work.session,id) or owner!=_shell().recovery: return false
 	_work.failed = false
-	_shell()._arrival_layer.layer = 110
-	_shell().travel_progress(_work.text.preparing)
+	_shell().cover_travel(true)
+	if _work.text.has("preparing") and phase()!="fade":
+		var value: String = _work.text.preparing
+		if phase()=="payment": value = _work.text.departing
+		elif phase()=="advance": value = _work.text.travelling.format({"minutes":_work.elapsed/60000,"total":_work.route.minutes})
+		_shell().travel_progress(value,_work.text.ink)
 	return true
 
 func _release() -> void:

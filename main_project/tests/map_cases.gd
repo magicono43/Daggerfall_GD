@@ -145,6 +145,16 @@ func denied_link(h, reader: Control, tag: String, wording := INDOORS, pointer :=
 	h.check("silent and no hidden copy or map "+tag,true,clicks==v.providers.creation_art.click_submissions and guard==[hud.submitted,h.core.gates._next,h.shell.windows.context_generation,h.core.travel._serial] and not v.active() and v.destinations==null and h.core.travel._draft.is_empty() and preferences==_preferences(v) and state==_effects(h))
 	return h.result().ok
 
+## Begin may still be counting on the map. A closed map, refusal or
+## exhausted bound without an observed handoff is a failure, not arrival.
+func await_departure(h) -> bool:
+	var v: Control = h.shell.place_map
+	for i in 600:
+		if h.core.travel.active() or not v.active() or not is_instance_valid(v.dialog.trip) or not v.dialog.trip.counting(): break
+		await h.frames(1)
+	h.check("observed handoff to TIME",true,h.core.travel.active())
+	return h.core.travel.active()
+
 func press(h, code: Key) -> void:
 	await move._press(h,code)
 
@@ -398,6 +408,9 @@ func _preview(h, v: Control, id: String) -> bool:
 	if not h.result().ok: return false
 	await capture(h,"preview-"+id.get_slice("#",1))
 	var at: Vector2 = v.surface.center
+	if not v.dialog.token.ok:
+		h.check("visible restriction",v.dialog.token.reason,v.dialog.trip.modal)
+		await press(h,KEY_ESCAPE)
 	await press(h,KEY_ESCAPE)
 	h.check("Back returns to viewport",true,v.active() and v.dialog.layer.is_empty() and v.surface.center==at and not v.destinations.preview().ok)
 	return h.result().ok

@@ -36,11 +36,16 @@ Right-click centers 2× zoom on the pointer and toggles it off. Hold Shift
 to track the pointer while zoomed. Drag or use the arrows to pan.
 Home or middle click recenters. Shift+middle click opens the list.
 Choose Cautious or Reckless (S), Inns or Camp Out (N).
-The wheel toggles a group over its buttons. B begins, including free
-trips. Read the precise minutes, carried coin, charges and risk lines
-below the classic panel. Scroll if needed. A warning requires Yes.
-T explains the unavailable ship option. E on release or Back closes
-the child. Back from a region opens the overview. Repeat M to leave.
+The wheel toggles a group over its buttons. Check carried gold, trip
+cost and travel days (rounded up). T explains why Ship is unavailable.
+Press B to begin, including free trips. A known disease or poison requires
+Yes. Changed terms require a fresh Begin, even if the days look the same.
+
+E on release or Back closes the quote, including during the brief day
+countdown. You can still cancel at zero until departure. Once you leave,
+the screen goes black until the destination is ready, then fades in.
+Retry continues unfinished work with the fare and time already spent.
+Back from a region opens the overview. Repeat M to leave.
 
 In a dungeon or building, Travel leaves you in play and shows
 “You cannot travel while indoors.” V still opens the local map.
@@ -210,7 +215,8 @@ Restart after changing content. A running session keeps its locked publication.
   again before consuming the exact identity and current origin. There
   is no commit method on that selection. [TIME](../../scripts/time/fast_travel.gd)
   checks the current opening, actors, access, threats, route, price and
-  consent again on Begin. A browsing override cannot authorize a trip.
+  consent before counting and at handoff. A browsing override cannot
+  authorize a trip.
 
 ## Fast Travel package
 
@@ -265,13 +271,15 @@ warning. Use locale keys instead of `default` for individual languages.
   "domain": "loc.automap", "path": "profiles", "operation": "patch",
   "entries": [{"id": "default", "value": {"places": {
     "trip_keys": {"begin": 71},
+    "trip": {"begin": [221, 97, 49, 11]},
+    "trip_details": true, "trip_sun_warning": true, "trip_tick_ms": 80,
     "translations": {"default": {"warning": "Road fever may worsen. Continue?"}}
   }}}]
 }
 ```
 
 Put this final file in `Overrides/night.json` outside the package. Only
-the inn rate wins here. The stock controls show 1,010 minutes and 9 gold
+the inn rate wins here. The detailed quote shows 1,010 minutes and 9 gold
 from Gothway Garden to Burgley for cautious walking with inns. The free
 reckless camp return takes 943 minutes and uses the new street marker.
 
@@ -279,6 +287,32 @@ reckless camp return takes 943 minutes and uses the new street marker.
 {
   "domain": "world.arrivals", "path": "packs/ph", "operation": "patch",
   "entries": [{"id": "entrance", "value": {"travel": {"inn": 9}}}]
+}
+```
+
+The optional `places` settings are independent. All three flags default
+to false. Keep the complete group in each winning patch.
+
+| Field | Effect |
+| --- | --- |
+| `trip_details` | Add a scrollable breakdown at (49,128), 223×43. Keep trip controls clear of it. |
+| `trip_sun_warning` | Ask about foreseeable sunlight exposure for a known vulnerability. A known illness still requires confirmation. Neither choice changes damage or daytime vampire restrictions. |
+| `trip_progress` | Show localized departure, committed minutes and arrival preparation on the cover. Failure and interruption messages remain available in either mode. |
+| `trip_tick_ms` | Whole milliseconds from 0 to 5000, default 50. The first tick can be immediate. Later ticks wait until the interval has passed. Zero skips the countdown and keeps departure checks. |
+
+For a loose presentation override, add `Overrides/display.json`. This
+replaces all of `places`, restoring the classic quote, stock warning policy
+and button positions. It changes Begin to H, skips the countdown and
+shows progress. Remove the file and restart to restore the package view.
+Use the following arrival text only for this Burgley example.
+
+```json
+{
+  "domain": "loc.automap", "path": "profiles", "operation": "patch",
+  "entries": [{"id": "default", "value": {"places": {
+    "trip_keys": {"begin": 72}, "trip_progress": true, "trip_tick_ms": 0,
+    "translations": {"default": {"preparing": "Entering Burgley..."}}
+  }}}]
 }
 ```
 

@@ -236,6 +236,7 @@ func _work_visit(h,course,terrain) -> void:
 	h.check("Burgley preview retains source",true,menu.dialog.kind=="preview" and work.visit.town==journey.HOME)
 	if not h.result().ok: return
 	for key in [KEY_S,KEY_N,KEY_B]: await journey.map.press(h,key)
+	if not await journey.map.await_departure(h): return
 	for i in 540:
 		if not c.travel.active() or c.travel.failed(): break
 		await h.frames(1)

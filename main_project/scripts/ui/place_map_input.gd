@@ -64,6 +64,7 @@ func route(event: InputEvent) -> bool:
 	if phy.echo or down.has(identity): return phy.kind!="mouse"
 	if phy.kind!="mouse": down[identity] = true
 	if child and key!=0 and is_instance_valid(view.dialog.trip):
+		if not closing.is_empty(): return true
 		var id: String = view.dialog.trip.shortcut(key)
 		if id=="exit": closing = identity
 		if not id.is_empty():

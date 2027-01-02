@@ -455,17 +455,34 @@ var _arrival_layer: CanvasLayer
 var _arrival_cover: ColorRect
 var _travel_label: Label
 
-func travel_progress(value: String) -> void:
+## Keep the scene covered behind recovery and quit, with a usable pointer.
+func cover_travel(loading: bool) -> void:
+	_arrival_layer.layer = 110 if loading else -1
+	view.cover_travel(loading)
+
+func travel_progress(value: String, ink: String) -> void:
 	if not is_instance_valid(_travel_label):
 		_travel_label = Label.new()
 		_arrival_cover.add_child(_travel_label)
 		_travel_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_travel_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_travel_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var scale := maxf(1.0,minf(host.size.x/320.0,host.size.y/200.0))
-		_travel_label.size = host.size/scale
-		_travel_label.scale = Vector2.ONE*scale
+		_arrival_cover.resized.connect(_fit_travel_progress)
+		_fit_travel_progress()
 	_travel_label.text = place_map.letters(_travel_label,value)
+	_travel_label.add_theme_color_override("font_color",Color(ink))
+
+func _fit_travel_progress() -> void:
+	var area := _arrival_cover.size
+	var factor := maxf(1.0,minf(area.x/320.0,area.y/200.0))
+	_travel_label.size = area/factor
+	_travel_label.scale = Vector2.ONE*factor
+
+func clear_travel_progress() -> void:
+	if not is_instance_valid(_travel_label): return
+	_arrival_cover.resized.disconnect(_fit_travel_progress)
+	_travel_label.free()
+	_travel_label = null
 
 func travel_arrival(scope: String) -> bool:
 	if core.travel.phase()!="presentation": return false
@@ -553,6 +570,8 @@ func reveal_arrival(seconds: float, ready: Callable) -> bool:
 	return false
 
 func end_crossing(feedback: String) -> void:
+	view.cover_travel(false)
+	clear_travel_progress()
 	if is_instance_valid(_arrival_layer): _arrival_layer.free()
 	_arrival_layer = null
 	greeting = null
@@ -2689,7 +2708,7 @@ func request_quit() -> void:
 	if creation_view != null and creation_view.active(): creation_view.exit()
 	if not quit_phase.is_empty():
 		return
-	if core.travel.active() and is_instance_valid(_arrival_layer): _arrival_layer.layer = -1
+	if core.travel.active() and is_instance_valid(_arrival_layer): cover_travel(false)
 	_quit_hold = core.gates.acquire("shutdown", "", ["simulation", "input", "admission", "music"])
 	quit_phase = "waiting"
 	advance_shutdown()
@@ -2699,7 +2718,7 @@ func cancel_quit() -> void:
 		return
 	quit_phase = ""
 	quit_consent_scope = ""
-	if core.travel.active() and not core.travel.failed() and is_instance_valid(_arrival_layer): _arrival_layer.layer = 110
+	if core.travel.active() and not core.travel.failed() and is_instance_valid(_arrival_layer): cover_travel(true)
 	core.gates.release(_quit_hold, "shutdown")
 	schedule_render()
 

@@ -154,8 +154,10 @@ preview cannot satisfy this gate.
    route options, terrain, climate, transport and entitlements. Apply
    [TIME-013](../design/systems/TIME/TIME-013.md) to one deterministic
    timeline and [TIME-014](../design/systems/TIME/TIME-014.md) to duration,
-   charges, warnings and departure eligibility. Present the terms through
-   [UI-020](../design/systems/UI/UI-020.md). Require explicit confirmation.
+   charges, warnings and departure eligibility. Under the [AH amendment](handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#ah-fast-travel-quote-and-blackout),
+   [UI-020](../design/systems/UI/UI-020.md) shows carried gold, total fare and
+   rounded days. Keep exact details opt-in. After confirmation and initial
+   checks, count down days on the quote before committing travel.
    Revalidate the quote, disclosure, tender, risks and placement prerequisites.
    Decline, stale terms and insufficient funds preserve position, time
    and money. Require renewed consent for material changes.
@@ -168,7 +170,8 @@ preview cannot satisfy this gate.
    travel skips ordinary ambient encounter catch-up. An interruption stops
    the timeline, preserves costs and elapsed effects, and uses the reached
    route context for safe placement or the appropriate owner handoff.
-3. **Arrive and resume.** Prepare the destination under CORE cover. Use
+3. **Arrive and resume.** Prepare the destination under plain black CORE cover.
+   Keep progress text opt-in and recovery visible. Use
    [WORLD-003](../design/systems/WORLD/WORLD-003.md) and
    [MOVE-027](../design/systems/MOVE/MOVE-027.md) for eligible markers,
    collision, validated pose and ordered backups. Publish committed

@@ -14,8 +14,9 @@ func indoor_preview(h) -> bool:
 	var travel: RefCounted = h.core.travel
 	var before := map._effects(h)
 	var serial: int = travel._serial
-	h.check("indoor preview refuses quote",true,v.dialog.kind=="preview" and v.dialog.token=={"ok":false,"reason":"indoors"} and v.dialog.trip.details.text.contains(v.text.travel_indoors) and travel._draft.is_empty())
+	h.check("indoor preview refuses quote",true,v.dialog.kind=="preview" and v.dialog.token=={"ok":false,"reason":"indoors"} and v.dialog.trip.modal=="indoors" and v.dialog.trip.pane.is_visible_in_tree() and v.dialog.trip.pane.get_child(0).get_child(0).get_child(0).text==v.text.travel_indoors and travel._draft.is_empty())
 	if not h.result().ok: return false
+	await map.press(h,KEY_ENTER)
 	await map.press(h,KEY_B)
 	h.check("Begin displays refusal",true,v.dialog.trip.modal=="indoors" and not travel.active() and travel._draft.is_empty() and not travel.begin(v.destinations,serial,true).ok)
 	await map.capture(h,"indoor-begin")
@@ -116,14 +117,19 @@ static func install(h) -> bool:
 			record.fact_v1.guild.rules.recruit.quest = "packs/lantern.pack#child"
 			edits.append({"id":"faction-"+str(id),"value":record})
 		return Mods._put(h.host.controller.mods.root.path_join("Overrides/oaths.json"),Mods.envelope(policy.Catalog.DOMAIN,"packs/dfu","patch",edits))
-	if h.stage not in ["town-fast-mod","town-fast-mod-read","town-fast-invalid"]: return true
+	if h.travel_review=="forecast":
+		var settings := {"trip_sun_warning":true,"trip_progress":true}
+		return Mods._put(h.host.controller.mods.root.path_join("Overrides/forecast.json"),Mods.envelope("loc.automap","profiles","patch",[{"id":"default","value":{"places":settings}}]))
+	if h.stage not in ["town-fast-mod","town-fast-mod-read","town-fast-invalid"] and h.travel_review not in ["installed","loose"]: return true
 	var mods: RefCounted = h.host.controller.mods
 	var root: String = mods.root.path_join("Mods/Roads")
 	var config := {"manifest_version":1,"id":"roads","version":"1.0.0","name":"Roads",
 		"capabilities":["data.dungeon-crossing-v1","data.automap-profile-v1"],
 		"content":["roads.json","garden.json","messages.json"]}
 	var rules := {"foot":200,"inn":7,"wait":850,"recovery":["health","fatigue"],"weather":{"Woodlands":{"winter":{"Snow":1}}}}
-	var style := {"trip_keys":{"begin":KEY_G},"translations":{"default":{"warning":LOCAL_WARNING}}}
+	var style := {"trip_keys":{"begin":KEY_G},"trip_details":true,"trip_sun_warning":true,"trip_tick_ms":80,
+		"trip":{"begin":[221,97,49,11]},"translations":{"default":{"warning":LOCAL_WARNING}}}
+	if h.travel_review.is_empty(): style.trip_progress = true
 	if h.stage=="town-fast-invalid":
 		# A required panorama fails after a different provider edited the
 		# same host. Recovery must leave both providers' valid patches.
@@ -135,8 +141,13 @@ static func install(h) -> bool:
 	if not Mods._put(root.path_join("garden.json"),_marker(407)): return false
 	if not Mods._put(root.path_join("messages.json"),Mods.envelope("loc.automap","profiles","patch",[{"id":"default","value":{"places":style}}])): return false
 	var overrides: String = mods.root.path_join("Overrides")
+	if h.travel_review=="loose":
+		var later := {"trip_keys":{"begin":KEY_H},"trip_progress":true,"trip_tick_ms":0,
+			"translations":{"default":{"preparing":"Entering Burgley..."}}}
+		if not Mods._put(overrides.path_join("display.json"),Mods.envelope("loc.automap","profiles","patch",[{"id":"default","value":{"places":later}}])): return false
 	if not Mods._put(overrides.path_join("night.json"),_policy({"inn":9})): return false
 	if h.stage=="town-fast-invalid":
+		if not Mods._put(overrides.path_join("z-bad-count.json"),Mods.envelope("loc.automap","profiles","patch",[{"id":"default","value":{"places":{"trip_tick_ms":-1}}}])): return false
 		if not Mods._put(overrides.path_join("z-sky.json"),_policy({"atmosphere":{"Sunny":{"stars":false}}})): return false
 		if not Mods._put(overrides.path_join("z-bad-rate.json"),_policy({"foot":-2})): return false
 		if not Mods._put(overrides.path_join("z-bad-site.json"),_policy({"closed":["packs/classic#place-99999"]})): return false
@@ -291,6 +302,7 @@ func outside(h, loaded: bool) -> void:
 			h.check("outward camp",true,menu.dialog.token.minutes==121 and menu.dialog.token.gold==0 and npc.vacancies=={HOME:1})
 			if not h.result().ok: return
 			await map.press(h,KEY_B)
+			if not await map.await_departure(h): return
 			for i in 540:
 				if not h.core.travel.active() or h.core.travel.failed(): break
 				await h.frames(1)
@@ -305,6 +317,10 @@ func outside(h, loaded: bool) -> void:
 	h.observations.departure = [w.spatial.context(w._scope),facts(h),h.core.calendar.query(),h.core.climate.view,h.core.gates._holds.duplicate(true)]
 	h.check("actual street",place,w.presence(w._scope).town)
 	h.check("known destination",true,w.discovery.exact(w._scope,target))
+	if h.travel_review in ["play","cost","installed","loose"]:
+		h.check("created traveler funded",true,funds(h.core)>=5)
+		if h.result().ok: await load("res://tests/travel_review.gd").new().run(h,self)
+		return
 	h.check("real player tender",145 if loaded and h.stage=="town-fast-reader" else (150 if not loaded or h.stage=="town-fast-day" else 141),funds(h.core))
 	h.check("activity binding",true,h.core.calendar._activities.has("fast-travel"))
 	if not h.result().ok: return
@@ -440,7 +456,8 @@ func outside(h, loaded: bool) -> void:
 		h.check("new eligibility requires consent",true,panel.modal=="changed" and v.dialog.token.gold==0 and v.dialog.token.waived==1 and funds(h.core)==balance)
 		if not h.result().ok: return
 		await map.press(h,KEY_ENTER)
-		h.observations.free = [v.dialog.token,panel.details.text]
+		h.observations.free = [v.dialog.token,panel.labels[1].text]
+		h.check("waiver updates visible total",true,panel.details==null and panel.labels[1].text=="0" and v.dialog.token.waived==1)
 		await map.capture(h,"waiver")
 		await map.press(h,KEY_N)
 		h.check("camp no credit",true,v.dialog.token.gold==0 and v.dialog.token.waived==0)
@@ -523,6 +540,80 @@ func _poison(h, c: RefCounted) -> Dictionary:
 	if not h.result().ok: return {}
 	return illness._states[actor].values()[0]
 
+func _countdown(h, v: Control) -> bool:
+	var c: RefCounted = h.core
+	var panel: Control = v.dialog.trip
+	var original: Dictionary = c.climate.policy
+	var start := [funds(c),c.calendar.query().timestamp,c.placement.placement_serial(),c.travel.fare.revision]
+	h.check("only classic controls",true,panel.details==null and panel.scroll==null and v.dialog.entries.size()==8 and panel.labels.map(func(l):return l.text)==["150","5","1"])
+	c.climate.policy = original.merged({"wait":2880-208},true)
+	await map.press(h,KEY_S)
+	await map.press(h,KEY_S)
+	h.check("exact days",true,v.dialog.token.minutes==2880 and panel.labels[2].text=="2")
+	if not h.result().ok: return false
+	var revision: int = v.dialog.token.revision
+	var cues: int = v.providers.creation_art.click_submissions
+	for key in [KEY_B,KEY_B,KEY_N,KEY_S]:
+		h.key(key,true)
+		h.key(key,false)
+	h.check("one accepted action",true,panel.counting() and not c.travel.active() and revision==v.dialog.token.revision and v.trip_options==WALK)
+	if h.rendered: h.check("no duplicate cue",cues+1,v.providers.creation_art.click_submissions)
+	if not h.result().ok: return false
+	# Controlled real-clock boundaries, without driving an owner update.
+	var at := Time.get_ticks_usec()
+	panel.tick(at)
+	panel.tick(at+50000)
+	h.check("strict cadence","1",panel.labels[2].text)
+	var hold: int = c.gates.acquire("countdown-test",v.scope,["simulation"])
+	panel.tick(at+50001)
+	await h.frames(3)
+	h.check("independent pause","1",panel.labels[2].text)
+	c.gates.release(hold,"countdown-test")
+	panel.tick(at+50001)
+	h.check("visible zero before handoff",true,panel.labels[2].text=="0" and not c.travel.active())
+	if not h.result().ok: return false
+	c.climate.policy = original.merged({"wait":2880-209},true)
+	await h.frames(4)
+	h.check("invisible one-minute change requires fresh acceptance",true,panel.modal=="changed" and not panel.counting() and v.dialog.token.minutes==2879 and v.dialog.token.revision!=revision and panel.labels[2].text=="2")
+	if not h.result().ok: return false
+	await map.press(h,KEY_ENTER)
+	c.climate.policy = original.merged({"wait":2881-208},true)
+	await map.press(h,KEY_S)
+	await map.press(h,KEY_S)
+	h.check("round remainder up","3",panel.labels[2].text)
+	h.key(KEY_B,true)
+	h.key(KEY_B,false)
+	var ticks := []
+	var last := "3"
+	for i in 90:
+		await h.host.get_tree().process_frame
+		if not v.active(): break
+		if panel.labels[2].text!=last:
+			last = panel.labels[2].text
+			ticks.append([last,panel._count.next-panel._count.interval])
+			if h.rendered: _save_draw(h,"day-"+last)
+			if last=="0": break
+	h.observations.ticks = ticks
+	h.check("paced days",true,ticks.map(func(row):return row[0])==["2","1","0"] and ticks[1][1]-ticks[0][1]>50000 and ticks[2][1]-ticks[1][1]>50000 and not c.travel.active())
+	if not h.result().ok: return false
+	h.key(KEY_E,true)
+	h.key(KEY_B,true)
+	h.key(KEY_B,false)
+	await h.frames(3)
+	h.check("release pending at zero",true,v.active() and panel.counting() and not c.travel.active())
+	h.key(KEY_E,false)
+	c.climate.policy = original
+	await h.frames(3)
+	h.check("cancel at zero releases everything",true,v.dialog.layer.is_empty() and c.travel._draft.is_empty() and not c.travel.active() and start==[funds(c),c.calendar.query().timestamp,c.placement.placement_serial(),c.travel.fare.revision])
+	if not h.result().ok: return false
+	v.select_place(AWAY,"picker")
+	await h.frames(2)
+	return h.result().ok
+
+func _save_draw(h, tag: String) -> void:
+	var frame: Image = h.host.get_viewport().get_texture().get_image()
+	h.check(tag+" saved",true,not frame.is_empty() and frame.save_png(h.sandbox.path_join(tag+".png"))==OK)
+
 func _refusals(h, v: Control) -> void:
 	var c: RefCounted = h.core
 	var t: RefCounted = c.travel
@@ -543,6 +634,8 @@ func _refusals(h, v: Control) -> void:
 	await map.click(h,panel.controls.camp,Vector2.INF,MOUSE_BUTTON_WHEEL_DOWN)
 	h.check("opposite wheel restores inn",true,v.dialog.token.gold==5 and v.dialog.token.minutes==208)
 	if not h.result().ok: return
+	if not await _countdown(h,v): return
+	panel = v.dialog.trip
 	var opts := []
 	for code in [KEY_S,KEY_N,KEY_N,KEY_S]:
 		var started := Time.get_ticks_usec()
@@ -557,6 +650,23 @@ func _refusals(h, v: Control) -> void:
 	h.check("ship visible but unavailable","ship",panel.modal)
 	await map.press(h,KEY_ESCAPE)
 	if not h.result().ok: return
+	# A controlled current form only exercises the daytime admission gate.
+	var actor_record: Dictionary = c.actors._actors[c.player_actor].record
+	var previous_form: Variant = actor_record.get("transformation")
+	actor_record.transformation = {"vampire":true}
+	await map.press(h,KEY_B)
+	h.check("daytime vampire block with no forecast",true,panel.modal=="sunlight" and not v.dialog.token.ok and panel.labels[1].text=="-" and not t.active())
+	if previous_form==null: actor_record.erase("transformation")
+	else: actor_record.transformation = previous_form
+	if not h.result().ok: return
+	await map.press(h,KEY_ENTER)
+	await map.press(h,KEY_B)
+	h.check("recovered quote needs fresh Begin",true,panel.modal=="changed" and v.dialog.token.gold==5 and not panel.counting())
+	await map.press(h,KEY_ENTER)
+	if not h.result().ok: return
+	for invalid in [{"trip_details":1},{"trip_progress":"yes"},{"trip_sun_warning":0},{"trip_tick_ms":0.5},{"trip_tick_ms":5001},
+			{"trip_details":true,"trip":{"begin":[50,130,48,10]}},{"translations":{"default":{"travelling":"{minutes}"}}}]:
+		h.check("invalid presentation "+str(invalid),true,not v.Profile.validate(invalid).is_empty())
 	# Controlled live capability/price change between the two checks.
 	var original: Dictionary = c.climate.policy
 	c.climate.policy = original.merged({"inn":151},true)
@@ -592,6 +702,19 @@ func _refusals(h, v: Control) -> void:
 	illness._publish(actor)
 	await map.press(h,KEY_S)
 	h.check("no side effects on decline",true,[w.spatial.point(),facts(h).coins]==beginning and c.calendar.query().timestamp==now and not t.active())
+	var actions: RefCounted = h.shell.action_input
+	var previous: int = actions.selected_controller
+	actions.connection_changed(88,true)
+	actions.select_controller(88)
+	var focused: Control = v.get_viewport().gui_get_focus_owner()
+	await map._pad(h,JOY_BUTTON_X)
+	var pad: Control = v.get_viewport().gui_get_focus_owner()
+	h.check("controller advances within quote",true,pad!=focused and pad in panel.controls.values() and pad.get_theme_stylebox("focus") is StyleBoxFlat)
+	actions.select_controller(previous)
+	actions.connection_changed(88,false)
+	await map.press(h,KEY_TAB)
+	h.check("Tab stays on visible controls",true,v.get_viewport().gui_get_focus_owner() in panel.controls.values())
+	if not h.result().ok: return
 	var revision: int = v.dialog.token.revision
 	var choice: RefCounted = v.destinations
 	h.key(KEY_E,true)
@@ -614,10 +737,17 @@ func _refusals(h, v: Control) -> void:
 	record.grants["test/limited"] = {"precision":"exact","until":str(now)}
 	d._refresh(AWAY,record.grants)
 	d._watch("sites",AWAY,"test/limited",now)
+	# Let the map consume the new disclosure generation before pressing B.
+	v.refresh()
 	v.select_place(AWAY,"search")
 	revision = v.dialog.token.revision
+	h.key(KEY_B,true)
+	h.key(KEY_B,false)
+	h.check("accepted before expiry",true,v.dialog.trip.counting() and not t.active())
 	d._expire(now)
 	h.check("expired grant cannot authorize Begin",true,not t.begin(choice,revision,true).ok and not choice.preview().ok and not t.active())
+	await h.frames(3)
+	h.check("revocation drops countdown and draft",true,not is_instance_valid(v.dialog.trip) and t._draft.is_empty() and not t.active())
 	d._exact[AWAY] = source
 	d._changed()
 	v.refresh()
@@ -702,6 +832,7 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 	var w: RefCounted = c.world
 	var t: RefCounted = c.travel
 	var q: Dictionary = v.dialog.token
+	var interruption: String = v.text.interrupted
 	var before := facts(h)
 	var balance := funds(c)
 	var inventory := carried(c)
@@ -709,7 +840,10 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 	if not h.result().ok: return
 	var now: int = c.calendar.committed_ms(w._scope)
 	var source_people: Dictionary = c.civilians.persistence.snapshot()
-	var depart := func(e): events.append(e)
+	var depart := func(e):
+		events.append(e)
+		if h.stage=="town-fast-live":
+			h.observations.live_handoff = [e.start,c.calendar.query().fraction]
 	var finish := func(e):
 		finished.append([e,facts(h),c.calendar.committed_ms(w._scope),w.spatial.point(),c.actors.vital_projection(w._scope,c.player_actor)])
 		if h.observations.has("travel_boundary"):
@@ -724,8 +858,9 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 	if interrupt:
 		h.check("additional controlled deadlines",true,_interrupt(c,now))
 		if not h.result().ok: return
-	var counts := {"passes":0,"committed":0,"events":[]}
+	var counts := {"passes":0,"committed":0,"ordinary":0,"events":[]}
 	var tick := func(e):
+		if e.reason!="travel" and events.is_empty(): counts.ordinary += e.new-e.old
 		if e.reason=="travel":
 			counts.committed += e.new-e.old
 			if counts.events.size()<12: counts.events.append([e.old-now,e.new-now])
@@ -741,18 +876,31 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 	h.key(begin,true)
 	h.shell.deliver_input()
 	if h.rendered: h.check("one click at Begin",clicks+1,art.click_submissions)
-	if retry:
+	var forecast: bool = h.travel_review=="forecast"
+	if forecast:
 		h.check("exposure requires affirmative consent",true,q.sun and q.warning and v.active() and v.dialog.trip.modal=="warning")
 		h.key(begin,false)
 		if h.result().ok:
 			h.key(KEY_Y,true)
 			h.key(KEY_Y,false)
+	elif retry: h.check("stock exposure without forecast",true,not q.sun and not q.warning)
+	await map.await_departure(h)
+	h.check("progress policy at departure",modified or forecast,is_instance_valid(h.shell._travel_label))
 	h.observations.begin = [t.projection(),events,c.gates._holds.duplicate(true)]
 	h.check("one Begin under exclusive gates",true,t.active() and c.gates.blocked("save") and not c.gates.gameplay_input() and not t.begin(selection,q.revision,true).ok)
 	h.check("active trip cannot capture TIME",false,c.calendar.capture_snapshot().ok)
-	if h.stage=="town-fast-live": h.shell.windows.no_ui_pause = false
+	if h.stage=="town-fast-live":
+		h.shell.windows.no_ui_pause = false
+		if h.observations.has("live_handoff"):
+			h.check("live clock through countdown",true,counts.ordinary>0 and now+counts.ordinary==h.observations.live_handoff[0])
+			now = h.observations.live_handoff[0]
+			before.fraction = h.observations.live_handoff[1]
 	if retry: c.sensing._busy = true
 	if interrupt:
+		h.shell.request_quit()
+		h.check("quit offers independent choice",true,h.shell.quit_phase=="confirmation" and h.shell._arrival_layer.layer==-1)
+		h.shell.cancel_quit()
+		h.check("cancel restores cover",true,h.shell._arrival_layer.layer==110 and not is_instance_valid(h.shell._travel_label))
 		# Input delivery may precede the first travel dispatch. Suspend an
 		# actual in-flight TIME operation in either display mode.
 		for step in 12:
@@ -783,10 +931,12 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 			h.check("pending magicka refill",start_pools.magicka,current.magicka)
 		h.check("no spurious departure",0 if payment else 1,events.size())
 		h.check("no extra elapsed time",now if payment else now+q.minutes*60000,c.calendar.query().timestamp)
+		h.check("opaque recovery without progress",true,h.shell._arrival_cover.color==Color.BLACK and h.shell._arrival_layer.layer==-1 and not is_instance_valid(h.shell._travel_label))
 		if h.rendered: await map.capture(h,"retry")
 		if h.result().ok:
 			h.shell.recovery._retry(top,false)
 			h.shell.recovery._retry(top,false)
+			h.check("retry restores cover policy",true,h.shell._arrival_layer.layer==110 and is_instance_valid(h.shell._travel_label)==forecast)
 	if h.rendered and h.stage in ["town-fast-writer","town-fast-mod"]: await h.capture(h.host,"departure")
 	if v.active():
 		h.observations.denied = [v.dialog.token,v.dialog.trip.modal]
@@ -843,10 +993,15 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 	h.observations.last = [t.projection(),w.crossing.phase(),c.gates._holds.duplicate(true),w.playability_failure(w._scope)]
 	h.observations.settlement = counts
 	c.calendar.committed.disconnect(tick)
+	h.check("no lingering label or cover",true,not is_instance_valid(h.shell._travel_label) and not is_instance_valid(h.shell._arrival_cover))
 	h.check("exact delivered fare lifetime",true,t.fare._pending.is_empty() and c.items.money._receipts.is_empty())
 	if payment: h.check("acknowledgment only",2,t.fare.attempts)
 	h.check("trip completed",true,not t.active() and finished.size()==1 and events.size()==1 and finished[0][0].kind==("interrupted" if interrupt else "arrived"))
 	if not h.result().ok: return
+	if h.stage=="town-fast-interrupt":
+		var notices: RefCounted = h.shell.gameplay_hud.notices
+		h.check("interruption reaches HUD without progress",interruption,notices.text_for(notices.announcement))
+		if h.rendered: await map.capture(h,"interruption")
 	h.check("stale controls have no authority",true,not t.retry(h.shell.recovery,events[0].id) and not t.begin(selection,q.revision,true).ok)
 	h.check("no time drift",1800000 if interrupt else q.minutes*60000,counts.committed)
 	h.check("paid as quoted",balance-q.gold,funds(c))

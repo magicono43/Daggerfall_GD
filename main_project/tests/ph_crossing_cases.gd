@@ -18,6 +18,7 @@ const MarkerMods = preload("res://tests/ph_return_mods.gd")
 var expected := {}
 var player := ""
 var start_time := 0
+var travel_review := ""
 var map_review := ""
 var case_mode := ""
 var seasonal := ""
@@ -43,6 +44,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	core = shell.core
 	sandbox = fixture.sandbox
 	stage = fixture.stage
+	if FileAccess.file_exists(sandbox.path_join("travel-review")):
+		travel_review = FileAccess.get_file_as_string(sandbox.path_join("travel-review")).strip_edges()
 	if FileAccess.file_exists(sandbox.path_join("map-review")):
 		map_review = FileAccess.get_file_as_string(sandbox.path_join("map-review")).strip_edges()
 	if FileAccess.file_exists(sandbox.path_join("seasonal")): seasonal = FileAccess.get_file_as_string(sandbox.path_join("seasonal")).strip_edges()
@@ -325,7 +328,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if FileAccess.file_exists(sandbox.path_join("work-issuer")) or FileAccess.file_exists(sandbox.path_join("guide-prompt")):
 			# Same disposable arrival as Clue, without a new campaign.
 			opened = start_scenario()
-		elif map_review!="" or stage in ["book-info-entry","book-reader-stock"] or seasonal=="room" or FileAccess.file_exists(sandbox.path_join("commerce")) or stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer","applicant"]):
+		elif travel_review in ["play","cost","installed","loose"] or map_review!="" or stage in ["book-info-entry","book-reader-stock"] or seasonal=="room" or FileAccess.file_exists(sandbox.path_join("commerce")) or stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges() in ["write","sorcerer","applicant"]):
 			var course = load("res://tests/created_entry_cases.gd").new()
 			course.host = host
 			course.core = core
@@ -733,7 +736,7 @@ func _play() -> void:
 	if stage == "delay": await _delay(); return
 	if not await _aim_door(): check("actual arch at approach",true,false); return
 	if stage in ["trip","growth"]: await _observe_frames("approach")
-	if rendered: await capture(host,"approach")
+	if rendered and travel_review!="cost": await capture(host,"approach")
 	if stage=="smoke" and FileAccess.file_exists(sandbox.path_join("automap-arch")):
 		await load("res://tests/automap_crossing.gd").new().arch(self)
 		return

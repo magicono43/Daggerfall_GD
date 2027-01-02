@@ -225,6 +225,7 @@ func clear() -> void:
 	hide()
 	set_process(false)
 	release_input()
+	if is_instance_valid(dialog) and is_instance_valid(dialog.trip): dialog.trip.invalidate()
 	if destinations!=null: destinations.retire()
 	if is_instance_valid(canvas):
 		canvas.hide()
@@ -848,7 +849,9 @@ func _process(delta: float) -> void:
 			surface.visible_flash = lit
 			surface.overlay.queue_redraw()
 		if _ticks==0 and not _pending_site.is_empty(): finish_find()
-	if dialog.layer.is_empty():
+	if is_instance_valid(dialog.trip) and dialog.trip.counting():
+		dialog.trip.tick(Time.get_ticks_usec())
+	elif dialog.layer.is_empty():
 		input.advance(minf(delta,0.05))
 		if local: compass.set_camera_yaw(surface.angle)
 

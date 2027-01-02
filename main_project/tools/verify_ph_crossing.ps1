@@ -45,8 +45,10 @@ param(
     [switch]$SlopeProbe,
     [switch]$AutomapArch,
     [ValidateSet('cost','play','installed','loose','tiles','tile-cost','legacy','disabled')][string]$MapReview,
+    [ValidateSet('cost','play','installed','loose','forecast')][string]$TravelReview,
     [switch]$VerboseEngine
 )
+if($TravelReview -and ($Seasonal -or $Focus -ne $(if($TravelReview -eq 'forecast'){'town-fast-retry'}else{'town-fast-writer'}))){throw 'Use forecast with town-fast-retry and other TravelReview modes with town-fast-writer.'}
 if($MapReview -and $Focus -ne 'town-map'){throw 'Use -MapReview with town-map.'}
 if($Commerce -eq 'guild'){
     if(!(($Focus -eq 'town-placed-quest' -and $Membership -eq 'sorcerer') -or
@@ -247,6 +249,7 @@ if($QuestSites){
     New-Item -ItemType File -Path (Join-Path $run 'quest-sites') | Out-Null
 }
 if($QuestKnowledge){New-Item -ItemType File -Path (Join-Path $run 'quest-knowledge') | Out-Null}
+if($TravelReview){Set-Content -LiteralPath "$run/travel-review" -Value $TravelReview}
 if($MapReview){Set-Content -LiteralPath "$run/map-review" -Value $MapReview}
 if($IndoorMap){Set-Content -LiteralPath "$run/indoor-map" -Value $IndoorMap}
 if($QuestRecovery){
@@ -322,6 +325,7 @@ if($Focus -like 'town-night*'){
     $NightCase | Set-Content -LiteralPath "$run/night-case" -Encoding ascii
     $identity.night_case=$NightCase
 }
+if($TravelReview){$extra+=@('tests/travel_review.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/creation_biography_ui_cases.gd','tests/title_cases.gd')}
 if($MapReview){$extra+=@('tests/map_review.gd','tests/pointer_focus_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/creation_biography_ui_cases.gd','tests/title_cases.gd')}
 if($Focus -like 'town-*'){$extra+=@('tests/talk_mod_cases.gd','tests/talk_cases.gd','tests/placed_cases.gd','tests/civilian_cases.gd','tests/settlement_cases.gd','tests/map_name_cases.gd','tests/map_cases.gd','tests/fast_travel_cases.gd','tests/map_mod_cases.gd','tests/terrain_play_cases.gd','tests/exterior_area_cases.gd')}
 if($Focus -like 'area-water-*' -or $Focus -eq 'water-inputs'){$extra+=@('tests/outdoor_water_cases.gd','tests/terrain_cases.gd','tests/ph_crossing_mods.gd','tests/terrain_play_cases.gd','tests/terrain_climb_cases.gd','tools/verify_ph_crossing.ps1')}

@@ -15,6 +15,7 @@ const REGION := {"find":[3,175,45,11],"at":[3,186,45,11],"dungeons":[50,175,99,1
 const TRIP_KEYS := {"begin":KEY_B,"exit":KEY_E,"speed":KEY_S,"transport":KEY_T,"lodging":KEY_N}
 const TRIP := {"begin":[222,98,48,10],"exit":[222,112,48,10],"cautious":[50,51,108,9],"reckless":[50,61,108,9],"foot":[163,51,108,9],"ship":[163,61,108,9],"inn":[50,83,108,9],"camp":[163,83,108,9]}
 const DEFAULTS := {"region_first":false,"extra_controls":false,"pointer_borders":false,"outlines":true,"identify_ms":500,
+	"trip_details":false,"trip_sun_warning":false,"trip_progress":false,"trip_tick_ms":50,
 	"road_records":[46,47,55],
 	"view":"stock.place-maps","allow_indoor_browsing":false,"scope":"region","matching":"near","ranking":"prefix","limit":64,"filters":{},"translations":{},"components":{},"colors":COLORS,"symbols":SYMBOLS,"trip_keys":TRIP_KEYS,"trip":TRIP,"keys":KEYS,"layers":LAYERS,"town":TOWN,"region":REGION}
 const TEXT := {"travel_question":"Do you wish to travel to","travel_target":"{place}?",
@@ -74,8 +75,9 @@ static func validate(v: Variant) -> String:
 			for id: String in v[key]:
 				if not DEFAULTS[key].has(id): return "Unknown map control or symbol "+id
 	var s := settings(v)
-	for flag in ["allow_indoor_browsing","region_first","extra_controls","pointer_borders","outlines"]:
+	for flag in ["trip_details","trip_sun_warning","trip_progress","allow_indoor_browsing","region_first","extra_controls","pointer_borders","outlines"]:
 		if not s[flag] is bool: return "Expected boolean "+flag+"."
+	if not Numbers.integer(s.trip_tick_ms,0,5000): return "Invalid map trip_tick_ms."
 	if not Numbers.integer(s.identify_ms,100,5000): return "Invalid map identify_ms."
 	if not Paths.valid_id(s.view) or s.scope not in ["region","world"] or s.matching not in ["near","prefix","exact"] or s.ranking not in ["prefix","similarity"] or not Numbers.integer(s.limit,1,256): return "Invalid map provider, search scope, ranking or limit."
 	for key: String in s.filters:
@@ -115,6 +117,7 @@ static func validate(v: Variant) -> String:
 			if not box is Array or box.size()!=4 or not box.all(func(x): return Numbers.integer(x,0,320)): return "Invalid map rectangle "+id
 			var rect := Rect2(box[0],box[1],box[2],box[3])
 			if not rect.has_area() or not Rect2(0,0,320,200).encloses(rect): return "Map control outside frame "+id
+			if group_id=="trip" and s.trip_details and rect.intersects(Rect2(49,128,223,43)): return "Map control overlaps trip details "+id
 			for other: Rect2 in rects:
 				if rect.intersects(other): return "Overlapping map control "+id
 			rects.append(rect)

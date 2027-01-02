@@ -43,6 +43,7 @@ func open(id: String, title: String, height := 154) -> bool:
 	return true
 
 func clear_page() -> void:
+	if is_instance_valid(trip): trip.invalidate()
 	epoch += 1
 	if is_instance_valid(panel):
 		panel.hide()
@@ -292,24 +293,29 @@ func confirm(result: Dictionary) -> void:
 	else:
 		paragraph(question+"\n"+target,10,60)
 	for id: String in ["yes","no"]:
-		var image: Dictionary = view.providers.creation_art.resolve("creation.dialog."+id)
-		var classic: bool = image.ok and view.text[id]==view.Profile.TEXT[id]
-		var rect := Rect2(panel.size.x*0.5+(-48 if id=="yes" else 16),height-27,32,13)
-		var item: Button = view.button(panel,"" if classic else view.text[id],rect,classic)
-		item.set_meta("accessible_label",view.text[id])
-		if not classic: item.tooltip_text = view.text[id]
-		if classic:
-			var face := TextureRect.new()
-			face.texture = image.texture
-			face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			face.size = rect.size
-			face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			panel.add_child(face)
-			face.position = rect.position
-			item.move_to_front()
+		var item := answer_button(panel,id,height-27)
 		item.pressed.connect(_invoke.bind(_accept.bind(result.site) if id=="yes" else dismiss,epoch))
 		entries.insert(0 if id=="yes" else 1,item)
 	entries[0].grab_focus()
+
+## Shared DFU Yes/No art and spacing for the destination and risk questions.
+func answer_button(parent: Panel, id: String, y: float) -> Button:
+	var image: Dictionary = view.providers.creation_art.resolve("creation.dialog."+id)
+	var classic: bool = image.ok and view.text[id]==view.Profile.TEXT[id]
+	var rect := Rect2(parent.size.x*0.5+(-48 if id=="yes" else 16),y,32,13)
+	var item: Button = view.button(parent,"" if classic else view.text[id],rect,classic)
+	item.set_meta("accessible_label",view.text[id])
+	if not classic: item.tooltip_text = view.text[id]
+	if classic:
+		var face := TextureRect.new()
+		face.texture = image.texture
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.size = rect.size
+		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(face)
+		face.position = rect.position
+		item.move_to_front()
+	return item
 
 func _accept(id: String) -> void:
 	var current: Dictionary = view.destinations.preview()

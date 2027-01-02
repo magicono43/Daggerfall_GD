@@ -17,6 +17,7 @@ var _tail := Vector2.ZERO
 var _velocity := Vector2.ZERO
 var _source := ""
 var _eligible := false
+var _travel_cover := false
 var _fence := true
 var _scope := ""
 var _serial := 0
@@ -143,6 +144,11 @@ func _retire(_old_scope: String) -> void:
 	_gestures.clear(); _stick_reservations.clear()
 	_present()
 
+func cover_travel(covered: bool) -> void:
+	if _travel_cover==covered: return
+	_travel_cover = covered
+	_sync()
+
 func _sync() -> void:
 	var scope: String = input.core.gates.session
 	if scope != _scope:
@@ -155,7 +161,7 @@ func _sync() -> void:
 		clear_pending()
 		if eligible and cursor_mode and not input.core.placed_people.guild.opened(): _center_cursor()
 	var mode := Input.MOUSE_MODE_CAPTURED if eligible and not cursor_mode else Input.MOUSE_MODE_VISIBLE
-	if not eligible and input.windows.top().get("data",{}).get("cursor") == "hidden": mode = Input.MOUSE_MODE_HIDDEN
+	if not eligible and (_travel_cover or input.windows.top().get("data",{}).get("cursor") == "hidden"): mode = Input.MOUSE_MODE_HIDDEN
 	requested_mouse_mode = mode
 	if Input.mouse_mode != mode: Input.mouse_mode = mode
 

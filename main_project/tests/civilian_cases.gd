@@ -364,6 +364,7 @@ func _growth(h) -> void:
 		return
 	await maps.press(h,KEY_N)
 	await maps.press(h,KEY_B)
+	if not await maps.await_departure(h): return
 	for i in 1200:
 		if not h.core.travel.active() or h.core.travel.failed(): break
 		await h.frames(1)

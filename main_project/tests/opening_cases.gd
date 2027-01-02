@@ -269,6 +269,7 @@ func journey(doors,target: String,kind: int) -> bool:
 	h.check("preview alone",true,menu.dialog.get("kind")=="preview" and menu.dialog.token.ok and r.messages.active==0)
 	if not h.result().ok: return false
 	for key in [KEY_S,KEY_N,KEY_B]: await travel.map.press(doors,key)
+	if not await travel.map.await_departure(doors): return false
 	for i in 1500:
 		if not h.core.travel.active() or h.core.travel.failed(): break
 		await h.frames(1)

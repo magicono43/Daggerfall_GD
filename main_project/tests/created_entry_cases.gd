@@ -1483,6 +1483,7 @@ func travel_before_entry(doors: RefCounted) -> void:
 	await travel.map.press(doors,KEY_S)
 	await travel.map.press(doors,KEY_N)
 	await travel.map.press(doors,KEY_B)
+	if not await travel.map.await_departure(doors): return
 	for i in 1200:
 		if not core.travel.active() or core.travel.failed(): break
 		await frames(1)

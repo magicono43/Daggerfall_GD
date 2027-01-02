@@ -507,6 +507,7 @@ func _journey(h) -> void:
 		var fare: int = menu.dialog.token.gold
 		var time: int = h.core.calendar.query().timestamp+menu.dialog.token.minutes*60000
 		await fast.map.press(h,KEY_B)
+		if not await fast.map.await_departure(h): return
 		for i in 1400:
 			if not h.core.travel.active() or h.core.travel.failed(): break
 			await h.frames(1)

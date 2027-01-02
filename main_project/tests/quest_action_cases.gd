@@ -493,6 +493,7 @@ func ordinary(h,gold: int,mode: String,cutoff := {}) -> int:
 	var results := []
 	c.travel.finished.connect(func(e):results.append([e,runtime.now(),possessions().gold]),CONNECT_ONE_SHOT)
 	await fast.map.press(h,KEY_B)
+	if not await fast.map.await_departure(h): return -1
 	for i in 2400:
 		if not c.travel.active() or c.travel.failed(): break
 		await h.frames(1)

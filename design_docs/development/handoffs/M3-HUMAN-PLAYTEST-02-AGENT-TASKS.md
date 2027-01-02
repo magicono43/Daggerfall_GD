@@ -2,7 +2,7 @@
 
 **Open · Updated January 1, 2027 EST.** These 24 assignments cover the player’s 19 numbered observations (19–37). P2 follows up on report 31. Letters continue the [completed A–M list](M3-HUMAN-PLAYTEST-01-AGENT-TASKS.md). The review used `360051b3` plus local first-pass documentation updates. [M3 stays open](../MILESTONES.md#m3) for human testing. M4 is on hold.
 
-**AG awaits player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a`, V through `4633ea01`, W through `c28c1c68`, X through `3e61f5e6`, Y through `049b209e`, Z through `07c251fb`, AA through `d73a142d`, AB through `195a19c5`, AC through `6bed5b6d`, AD through `61b2db76`, AE through `743793c2` and AF through `1d093b1e` on January 1, 2027 EST.
+**AH is ready for player review.** The user confirmed N through `260c9c25` and O through `c82e1d2e` complete on December 30, 2026 EST, followed by P through `2c4bebc4`, P2 through `f72505d2`, Q through `f5333037`, R through `fd649b1e`, S through `0703bbf0` and T through `5138a17e` on December 31. The user confirmed U through `9ed1601a`, V through `4633ea01`, W through `c28c1c68`, X through `3e61f5e6`, Y through `049b209e`, Z through `07c251fb`, AA through `d73a142d`, AB through `195a19c5`, AC through `6bed5b6d`, AD through `61b2db76`, AE through `743793c2`, AF through `1d093b1e` and AG through `126be280` on January 1, 2027 EST.
 
 ## Assignment queue
 
@@ -30,20 +30,20 @@ Priorities are recommendations. Each row links to one agent assignment. Suffixes
 | Complete | Check | [AD · Exterior music and loop timing](#ad-exterior-music-and-loop-timing) | 28a, 28b | [Entrance selection, shared pixels and measured repeats](../evidence/M3-PLAYTEST-02-AD-2027-01-01.md#user-acceptance) |
 | Complete | Polish | [AE · Outdoor fog and nighttime trees](#ae-outdoor-fog-and-nighttime-trees) | 29, 33 | [Player acceptance and evidence](../evidence/M3-PLAYTEST-02-AE-2027-01-01.md#user-acceptance) |
 | Complete | Polish | [AF · World Map opening and controls](#af-world-map-opening-and-controls) | 30a, 30b, 32a | [Player acceptance and evidence](../evidence/M3-PLAYTEST-02-AF-2027-01-01.md#user-acceptance) |
-| Player review | Polish | [AG · Settlement Local Map tiles](#ag-settlement-local-map-tiles) | 32b | [Stock tint removed, optional road records and pixel checks](../evidence/M3-PLAYTEST-02-AG-2027-01-01.md) |
-| Open | Polish | [AH · Fast travel quote and blackout](#ah-fast-travel-quote-and-blackout) | 30c, 30d | Simplify the quote and use a plain black transition. |
+| Complete | Polish | [AG · Settlement Local Map tiles](#ag-settlement-local-map-tiles) | 32b | [Player acceptance and evidence](../evidence/M3-PLAYTEST-02-AG-2027-01-01.md#user-acceptance) |
+| Player review | Polish | [AH · Fast travel quote and blackout](#ah-fast-travel-quote-and-blackout) | 30c, 30d | [Classic quote, countdown and plain black loading](../evidence/M3-PLAYTEST-02-AH-2027-01-01.md) |
 | Open | Check | [AI · Tavern NPC animation](#ai-tavern-npc-animation) | 34 | Establish which placed people should animate. |
 | Open | Check | [AJ · Innkeeper interaction](#aj-innkeeper-interaction) | 35 | Make current service availability clear and keep rentals in M4. |
 
 ## How to assign the work
 
-For AG, use this request.
+For AH, use this request.
 
-> Read AGENTS.md and carry out Assignment AG from `design_docs/development/handoffs/M3-PLAYTEST-02-AG-SETTLEMENT-LOCAL-MAP-TILES-PROMPT.md`. Match DFU on the settlement Local Map by disabling separate road tint in both stock views. Keep the road layer available to mods under the amended WORLD-016. Verify the actual map pixels in normal play using short, disposable setups without a full PH walkthrough. Preserve AF controls and outdoor water behavior. Finish with the mod support review.
+> Read AGENTS.md and carry out Assignment AH from `design_docs/development/handoffs/M3-PLAYTEST-02-AH-FAST-TRAVEL-QUOTE-AND-BLACKOUT-PROMPT.md`. Match DFU’s three Fast Travel totals and brief day countdown on the quote, then show plain black while loading. Keep the detailed breakdown and progress text opt-in for mods. Preserve departure checks and recovery. Verify a real trip and targeted failure paths with short disposable setups and no full PH walkthrough. Finish with the mod support review.
 
-For other assignments, replace AG with the chosen letter in this request.
+For other assignments, replace AH with the chosen letter in this request.
 
-> Review the current repository and handle Assignment AG from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
+> Review the current repository and handle Assignment AH from `design_docs/development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md`. Follow the shared rules, address each listed observation, verify the result through normal gameplay, and finish with a mod support review. Report evidence, limitations and a short player retest. Keep the work scoped to that assignment.
 
 - **Town work.** Keep the independent N, P, P2 and Q results for the crash, arrival, walking and inn return. Use the recorded town, date, camera and hardware for matched comparisons if AE or AH changes shared presentation. Do not overlap measurements.
 - **Shared code.** Preserve the accepted O and S fixes when changing movement. Preserve T’s potion identity and direct drinking, U’s contextual pickup and V’s flight controls. Keep W’s stock loot separate from the equipment selected for X. Preserve Y’s Status (H) and Vitals (I) routes and Z’s condition visibility rules in AA. Preserve AF’s controls and pointer feedback while working on AG or AH. AI and AJ can share one tavern fixture.
@@ -310,7 +310,7 @@ Use [map evidence](../evidence/IMP-026-2-MAPS-2026-12-23.md), `map_cases.gd` and
 
 [Standalone implementation prompt for Assignment AG](M3-PLAYTEST-02-AG-SETTLEMENT-LOCAL-MAP-TILES-PROMPT.md)
 
-[AG results and mod review](../evidence/M3-PLAYTEST-02-AG-2027-01-01.md) · Awaiting player review. In Gothway Garden open V and pan northwest from First Class Supply Store to the blue guild by the pond. Check both Detail states and zoom, then close and reopen.
+[AG results and mod review](../evidence/M3-PLAYTEST-02-AG-2027-01-01.md) · [User confirmed complete](../evidence/M3-PLAYTEST-02-AG-2027-01-01.md#user-acceptance) through `126be280` on January 1, 2027 EST. In Gothway Garden open V and pan northwest from First Class Supply Store to the blue guild by the pond. Check both Detail states and zoom, then close and reopen.
 
 - [x] **32b · Investigate and repair.** Pin a wet-looking patch to the exact town, block, ground index, rotation/flip and map pixel. Compare dry and rainy views with the same location in DFU `DaggerfallExteriorAutomapWindow`. Determine whether the display comes from water, rain state, roads, footprints or a palette fallback.
 
@@ -318,10 +318,14 @@ Use [map evidence](../evidence/IMP-026-2-MAPS-2026-12-23.md), `map_cases.gd` and
 
 ## AH Fast travel quote and blackout
 
-- [ ] **30c · Change.** Remove the extra lower parchment from the stock travel quote. Compare the actual DFU travel options, totals, layout and cancel/confirm behavior. Keep the enhanced breakdown opt-in and preserve correct cost, duration, required disclosures and warnings.
-- [ ] **30d · Change.** For ordinary travel loading, show black without “Preparing Your Arrival…” or other decorative progress text. Keep progress presentation replaceable. Preserve visible interruptions, actionable failures and recovery. Show the destination when it is ready and release input exactly once.
+[Standalone implementation prompt for Assignment AH](M3-PLAYTEST-02-AH-FAST-TRAVEL-QUOTE-AND-BLACKOUT-PROMPT.md)
 
-**Trace and check.** Follow `ui/travel_popup.gd`, `time/fast_travel.gd` and `session/session_shell.gd::travel_progress` against [travel evidence](../evidence/IMP-059-FAST-TRAVEL-2026-12-23.md). Use `fast_travel_cases.gd` with one short real trip from the map, changed terms, rejection, cancellation and a failed arrival. Capture the quote, transition frames and first controllable draw. Verify one charge and time advance on success. Keep P’s timings comparable and avoid extending the blackout to disguise a stall.
+[AH results and mod review](../evidence/M3-PLAYTEST-02-AH-2027-01-01.md) · Implemented for player review. Try the paid trip to Burgley and a free return. Check the countdown, cancellation and first steps after arrival. Acceptance remains open.
+
+- [ ] **30c · Change.** Under the January 1 [TIME-014 amendment](../../design/systems/TIME/TIME-014.md#confirmation-and-commitment-handoff), show DFU’s carried gold, total fare and rounded days. No lower parchment, detail inspector or breakdown prompt in stock. Keep exact terms, waiver, tender, waits and extra risk information available to mods. Preserve disease or poison confirmation for disclosed conditions, refusals and owner revalidation.
+- [ ] **30d · Change.** Follow [amended UI-020](../../design/systems/UI/UI-020.md#detailed-rules-and-behaviors). Count down days on the quote as in DFU, then show plain black for ordinary loading. Keep timing replaceable and progress text opt-in. Preserve visible interruptions, actionable failures and recovery. Show the destination when ready and release input exactly once.
+
+**Trace and check.** Follow `ui/travel_popup.gd`, `time/fast_travel.gd` and `session/session_shell.gd::travel_progress` against [travel evidence](../evidence/IMP-059-FAST-TRAVEL-2026-12-23.md). Use `fast_travel_cases.gd` with one short real trip from the map, a multi-day countdown, changed terms, refusal, cancellation before debit and a failed arrival. Capture the quote, transition frames and first controllable draw. Verify one charge and time advance on success. Time the countdown separately to keep P’s timings comparable and avoid extending the blackout to disguise a stall.
 
 ## AI Tavern NPC animation
 

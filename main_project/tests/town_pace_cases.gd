@@ -274,6 +274,7 @@ func _arrive(h) -> void:
 	h.key(KEY_B,true)
 	h.shell.deliver_input()
 	h.key(KEY_B,false)
+	await travel.map.await_departure(h)
 	h.check("exclusive single payment",true,t.active() and not c.gates.gameplay_input() and c.gates.blocked("save") and not t.begin(selection,q.revision,true).ok)
 	if mode=="retry":
 		for tick_index in 360:

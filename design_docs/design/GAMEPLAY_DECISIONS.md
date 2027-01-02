@@ -482,6 +482,7 @@ Individual decisions can be confirmed before a complete feature specification is
 - **TIME-014-D01 — 2026-11-16.** Keep moddable 5-gold inn and 25-gold ship fare increments. Use timed route land and sea durations and the lodging regions for charges and applicable waivers. Inn fees require carried coin. Ship fare accepts eligible carried coin or credit.
 - **TIME-014-D02 — 2026-11-16.** Block invalid routes or destinations, insufficient eligible funds and applicable restrictions. Confirm player-known disease or poison, disclose foreseeable sunlight exposure where established, and keep hidden conditions undisclosed. Departure policies are moddable, including an approved protective equipment exception for daylight travel.
 - **TIME-014-D03 — 2026-11-16.** Disclose duration, charges, waivers and eligible tender. Revalidate material quote terms, warnings, authorization and payment at commitment. Require fresh confirmation for material changes. Failed payment leaves funds and travel state intact.
+- **TIME-014-D02 and D03 amendment — 2027-01-01.** For [AH, report 30c](../development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#ah-fast-travel-quote-and-blackout), the user chose DFU's stock quote. Show carried gold, total fare and rounded days. Exact minutes, itemized charges, waivers, tender, waits and extra risk details including the sunlight forecast are mod options. Keep the disease or poison confirmation for disclosed conditions, refusals, owner checks and renewed consent for material changes. This supersedes the earlier stock disclosure requirements only.
 
 ## TIME-013 interview decisions
 
@@ -5641,7 +5642,7 @@ The interview reply also included “3. Yes”. The interview contained two ques
 | ID | Date | Status | Decision and user input |
 | --- | --- | --- | --- |
 | UI-020-D01 | 2026-11-16 | Confirmed | Show familiar blocked choices with a reason, retain eligible alternatives and preserve valid selections on rejection. User replied “1. Yes”. |
-| UI-020-D02 | 2026-11-16 | Confirmed | Show actual rest elapsed time and Stop. Use a moddable short travel progress view and truthful outcomes. User replied “2. Yes, but this will need some testing and probably revision, it is difficult to visualize through words alone.” |
+| UI-020-D02 | 2026-11-16 | Confirmed | Show actual rest elapsed time and Stop. Use a moddable short travel progress view and truthful outcomes. User replied “2. Yes, but this will need some testing and probably revision, it is difficult to visualize through words alone.” **2027-01-01 amendment for [AH, reports 30c and 30d](../development/handoffs/M3-HUMAN-PLAYTEST-02-AGENT-TASKS.md#ah-fast-travel-quote-and-blackout).** The user chose DFU's three totals, brief day countdown on the quote, then plain black while loading. Keep the extra breakdown and committed progress display opt-in for mods. Preserve visible interruptions and recovery. Rest is unchanged. |
 
 - **UI-020-A01 — 2026-11-16 — Behavioral baseline approved.** The user replied “I approve” to the request to finalize the [UI-020 behavioral baseline](systems/UI/UI-020.md) as v1 with travel presentation open for playtesting and revision.
 

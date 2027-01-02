@@ -1252,7 +1252,8 @@ static func recover(h) -> bool:
 		if FileAccess.file_exists(h.sandbox.path_join("talk")):
 			pending.merge({"z-table.json":["Invalid Talk table","entrance"],"z-order.json":["Unsupported regional direction","entrance"],"z-link.json":["Missing Talk region","talk.topics.packs/night.streets#bad"]})
 	if h.stage=="town-fast-invalid":
-		pending = {"z-bad-rate.json":["Invalid travel rate foot","entrance"],
+		pending = {"z-bad-count.json":["Invalid map trip_tick_ms","default"],
+			"z-bad-rate.json":["Invalid travel rate foot","entrance"],
 			"bad-art.json":["sky panorama is required","travel.atmosphere.Rain"],
 			"z-bad-site.json":["Missing travel location","travel.closed"],
 			"z-bad-street.json":["Arrival outside the fitted street approach","markers"]}
